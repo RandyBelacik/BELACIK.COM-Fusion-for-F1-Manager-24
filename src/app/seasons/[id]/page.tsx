@@ -45,7 +45,7 @@ async function Season({ params }: { params: PageProps<"/seasons/[id]">["params"]
             {season.year} <FixtureBadge kind={season.sourceKind} /> <StatusBadge status={season.status} />
           </span>
         }
-        description={season.sourceName}
+        meta={[{ label: "Career", value: season.sourceName }]}
       />
       <StatStrip cols={5}>
         <Stat label="Rounds completed" value={`${season.completedRaces}/${season.totalRaces}`} />

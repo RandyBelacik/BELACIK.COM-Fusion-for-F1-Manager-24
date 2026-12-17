@@ -248,13 +248,21 @@ export async function getRaceExtended(raceId: number) {
       .where(inScope(pitStops.raceId))
       .orderBy(asc(pitStops.durationMs)),
     db
-      .select({ a: pitStopAwards, team: teams })
+      .select({ a: pitStopAwards, team: teams, driver: drivers })
       .from(pitStopAwards)
       .innerJoin(teams, eq(teams.id, pitStopAwards.teamId))
+      .leftJoin(drivers, eq(drivers.id, pitStopAwards.driverId))
       .where(inScope(pitStopAwards.raceId))
       .orderBy(asc(pitStopAwards.position)),
   ]);
-  return { practice, stops, awards };
+  const stopIds = stops.map((s) => s.s.id);
+  const stages = stopIds.length
+    ? await db
+        .select({ pitStopId: pitStopStages.pitStopId, stage: pitStopStages.stage, durationMs: pitStopStages.durationMs })
+        .from(pitStopStages)
+        .where(inArray(pitStopStages.pitStopId, stopIds))
+    : [];
+  return { practice, stops, awards, stages };
 }
 
 /** Source of a season, for pages that show source-wide data next to a season picker. */

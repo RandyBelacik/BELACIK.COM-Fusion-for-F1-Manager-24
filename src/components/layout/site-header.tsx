@@ -18,10 +18,10 @@ export function SiteHeaderView({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur supports-[backdrop-filter]:bg-bg/75">
-      <div className="mx-auto flex h-12 max-w-[1440px] items-center gap-8 px-4 md:px-6">
+    <header className="sticky top-0 z-30 bg-band text-white shadow-[0_1px_0_rgb(0_0_0/0.2)]">
+      <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-8 px-4 md:px-6">
         <Link href="/dashboard" className="shrink-0" aria-label="BELACIK.COM Fusion, overview">
-          <Wordmark />
+          <Wordmark tone="dark" />
         </Link>
         <nav aria-label="Primary" className="hidden h-full md:block">
           <ul className="flex h-full items-stretch gap-1">
@@ -33,12 +33,12 @@ export function SiteHeaderView({ pathname }: { pathname: string }) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={clsx(
-                      "relative flex items-center px-2.5 text-[13px] transition-colors",
-                      active ? "text-fg" : "text-fg-2 hover:text-fg",
+                      "relative flex items-center px-3 text-[13px] font-medium transition-colors",
+                      active ? "text-white" : "text-white/70 hover:bg-band-2 hover:text-white",
                     )}
                   >
                     {item.label}
-                    {active && <span className="absolute inset-x-2.5 -bottom-px h-0.5 bg-accent" aria-hidden />}
+                    {active && <span className="absolute inset-x-3 bottom-0 h-[3px] bg-brand" aria-hidden />}
                   </Link>
                 </li>
               );
@@ -51,15 +51,23 @@ export function SiteHeaderView({ pathname }: { pathname: string }) {
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? "Close navigation" : "Open navigation"}
-          className="ml-auto rounded p-1.5 text-fg-2 hover:bg-elevated hover:text-fg md:hidden"
+          className="ml-auto rounded p-1.5 text-white/80 hover:bg-band-2 hover:text-white md:hidden"
         >
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
       </div>
       {open && (
-        <nav id="mobile-nav" aria-label="Primary" className="border-t border-line px-2 py-2 md:hidden">
+        <nav id="mobile-nav" aria-label="Primary" className="border-t border-white/10 px-2 py-2 md:hidden">
           <ul>
-            {NAV.flatMap((item) => (item.children ? item.children.map((c) => ({ ...c, label: `${item.label}: ${c.label}`, match: c.href })) : [item])).map((item) => {
+            {NAV.flatMap((item) =>
+              item.children
+                ? item.children.map((c) => ({
+                    ...c,
+                    label: `${item.label}: ${c.label}`,
+                    match: c.href,
+                  }))
+                : [item],
+            ).map((item) => {
               const active = isActive(pathname, item.match);
               return (
                 <li key={item.href}>
@@ -67,7 +75,7 @@ export function SiteHeaderView({ pathname }: { pathname: string }) {
                     href={item.href}
                     onClick={() => setOpen(false)}
                     aria-current={active ? "page" : undefined}
-                    className={clsx("block rounded px-2 py-2 text-sm", active ? "bg-elevated text-fg" : "text-fg-2")}
+                    className={clsx("block rounded px-2 py-2 text-sm", active ? "bg-band-2 text-white" : "text-white/75")}
                   >
                     {item.label}
                   </Link>

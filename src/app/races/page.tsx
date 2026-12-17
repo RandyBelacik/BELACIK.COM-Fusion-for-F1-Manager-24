@@ -44,7 +44,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
           </span>
         }
         description={season.sourceName}
-        actions={<SeasonSelect value={season.id} options={all.map((s) => ({ id: s.id, label: `${s.year} · ${s.sourceName}` }))} />}
+        actions={<SeasonSelect value={season.id} options={all.map((s) => ({ id: s.id, label: `${s.year}, ${s.sourceName}` }))} />}
       />
       <Panel flush>
         <TableWrap>

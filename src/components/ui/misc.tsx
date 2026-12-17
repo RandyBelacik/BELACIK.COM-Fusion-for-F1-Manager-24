@@ -25,7 +25,13 @@ export function EmptyState({ icon, title, children, action }: { icon?: ReactNode
   );
 }
 
-export function ButtonLink({ variant = "secondary", className, ...props }: ComponentProps<typeof Link> & { variant?: "primary" | "secondary" | "ghost" }) {
+export function ButtonLink({
+  variant = "secondary",
+  className,
+  ...props
+}: ComponentProps<typeof Link> & {
+  variant?: "primary" | "secondary" | "ghost";
+}) {
   return <Link {...props} className={clsx(buttonClass(variant), className)} />;
 }
 

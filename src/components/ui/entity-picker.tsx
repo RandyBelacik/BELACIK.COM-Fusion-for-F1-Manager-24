@@ -5,7 +5,12 @@ import { useMemo, useState, useTransition } from "react";
 import { Plus, X } from "lucide-react";
 import clsx from "clsx";
 
-export type PickerOption = { id: number; label: string; sublabel?: string; color?: string | null };
+export type PickerOption = {
+  id: number;
+  label: string;
+  sublabel?: string;
+  color?: string | null;
+};
 
 /**
  * Multi-select that stores the selection in the URL (?ids=1,2,3) so comparisons are shareable
@@ -35,7 +40,12 @@ export function EntityPicker({ options, selected, max = 6, noun }: { options: Pi
           <span key={id} className="inline-flex h-8 items-center gap-2 rounded border border-line-strong bg-elevated pl-2 pr-1 text-[13px]">
             <span className="h-3.5 w-1 rounded-full" style={{ background: o.color ?? "var(--color-fg-3)" }} aria-hidden />
             {o.label}
-            <button type="button" onClick={() => push(selected.filter((x) => x !== id))} aria-label={`Remove ${o.label}`} className="rounded p-0.5 text-fg-3 hover:bg-panel hover:text-fg">
+            <button
+              type="button"
+              onClick={() => push(selected.filter((x) => x !== id))}
+              aria-label={`Remove ${o.label}`}
+              className="rounded p-0.5 text-fg-3 hover:bg-panel hover:text-fg"
+            >
               <X className="size-3.5" />
             </button>
           </span>
@@ -115,7 +125,13 @@ export function SourceSelect({ sources, value }: { sources: { id: number; name: 
       <select
         value={value}
         disabled={pending}
-        onChange={(e) => start(() => router.push(`${pathname}?source=${e.target.value}`, { scroll: false }))}
+        onChange={(e) =>
+          start(() =>
+            router.push(`${pathname}?source=${e.target.value}`, {
+              scroll: false,
+            }),
+          )
+        }
         className="h-8 rounded border border-line-strong bg-elevated px-2 text-[13px]"
       >
         {sources.map((s) => (

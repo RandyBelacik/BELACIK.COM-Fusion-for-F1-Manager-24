@@ -4,7 +4,11 @@ import { onLight } from "@/lib/color";
 import { useMemo } from "react";
 import { axisStyle, baseOption, EChart, SERIES_COLORS } from "./echart";
 
-export type ProgressionSeriesInput = { name: string; color?: string | null; values: number[] };
+export type ProgressionSeriesInput = {
+  name: string;
+  color?: string | null;
+  values: number[];
+};
 
 /**
  * Cumulative championship points (or position) by round.
@@ -36,7 +40,13 @@ export function ProgressionChart({
         order: isPos ? "valueAsc" : "valueDesc",
         valueFormatter: (v: number) => (isPos ? `P${v}` : `${v} pts`),
       },
-      xAxis: { type: "category", data: labels, boundaryGap: false, ...axisStyle(), splitLine: { show: false } },
+      xAxis: {
+        type: "category",
+        data: labels,
+        boundaryGap: false,
+        ...axisStyle(),
+        splitLine: { show: false },
+      },
       yAxis: {
         type: "value",
         inverse: isPos,
@@ -52,7 +62,10 @@ export function ProgressionChart({
         symbolSize: 5,
         smooth: false,
         // Teammates share a team colour: the second and later series of a colour are dashed.
-        lineStyle: { width: 2, type: s.color && series.slice(0, i).some((p) => p.color === s.color) ? "dashed" : "solid" },
+        lineStyle: {
+          width: 2,
+          type: s.color && series.slice(0, i).some((p) => p.color === s.color) ? "dashed" : "solid",
+        },
         emphasis: { focus: "series" },
         color: s.color ? onLight(s.color) : SERIES_COLORS[i % SERIES_COLORS.length],
       })),

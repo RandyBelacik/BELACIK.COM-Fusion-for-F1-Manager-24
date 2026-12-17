@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ChevronLeft, ChevronRight, Timer } from "lucide-react";
+import { RaceExtended } from "@/components/extended/race-extended";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge, FixtureBadge, StatusBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, Explain, PageSkeleton, PositionCell, TableWrap, TeamSwatch } from "@/components/ui/misc";
@@ -94,13 +95,18 @@ async function Race({ params }: { params: PageProps<"/races/[id]">["params"] }) 
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow={`${race.season.year} · Round ${race.race.round}`}
+        eyebrow={`Round ${race.race.round}, ${race.season.year}`}
         title={
           <span className="flex items-center gap-2">
             {race.race.name} <FixtureBadge kind={race.sourceKind} />
           </span>
         }
-        description={[race.circuitName, race.race.country, fmtDate(race.race.raceDate)].filter((x) => x && x !== "—").join(" · ")}
+        meta={[
+          { label: "Circuit", value: race.circuitName },
+          { label: "Country", value: race.race.country },
+          { label: "Date", value: fmtDate(race.race.raceDate) },
+          { label: "Career", value: race.sourceName },
+        ]}
         actions={
           <>
             {race.race.hasSprint && <Badge tone="cyan">Sprint weekend</Badge>}
@@ -175,6 +181,10 @@ async function Race({ params }: { params: PageProps<"/races/[id]">["params"] }) 
           </Panel>
         </div>
       )}
+
+      <Suspense fallback={null}>
+        <RaceExtended raceId={id} />
+      </Suspense>
     </div>
   );
 }

@@ -25,7 +25,7 @@ export function SortHeader<K extends string>({
   const Icon = !active ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
   return (
     <th className={clsx(align === "right" && "r")} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} title={title}>
-      <button type="button" onClick={() => onSort(k)} className={clsx("inline-flex items-center gap-1 uppercase hover:text-fg", active && "text-fg", align === "right" && "flex-row-reverse")}>
+      <button type="button" onClick={() => onSort(k)} className={clsx("inline-flex items-center gap-1 hover:text-fg", active && "text-fg", align === "right" && "flex-row-reverse")}>
         {label}
         <Icon className={clsx("size-3", !active && "opacity-40")} />
       </button>

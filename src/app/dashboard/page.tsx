@@ -78,8 +78,12 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
             {season.year} Championship <FixtureBadge kind={season.sourceKind} />
           </span>
         }
-        description={`${season.sourceName} · ${season.completedRaces} of ${season.totalRaces} rounds completed`}
-        actions={<SeasonSelect value={season.id} options={all.map((s) => ({ id: s.id, label: `${s.year} · ${s.sourceName}` }))} />}
+        eyebrow="Overview"
+        meta={[
+          { label: "Career", value: season.sourceName },
+          { label: "Rounds", value: `${season.completedRaces} of ${season.totalRaces} completed` },
+        ]}
+        actions={<SeasonSelect value={season.id} options={all.map((s) => ({ id: s.id, label: `${s.year}, ${s.sourceName}` }))} />}
       />
 
       <StatStrip cols={4}>
@@ -92,9 +96,9 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
       <div className="grid gap-4 xl:grid-cols-3">
         <Panel
           title="Championship progression"
-          subtitle="Cumulative points after each round · top 6"
+          subtitle="Cumulative points after each round, top 6"
           className="xl:col-span-2"
-          actions={<Link href={`/seasons/${season.id}`} className="text-xs text-fg-3 hover:text-accent">Season detail →</Link>}
+          actions={<Link href={`/seasons/${season.id}`} className="link text-xs font-medium">Season detail</Link>}
         >
           {ov.prog.rounds.length ? (
             <ProgressionChart
@@ -107,9 +111,9 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
           )}
         </Panel>
         <Panel
-          title={latest ? `Latest result · R${latest.race.round}` : "Latest result"}
-          subtitle={latest ? `${latest.race.name} · ${fmtDate(latest.race.raceDate)}` : undefined}
-          actions={latest && <Link href={`/races/${latest.race.id}`} className="text-xs text-fg-3 hover:text-accent">Full result →</Link>}
+          title={latest ? `Latest result, round ${latest.race.round}` : "Latest result"}
+          subtitle={latest ? `${latest.race.name}, ${fmtDate(latest.race.raceDate)}` : undefined}
+          actions={latest && <Link href={`/races/${latest.race.id}`} className="link text-xs font-medium">Full result</Link>}
           flush
         >
           {podium.length ? (
@@ -128,7 +132,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
                   </div>
                   <div className="text-right">
                     <div className="num text-sm">{fmtPoints(result.points)}</div>
-                    <div className="text-[10px] text-fg-3">pts · grid {result.gridPosition ?? "—"}</div>
+                    <div className="text-[10px] text-fg-3">pts, grid {result.gridPosition ?? "—"}</div>
                   </div>
                 </li>
               ))}
@@ -140,10 +144,10 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <Panel title="Drivers' championship" subtitle="Top 10" flush actions={<Link href={`/seasons/${season.id}`} className="text-xs text-fg-3 hover:text-accent">All →</Link>}>
+        <Panel title="Drivers' championship" subtitle="Top 10" flush actions={<Link href={`/seasons/${season.id}`} className="link text-xs font-medium">All drivers</Link>}>
           <DriverStandingsTable rows={ov.driverTable} limit={10} compact />
         </Panel>
-        <Panel title="Constructors' championship" flush actions={<Link href={`/seasons/${season.id}#constructors`} className="text-xs text-fg-3 hover:text-accent">Detail →</Link>}>
+        <Panel title="Constructors' championship" flush actions={<Link href={`/seasons/${season.id}#constructors`} className="link text-xs font-medium">Detail</Link>}>
           <ConstructorStandingsTable rows={ov.teamTable} compact />
         </Panel>
       </div>

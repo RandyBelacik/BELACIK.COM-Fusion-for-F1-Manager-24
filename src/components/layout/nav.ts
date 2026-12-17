@@ -13,6 +13,18 @@ export const NAV: NavItem[] = [
   { href: "/drivers", label: "Drivers", match: "/drivers" },
   { href: "/teams", label: "Teams", match: "/teams" },
   {
+    href: "/paddock/market",
+    label: "Paddock",
+    match: "/paddock",
+    children: [
+      { href: "/paddock/market", label: "Driver market" },
+      { href: "/paddock/finances", label: "Finances" },
+      { href: "/paddock/development", label: "Car development" },
+      { href: "/paddock/facilities", label: "Facilities" },
+      { href: "/paddock/pit-stops", label: "Pit stops" },
+    ],
+  },
+  {
     href: "/compare/drivers",
     label: "Compare",
     match: "/compare",

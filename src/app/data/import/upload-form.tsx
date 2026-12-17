@@ -150,8 +150,8 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
             </ul>
           )}
           {outcome.importId && (
-            <Link href={`/data/history/${outcome.importId}`} className="mt-2 inline-block text-xs text-fg-3 hover:text-accent">
-              View import record #{outcome.importId} →
+            <Link href={`/data/history/${outcome.importId}`} className="link mt-2 inline-block text-xs font-medium">
+              View import record #{outcome.importId}
             </Link>
           )}
         </div>
@@ -196,7 +196,7 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
             </ul>
           )}
           <Link href="/dashboard" className="mt-2 inline-block text-xs text-accent hover:underline">
-            Open dashboard →
+            Open dashboard
           </Link>
         </div>
       )}

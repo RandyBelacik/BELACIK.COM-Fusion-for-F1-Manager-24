@@ -22,7 +22,10 @@ export function SubNavView({ section, pathname }: { section: string; pathname: s
             key={c.href}
             href={c.href}
             aria-current={active ? "page" : undefined}
-            className={clsx("-mb-px border-b-2 pb-2 text-[13px] transition-colors", active ? "border-fg text-fg" : "border-transparent text-fg-2 hover:text-fg")}
+            className={clsx(
+              "-mb-px border-b-2 pb-2 text-[13px] transition-colors",
+              active ? "border-fg text-fg" : "border-transparent text-fg-2 hover:text-fg",
+            )}
           >
             {c.label}
           </Link>

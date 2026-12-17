@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PointsPerRoundChart } from "@/components/charts/points-bar-chart";
+import { DriverExtended } from "@/components/extended/driver-extended";
 import { PageHeader } from "@/components/layout/page-header";
 import { FixtureBadge, StatusBadge } from "@/components/ui/badge";
 import { ButtonLink, Explain, PageSkeleton, PositionCell, TableWrap, TeamSwatch } from "@/components/ui/misc";
@@ -73,14 +74,21 @@ async function Driver({ params }: { params: PageProps<"/drivers/[id]">["params"]
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow={[d.racingNumber != null ? `#${d.racingNumber}` : null, d.abbreviation, d.nationality].filter(Boolean).join(" · ") || "Driver"}
+        eyebrow="Driver"
         title={
           <span className="flex items-center gap-2">
             <TeamSwatch color={currentTeam?.color ?? null} className="h-5" />
             {d.firstName} <span className="uppercase tracking-wide">{d.lastName}</span> <FixtureBadge kind={row.sourceKind} />
           </span>
         }
-        description={`${currentTeam ? `${currentTeam.name} · ` : ""}${d.dateOfBirth ? `Born ${fmtDate(d.dateOfBirth)} · ` : ""}${row.sourceName}`}
+        meta={[
+          { label: "Team", value: currentTeam?.name },
+          { label: "Number", value: d.racingNumber != null ? `#${d.racingNumber}` : null },
+          { label: "Code", value: d.abbreviation },
+          { label: "Nationality", value: d.nationality },
+          { label: "Born", value: d.dateOfBirth ? fmtDate(d.dateOfBirth) : null },
+          { label: "Career", value: row.sourceName },
+        ]}
         actions={<ButtonLink href={`/compare/drivers?ids=${id}${mateIds[0] ? `,${mateIds[0]}` : ""}`}>Compare</ButtonLink>}
       />
 
@@ -152,8 +160,8 @@ async function Driver({ params }: { params: PageProps<"/drivers/[id]">["params"]
                   <div key={mate.id}>
                     <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
                       <span className="font-medium">vs {driverName(mate)}</span>
-                      <Link href={`/compare/drivers?ids=${id},${mate.id}`} className="text-xs text-fg-3 hover:text-accent">
-                        Detail →
+                      <Link href={`/compare/drivers?ids=${id},${mate.id}`} className="link text-xs font-medium">
+                        Detail
                       </Link>
                     </div>
                     <H2HBar label="Race" a={h.asTeammates.raceAhead[0]} b={h.asTeammates.raceAhead[1]} total={total} />
@@ -170,10 +178,14 @@ async function Driver({ params }: { params: PageProps<"/drivers/[id]">["params"]
       </div>
 
       {latestSeasonId != null && (
-        <Panel title={`Points per round · ${seasonsById.get(latestSeasonId)?.year}`} subtitle="Race + sprint points; empty bar = no result in that round">
+        <Panel title={`Points per round, ${seasonsById.get(latestSeasonId)?.year}`} subtitle="Race + sprint points; empty bar = no result in that round">
           <PointsPerRoundChart ariaLabel="Points scored per round" labels={latestRounds.map((r) => `R${r}`)} values={perRound} color={currentTeam?.color} />
         </Panel>
       )}
+
+      <Suspense fallback={null}>
+        <DriverExtended driverId={id} sourceId={d.sourceId} dateOfBirth={d.dateOfBirth} teamColor={currentTeam?.color ?? null} />
+      </Suspense>
 
       <Panel title="Recent race results" subtitle="Main races, most recent first (up to 30)" flush>
         <TableWrap>

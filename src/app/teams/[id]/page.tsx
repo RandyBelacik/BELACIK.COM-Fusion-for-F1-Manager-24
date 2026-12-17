@@ -4,12 +4,14 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PointsPerRoundChart } from "@/components/charts/points-bar-chart";
+import { TeamExtended } from "@/components/extended/team-extended";
 import { PageHeader } from "@/components/layout/page-header";
 import { FixtureBadge, StatusBadge } from "@/components/ui/badge";
 import { ButtonLink, Explain, PageSkeleton, PositionCell, TableWrap, TeamSwatch } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { Stat, StatStrip } from "@/components/ui/stat";
 import { computeTeamStats, constructorStandings } from "@/lib/analytics";
+import { onLight } from "@/lib/color";
 import { driverName, fmtNumber, fmtPercent, fmtPoints } from "@/lib/format";
 import { getDriversByIds, getTeam, listSeasons, loadFacts } from "@/services/data";
 
@@ -51,13 +53,16 @@ async function Team({ params }: { params: PageProps<"/teams/[id]">["params"] }) 
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow={t.nationality ?? "Constructor"}
+        eyebrow="Constructor"
         title={
           <span className="flex items-center gap-2">
             <TeamSwatch color={t.color} className="h-5" /> {t.name} <FixtureBadge kind={row.sourceKind} />
           </span>
         }
-        description={row.sourceName}
+        meta={[
+          { label: "Base", value: t.nationality },
+          { label: "Career", value: row.sourceName },
+        ]}
         actions={<ButtonLink href={`/compare/teams?ids=${id}`}>Compare</ButtonLink>}
       />
       <StatStrip cols={6}>
@@ -124,11 +129,11 @@ async function Team({ params }: { params: PageProps<"/teams/[id]">["params"] }) 
                       {d ? driverName(d) : c.driverId}
                     </Link>
                     <span className="num text-fg-2">
-                      {fmtPoints(c.points)} · {fmtPercent(c.share, 0)}
+                      {fmtPoints(c.points)} pts, {fmtPercent(c.share, 0)}
                     </span>
                   </div>
                   <div className="mt-1 h-1 overflow-hidden rounded-full bg-elevated">
-                    <div className="h-full" style={{ width: `${(c.share ?? 0) * 100}%`, background: t.color ?? "var(--color-accent)" }} />
+                    <div className="h-full" style={{ width: `${(c.share ?? 0) * 100}%`, background: onLight(t.color, "#0e7297") }} />
                   </div>
                 </li>
               );
@@ -139,10 +144,14 @@ async function Team({ params }: { params: PageProps<"/teams/[id]">["params"] }) 
       </div>
 
       {latest && (
-        <Panel title={`Points per round · ${latest.season.year}`} subtitle="Both cars, race + sprint">
+        <Panel title={`Points per round, ${latest.season.year}`} subtitle="Both cars, race + sprint">
           <PointsPerRoundChart ariaLabel="Team points per round" labels={latestRounds.map((r) => `R${r}`)} values={perRound} color={t.color} />
         </Panel>
       )}
+
+      <Suspense fallback={null}>
+        <TeamExtended teamId={id} sourceId={t.sourceId} teamName={t.name} teamColor={t.color} />
+      </Suspense>
     </div>
   );
 }
