@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import { CheckCircle2, FileUp, Loader2, TriangleAlert } from "lucide-react";
 import clsx from "clsx";
 import { buttonClass } from "@/components/ui/misc";
 import { fmtBytes } from "@/lib/format";
-import { uploadSaveAction, type UploadState } from "../actions";
+import { gzipJson, parseSaveInBrowser, SaveParseError, type ParseProgress } from "@/ingestion/browser/parse-save";
+import { importParsedAction, type UploadState } from "../actions";
 
 const ENTITY_LABELS: Record<string, string> = {
   drivers: "Drivers",
@@ -18,9 +19,39 @@ const ENTITY_LABELS: Record<string, string> = {
   qualifyingResults: "Qualifying results",
 };
 
+const STEP_LABELS: Record<ParseProgress["step"], string> = {
+  hashing: "Reading file…",
+  unpacking: "Unpacking save…",
+  reading: "Reading results…",
+};
+
 export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: number }) {
-  const [state, action, pending] = useActionState<UploadState, FormData>(uploadSaveAction, {});
+  const [state, action, uploading] = useActionState<UploadState, FormData>(importParsedAction, {});
   const [file, setFile] = useState<File | null>(null);
+  const [career, setCareer] = useState("");
+  const [progress, setProgress] = useState<ParseProgress | null>(null);
+  const [parseError, setParseError] = useState<{ message: string; details: string[] } | null>(null);
+  const pending = uploading || progress !== null;
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!file) return;
+    setParseError(null);
+    setProgress({ type: "progress", step: "hashing" });
+    try {
+      const { dataset, sha256 } = await parseSaveInBrowser(file, career.trim() || undefined, setProgress);
+      const form = new FormData();
+      form.set("dataset", await gzipJson(dataset), "dataset.json.gz");
+      form.set("sha256", sha256);
+      form.set("filename", file.name);
+      form.set("fileBytes", String(file.size));
+      startTransition(() => action(form));
+    } catch (err) {
+      setParseError(err instanceof SaveParseError ? { message: err.message, details: err.details } : { message: "The save could not be read in this browser.", details: [] });
+    } finally {
+      setProgress(null);
+    }
+  }
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const tooLarge = file != null && file.size > maxBytes;
@@ -28,7 +59,7 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
 
   return (
     <div className="space-y-4">
-      <form action={action} className="space-y-4">
+      <form onSubmit={submit} className="space-y-4">
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -60,7 +91,7 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
           {file && (
             <div className={clsx("mt-3 font-mono text-xs", tooLarge ? "text-neg" : "text-fg-2")}>
               {file.name} · {fmtBytes(file.size)}
-              {tooLarge && " · too large for web upload, use the local import helper"}
+              {tooLarge && " · too large"}
             </div>
           )}
         </div>
@@ -70,21 +101,37 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
             <input
               name="career"
               maxLength={80}
-              placeholder="Defaults to the file name"
+              value={career}
+              onChange={(e) => setCareer(e.target.value)}
+              placeholder="Defaults to your team's name"
               disabled={!enabled || pending}
               className="h-8 rounded border border-line-strong bg-elevated px-2.5 text-[13px] placeholder:text-fg-3"
             />
           </label>
           <button type="submit" disabled={!enabled || pending || !file || tooLarge} className={buttonClass("primary")}>
             {pending ? <Loader2 className="size-4 animate-spin" /> : <FileUp className="size-4" />}
-            {pending ? "Importing…" : "Import"}
+            {progress ? STEP_LABELS[progress.step] : uploading ? "Saving…" : "Import"}
           </button>
         </div>
         <p className="text-xs text-fg-3">
-          Imports with the same career name update the same data source. Re-importing an identical file is detected and changes nothing.
+          Your save is read in this browser and never uploaded; only the extracted results are sent. Imports with the same career name update the same data source, and re-importing an identical file changes nothing.
         </p>
       </form>
 
+      {parseError && (
+        <div role="alert" className="rounded-md border border-neg/30 bg-neg/[0.06] p-3 text-[13px]">
+          <div className="flex items-center gap-2 font-medium text-neg">
+            <TriangleAlert className="size-4" /> {parseError.message}
+          </div>
+          {parseError.details.length > 0 && (
+            <ul className="mt-2 max-h-48 list-disc space-y-0.5 overflow-auto pl-6 font-mono text-xs text-fg-2">
+              {parseError.details.map((d, i) => (
+                <li key={i}>{d}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {state.error && (
         <div role="alert" className="flex items-start gap-2 rounded-md border border-neg/30 bg-neg/[0.06] p-3 text-[13px] text-neg">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" /> {state.error}

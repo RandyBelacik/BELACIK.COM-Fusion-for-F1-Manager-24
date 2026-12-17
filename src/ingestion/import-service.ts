@@ -62,6 +62,28 @@ export async function importFile(
   return runImport(db, { adapter: adapter.id, filename, sha, bytes: file.bytes.byteLength }, () => adapter.extract(file.bytes, filename, options));
 }
 
+/**
+ * Imports a dataset that the user's browser extracted from a save (see src/ingestion/browser).
+ * The payload is untrusted: it goes through the same validation as server-side extraction, and the
+ * source kind is fixed to a game save so a client cannot create or overwrite the fixture.
+ */
+export async function importParsedDataset(
+  db: Db,
+  dataset: unknown,
+  meta: { filename: string; fileSha256: string; fileBytes: number },
+): Promise<ImportOutcome> {
+  const filename = safeName.catch("upload").parse(meta.filename.replace(/[\\/]/g, "_"));
+  if (!/^[0-9a-f]{64}$/.test(meta.fileSha256) || !Number.isSafeInteger(meta.fileBytes) || meta.fileBytes <= 0) {
+    return { status: "failed", importId: null, error: "Invalid upload metadata.", details: [] };
+  }
+  const parsed = canonicalDataset.safeParse(dataset);
+  if (!parsed.success || parsed.data.source.game !== "f1m24") {
+    return { status: "failed", importId: null, error: "The extracted data is not a valid F1 Manager 24 dataset.", details: [] };
+  }
+  const input: CanonicalDatasetInput = { ...parsed.data, source: { ...parsed.data.source, kind: "game_save", game: "f1m24" } };
+  return runImport(db, { adapter: "f1m24", filename, sha: meta.fileSha256, bytes: meta.fileBytes }, async () => input);
+}
+
 /** Imports an already-built canonical dataset (used by the development fixture). */
 export async function importDataset(db: Db, dataset: CanonicalDatasetInput, label: string): Promise<ImportOutcome> {
   const json = JSON.stringify(dataset);
