@@ -1,0 +1,140 @@
+/**
+ * Extended save data: the metric functions in src/lib/analytics/extended.ts and the persistence of
+ * the canonical `extras` (replace semantics, exclusive arc on contracts, reference checks).
+ */
+import { count, eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { closeDb, getDb, type Db } from "@/db/client";
+import { runMigrations } from "@/db/migrate";
+import { contracts, financeTransactions, pitStops, pitStopStages, sourceSnapshots } from "@/db/schema";
+import { buildDevFixture } from "@/ingestion/adapters/dev-fixture";
+import type { CanonicalDatasetInput } from "@/ingestion/canonical";
+import { importDataset } from "@/ingestion/import-service";
+import { createWorkspace, type Workspace } from "@/ingestion/workspaces";
+import { attributeAverage, balanceSeries, financeByCategory, latestDesigns, median, pitStopSummary } from "@/lib/analytics";
+
+describe("extended metrics", () => {
+  it("median handles odd, even and empty lists", () => {
+    expect(median([3, 1, 2])).toBe(2);
+    expect(median([4, 1, 3, 2])).toBe(2.5);
+    expect(median([])).toBeNull();
+  });
+
+  it("pit stop summary keeps incident stops out of the median but in the mean", () => {
+    const s = (teamId: number, durationMs: number, incidentDelayMs = 0) => ({ teamId, driverId: 1, raceId: 1, durationMs, incidentDelayMs });
+    const [a, b] = pitStopSummary([s(1, 2400), s(1, 2600), s(1, 2500, 3000), s(2, 2300), s(2, 3100)]);
+    expect(a).toMatchObject({ teamId: 1, stops: 3, fastestMs: 2400, medianCleanMs: 2500, withIncident: 1, under2_5s: 1 });
+    expect(a.meanMs).toBeCloseTo((2400 + 2600 + 5500) / 3);
+    expect(b).toMatchObject({ teamId: 2, medianCleanMs: 2700 });
+  });
+
+  it("splits signed transactions into income and expense per category", () => {
+    const out = financeByCategory([
+      { amount: 100, category: "prize" },
+      { amount: -40, category: "wages" },
+      { amount: -10, category: "wages" },
+    ]);
+    expect(out).toEqual([
+      { category: "prize", income: 100, expense: 0, count: 1, net: 100 },
+      { category: "wages", income: 0, expense: 50, count: 2, net: -50 },
+    ]);
+  });
+
+  it("reconstructs the balance backwards from the balance at the save date", () => {
+    const { opening, points } = balanceSeries(150, [
+      { date: "2024-01-02", amount: -20 },
+      { date: "2024-01-01", amount: 100 },
+      { date: "2024-01-02", amount: 10 },
+    ]);
+    expect(points).toEqual([
+      { date: "2024-01-01", balance: 160 },
+      { date: "2024-01-02", balance: 150 },
+    ]);
+    expect(opening).toBe(60);
+  });
+
+  it("averages attributes on a 0–100 scale and returns null without data", () => {
+    expect(attributeAverage([{ value: 80, max: 100 }, { value: 5, max: 10 }])).toBe(65);
+    expect(attributeAverage([])).toBeNull();
+  });
+
+  it("finds the latest design per team and part", () => {
+    const d = (id: number, teamId: number, partType: string, designNumber: number) => ({ id, teamId, partType, designNumber, completedDate: null, fitted: 0 });
+    const { latest, counts } = latestDesigns([d(1, 1, "floor", 1), d(2, 1, "floor", 3), d(3, 1, "floor", 2), d(4, 2, "floor", 1)]);
+    expect(latest.get("1|floor")?.id).toBe(2);
+    expect(counts.get("1|floor")).toBe(3);
+    expect(counts.get("2|floor")).toBe(1);
+  });
+});
+
+describe("extended data persistence", () => {
+  let db: Db;
+  let ws: Workspace;
+  beforeAll(async () => {
+    delete process.env.DATABASE_URL;
+    process.env.PGLITE_DIR = "memory://";
+    db = await getDb();
+    await runMigrations(db);
+    ws = await createWorkspace(db);
+  });
+  afterAll(() => closeDb());
+
+  function withExtras(variant: number): CanonicalDatasetInput {
+    const ds: CanonicalDatasetInput = structuredClone(buildDevFixture());
+    ds.source = { ...ds.source, slug: "extras-test", name: "Extras test", kind: "dataset" };
+    const [d1, d2] = ds.drivers;
+    const [t1] = ds.teams;
+    const race = ds.seasons.at(-1)!.races.find((r) => r.completed)!;
+    race.pitStops = [
+      { driverRef: d1.ref, teamRef: t1.ref, stop: 1, lap: 20, durationMs: 2400, incidentDelayMs: 0, stages: [{ stage: "raise_car", durationMs: 400 }, { stage: "fit_tyres", durationMs: 2000 }] },
+    ];
+    race.pitStopAwards = [{ teamRef: t1.ref, driverRef: d1.ref, position: 1, timeMs: 2400, points: 25 }];
+    ds.extras = {
+      asOfDate: "2024-05-20",
+      playerTeamRef: t1.ref,
+      staff: [{ ref: "s1", role: "race_engineer", firstName: "A", lastName: "Engineer", attributes: [{ key: "feedback", value: 80, max: 100 }] }],
+      contracts: [
+        { teamRef: t1.ref, driverRef: d1.ref, positionInTeam: 1, salary: 1_000_000, endSeason: 2025 },
+        { teamRef: t1.ref, staffRef: "s1", positionInTeam: 1, salary: 500_000 },
+      ],
+      teamFinances: [{ teamRef: t1.ref, balance: 10_000_000 }],
+      transactions: Array.from({ length: variant }, (_, i) => ({ teamRef: t1.ref, date: "2024-01-0" + (i + 1), amount: -1000 * (i + 1), category: "staff_wages" })),
+      driverProfiles: [{ driverRef: d2.ref, marketability: 50, attributes: [{ key: "braking", value: 70, max: 100 }] }],
+    };
+    return ds;
+  }
+
+  it("stores extras and replaces them on re-import instead of accumulating", async () => {
+    const first = await importDataset(db, ws.id, withExtras(3), "extras v1");
+    expect(first.status).toBe("succeeded");
+    if (first.status !== "succeeded") return;
+    expect(first.summary.entities.contracts.inserted).toBe(2);
+    expect(first.summary.entities.pitStopStages.inserted).toBe(2);
+    expect((await db.select({ n: count() }).from(financeTransactions))[0].n).toBe(3);
+    const [snap] = await db.select().from(sourceSnapshots);
+    expect(snap.asOfDate).toBe("2024-05-20");
+
+    const second = await importDataset(db, ws.id, withExtras(2), "extras v2");
+    expect(second.status).toBe("succeeded");
+    expect((await db.select({ n: count() }).from(financeTransactions))[0].n).toBe(2);
+    expect((await db.select({ n: count() }).from(contracts))[0].n).toBe(2);
+    expect((await db.select({ n: count() }).from(pitStops))[0].n).toBe(1);
+    expect((await db.select({ n: count() }).from(pitStopStages))[0].n).toBe(2);
+  });
+
+  it("rejects a contract that names both a driver and a staff member, at both layers", async () => {
+    const ds = withExtras(1);
+    ds.extras!.contracts![0] = { ...ds.extras!.contracts![0], staffRef: "s1" };
+    const out = await importDataset(db, ws.id, ds, "bad contract");
+    expect(out.status).toBe("failed");
+    const [c] = await db.select().from(contracts).limit(1);
+    await expect(db.update(contracts).set({ staffId: c.staffId ?? 1, driverId: c.driverId ?? 1 }).where(eq(contracts.id, c.id))).rejects.toThrow();
+  });
+
+  it("rejects extras that reference unknown teams or drivers", async () => {
+    const ds = withExtras(1);
+    ds.extras!.teamFinances = [{ teamRef: "no-such-team", balance: 1 }];
+    const out = await importDataset(db, ws.id, ds, "bad ref");
+    expect(out.status).toBe("failed");
+  });
+});

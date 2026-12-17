@@ -48,6 +48,14 @@ here. Read them before quoting page numbers. Used in [MATURITNA_PRACA.md](../MAT
 | formula1.com, fastest-lap point scrapped from 2025 (Oct 2024) | 1.1 rule changes |
 | AWS, Formula 1 and AWS, https://aws.amazon.com/sports/f1/ | 1.1 data in broadcasts (F1 Insights) |
 
+## Design sources (redesign, December 2026)
+
+| Source | Used for |
+|---|---|
+| Oracle JET 21.1.1, npm package `@oracle/oraclejet`, file `dist/pcss/oj/21.1.1/oj/all-components/themes/redwood/oj.redwood.cssvars.settings.css` (read 2026-12-17) | Neutral, brand, status and data-visualisation colours of the light theme |
+| W3C. Web Content Accessibility Guidelines (WCAG) 2.2, 2023. https://www.w3.org/TR/WCAG22/ | Contrast minimum 4.5:1 and the relative luminance formula used in `src/lib/color.ts` |
+| Anthropic `frontend-design`, Vercel `web-design-guidelines`, AccessLint skills (agent skills used while redesigning) | Review checklists; nothing copied into the code |
+
 ## Still to research
 
 Normal forms (a database textbook), sports statistics literature beyond the above.

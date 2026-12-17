@@ -38,9 +38,9 @@ Without `DATABASE_URL`, the app and scripts use PGlite in `./.data/pglite` (sing
 ## Layout
 
 ```
-src/app/            routes (dashboard, seasons, races, drivers, teams, compare/*, data/*, about)
+src/app/            routes (dashboard, seasons, races, drivers, teams, paddock/*, compare/*, data/*, about)
 src/components/     layout/, ui/, tables/, charts/ (ECharts, client)
-src/services/       server-only data access + view models (UI never queries the DB directly)
+src/services/       server-only data access + view models (UI never queries the DB directly); extended.ts = paddock data
 src/lib/analytics/  pure metric functions (single source of truth for definitions)
 src/lib/format/     formatting; missing values render as "—"
 src/ingestion/      canonical model (Zod), adapters/, persist.ts (one transaction), import-service.ts
@@ -83,6 +83,11 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
 - F1M24 mapping (`src/ingestion/adapters/f1m24/mapping.ts`) is verified on one real save (build 1.11.0);
   the findings are in its header and docs/DATA_EXTRACTION.md. Saves are personal data: never commit one;
   use `F1M24_SAMPLE_SAV=path npm test` for the real-save test.
+- Extended save data (`adapters/f1m24/extras.ts`, `ingestion/persist-extras.ts`) is replaced, not upserted, on
+  every import of a source. Unverified game codes are shown as stored and marked "unverified".
+- UI: light theme with the Oracle Redwood palette (values from Oracle JET 21.1.1 CSS variables, see
+  docs/UI_DESIGN_SYSTEM.md); team colours go through `onLight()`; SERIES_COLORS live in `charts/palette.ts`
+  so server components can import them (importing values from a "use client" module yields a reference).
 - Saves are parsed in the browser (`src/ingestion/browser`, Web Worker); the server only receives the
   canonical dataset (Vercel Hobby: 4.5 MB request limit). Adapter code must stay platform-neutral
   (Uint8Array, no Buffer/node: imports); platform pieces live in `src/ingestion/platform`.

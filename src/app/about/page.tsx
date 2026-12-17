@@ -25,17 +25,33 @@ const TEAM_METRICS: [string, string][] = [
   ["Driver contribution", "Share of the team's points scored by each driver while driving for it."],
 ];
 
+const PADDOCK_METRICS: [string, string][] = [
+  ["Pit stop time", "Stationary time: the sum of the stop's stage durations as recorded by the game. An incident delay is stored separately."],
+  ["Median clean stop", "Median stationary time over stops without an incident delay, so a few very slow stops do not hide a crew's usual pace."],
+  ["Pit crew championship", "Sum of the game's fastest-pit-stop award points per team in a season."],
+  ["Balance history", "Calculated backwards from the balance at the save date by removing each day's transactions. The opening balance is the result, not a stored value."],
+  ["Rating", "Our own mean of a person's attributes on a 0–100 scale. Not the game's overall rating, whose weighting is not stored in the save."],
+  ["Current part design", "The design fitted to the cars at the save date; when none is fitted, the newest completed design."],
+  ["Unverified codes", "Contract positions other than race seats and reserve, and the units of part stat values, are shown as stored and marked where relevant."],
+];
+
 export default function AboutPage() {
   return (
     <div className="space-y-4">
       <PageHeader
+        eyebrow="About"
         title="Methodology"
         description="How data is stored and how every figure is calculated."
       />
       <div className="grid gap-4 xl:grid-cols-2">
-        <Panel title="Driver metrics">
-          <Definitions rows={DRIVER_METRICS} />
-        </Panel>
+        <div className="space-y-4">
+          <Panel title="Driver metrics">
+            <Definitions rows={DRIVER_METRICS} />
+          </Panel>
+          <Panel title="Paddock metrics" subtitle="Contracts, finances, facilities, car parts and pit stops">
+            <Definitions rows={PADDOCK_METRICS} />
+          </Panel>
+        </div>
         <div className="space-y-4">
           <Panel title="Constructor metrics">
             <Definitions rows={TEAM_METRICS} />

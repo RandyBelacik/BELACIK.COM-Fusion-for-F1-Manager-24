@@ -64,6 +64,23 @@ classified the race is reported as "neither classified" and awarded to nobody. Q
 uses races where both have a qualifying position. "As teammates" restricts to races in the same team,
 which is the fairer driver comparison because the car is equal.
 
+## Extended data metrics (`src/lib/analytics/extended.ts`, tested in `tests/extended.test.ts`)
+
+| Metric | Definition |
+|---|---|
+| Stationary time | Sum of the stage durations of a pit stop (raise car … release car). Verified on a real save: for every awarded stop it equals the game's own fastest-stop time. |
+| Incident delay | Separate delay the game records for a stop (maximum over its stages); not part of stationary time. |
+| Median clean stop | Median stationary time over a team's stops without an incident delay. The median is used because a few very slow stops would distort a mean. |
+| Mean incl. delays | Mean of stationary time + incident delay over all stops. |
+| Pit crew championship | Sum of the game's fastest-pit-stop award points per team in a season. |
+| Income / expense by category | Sum of positive / negative ledger transactions per game category. |
+| Balance history | Reconstructed backwards: balance at end of day *d* = balance at the save date − sum of transactions after *d*. The opening balance is the result of that calculation, not a stored value. |
+| Rating (our average) | Mean of a person's attributes scaled to 0–100 (value ÷ max × 100). It is **not** the game's overall rating, whose weighting is not stored in the save. |
+| Current part design | The highest-numbered design fitted to the cars at the save date; if none is fitted, the newest completed design. |
+
+Charts that compare team balances leave out a team whose balance is more than five times the median
+(e.g. a custom team with a large starting budget) and say so next to the chart; tables always list it.
+
 ## Interpretation caveats
 
 Comparisons between drivers of different teams mix driver and car performance. Small samples (a few

@@ -13,7 +13,7 @@ _Last updated: 2026-12-17_
 | Racing League Tools research | 🟡 | Org and RLT-Recorder README read; code not inspected |
 | Swofty Launcher inspection | ✅ | Binaries only; F1 25 mod launcher installer, not relevant (see DATA_EXTRACTION.md) |
 | F1 Manager 24 save research | ✅ | Verified on a real save (build 1.11.0); see DATA_EXTRACTION.md |
-| Claude Code skills (section 4 of the brief) | ⏳ | Not installed: skill repositories outside this project could not be inspected from this session. Install manually after reviewing each SKILL.md. |
+| Claude Code skills (section 4 of the brief) | 🟡 | Installed in the cloud development session (frontend-design, web-design-guidelines, react-best-practices, composition-patterns, react-native-skills, ui-ux-pro-max, bencium UX designers, AccessLint); not part of the repository and not on the author's PC |
 | Architecture, CLAUDE.md, docs | ✅ | `docs/` |
 
 ## Milestone 2: Design and frontend
@@ -25,6 +25,8 @@ _Last updated: 2026-12-17_
 | Reusable components (panels, stats, tables, badges, charts, skeletons) | ✅ |
 | Responsive layout (desktop first, collapsible mobile menu) | ✅ (basic) |
 | Rebrand to BELACIK.COM Fusion; neutral redesign (top navigation, sentence-case labels, less filler copy); build numbers `0.1.N` in the footer | ✅ |
+| Light redesign in the Oracle Redwood style (palette from Oracle JET 21.1.1), title band with facts row, dark header band | ✅ |
+| Paddock section: driver market, finances, car development, facilities, pit stops; extended driver, team and race sections | ✅ |
 
 ## Milestone 3: Database
 
@@ -36,6 +38,7 @@ _Last updated: 2026-12-17_
 | Development fixture (fictional, labelled) | ✅ |
 | Hosted PostgreSQL (Neon, Vercel integration) | ✅ |
 | Workspaces (private per-visitor data, secret links, retention) | ✅ |
+| Extended save data: 16 tables (contracts, staff, ratings, career records, practice, pit stops, finances, facilities, part designs), replace semantics | ✅ |
 
 ## Milestone 4: Data management
 

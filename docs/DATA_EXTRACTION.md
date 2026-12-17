@@ -41,6 +41,27 @@ reproduced here and no offsets are hard-coded.
 | `Staff_DriverData.LastKnownDriverNumber` is the racing number; `AssignedCarNumber` is the car slot (1/2) | Racing number imported |
 | `DOB_ISO` is sometimes unpadded (`2000-7-9`) | Normalised to ISO 8601 |
 
+### Extended data (`src/ingestion/adapters/f1m24/extras.ts`)
+
+| Finding | Consequence in the adapter |
+|---|---|
+| `Player_State.Day` is the current game day (45432 = 2024-05-20 in the sample) | Stored as the as-of date of the snapshot |
+| `Staff_PerformanceStats` holds (StaffID, StatID, Val, Max); names in `Staff_Enum_PerformanceStatTypes`. Drivers have nine stats (cornering … accuracy), other staff types their own subsets | Attributes imported as snake_case keys with value and max |
+| `Staff_Contracts.ContractType` 0 = current. Drivers: `PosInTeam` 1/2 race seats, 3 reserve; 6 and 7 also occur and are **not verified** | Only current contracts of F1 teams; unverified positions are shown as "Position N (unverified)" |
+| `StaffType` 1–4 = technical chief, race engineer, head of aerodynamics, sporting director | Imported as staff with ratings |
+| Career statistics in `Staff_Driver_RaceRecordBeforeGameStart` (per series) and `Staff_Driver_RaceRecordPerSeason` (no series column) | Per-season records are imported for F1 teams only; counts are capped at starts |
+| A pit stop's stationary time equals the sum of its stages in `Races_PitStopTimings`: for every awarded stop of the first race this sum equals `Races_PitStopResults.FastestPitStopTime` (checked, e.g. 2.468 s) | Stationary time stored as that sum; the incident delay separately |
+| `Races_PitStopResults` stores FLT_MAX (3.4·10^38) as the time of a car without a stop | Imported as "no time" (valid only for 0 < t < 600 s) |
+| `Finance_Transactions` covers every day since 2024-01-01 for all F1 teams; `Finance_TeamBalance` is the balance at the save date; categories in `Finance_Enum_TransactionType` | Full ledger imported; balance history reconstructed from it |
+| `Buildings_HQ` joined with `Buildings` and `Building_Enum_Types` gives each facility's level (`UpgradeLevel`) and condition (`DegradationValue`, 0–1) | Imported per team |
+| `Parts_Designs` + `Parts_Enum_Type` + `Parts_Designs_StatValues` (Value, UnitValue; deprecated stats skipped); `Parts_CarLoadout` shows what is fitted | Designs, costs, stat values and fitted counts imported; the meaning of UnitValue units is not verified |
+| `Races_PracticeResults` holds FP1–FP3 for all series (`RaceFormula`) | F1 only |
+
+Every lookup checks that its table and columns exist; a missing table only adds a warning, so older or
+newer game builds still import their results. Real sample: 31 drivers, 11 teams, 55 staff, 86
+contracts, 24 career records, 374 practice rows, 276 pit stops, 154 award rows, 2,604 transactions,
+175 facilities and 189 part designs; no consistency errors.
+
 ## Design
 
 ```

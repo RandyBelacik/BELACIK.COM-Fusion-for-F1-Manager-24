@@ -17,3 +17,6 @@
 | Tests | Browser parsing is tested in Node (same code path) and manually in Chromium; no Playwright suite in CI | Planned |
 | AI/ML | Not started (thesis 2.6–2.7) | Planned, intentionally deferred |
 | Theory | Thesis chapters 1.1–1.6 not yet written | Planned |
+- Extended data: the meaning of contract positions 6 and 7 and the units of part stat values (`UnitValue`)
+  are not verified; they are shown as stored and marked. Careers imported before the extended data was
+  added must be imported again to show it.

@@ -6,8 +6,9 @@ na spracovanie dát z motoršportových simulácií*.
 
 Výsledkom je webová aplikácia **BELACIK.COM Fusion**. Hráč do nej nahrá uloženú hru (`.sav`) z
 F1 Manager 24 a aplikácia z nej zostaví relačnú databázu jeho kariéry: jazdcov, tímy, kalendár,
-kvalifikácie a výsledky pretekov. Z nich potom počíta poradie šampionátu, porovnania jazdcov a tímov
-a grafy vývoja sezóny.
+tréningy, kvalifikácie, výsledky pretekov, zastávky v boxoch, zmluvy, financie, budovy a vývoj
+súčiastok auta. Z nich počíta poradie šampionátu, porovnania jazdcov a tímov, štatistiky zastávok,
+finančnú históriu tímov a grafy vývoja sezóny.
 
 | | |
 |---|---|
@@ -17,19 +18,51 @@ a grafy vývoja sezóny.
 | Nasadenie | Vercel, každý návštevník má vlastný súkromný pracovný priestor |
 | Verzie | `Build 0.1.N`, kde N je počet commitov v histórii (zobrazené v pätičke stránky) |
 
-Technická dokumentácia (v angličtine) je v priečinku [`docs/`](docs/). Tento súbor sumarizuje
-teoretickú časť a prepája ju s tým, čo je v aplikácii naozaj implementované.
+## Ako čítať tento dokument
+
+Kapitoly zodpovedajú štruktúre písomnej časti práce: úvod a ciele, teoretická časť (1.1–1.5),
+praktická časť (2.1–2.11), záver a zdroje. Text je pripravený tak, aby sa dal prevziať do oficiálnej
+práce a upraviť štylisticky. Všetky čísla v praktickej časti pochádzajú z kódu v tomto repozitári
+alebo z overenia na reálnej uloženej hre; pri tvrdeniach, ktoré overené nie sú, je to výslovne
+uvedené. Technická dokumentácia (v angličtine) je v priečinku [`docs/`](docs/).
+
+---
+
+## Úvod
+
+Motoršport patrí k športom, ktoré produkujú najviac dát: každé auto Formuly 1 posiela počas pretekov
+telemetriu, tímy vyhodnocujú časy kôl, zastávky v boxoch aj financie a výsledky sa uchovávajú
+desaťročia. Manažérske simulácie, napríklad F1 Manager 24, tento svet napodobňujú. Hráč vedie tím,
+rozhoduje o stratégii, vývoji auta, zmluvách a rozpočte, a hra si pritom ukladá veľké množstvo údajov.
+Tie však zostávajú skryté v súbore uloženej hry a samotná hra ich ukazuje len po častiach.
+
+Práca sa zaoberá tým, ako tieto dáta získať, uložiť do relačnej databázy a premeniť na prehľadné
+štatistiky. Praktickým výstupom je verejná webová aplikácia, do ktorej ktokoľvek nahrá svoju uloženú
+hru a uvidí analýzu vlastnej kariéry bez inštalácie a programovania.
+
+## Ciele práce
+
+1. Analyzovať formát uloženej hry F1 Manager 24 a zistiť, ktoré údaje obsahuje.
+2. Navrhnúť relačný dátový model, ktorý tieto údaje uloží bez straty historickej presnosti.
+3. Implementovať import, ktorý dáta overí a uloží celé alebo vôbec (transakčne).
+4. Definovať a implementovať štatistické ukazovatele s jasnými pravidlami (chýbajúca hodnota nie je
+   nula).
+5. Vytvoriť webové rozhranie, ktoré dáta zobrazí prehľadne podľa zásad vizualizácie dát.
+6. Zabezpečiť, aby si každý používateľ videl len svoje dáta, a overiť funkčnosť automatickými testami.
 
 ## Stav: čo je hotové
 
 - **Implementované:** čítanie uloženej hry priamo v prehliadači, mapovanie tabuliek hry na vlastný
   dátový model, validácia na serveri, uloženie v jednej transakcii, súkromné pracovné priestory,
-  poradie jazdcov a konštruktérov, detail pretekov, jazdca, tímu a sezóny, porovnania, grafy.
+  poradie jazdcov a konštruktérov, detail pretekov (vrátane tréningov a zastávok), jazdca (hodnotenia,
+  zmluva, celková kariéra), tímu (financie, personál, budovy, vývoj auta) a sezóny, sekcia *Paddock*
+  (trh jazdcov, financie, vývoj auta, budovy, zastávky v boxoch), porovnania, grafy.
 - **Overené:** mapovanie bolo overené na reálnej uloženej hre (build hry 1.11.0). Body vypočítané z
   importovaných výsledkov sa zhodujú s tabuľkou šampionátu, ktorú si ukladá samotná hra, pre každého
   jazdca. Túto kontrolu aplikácia opakuje pri každom importe.
 - **Čiastočne:** podporovaný je len F1 Manager 24; iné buildy hry môžu mať inú schému (import vtedy
-  skončí chybou so zoznamom nájdených tabuliek, nič sa neodhaduje).
+  skončí chybou so zoznamom nájdených tabuliek, nič sa neodhaduje). Význam niektorých kódov (pozície
+  6 a 7 v tíme, jednotky hodnôt súčiastok) nie je overený a aplikácia to pri nich uvádza.
 - **Plánované:** používateľské účty (zatiaľ súkromný odkaz), ďalšie zdroje dát.
 
 Podrobnosti: [`docs/DEVELOPMENT_PROGRESS.md`](docs/DEVELOPMENT_PROGRESS.md),
@@ -37,7 +70,7 @@ Podrobnosti: [`docs/DEVELOPMENT_PROGRESS.md`](docs/DEVELOPMENT_PROGRESS.md),
 
 ---
 
-## Teoretická časť
+## 1 Teoretická časť
 
 ### 1.1 Motoršport a význam dátovej analýzy
 
@@ -46,13 +79,15 @@ Podrobnosti: [`docs/DEVELOPMENT_PROGRESS.md`](docs/DEVELOPMENT_PROGRESS.md),
 | Vrstva | Príklady | Typická granularita |
 |---|---|---|
 | Výsledky | poradie v cieli, štartová pozícia, počet kôl, stav (dokončil, DNF, DSQ), body | jeden riadok na jazdca a podujatie |
-| Kvalifikácia | poradie, najrýchlejšie kolo v Q1/Q2/Q3, odstup od najlepšieho | jeden riadok na jazdca a kvalifikáciu |
-| Časovanie | časy kôl a sektorov, zastávky v boxoch, typ pneumatík | jeden riadok na kolo |
+| Kvalifikácia a tréningy | poradie, najrýchlejšie kolo, odstup od najlepšieho, počet kôl | jeden riadok na jazdca a časť podujatia |
+| Časovanie | časy kôl a sektorov, zastávky v boxoch, typ pneumatík | jeden riadok na kolo alebo zastávku |
 | Telemetria | rýchlosť, otáčky, plyn, brzda, prevodový stupeň, poloha na trati | desiatky vzoriek za sekundu |
+| Tím a podnik | zmluvy, platy, rozpočet, budovy, vývoj súčiastok | jeden riadok na zmluvu, transakciu, súčiastku |
 | Kontext | kalendár, okruhy, tímy, prestupy jazdcov, pravidlá bodovania | podľa sezóny |
 
-Aplikácia pracuje s prvými dvoma vrstvami a s kontextom, pretože tie uloženie hry F1 Manager 24
-obsahuje v ucelenej podobe (pozri 1.2).
+Aplikácia pracuje s výsledkami, kvalifikáciou a tréningami, so zastávkami v boxoch, s údajmi o tíme a
+s kontextom, pretože tie uloženie hry F1 Manager 24 obsahuje v ucelenej podobe (pozri 1.2).
+Telemetriu ani jednotlivé kolá uložená hra v použiteľnej podobe neobsahuje.
 
 **Ako dáta pomáhajú hodnotiť výkon.** Samotný počet bodov hovorí o výsledku, nie o výkone. Preto sa
 používajú odvodené ukazovatele, napríklad:
@@ -61,7 +96,9 @@ používajú odvodené ukazovatele, napríklad:
 - podiel dokončených pretekov (spoľahlivosť),
 - súboj s tímovým kolegom v kvalifikácii a v pretekoch (rovnaké auto, teda najférovejšie porovnanie),
 - body na štart, počet víťazstiev, pódií a pole position,
-- vývoj kumulatívnych bodov počas sezóny.
+- vývoj kumulatívnych bodov počas sezóny,
+- medián času zastávky v boxoch (výkon mechanikov),
+- vývoj zostatku na účte tímu a rozdelenie príjmov a výdavkov.
 
 Definície všetkých ukazovateľov sú na jednom mieste v kóde (`src/lib/analytics`) a opísané v
 [`docs/ANALYTICS_METHODOLOGY.md`](docs/ANALYTICS_METHODOLOGY.md) aj na stránke *Methodology* v aplikácii.
@@ -72,8 +109,8 @@ priemernú pozíciu 0, ale „—“).
 pneumatiky), pri vývoji auta a pri hodnotení jazdcov. Dáta sa dostávajú aj k fanúšikom: Formula 1 a
 Amazon Web Services spolupracujú na grafikách „F1 Insights“, ktoré počas prenosu ukazujú
 napr. pravdepodobnosti stratégií a porovnania výkonu [6]. V manažérskej hre robí hráč podobné
-rozhodnutia (stratégia, vývoj auta, výber jazdcov) a analýza jeho vlastnej kariéry mu ukazuje, ktoré
-rozhodnutia fungovali.
+rozhodnutia (stratégia, vývoj auta, výber jazdcov, rozpočet) a analýza jeho vlastnej kariéry mu
+ukazuje, ktoré rozhodnutia fungovali.
 
 **Pravidlá sa menia, dáta s nimi.** Príkladom je bod za najrýchlejšie kolo: v sezóne 2024 ho dostal
 jazdec v prvej desiatke, od sezóny 2025 ho FIA zrušila [7]. Analytický systém preto musí poznať
@@ -104,16 +141,25 @@ história, ktorú nikde inde nenájde. Hra ich zároveň uchováva štruktúrova
 |---|---|---|
 | `Races`, `Races_Tracks` | kalendár, okruh, stav podujatia, deň konania | sezóny a podujatia |
 | `Races_Results`, `Races_QualifyingResults`, `Races_SprintResults` | poradie, štart, kolá, body, časy | výsledky a kvalifikácie |
-| `Staff_BasicData`, `Staff_DriverData` | meno, dátum narodenia, národnosť, štartové číslo | jazdci |
+| `Races_PracticeResults` | najlepšie kolo a počet kôl v tréningoch FP1–FP3 | tréningy |
+| `Races_PitStopTimings`, `Races_PitStopResults` | trvanie jednotlivých fáz zastávky, ocenenie za najrýchlejšiu zastávku | zastávky v boxoch |
+| `Staff_BasicData`, `Staff_DriverData`, `Staff_GameData` | meno, dátum narodenia, národnosť, číslo, predajnosť, agresivita | jazdci a personál |
+| `Staff_PerformanceStats` | hodnotenia (napr. brzdenie, predbiehanie; u inžinierov napr. aerodynamika) | hodnotenia ľudí |
+| `Staff_Contracts` | tím, pozícia, plat, bonusy, koniec zmluvy | zmluvy |
+| `Staff_Driver_RaceRecord…` | kariérne štatistiky jazdca pred začiatkom hry a po sezónach | celková kariéra |
+| `Finance_TeamBalance`, `Finance_Transactions` | zostatok na účte, každá príjmová a výdavková položka | financie |
+| `Buildings_HQ`, `Buildings` | budovy sídla tímu, ich úroveň a stav | budovy |
+| `Parts_Designs`, `Parts_Designs_StatValues`, `Parts_CarLoadout` | návrhy súčiastok, ich vlastnosti, čo je namontované | vývoj auta |
 | `Teams`, `Teams_Colours` | názov, farby (ARGB), séria (F1/F2/F3) | tímy, farby v grafoch |
 | `Races_DriverStandings` | poradie šampionátu podľa hry | kontrola správnosti importu |
-| `Player` | tím hráča, začiatok kariéry | rozsah importu |
+| `Player`, `Player_State` | tím hráča, začiatok kariéry, aktuálny deň v hre | rozsah importu, dátum stavu |
 
 **Zistené špecifiká, ktoré treba ošetriť:** dátumy sú uložené ako poradové číslo dňa (epocha
 30. 12. 1899, napr. 45353 = 2. 3. 2024); mená sú buď lokalizačné kľúče, alebo doslovné reťazce;
 výsledky F2 a F3 sú v rovnakých tabuľkách ako F1 a musia sa odfiltrovať; sezóny pred začiatkom
-kariéry obsahujú len čiastočnú históriu, a preto sa neimportujú. Každý takýto predpoklad aplikácia
-pri importe vypíše ako upozornenie.
+kariéry obsahujú len čiastočnú históriu, a preto sa neimportujú; auto bez zastávky má v tabuľke
+ocenení ako čas najväčšie možné číslo s pohyblivou čiarkou (približne 3,4 · 10^38), ktoré treba
+čítať ako „bez času“. Každý takýto predpoklad aplikácia pri importe vypíše ako upozornenie.
 
 ### 1.3 Databázy a spracovanie údajov
 
@@ -133,8 +179,13 @@ Základné pojmy:
 ```
 workspaces 1─N data_sources 1─N seasons 1─N races 1─N race_results N─1 drivers
                     │                          │  │                 └──N─1 teams
-                    └─1─N imports              │  └─1─N qualifying_results
+                    └─1─N imports              │  ├─1─N qualifying_results
+                                               │  ├─1─N practice_results
+                                               │  ├─1─N pit_stops 1─N pit_stop_stages
+                                               │  └─1─N pit_stop_awards
                                                └─N─1 circuits
+data_sources 1─N contracts (jazdec ALEBO člen personálu) N─1 teams
+data_sources 1─N finance_transactions, team_facilities, part_designs 1─N part_design_stats
 ```
 
 Rozhodnutia, ktoré majú teoretický základ:
@@ -145,6 +196,8 @@ Rozhodnutia, ktoré majú teoretický základ:
   rozísť s výsledkami (porušenie normalizácie).
 - **Každý záznam patrí k jednému zdroju dát** (`data_sources`) a ten k jednému pracovnému priestoru.
   Kariéry rôznych hráčov sa nikdy nemiešajú.
+- **Zmluva patrí buď jazdcovi, alebo členovi personálu**, nikdy obom (tzv. exkluzívny oblúk). Databáza to
+  vynucuje obmedzením `CHECK (num_nonnulls(driver_id, staff_id) = 1)`.
 
 **Základné operácie** sú SELECT, INSERT, UPDATE a DELETE (CRUD). Import robí *upsert* (vlož alebo
 aktualizuj podľa kľúča zo zdroja), všetko v **jednej transakcii**: buď sa uloží celý import, alebo nič.
@@ -156,8 +209,9 @@ to premieta takto:
 | Rozmer | Riešenie v aplikácii |
 |---|---|
 | Správnosť formátu | každý záznam prechádza schémou (knižnica Zod), dáta z prehliadača sa považujú za nedôveryhodné |
-| Konzistentnosť | relačné kontroly (napr. dve rôzne autá nemôžu mať rovnakú cieľovú pozíciu), obmedzenia `CHECK`, `UNIQUE` a cudzie kľúče v databáze |
+| Konzistentnosť | relačné kontroly (napr. dve rôzne autá nemôžu mať rovnakú cieľovú pozíciu, víťazstiev nemôže byť viac ako štartov), obmedzenia `CHECK`, `UNIQUE` a cudzie kľúče v databáze |
 | Úplnosť | chýbajúca hodnota zostane `NULL` a zobrazí sa ako „—“, nikdy nie ako 0 |
+| Aktuálnosť | každý import si pamätá dátum stavu uloženej hry; stavové údaje (zmluvy, financie) sa pri novom importe nahradia celé |
 | Duplicity | rovnaký súbor (odtlačok SHA-256) sa neimportuje dvakrát |
 | Overiteľnosť | body z výsledkov sa porovnajú s tabuľkou šampionátu z hry |
 
@@ -171,7 +225,7 @@ to premieta takto:
 | **F1-Manager-2022-SaveFile-Repacker** (xAranaktu) | rozbalenie a zabalenie uloženej hry F1 Manager 2022 | uložená hra | nástroj na formát súboru, bez analýzy |
 | **Racing League Tools** | nahrávanie telemetrie z hier F1 (UDP) pre ligy | telemetria hier F1 (nie Manager) | iná hra aj iný typ dát |
 | **FastF1** [5] | knižnica v Pythone: výsledky, časovanie a telemetria skutočnej F1 | oficiálne časovanie, Jolpica-F1 | skutočná F1, nie kariéra v hre; určená programátorom |
-| **Jolpica-F1** | otvorené API s historickými výsledkmi F1, nástupca rozhrania Ergast | databáza skutočných výsledkov | skutočná F1; inšpirácia pre dátový model |
+| **Jolpica-F1** | otvorené API s historickými výsledkami F1, nástupca rozhrania Ergast | databáza skutočných výsledkov | skutočná F1; inšpirácia pre dátový model |
 
 Medzera, ktorú práca rieši: neexistuje verejná webová aplikácia, ktorá by z uloženej hry
 F1 Manager 24 zostavila databázu kariéry a ukázala štatistiky bez inštalácie a programovania.
@@ -205,13 +259,218 @@ plochu. Z toho vyplýva: na porovnanie čísel stĺpce alebo body na spoločnej 
 | Kto vedie a o koľko? | tabuľka poradia s bodmi a odstupom | presné hodnoty sa čítajú z tabuľky, nie z grafu |
 | Ako sa vyvíjal šampionát? | čiarový graf kumulatívnych bodov po kolách | čas na osi x, poradie je vidieť z výšky čiar |
 | Koľko bodov v ktorom kole? | stĺpcový graf | porovnanie dĺžok na spoločnej osi |
+| Ktorý tím má najrýchlejších mechanikov? | vodorovné stĺpce zoradené podľa mediánu | poradie aj rozdiely sú vidieť na jednej osi |
+| Kde sa v zastávke stráca čas? | rozložený pruh podľa fáz zastávky | dĺžka každej fázy na spoločnej osi |
+| Ako sa menil rozpočet tímu? | schodový čiarový graf zostatku | zostatok sa mení skokovo pri každej transakcii |
+| Aký je profil jazdca? | radarový graf a pruhy hodnotení | radar ukáže tvar profilu, pruhy presné hodnoty (radar sám je pre presné porovnanie slabší, preto sú pri ňom aj pruhy) |
 | Kto je lepší z dvoch jazdcov? | porovnávacia matica a súboj s kolegom | rovnaké metriky vedľa seba, najlepšia hodnota zvýraznená |
 | Ktorý tím je ktorý? | farba tímu z hry pri mene a v grafoch | farba nesie význam, nie ozdobu |
 
 Ďalšie pravidlá v UI: čísla majú tabulárne číslice, aby boli stĺpce zarovnané; čísla sú zarovnané
-doprava; P1–P3 majú jemné odlíšenie; chýbajúce hodnoty sa zobrazujú ako „—“; dizajn je tmavý a
-neutrálny, aby farby tímov boli jediné výrazné farby v dátach. Dizajnový systém je opísaný v
-[`docs/UI_DESIGN_SYSTEM.md`](docs/UI_DESIGN_SYSTEM.md).
+doprava; P1–P3 majú jemné odlíšenie; chýbajúce hodnoty sa zobrazujú ako „—“. Ak by jedna hodnota
+ostatné v grafe „sploštila“ (napr. vlastný tím hráča s mnohonásobne väčším rozpočtom), graf ju
+vynechá a napíše to pod seba; tabuľka ju uvádza vždy.
+
+---
+
+## 2 Praktická časť
+
+### 2.1 Analýza požiadaviek
+
+**Funkčné požiadavky:**
+
+| # | Požiadavka | Stav |
+|---|---|---|
+| F1 | Import uloženej hry F1 Manager 24 cez webový prehliadač | hotové |
+| F2 | Poradie jazdcov a konštruktérov, odvodené z výsledkov | hotové |
+| F3 | Detail sezóny, pretekov (výsledky, kvalifikácia, tréningy, zastávky), jazdca a tímu | hotové |
+| F4 | Porovnanie jazdcov a tímov | hotové |
+| F5 | Zmluvy, hodnotenia, financie, budovy, vývoj auta a zastávky v boxoch | hotové |
+| F6 | História importov s počtami vložených, zmenených a nezmenených záznamov | hotové |
+| F7 | Súkromný pracovný priestor pre každého návštevníka, otvoriteľný odkazom na inom zariadení | hotové |
+
+**Nefunkčné požiadavky:** súbor sa neodosiela na server (veľkosť aj súkromie), import je transakčný,
+chybný alebo neznámy súbor skončí zrozumiteľnou chybou, aplikácia beží na bezplatných službách
+(Vercel Hobby, Neon Free), rozhranie je čitateľné aj na mobile a spĺňa kontrast podľa WCAG 2.2 AA.
+
+### 2.2 Architektúra systému
+
+```
+Prehliadač                                   Server (Vercel)                    Databáza (Neon)
+───────────                                  ───────────────                    ───────────────
+.sav súbor
+  └─ Web Worker: GVAS → zlib → SQLite
+       └─ adaptér F1M24 → kanonický dataset ─▶ Server Action: veľkosť, gzip,
+          (JSON, gzip)                          schéma Zod, kontroly konzistencie
+                                                └─ 1 transakcia ─────────────────▶ PostgreSQL
+Stránky (React Server Components) ◀───────────── služby s obmedzením na pracovný priestor ◀─┘
+```
+
+- **Adaptér** (`src/ingestion/adapters/f1m24`) prevedie tabuľky hry na *kanonický dataset*,
+  formát nezávislý od hry. Nový zdroj dát (iná hra) znamená nový adaptér, nie zmenu databázy.
+- **Server** dataset znova celý overí, pretože všetko z prehliadača je nedôveryhodné.
+- **Služby** (`src/services`) sú jediné miesto, ktoré číta databázu. Každý dotaz je obmedzený na
+  pracovný priestor používateľa (funkcia `scoped()`), aj vyhľadanie podľa čísla záznamu.
+- **Analytika** (`src/lib/analytics`) sú čisté funkcie bez prístupu k databáze, preto sa dajú
+  jednoducho testovať.
+
+### 2.3 Dátový model
+
+Databáza má 26 tabuliek: 10 základných (pracovné priestory, zdroje, importy, jazdci, tímy, okruhy,
+sezóny, preteky, výsledky a kvalifikácie) a 16 tabuliek rozšírených údajov:
+
+| Tabuľka | Obsah |
+|---|---|
+| `source_snapshots` | dátum stavu uloženej hry a tím hráča |
+| `driver_profiles`, `driver_attributes` | profil jazdca a jeho deväť hodnotení |
+| `staff_members`, `staff_attributes` | technický riaditeľ, závodní inžinieri, šéf aerodynamiky, športový riaditeľ a ich hodnotenia |
+| `contracts` | aktuálne zmluvy (jazdec alebo personál) |
+| `driver_career_records` | kariérne štatistiky z hry: pred začiatkom uloženej hry (F1, F2, F3) a po sezónach |
+| `practice_results` | tréningy FP1–FP3 |
+| `pit_stops`, `pit_stop_stages`, `pit_stop_awards` | zastávky, ich fázy a ocenenia |
+| `team_finances`, `finance_transactions` | zostatok a všetky transakcie |
+| `team_facilities` | budovy sídla, úroveň a stav |
+| `part_designs`, `part_design_stats` | návrhy súčiastok, náklady, vlastnosti, namontovanie |
+
+Výsledky sa pri opakovanom importe *aktualizujú* (upsert, aplikácia spočíta vložené, zmenené a
+nezmenené riadky). Rozšírené údaje opisujú stav v jednom okamihu, preto sa pri každom importe toho
+istého zdroja v rámci tej istej transakcie celé zmažú a vložia znova. Tak nikdy nezostane stará zmluva
+alebo súčiastka, ktorá už v hre neexistuje.
+
+Obmedzenia v databáze (výber): body ≥ 0; cieľová pozícia existuje práve vtedy, keď jazdec dokončil;
+úroveň budovy 0–20 a stav 0–1; zmluva patrí práve jednému človeku; v jedných pretekoch je každá
+pozícia ocenenia len raz.
+
+### 2.4 Extrakcia dát z uloženej hry
+
+Postup v prehliadači (Web Worker, aby sa stránka nezasekla):
+
+1. Overenie, že súbor je GVAS alebo priamo SQLite (podľa obsahu, nie prípony), limit veľkosti.
+2. Vyhľadanie hlavičky zlib (kontrola podľa RFC 1950), dekompresia s limitom na veľkosť výsledku.
+3. Nájdenie databáz SQLite podľa ich hlavičky, výber tej s najviac výsledkami.
+4. Kontrola, že existujú potrebné tabuľky a stĺpce; inak chyba so zoznamom nájdených tabuliek.
+5. Mapovanie na kanonický dataset a lokálne kontroly konzistencie.
+6. Odoslanie komprimovaného JSON na server.
+
+Zistenia o rozšírených údajoch (overené na reálnej uloženej hre):
+
+- Čas zastávky v boxoch je súčet jej fáz (zdvihnutie auta, povolenie kolies, … uvoľnenie). Pre každú
+  ocenenú zastávku prvých pretekov sa tento súčet zhoduje s časom, ktorý hra uvádza v tabuľke
+  ocenení (napr. 2,468 s). Prípadné zdržanie pri chybe mechanikov je uložené zvlášť.
+- Kniha transakcií začína 1. 1. 2024 a obsahuje každý deň pre všetky tímy F1; zostatok na účte je
+  uložený k dátumu uloženej hry. Z toho sa dá spätne vypočítať zostatok v každý deň (pozri 2.5).
+- Pri zmluvách jazdcov znamená pozícia 1 a 2 závodnú sedačku, 3 náhradníka. Hodnoty 6 a 7 sa
+  vyskytujú, ich význam však nie je overený; aplikácia ich zobrazí ako „Position 6 (unverified)“.
+- Pri vlastnostiach súčiastok hra ukladá dve hodnoty (`Value`, `UnitValue`). Jednotky nie sú overené,
+  preto aplikácia porovnáva tímy len v rámci jedného stĺpca.
+
+### 2.5 Analytické ukazovatele
+
+Výber definícií (úplný zoznam v [`docs/ANALYTICS_METHODOLOGY.md`](docs/ANALYTICS_METHODOLOGY.md)):
+
+| Ukazovateľ | Definícia |
+|---|---|
+| Štarty | výsledky hlavných pretekov okrem DNS; šprinty nie sú štarty |
+| Priemerná cieľová pozícia | priemer pozícií len z dokončených pretekov (nedokončené sa nedopočítavajú) |
+| Podiel DNF | počet DNF ÷ počet štartov |
+| Súboj s kolegom | v pretekoch, kde štartovali obaja: dokončenie vyhráva nad nedokončením; ak nedokončil ani jeden, bod nedostane nikto |
+| Poradie šampionátu | body zostupne, pri rovnosti viac víťazstiev, potom viac druhých miest atď. |
+| Medián čistej zastávky | medián času zastávok bez zdržania; medián preto, lebo pár veľmi pomalých zastávok by priemer skreslil |
+| Pohár mechanikov | súčet bodov za ocenenie najrýchlejšej zastávky v sezóne |
+| Zostatok v čase | zostatok na konci dňa *d* = zostatok k dátumu uloženia − súčet transakcií po dni *d* |
+| Hodnotenie (náš priemer) | priemer hodnotení prepočítaných na 0–100; nejde o celkové hodnotenie z hry, ktorého váhy v uloženej hre nie sú |
+
+### 2.6 Používateľské rozhranie
+
+**Stránky:** prehľad sezóny, sezóny, preteky (výsledky, kvalifikácia, tréningy FP1–FP3, zastávky
+s rozkladom na fázy, ocenenia), jazdci (štatistiky, súboj s kolegom, hodnotenia, zmluva, profil,
+celková kariéra, tréningy, zastávky), tímy (štatistiky, financie, personál, vývoj auta, budovy),
+*Paddock* (trh jazdcov, financie všetkých tímov, vývoj auta, budovy, zastávky v boxoch), porovnania
+a správa dát (import, história, zdroje).
+
+**Vizuálny štýl.** Rozhranie je svetlé, v štýle podnikových aplikácií. Farebná paleta vychádza z
+dizajnového systému Redwood spoločnosti Oracle: hodnoty boli prevzaté zo súboru CSS premenných
+balíka Oracle JET 21.1.1 [13] (teplé sivé tóny, biele panely, tmavý pás hlavičky, modrozelená farba
+pre odkazy a interakciu, dvanásť farieb pre grafy). Písmo Oracle Sans je licencované, preto aplikácia
+používa voľne dostupné písmo Geist. Kontrast každej farby textu voči pozadiu bol vypočítaný podľa
+vzorca relatívneho jasu z WCAG 2.2 [14] a spĺňa minimum 4,5 : 1 pre bežný text (napr. tlmený text
+5,41 : 1, odkazy 5,42 : 1, biely text na hlavičke 13,64 : 1). Svetlé farby tímov (napr. biela) sa pred
+zobrazením stmavia, aby boli na bielom pozadí viditeľné.
+
+**Stavy:** každá stránka má kostru pri načítaní, prázdny stav s ďalším krokom (napr. „Import the save
+again“ pri kariére importovanej pred pridaním rozšírených údajov) a chybovú stránku.
+
+### 2.7 Bezpečnosť a ochrana súkromia
+
+- Uložená hra je osobný údaj: spracuje sa v prehliadači a na server ide len vybraný obsah.
+- Súbor ani dáta z prehliadača sa nikdy nespúšťajú; server ich považuje za nedôveryhodné a celé overí.
+- Prístup k dátam má len držiteľ tajného odkazu pracovného priestoru (128 náhodných bitov, cookie
+  `httpOnly`). Pracovné priestory neotvorené 90 dní sa zmažú.
+- Prihlasovacie údaje k databáze sú len v premenných prostredia na serveri, nikdy v repozitári ani v
+  kóde pre prehliadač. Pre núdzové situácie existuje vypínač importov (`DISABLE_WEB_IMPORTS=1`).
+
+### 2.8 Testovanie
+
+Automatické testy (Vitest) bežia na skutočnom SQL (PGlite, PostgreSQL vo WebAssembly):
+
+| Oblasť | Príklady testov |
+|---|---|
+| Analytika | štarty bez DNS, nedokončené preteky sa nedopočítavajú, poradie pri rovnosti bodov, súboj s kolegom, medián zastávok, spätný výpočet zostatku |
+| Formát súboru | kontrola hlavičky zlib, viac databáz v jednom prúde, limit dekompresie, poškodený súbor |
+| Adaptér | syntetická uložená hra so všetkými špecifikami, zhoda s tabuľkou šampionátu z hry |
+| Import | transakčný návrat pri chybe, duplicitný súbor, historický tím jazdca, oddelenie pracovných priestorov, nahradenie rozšírených údajov pri opakovanom importe, zmluva s dvoma vlastníkmi je odmietnutá na úrovni aplikácie aj databázy |
+
+Stav k 17. 12. 2026: **59 testov prešlo**, vrátane testu na reálnej uloženej hre (spúšťa sa len
+lokálne cez premennú `F1M24_SAMPLE_SAV`, lebo uložená hra sa do repozitára neukladá). Okrem toho
+kontrola typov (`tsc`), lint a produkčný build bez chýb a vizuálna kontrola stránok v prehliadači
+(Playwright).
+
+### 2.9 Nasadenie a verzovanie
+
+Kód je na GitHube, každá zmena prechádza pull requestom do vetvy `main`. Vercel po zlúčení
+automaticky zostaví aplikáciu, spustí migrácie databázy a nasadí novú verziu. Číslo verzie
+`Build 0.1.N` sa počíta z počtu commitov a zobrazuje sa v pätičke spolu s identifikátorom commitu,
+takže je vždy jasné, ktorá verzia beží.
+
+### 2.10 Výsledky
+
+Import reálnej uloženej hry (kariéra s vlastným tímom, stav k 20. 5. 2024, odohraných 7 z 24 pretekov):
+
+| Údaj | Počet |
+|---|---|
+| jazdci / tímy F1 | 31 / 11 |
+| členovia personálu / zmluvy | 55 / 86 |
+| kariérne záznamy jazdcov | 24 |
+| riadky tréningov | 374 |
+| zastávky v boxoch / ocenenia | 276 / 154 |
+| finančné transakcie | 2 604 |
+| budovy / návrhy súčiastok | 175 / 189 |
+| spolu vložených riadkov | 8 460 |
+
+Body vypočítané z výsledkov sa zhodovali s tabuľkou šampionátu z hry pre všetkých jazdcov a import
+nehlásil žiadnu chybu konzistencie.
+
+### 2.11 Obmedzenia a ďalší vývoj
+
+- Podporovaná je len hra F1 Manager 24 (overené na builde 1.11.0).
+- Význam niektorých hodnôt (pozície 6 a 7 v zmluvách, jednotky vlastností súčiastok) nie je overený.
+- Účty používateľov nahrádza súkromný odkaz; pri jeho strate sa k dátam nedá dostať.
+- Možný ďalší vývoj: podpora F1 Manager 23, export do CSV, porovnanie dvoch kariér, vývoj hodnotení
+  jazdcov medzi dvoma importmi.
+
+---
+
+## Záver
+
+Cieľom práce bolo navrhnúť a vytvoriť systém, ktorý z uloženej hry F1 Manager 24 zostaví relačnú
+databázu kariéry a ukáže z nej štatistiky. Analýzou formátu sa zistilo, že uložená hra obsahuje
+komprimované databázy SQLite, z ktorých aplikácia číta výsledky, tréningy, zastávky v boxoch, zmluvy,
+financie, budovy aj vývoj súčiastok. Dátový model v PostgreSQL uchováva historickú príslušnosť jazdcov
+k tímom, poradia odvodzuje z výsledkov a integritu vynucuje obmedzeniami priamo v databáze. Správnosť
+importu potvrdila zhoda bodov s tabuľkou šampionátu z hry a 59 automatických testov. Výsledkom je
+verejná webová aplikácia, v ktorej si každý hráč bez inštalácie pozrie analýzu vlastnej kariéry.
+
+*(Záver je návrh; pred odovzdaním ho treba doplniť o vlastné hodnotenie a prínos práce.)*
 
 ---
 
@@ -243,12 +502,17 @@ Pred citovaním v texte práce ich treba prečítať a citovať konkrétne stran
 12. CLEVELAND, W. S., McGILL, R. Graphical Perception: Theory, Experimentation, and Application to
     the Development of Graphical Methods. *Journal of the American Statistical Association*, 1984,
     roč. 79, č. 387, s. 531–554.
+13. Oracle. *Oracle JET* 21.1.1 [softvér], npm balík `@oracle/oraclejet`, súbor
+    `oj.redwood.cssvars.settings.css` (téma Redwood). https://www.npmjs.com/package/@oracle/oraclejet
+    (prečítané 17. 12. 2026).
+14. W3C. *Web Content Accessibility Guidelines (WCAG) 2.2*. W3C Recommendation, 2023.
+    https://www.w3.org/TR/WCAG22/
 
 Zoznam konzultovaných technických zdrojov s poznámkou, čo sa z nich prevzalo:
 [`docs/RESEARCH_SOURCES.md`](docs/RESEARCH_SOURCES.md).
 
 ## Upozornenie
 
-Projekt nie je spojený s Frontier Developments, Formula One Group ani FIA. Názvy tímov, jazdcov a
-okruhov pochádzajú z uloženej hry používateľa. Uložené hry sú osobné dáta a do repozitára sa
-nikdy neukladajú.
+Projekt nie je spojený s Frontier Developments, Formula One Group, Oracle ani FIA. Názvy tímov,
+jazdcov a okruhov pochádzajú z uloženej hry používateľa. Uložené hry sú osobné dáta a do repozitára
+sa nikdy neukladajú.

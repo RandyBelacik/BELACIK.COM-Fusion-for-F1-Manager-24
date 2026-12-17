@@ -93,3 +93,27 @@ volume grows, materialised views can be added without changing the source tables
    (`INSERT … ON CONFLICT DO UPDATE … WHERE values changed RETURNING (xmax = 0)` to count inserted /
    updated / unchanged rows). Results of re-imported races that no longer exist in the source are deleted.
 3. Update the import row to `succeeded` with counts, or `failed` with the error.
+
+## Extended save data (migration `0002_extended_save_data`)
+
+Read from the save in addition to results (see `docs/DATA_EXTRACTION.md`). All tables carry `source_id`
+(cascade) so they are scoped and deleted with their source.
+
+| Table | Content | Key / rule |
+|---|---|---|
+| `source_snapshots` | As-of date of the save and the player's team | PK `source_id` |
+| `driver_profiles`, `driver_attributes` | Marketability, aggression, retirement age, super licence; nine rated attributes | PK `driver_id`; `(driver_id, attribute)` |
+| `staff_members`, `staff_attributes` | Technical chief, race engineers, head of aerodynamics, sporting director and their ratings | `(source_id, source_ref)` |
+| `contracts` | Current contract of a driver **or** a staff member | exclusive arc: `CHECK (num_nonnulls(driver_id, staff_id) = 1)`, partial unique indexes on each side |
+| `driver_career_records` | The game's own career statistics, before the save started (per series) and per season | partial unique index per scope; `season` set iff scope = `season` |
+| `practice_results` | Best lap, laps and time on track in FP1–FP3 | `(race_id, session, driver_id)` |
+| `pit_stops`, `pit_stop_stages` | Every stop with its stage durations | `(race_id, driver_id, stop)`; PK `(pit_stop_id, stage)` |
+| `pit_stop_awards` | The game's fastest-pit-stop award per race | `(race_id, position)` |
+| `team_finances`, `finance_transactions` | Balance at the save date and the full ledger | PK `team_id` |
+| `team_facilities` | Headquarters buildings: level 0–20, condition 0–1 | PK `(team_id, facility)` |
+| `part_designs`, `part_design_stats` | Every car part design with costs, fitted count and stat values | `(source_id, source_ref)`; PK `(design_id, stat)` |
+
+**Replace semantics.** Unlike results (upserted and counted as inserted / updated / unchanged), the
+extended tables describe the state of the save at one moment. On every import of a source they are
+deleted and inserted again inside the same transaction, so a re-import never leaves stale contracts or
+designs behind. This is tested in `tests/extended.test.ts`.
