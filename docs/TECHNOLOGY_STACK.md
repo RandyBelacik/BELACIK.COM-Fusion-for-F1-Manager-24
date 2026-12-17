@@ -25,9 +25,13 @@ an equivalent alternative. Check the provider's current free-plan limits before 
 
 ## Deployment (Vercel)
 
-1. Import the GitHub repository in Vercel (framework preset: Next.js).
+1. Import the GitHub repository in Vercel. `vercel.json` pins the framework to Next.js, so a wrong
+   preset in the project settings (e.g. "Other", which fails with "No Output Directory named public")
+   no longer matters.
 2. Add a PostgreSQL database (e.g. Neon integration) so `DATABASE_URL` is set for Production and Preview.
-3. Run migrations once against that database: `DATABASE_URL=… npm run db:migrate` (from a local machine).
+3. Migrations run automatically during the Vercel build whenever `DATABASE_URL` is set (`buildCommand`
+   in `vercel.json`). Without it the build still succeeds, but pages show the "database not configured"
+   error until the variable is added and the project is redeployed.
 4. Import data locally with `DATABASE_URL=… npm run import:save -- file.sav`, or enable web uploads on a
    private deployment with `ALLOW_WEB_IMPORTS=1`.
 
