@@ -1,8 +1,11 @@
 # Data extraction (F1 Manager 24)
 
-Status: **partially implemented.** The pipeline, unpacker, validation and persistence work and are tested
-with a *synthetic* file. The mapping from F1 Manager 24 tables to the canonical model is an
-**unverified hypothesis** until it is run against a real save.
+Status: **implemented and verified on one real save.** The unpacker, mapping, validation and persistence
+were run on a real F1 Manager 24 save (game build 1.11.0, a custom-team career in its first season,
+3.4 MB) supplied by the project author on 2026-12-17. Points derived from the imported race and sprint
+results matched the game's own championship table (`Races_DriverStandings`) for all 42 drivers listed for
+that season. One save is evidence, not proof: other game builds or later career seasons may differ, which
+is why every import repeats this check and reports the outcome.
 
 ## What is known (verified)
 
@@ -20,12 +23,23 @@ zlib-compressed data. The exact byte layout (offsets, chunk headers) used by Dat
 be read in this environment (GitHub source pages were blocked for automated access), so it is not
 reproduced here and no offsets are hard-coded.
 
-## What is not yet known
+## Findings from the real save
 
-- The exact table and column names of F1 Manager 24's database (`mapping.ts` lists the assumed names).
-- How the game encodes dates (race days, birth dates), fastest laps, and team/track names (some are
-  localisation keys such as `[StaffName_Forename_Male_X]`).
-- Whether F2/F3 results share tables with F1 (the adapter filters `Formula = 1` if such a column exists).
+| Finding | Consequence in the adapter |
+|---|---|
+| The `.sav` starts with `GVAS` (Unreal Engine) and contains two SQLite databases in one zlib stream at offset 94,515: the current game state (331 tables) and an older state of the same career (317 tables, no 2024 results, default team name) | Use the database with the most rows in `Races_Results`; report that a choice was made |
+| `Races_SprintResults`, `Races_QualifyingResults` and `Races_DriverStandings` also hold F2 and F3 rows (`RaceFormula` 2 and 3); `Teams.Formula` marks each team's series | Import only `RaceFormula = 1` and F1 teams |
+| `Races_QualifyingResults` mixes qualifying and sprint shootout (`SprintShootout` = 1), one row per driver per stage (`QualifyingStage` 1–3) | Exclude sprint shootout; keep each driver's row from the latest stage reached |
+| Seasons before the career start (2020–2023 in the sample) are seeded history: some races have only 2 result rows, and derived points disagree with the game's standings for 12–19 drivers per season | Import only seasons from the one containing `Player.FirstGameDay` |
+| `Races.Day` and `Player.FirstGameDay` are day serials with epoch 1899-12-30: 45353 = 2024-03-02, the real date of the 2024 Bahrain GP, and the next rounds also match the real 2024 calendar | Race dates are imported |
+| `Races.State`: 0 Pending, 1 InProgress, 2 Complete (`Races_Enum_State`) | A race is completed when it has F1 results; a "Complete" race without results is reported |
+| Names are literals `[STRING_LITERAL:Value=\|Randy\|]` (exact) or localisation keys `[StaffName_Forename_Male_Ed]` | Literals decoded exactly; keys shortened to the last segment and reported |
+| A retired driver (`DNF` = 1) still has a `FinishingPos` (classification order) | Stored as DNF without a finishing position (schema rule) |
+| `FastestLap` is a lap time in seconds, not a flag | The fastest lap of a race is the minimum positive value |
+| `Teams_Colours.Colour` is 0xAARRGGBB (Ferrari 4293394477 = #E8002D) | First colour of each team imported |
+| Nationalities are `CountryID` references to `Countries.EnumName` (e.g. `UnitedKingdom`) | Country name with spaces inserted |
+| `Staff_DriverData.LastKnownDriverNumber` is the racing number; `AssignedCarNumber` is the car slot (1/2) | Racing number imported |
+| `DOB_ISO` is sometimes unpadded (`2000-7-9`) | Normalised to ISO 8601 |
 
 ## Design
 
@@ -44,15 +58,25 @@ file ─► detect (magic bytes) ─► unpack ─► open SQLite (sql.js) ─�
 - **Scope:** only drivers/teams that appear in imported sessions are stored; seasons are those with at
   least one result, with their full calendar; a race is "completed" when it has results.
 
-## Verifying with a real save (next step)
+## Where the parsing runs
+
+On the public site the save is parsed **in the visitor's browser** (Web Worker, `DecompressionStream` for
+zlib, sql.js WebAssembly for SQLite; `src/ingestion/browser`). Only the extracted dataset (gzip JSON, tens
+of KB) is sent to the server, which validates it again with the same Zod schema and consistency checks.
+Reasons: Vercel Functions on the Hobby plan accept request bodies of at most 4.5 MB (the 20 MiB option is a
+Pro-plan beta; Vercel documentation, "Functions limitations", updated 2026-12-11), and the save file never
+leaves the user's device. The same adapter code runs on the server for the CLI (`node:zlib` instead of
+`DecompressionStream`); a test checks that both produce identical output.
+
+## Checking another save
 
 ```bash
 npm run inspect:save -- path/to/save.sav --filter Race --sample 2
-npm run import:save -- path/to/save.sav --career "My career"
+F1M24_SAMPLE_SAV=path/to/save.sav npm test   # runs the real-save test (skipped otherwise)
 ```
 
 `inspect:save` prints every table, its columns, row counts and sample rows without importing anything.
-Use it to correct `mapping.ts`, then add a regression test.
+Saves are personal data and are never committed (`*.sav` is git-ignored).
 
 ## Options considered
 
@@ -83,8 +107,11 @@ installer for a different game's mod launcher and provides nothing for F1 Manage
 
 ## Security
 
-- Upload size limit (web: 19 MB under Vercel's request limit; CLI: `MAX_IMPORT_BYTES`, default 200 MB).
+- The save never reaches the server; only the extracted dataset does (gzip, at most 4 MB compressed and
+  64 MB decompressed). The server treats it as untrusted: full Zod and consistency validation, source kind
+  forced to `game_save` so a client cannot create or overwrite fixture data.
 - Content-based format detection; filename sanitised; decompression cap; SQLite opened in memory with
   sql.js (WebAssembly sandbox, no native code, no filesystem access); no uploaded content is ever executed.
-- Uploaded files are not stored; only the SHA-256, size and name are recorded.
-- In production, web imports are disabled unless `ALLOW_WEB_IMPORTS=1` (no authentication yet).
+- Uploaded files are not stored; only the SHA-256 (computed in the browser), size and name are recorded.
+- Every visitor's data lives in a private workspace (see DATABASE_DESIGN.md); limits per workspace:
+  10 careers, 30 imports per day. `DISABLE_WEB_IMPORTS=1` makes a deployment read-only.

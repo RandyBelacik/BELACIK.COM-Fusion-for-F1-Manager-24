@@ -32,8 +32,9 @@ an equivalent alternative. Check the provider's current free-plan limits before 
 3. Migrations run automatically during the Vercel build whenever `DATABASE_URL` is set (`buildCommand`
    in `vercel.json`). Without it the build still succeeds, but pages show the "database not configured"
    error until the variable is added and the project is redeployed.
-4. Import data locally with `DATABASE_URL=… npm run import:save -- file.sav`, or enable web uploads on a
-   private deployment with `ALLOW_WEB_IMPORTS=1`.
+4. Visitors import saves on the site; each gets a private workspace. Locally,
+   `DATABASE_URL=… npm run import:save -- file.sav` imports into a new workspace and prints its link.
 
-Constraints: Vercel Functions accept request bodies up to 20 MiB (Vercel changelog), so larger saves must
-use the local helper. The serverless filesystem is not persistent; nothing is written to disk at runtime.
+Constraints: on the Hobby plan Vercel Functions accept request bodies of at most 4.5 MB (20 MiB is a
+Pro-plan beta; Vercel docs, "Functions limitations"). Saves are therefore parsed in the browser and only
+the extracted data is posted. The serverless filesystem is not persistent; nothing is written to disk at runtime.

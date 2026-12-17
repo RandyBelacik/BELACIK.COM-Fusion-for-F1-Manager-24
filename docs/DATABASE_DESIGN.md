@@ -6,6 +6,8 @@ PostgreSQL, schema defined in `src/db/schema.ts` (Drizzle ORM), migrations in `d
 
 ```mermaid
 erDiagram
+  workspaces ||--o{ data_sources : owns
+  workspaces ||--o{ imports : owns
   data_sources ||--o{ drivers : owns
   data_sources ||--o{ teams : owns
   data_sources ||--o{ circuits : owns
@@ -21,8 +23,9 @@ erDiagram
   teams ||--o{ qualifying_results : "represented in"
   imports |o--o{ seasons : "last updated"
 
-  data_sources { serial id PK; text slug UK; text name; text game; source_kind kind }
-  imports { serial id PK; int source_id FK; text adapter; text filename; text file_sha256; import_status status; int records_extracted; int records_inserted; int records_updated; int records_skipped; jsonb summary; text error }
+  workspaces { serial id PK; text public_id UK; timestamptz created_at; timestamptz last_seen_at }
+  data_sources { serial id PK; int workspace_id FK; text slug; text name; text game; source_kind kind }
+  imports { serial id PK; int workspace_id FK; int source_id FK; text adapter; text filename; text file_sha256; import_status status; int records_extracted; int records_inserted; int records_updated; int records_skipped; jsonb summary; text error }
   drivers { serial id PK; int source_id FK; text source_ref; text first_name; text last_name; text abbreviation; text nationality; date date_of_birth; int racing_number }
   teams { serial id PK; int source_id FK; text source_ref; text name; text nationality; text color }
   circuits { serial id PK; int source_id FK; text source_ref; text name; text country }
@@ -36,8 +39,9 @@ erDiagram
 
 | Table | Purpose | Natural key (unique) |
 |---|---|---|
-| `data_sources` | One universe of data: a game career, a dataset, or the dev fixture | `slug` |
-| `imports` | Audit trail of every import attempt, including failures and duplicates | — (indexed by `file_sha256`) |
+| `workspaces` | One visitor's private space; `public_id` (128 random bits) is the secret in their link and cookie | `public_id` |
+| `data_sources` | One universe of data: a game career, a dataset, or the dev fixture | `(workspace_id, slug)` |
+| `imports` | Audit trail of every import attempt, including failures and duplicates | — (indexed by `(workspace_id, file_sha256)`) |
 | `drivers`, `teams`, `circuits` | Entities of a source; `source_ref` is the source's own id | `(source_id, source_ref)` |
 | `seasons` | A championship year within a source | `(source_id, year)` |
 | `races` | A round of a season | `(season_id, round)`, `(season_id, source_ref)` |
@@ -53,6 +57,16 @@ erDiagram
   `finish_position` is set **iff** `status = 'finished'` (a retirement cannot have a position).
 - **Enums** for session type, result status, season status, import status and source kind.
 - **Indexes** on natural keys, result → driver/team, import hash and start time.
+
+## Workspaces (multi-user without accounts)
+
+The public site lets anyone import a save. Each visitor's sources and imports belong to a workspace; the
+browser holds its `public_id` in an httpOnly cookie, and `/open/<public_id>` opens it on another device.
+Every read in `src/services/data.ts` is filtered by the current workspace, including lookups by numeric
+id, so guessing another workspace's ids returns "not found". Duplicate detection and source slugs are per
+workspace. Workspaces not opened for 90 days are deleted with all their data (checked whenever a new
+workspace is created). Deleting a workspace deletes its seasons first, then the workspace, so the
+`RESTRICT` keys from results to drivers/teams hold (same rule as `deleteSource()`).
 
 ## Historical accuracy
 

@@ -36,12 +36,14 @@ or use **Data Management → Import Data** in the app.
 | `db:migrate` | Apply migrations (`DATABASE_URL` or embedded DB) |
 | `db:seed-fixture` | Load the fictional development fixture |
 | `db:reset-local` | Delete the embedded local database |
-| `import:save`, `inspect:save` | Local save import / inspection |
+| `import:save`, `inspect:save` | Local save import / inspection (prints a link to the workspace) |
+| `workspace:list` | List workspaces and their private links |
 
 ## Configuration
 
-See `.env.example`. Production requires `DATABASE_URL`. Web imports are disabled in production unless
-`ALLOW_WEB_IMPORTS=1` (there is no authentication yet).
+See `.env.example`. Production requires `DATABASE_URL`. Anyone can import a save; each visitor's data is
+kept in a private workspace opened by a secret link (no accounts). `DISABLE_WEB_IMPORTS=1` makes a
+deployment read-only.
 
 ## Documentation
 
@@ -51,5 +53,6 @@ development sessions.
 
 ## Status
 
-Foundation milestone: app, database, import pipeline, analytics and comparisons work. The F1 Manager 24
-table mapping has **not yet been verified against a real save**; see `docs/DATA_EXTRACTION.md`.
+Public milestone: anyone can import an F1 Manager 24 save; it is read in the browser and stored in the
+visitor's private workspace. The table mapping was verified on a real save (points match the game's own
+standings); see `docs/DATA_EXTRACTION.md`.

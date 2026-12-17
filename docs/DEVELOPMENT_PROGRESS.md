@@ -12,7 +12,7 @@ _Last updated: 2026-12-17_
 | DatabaseEditor research | 🟡 | README/licence/dependencies read; source not readable from this environment |
 | Racing League Tools research | 🟡 | Org and RLT-Recorder README read; code not inspected |
 | Swofty Launcher inspection | ✅ | Binaries only; F1 25 mod launcher installer, not relevant (see DATA_EXTRACTION.md) |
-| F1 Manager 24 save research | 🟡 | Container approach established; table mapping unverified |
+| F1 Manager 24 save research | ✅ | Verified on a real save (build 1.11.0); see DATA_EXTRACTION.md |
 | Claude Code skills (section 4 of the brief) | ⏳ | Not installed: skill repositories outside this project could not be inspected from this session. Install manually after reviewing each SKILL.md. |
 | Architecture, CLAUDE.md, docs | ✅ | `docs/` |
 
@@ -33,7 +33,8 @@ _Last updated: 2026-12-17_
 | Drizzle ORM + migrations | ✅ |
 | Embedded PGlite for dev/tests; postgres.js for production | ✅ |
 | Development fixture (fictional, labelled) | ✅ |
-| Hosted PostgreSQL (Neon/Supabase) | ⏳ needs owner's account |
+| Hosted PostgreSQL (Neon, Vercel integration) | ✅ |
+| Workspaces (private per-visitor data, secret links, retention) | ✅ |
 
 ## Milestone 4: Data management
 
@@ -42,7 +43,8 @@ _Last updated: 2026-12-17_
 | Upload UI with states, import history, import detail, data sources | ✅ |
 | Validation, duplicate detection, transactional persistence, import records | ✅ |
 | Adapter architecture | ✅ |
-| F1 Manager 24 adapter | 🟡 tested only on synthetic data; ⛔ real-save verification needs a save file |
+| F1 Manager 24 adapter | ✅ verified on one real save; points cross-checked against the game's standings on every import |
+| In-browser save parsing (Web Worker) | ✅ |
 | Local import + inspect CLI | ✅ |
 
 ## Milestone 5: Analytics

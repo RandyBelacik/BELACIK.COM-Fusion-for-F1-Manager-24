@@ -9,9 +9,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/**": ["./node_modules/sql.js/dist/sql-wasm.wasm"] },
   experimental: {
     serverActions: {
-      // Platform limits still apply (Vercel Functions: 20 MiB request body). Larger saves go through
-      // the local import helper (npm run import:save). See docs/DATA_EXTRACTION.md.
-      bodySizeLimit: "20mb",
+      // Saves are parsed in the browser; only the gzip dataset (capped at 4 MB) is posted. Vercel
+      // Hobby rejects bodies over 4.5 MB anyway. See docs/DATA_EXTRACTION.md.
+      bodySizeLimit: "4.5mb",
     },
   },
   turbopack: {

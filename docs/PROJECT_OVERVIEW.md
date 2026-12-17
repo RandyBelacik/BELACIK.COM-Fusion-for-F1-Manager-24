@@ -19,7 +19,7 @@ Processing"*.
 |---|---|---|
 | 1.1–1.6 Theory | `docs/RESEARCH_SOURCES.md` (sources collected so far) | Partial: references started, theory text not yet written |
 | 2.1 System architecture | `docs/SYSTEM_ARCHITECTURE.md` | Implemented |
-| 2.2 Data extraction | `docs/DATA_EXTRACTION.md`, `src/ingestion` | Partial: pipeline implemented, F1M24 table mapping unverified |
+| 2.2 Data extraction | `docs/DATA_EXTRACTION.md`, `src/ingestion` | Implemented: F1M24 mapping verified on a real save; parsing runs in the browser |
 | 2.3 Database design | `docs/DATABASE_DESIGN.md`, `src/db/schema.ts`, `drizzle/` | Implemented |
 | 2.4 UI and data management | `src/app`, `docs/UI_DESIGN_SYSTEM.md` | Implemented (initial) |
 | 2.5 Data analytics | `src/lib/analytics`, `docs/ANALYTICS_METHODOLOGY.md` | Implemented (initial) |

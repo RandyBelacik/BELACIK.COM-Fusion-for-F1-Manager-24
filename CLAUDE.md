@@ -29,6 +29,7 @@ npm run db:migrate
 npm run db:seed-fixture
 npm run import:save -- file.sav [--career "Name"]
 npm run inspect:save -- file.sav [--filter Races] [--sample 3]
+npm run workspace:list
 ```
 
 Without `DATABASE_URL`, the app and scripts use PGlite in `./.data/pglite` (single process: stop
@@ -64,8 +65,8 @@ docs/               thesis-grade documentation
   FIXTURE badges). Never present invented numbers as real.
 - UI: use the tokens in `globals.css` and components in `src/components/ui`. Numbers use `.num font-mono`.
   Every visible control must work; only real routes in `components/layout/nav.ts`.
-- Security: never commit `.env*`, saves (`*.sav`, `*.db`), or credentials. Uploaded files are untrusted:
-  never execute them; size/format checks before parsing.
+- Security: never commit `.env*`, saves (`*.sav`, `*.db`), or credentials. Uploaded files and
+  browser-extracted datasets are untrusted: never execute them; size/format checks and full validation.
 
 ## Git
 
@@ -76,6 +77,12 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
 - Drizzle over Prisma; postgres.js driver with `prepare: false`; PGlite for local/tests.
 - Independent save parser (zlib scan + SQLite header) instead of reusing GPL DatabaseEditor code.
 - The uploaded "Swifty/Swofty Launcher" is an F1 25 mod launcher installer: irrelevant to F1M24 saves.
-- F1M24 table mapping (`src/ingestion/adapters/f1m24/mapping.ts`) is UNVERIFIED until tested on a
-  real save. Verifying it is the top open task.
-- Web imports are off in production unless `ALLOW_WEB_IMPORTS=1` (no auth yet).
+- F1M24 mapping (`src/ingestion/adapters/f1m24/mapping.ts`) is verified on one real save (build 1.11.0);
+  the findings are in its header and docs/DATA_EXTRACTION.md. Saves are personal data: never commit one;
+  use `F1M24_SAMPLE_SAV=path npm test` for the real-save test.
+- Saves are parsed in the browser (`src/ingestion/browser`, Web Worker); the server only receives the
+  canonical dataset (Vercel Hobby: 4.5 MB request limit). Adapter code must stay platform-neutral
+  (Uint8Array, no Buffer/node: imports); platform pieces live in `src/ingestion/platform`.
+- Multi-user without accounts: every source/import belongs to a workspace (secret link + httpOnly
+  cookie, `src/lib/workspace.ts`). Every query in `src/services/data.ts` must be scoped with `scoped()`,
+  including lookups by id. `DISABLE_WEB_IMPORTS=1` is the read-only kill switch.
