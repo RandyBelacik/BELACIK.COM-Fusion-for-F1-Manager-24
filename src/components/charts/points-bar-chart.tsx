@@ -1,5 +1,6 @@
 "use client";
 
+import { onLight } from "@/lib/color";
 import { useMemo } from "react";
 import { axisStyle, baseOption, EChart } from "./echart";
 
@@ -13,7 +14,7 @@ export function PointsPerRoundChart({ labels, values, color, ariaLabel }: { labe
       tooltip: { ...(baseOption().tooltip as object), trigger: "axis", valueFormatter: (v: number | null) => (v == null ? "no result" : `${v} pts`) },
       xAxis: { type: "category", data: labels, ...axisStyle(), splitLine: { show: false } },
       yAxis: { type: "value", minInterval: 1, ...axisStyle("Points") },
-      series: [{ name: "Points", type: "bar", data: values, barMaxWidth: 18, itemStyle: { borderRadius: [2, 2, 0, 0] }, color: color ?? "#ff6b1a" }],
+      series: [{ name: "Points", type: "bar", data: values, barMaxWidth: 18, itemStyle: { borderRadius: [2, 2, 0, 0] }, color: color ? onLight(color) : "#0e7297" }],
     }),
     [labels, values, color],
   );

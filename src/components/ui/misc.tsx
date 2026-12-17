@@ -1,9 +1,10 @@
 import clsx from "clsx";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { onLight } from "@/lib/color";
 
 export function TeamSwatch({ color, className }: { color: string | null; className?: string }) {
-  return <span aria-hidden className={clsx("inline-block h-3.5 w-1 shrink-0 rounded-full", className)} style={{ background: color ?? "var(--color-fg-3)" }} />;
+  return <span aria-hidden className={clsx("inline-block h-3.5 w-1 shrink-0 rounded-full", className)} style={{ background: onLight(color) }} />;
 }
 
 /** P1–P3 get medal tints; everything else neutral. */
@@ -30,9 +31,9 @@ export function ButtonLink({ variant = "secondary", className, ...props }: Compo
 
 export function buttonClass(variant: "primary" | "secondary" | "ghost" = "secondary") {
   return clsx(
-    "inline-flex h-8 items-center justify-center gap-1.5 rounded px-3 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
     variant === "primary" && "bg-accent text-white hover:bg-accent/90",
-    variant === "secondary" && "border border-line-strong bg-elevated text-fg hover:border-fg-3",
+    variant === "secondary" && "border border-line-strong bg-panel text-fg hover:bg-elevated",
     variant === "ghost" && "text-fg-2 hover:bg-elevated hover:text-fg",
   );
 }

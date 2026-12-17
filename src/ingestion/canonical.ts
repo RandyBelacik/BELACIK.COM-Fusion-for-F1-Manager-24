@@ -49,6 +49,153 @@ export const canonicalQualifying = z.object({
   bestLapMs: z.number().int().positive().nullish(),
 });
 
+// --- Extended data (optional; F1 Manager 24 provides it, other sources may not) -----------------
+// Everything below describes the state of the save at `asOfDate` (contracts, ratings, finances,
+// facilities, car parts) or session detail of completed races (practice, pit stops).
+
+const money = z.number().int().min(-1e12).max(1e12);
+const count = z.number().int().min(0).max(100000);
+const ms = z.number().int().positive().max(10_000_000);
+
+export const STAFF_ROLES = ["technical_chief", "race_engineer", "head_of_aerodynamics", "sporting_director"] as const;
+export const CAREER_RECORD_SCOPES = ["before_game", "season"] as const;
+
+export const canonicalAttribute = z.object({ key: z.string().regex(/^[a-z][a-z0-9_]{1,40}$/), value: z.number().min(0).max(1000), max: z.number().min(0).max(1000).nullish() });
+
+export const canonicalStaff = z.object({
+  ref,
+  role: z.enum(STAFF_ROLES),
+  firstName: z.string().trim().max(100),
+  lastName: z.string().trim().min(1).max(100),
+  nationality: optText,
+  dateOfBirth: z.iso.date().nullish(),
+  attributes: z.array(canonicalAttribute).default([]),
+});
+
+export const canonicalDriverProfile = z.object({
+  driverRef: ref,
+  marketability: z.number().min(0).max(100).nullish(),
+  aggression: z.number().min(0).max(100).nullish(),
+  improvability: z.number().min(0).max(100).nullish(),
+  retirementAge: z.number().int().min(15).max(80).nullish(),
+  retired: z.boolean().nullish(),
+  superLicence: z.boolean().nullish(),
+  attributes: z.array(canonicalAttribute).default([]),
+});
+
+export const canonicalContract = z
+  .object({
+    teamRef: ref,
+    driverRef: ref.nullish(),
+    staffRef: ref.nullish(),
+    /** Position in the team as the game stores it (drivers: 1 and 2 race seats, 3 reserve). */
+    positionInTeam: z.number().int().min(0).max(20),
+    startDate: z.iso.date().nullish(),
+    endSeason: z.number().int().min(1950).max(2100).nullish(),
+    salary: money.nullish(),
+    startingBonus: money.nullish(),
+    raceBonus: money.nullish(),
+    raceBonusTargetPosition: z.number().int().min(1).max(30).nullish(),
+  })
+  .refine((c) => (c.driverRef == null) !== (c.staffRef == null), { message: "a contract belongs to exactly one driver or staff member" });
+
+const record = {
+  starts: count,
+  finishes: count.nullish(),
+  wins: count,
+  podiums: count,
+  poles: count.nullish(),
+  points: z.number().min(0).max(100000),
+  pointsFinishes: count.nullish(),
+  fastestLaps: count.nullish(),
+  sprintWins: count.nullish(),
+  championships: count.nullish(),
+  bestChampionshipPosition: z.number().int().positive().max(100).nullish(),
+  bestFinish: z.number().int().positive().max(100).nullish(),
+  firstRaceYear: z.number().int().min(1950).max(2100).nullish(),
+  firstWinYear: z.number().int().min(1950).max(2100).nullish(),
+};
+export const canonicalCareerRecord = z
+  .object({
+    driverRef: ref,
+    scope: z.enum(CAREER_RECORD_SCOPES),
+    /** 1 = Formula 1, 2 = F2, 3 = F3. */
+    series: z.number().int().min(1).max(3),
+    season: z.number().int().min(1950).max(2100).nullish(),
+    teamRef: ref.nullish(),
+    ...record,
+  })
+  .refine((r) => (r.scope === "season") === (r.season != null), { message: "season is set exactly for per-season records" });
+
+export const canonicalPractice = z.object({
+  session: z.number().int().min(1).max(3),
+  driverRef: ref,
+  teamRef: ref,
+  bestLapMs: ms.nullish(),
+  laps: count.nullish(),
+  timeOnTrackS: z.number().min(0).max(100000).nullish(),
+});
+
+export const PIT_STOP_STAGES = ["raise_car", "loosen_wheels", "remove_tyres", "fit_tyres", "tighten_wheels", "lower_car", "release_car", "wing_replacement", "wing_adjustment"] as const;
+export const canonicalPitStop = z.object({
+  driverRef: ref,
+  teamRef: ref,
+  stop: z.number().int().positive().max(20),
+  lap: z.number().int().min(0).max(200).nullish(),
+  durationMs: z.number().int().min(0).max(600_000),
+  incidentDelayMs: z.number().int().min(0).max(600_000),
+  stages: z.array(z.object({ stage: z.enum(PIT_STOP_STAGES), durationMs: z.number().int().min(0).max(600_000) })).default([]),
+});
+
+export const canonicalPitStopAward = z.object({
+  teamRef: ref,
+  driverRef: ref.nullish(),
+  position: z.number().int().positive().max(30),
+  timeMs: z.number().int().positive().max(600_000).nullish(),
+  points: z.number().min(0).max(100),
+});
+
+export const canonicalTeamFinance = z.object({ teamRef: ref, balance: money });
+export const canonicalTransaction = z.object({
+  teamRef: ref,
+  date: z.iso.date(),
+  amount: money,
+  category: z.string().regex(/^[a-z][a-z0-9_]{1,40}$/),
+  affectsCostCap: z.boolean().nullish(),
+});
+export const canonicalFacility = z.object({
+  teamRef: ref,
+  facility: z.string().trim().min(1).max(80),
+  level: z.number().int().min(0).max(20),
+  condition: z.number().min(0).max(1).nullish(),
+});
+export const canonicalPartDesign = z.object({
+  ref,
+  teamRef: ref,
+  partType: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+  designNumber: z.number().int().min(0).max(1000),
+  createdDate: z.iso.date().nullish(),
+  completedDate: z.iso.date().nullish(),
+  designCost: money.nullish(),
+  buildCost: money.nullish(),
+  fitted: z.number().int().min(0).max(10),
+  stats: z.array(z.object({ stat: z.string().regex(/^[a-z][a-z0-9_]{1,40}$/), value: z.number(), unitValue: z.number().nullish() })).default([]),
+});
+
+export const canonicalExtras = z.object({
+  asOfDate: z.iso.date().nullish(),
+  playerTeamRef: ref.nullish(),
+  driverProfiles: z.array(canonicalDriverProfile).default([]),
+  staff: z.array(canonicalStaff).default([]),
+  contracts: z.array(canonicalContract).default([]),
+  careerRecords: z.array(canonicalCareerRecord).default([]),
+  teamFinances: z.array(canonicalTeamFinance).default([]),
+  transactions: z.array(canonicalTransaction).default([]),
+  facilities: z.array(canonicalFacility).default([]),
+  partDesigns: z.array(canonicalPartDesign).default([]),
+});
+export type CanonicalExtras = z.infer<typeof canonicalExtras>;
+
 export const canonicalRace = z.object({
   ref,
   round: z.number().int().positive(),
@@ -60,6 +207,9 @@ export const canonicalRace = z.object({
   completed: z.boolean(),
   results: z.array(canonicalResult),
   qualifying: z.array(canonicalQualifying),
+  practice: z.array(canonicalPractice).default([]),
+  pitStops: z.array(canonicalPitStop).default([]),
+  pitStopAwards: z.array(canonicalPitStopAward).default([]),
 });
 
 export const canonicalSeason = z.object({
@@ -79,6 +229,7 @@ export const canonicalDataset = z.object({
   teams: z.array(canonicalTeam),
   circuits: z.array(canonicalCircuit),
   seasons: z.array(canonicalSeason),
+  extras: canonicalExtras.nullish(),
   /** Non-fatal notes from the adapter (e.g. unmapped fields), surfaced in the import summary. */
   warnings: z.array(z.string()).default([]),
 });
@@ -130,7 +281,57 @@ export function findConsistencyErrors(ds: CanonicalDataset): string[] {
         if (!teamRefs.has(r.teamRef)) errors.push(`${where}: unknown team ${r.teamRef}`);
       }
       if (!race.completed && race.results.length > 0) errors.push(`${where}: results present for a race not marked completed`);
+      dupes(`${where} practice entry`, race.practice.map((p) => `${p.session}|${p.driverRef}`));
+      dupes(`${where} pit stop`, race.pitStops.map((p) => `${p.driverRef}|${p.stop}`));
+      dupes(`${where} pit stop award position`, race.pitStopAwards.map((p) => String(p.position)));
+      for (const r of [...race.practice, ...race.pitStops]) {
+        if (!driverRefs.has(r.driverRef)) errors.push(`${where}: unknown driver ${r.driverRef}`);
+        if (!teamRefs.has(r.teamRef)) errors.push(`${where}: unknown team ${r.teamRef}`);
+      }
+      for (const a of race.pitStopAwards) {
+        if (!teamRefs.has(a.teamRef)) errors.push(`${where}: unknown team ${a.teamRef}`);
+        if (a.driverRef && !driverRefs.has(a.driverRef)) errors.push(`${where}: unknown driver ${a.driverRef}`);
+      }
     }
+  }
+  if (ds.extras) errors.push(...findExtrasErrors(ds.extras, driverRefs, teamRefs, dupes));
+  return errors;
+}
+
+function findExtrasErrors(x: CanonicalExtras, driverRefs: Set<string>, teamRefs: Set<string>, dupes: (label: string, keys: string[]) => void): string[] {
+  const errors: string[] = [];
+  const staffRefs = new Set(x.staff.map((s) => s.ref));
+  const driver = (ref: string | null | undefined, what: string) => ref != null && !driverRefs.has(ref) && errors.push(`${what}: unknown driver ${ref}`);
+  const team = (ref: string | null | undefined, what: string) => ref != null && !teamRefs.has(ref) && errors.push(`${what}: unknown team ${ref}`);
+  if (x.playerTeamRef) team(x.playerTeamRef, "player team");
+  dupes("staff ref", x.staff.map((s) => s.ref));
+  dupes("driver profile", x.driverProfiles.map((p) => p.driverRef));
+  for (const p of x.driverProfiles) {
+    driver(p.driverRef, "driver profile");
+    dupes(`driver ${p.driverRef} attribute`, p.attributes.map((a) => a.key));
+  }
+  for (const s of x.staff) dupes(`staff ${s.ref} attribute`, s.attributes.map((a) => a.key));
+  dupes("contract holder", x.contracts.map((c) => (c.driverRef ? `d:${c.driverRef}` : `s:${c.staffRef}`)));
+  for (const c of x.contracts) {
+    team(c.teamRef, "contract");
+    driver(c.driverRef, "contract");
+    if (c.staffRef && !staffRefs.has(c.staffRef)) errors.push(`contract: unknown staff ${c.staffRef}`);
+  }
+  dupes("career record", x.careerRecords.map((r) => `${r.driverRef}|${r.scope}|${r.series}|${r.season ?? ""}`));
+  for (const r of x.careerRecords) {
+    driver(r.driverRef, "career record");
+    team(r.teamRef, "career record");
+    if (r.wins > r.starts || r.podiums > r.starts) errors.push(`career record ${r.driverRef}: wins/podiums exceed starts`);
+  }
+  dupes("team finance", x.teamFinances.map((f) => f.teamRef));
+  for (const f of x.teamFinances) team(f.teamRef, "finance");
+  for (const t of x.transactions) team(t.teamRef, "transaction");
+  dupes("facility", x.facilities.map((f) => `${f.teamRef}|${f.facility}`));
+  for (const f of x.facilities) team(f.teamRef, "facility");
+  dupes("part design ref", x.partDesigns.map((d) => d.ref));
+  for (const d of x.partDesigns) {
+    team(d.teamRef, "part design");
+    dupes(`part design ${d.ref} stat`, d.stats.map((s) => s.stat));
   }
   return errors;
 }

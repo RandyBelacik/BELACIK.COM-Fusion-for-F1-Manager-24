@@ -11,16 +11,17 @@ echarts.use([LineChart, BarChart, GridComponent, TooltipComponent, LegendCompone
 
 /** Shared chart styling: matches the CSS tokens in globals.css. */
 export const chartTheme = {
-  text: "#9d9da6",
-  muted: "#67676f",
-  line: "#232327",
-  tooltipBg: "#1b1b1e",
+  text: "#514c47",
+  muted: "#6f6964",
+  line: "#e4e1dd",
+  tooltipBg: "#ffffff",
   font: "var(--font-geist-sans), system-ui, sans-serif",
   mono: "var(--font-geist-mono), ui-monospace, monospace",
 };
 
 /** Fallback series palette for entrants without a team colour. */
-export const SERIES_COLORS = ["#ff6b1a", "#5ac8d8", "#e8b45c", "#ef626c", "#36c98f", "#9b7bff", "#f08a4b", "#c25b9a", "#d9d9d9", "#5ea3a3"];
+/** Oracle Redwood data-visualisation palette (--oj-palette-dvt-rgb-1..12). */
+export const SERIES_COLORS = ["#245d63", "#d7790f", "#31a09c", "#4e4137", "#699e61", "#b47282", "#83401e", "#9e7fcc", "#a88e00", "#58316e", "#5999b5", "#317a45"];
 
 export function baseOption(): EChartsCoreOption {
   return {
@@ -29,11 +30,11 @@ export function baseOption(): EChartsCoreOption {
     animationDuration: 400,
     tooltip: {
       backgroundColor: chartTheme.tooltipBg,
-      borderColor: "#323238",
+      borderColor: "#cfcac4",
       borderWidth: 1,
       padding: [8, 10],
-      textStyle: { color: "#ececee", fontSize: 12, fontFamily: chartTheme.font },
-      extraCssText: "border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.4);",
+      textStyle: { color: "#161513", fontSize: 12, fontFamily: chartTheme.font },
+      extraCssText: "border-radius:4px;box-shadow:0 4px 8px rgba(0,0,0,.16);",
     },
     legend: { textStyle: { color: chartTheme.text, fontSize: 11 }, icon: "roundRect", itemWidth: 10, itemHeight: 3, top: 0, type: "scroll", pageTextStyle: { color: chartTheme.text } },
     grid: { left: 8, right: 16, top: 48, bottom: 8, containLabel: true },
@@ -46,7 +47,7 @@ export function axisStyle(name?: string) {
     nameTextStyle: { color: chartTheme.muted, fontSize: 10 },
     axisLine: { lineStyle: { color: chartTheme.line } },
     axisTick: { show: false },
-    axisLabel: { color: chartTheme.text, fontSize: 10, fontFamily: chartTheme.mono },
+    axisLabel: { color: chartTheme.text, fontSize: 10, fontFamily: chartTheme.font },
     splitLine: { lineStyle: { color: chartTheme.line, type: "solid" as const } },
   };
 }

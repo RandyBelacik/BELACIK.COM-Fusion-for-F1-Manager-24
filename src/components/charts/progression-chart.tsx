@@ -1,5 +1,6 @@
 "use client";
 
+import { onLight } from "@/lib/color";
 import { useMemo } from "react";
 import { axisStyle, baseOption, EChart, SERIES_COLORS } from "./echart";
 
@@ -53,7 +54,7 @@ export function ProgressionChart({
         // Teammates share a team colour: the second and later series of a colour are dashed.
         lineStyle: { width: 2, type: s.color && series.slice(0, i).some((p) => p.color === s.color) ? "dashed" : "solid" },
         emphasis: { focus: "series" },
-        color: s.color ?? SERIES_COLORS[i % SERIES_COLORS.length],
+        color: s.color ? onLight(s.color) : SERIES_COLORS[i % SERIES_COLORS.length],
       })),
     };
   }, [rounds, roundLabels, series, mode]);

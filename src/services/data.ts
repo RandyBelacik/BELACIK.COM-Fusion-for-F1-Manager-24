@@ -12,7 +12,7 @@ import { circuits, dataSources, drivers, imports, qualifyingResults, raceResults
 import type { QualifyingFact, ResultFact } from "@/lib/analytics";
 
 /** Database handle plus subqueries for "sources/seasons/races of the current workspace". */
-async function scoped() {
+export async function scoped() {
   const [db, ws] = await Promise.all([getDb(), getCurrentWorkspace()]);
   const workspaceId = ws?.id ?? -1; // no workspace yet: matches nothing
   const sourceIds = db.select({ id: dataSources.id }).from(dataSources).where(eq(dataSources.workspaceId, workspaceId));

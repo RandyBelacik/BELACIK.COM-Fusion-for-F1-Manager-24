@@ -8,6 +8,7 @@ import type { CanonicalDatasetInput } from "../../canonical";
 import { listTables, queryAll, type SqliteOpener, type TableInfo } from "../../sqlite";
 import { SchemaMismatchError, slugify, type AdapterOptions } from "../types";
 import { F1M24_COLUMNS, F1M24_TABLES, GRAND_PRIX_BY_TRACK, RACE_STATE_COMPLETE, gameDayToIso, resolveLocKey, splitCamel } from "./mapping";
+import { extractExtras } from "./extras";
 import { findSqliteDatabases, type InflateFn } from "./unpack";
 
 export type SavePlatform = { inflate: InflateFn; openSqlite: SqliteOpener };
@@ -290,6 +291,25 @@ function mapDatabase(db: Database, tables: TableInfo[], filename: string, option
   });
   if (completeWithoutResults) warnings.push(`${completeWithoutResults} race(s) are marked complete in the game but have no F1 results.`);
 
+  // --- Extended data (ratings, contracts, practice, pit stops, finances, facilities, parts) --------
+  const playerTeamRef = player?.team != null ? String(player.team) : null;
+  const { extras, byRace } = extractExtras({
+    db,
+    tables,
+    teamRefs: usedTeams,
+    driverRefs: usedDrivers,
+    raceRefs: new Set(resultsByRace.keys()),
+    country,
+    playerTeamRef,
+    warnings,
+  });
+  for (const season of seasons) {
+    for (const race of season.races) {
+      const x = byRace.get(race.ref);
+      if (x) Object.assign(race, x);
+    }
+  }
+
   // --- Drivers ------------------------------------------------------------------------------------
   let heuristicNames = 0;
   const staffRows = queryAll(
@@ -366,6 +386,7 @@ function mapDatabase(db: Database, tables: TableInfo[], filename: string, option
     teams,
     circuits: [...circuits.values()],
     seasons,
+    extras,
     warnings,
   };
 }

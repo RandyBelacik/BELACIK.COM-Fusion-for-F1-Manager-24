@@ -2,28 +2,33 @@
 
 /*
  * BELACIK.COM Fusion design tokens. See docs/UI_DESIGN_SYSTEM.md.
- * Neutral graphite surfaces so team colours carry the data. One brand accent (signal orange)
- * for interaction and selection; green/amber/red are status only.
+ * Light enterprise theme modelled on the warm neutrals of Oracle's Redwood palette (values taken
+ * from the Oracle JET 21 Redwood CSS variables): warm grey canvas, white surfaces, near-black warm
+ * text, a dark warm header band, teal for interaction and one brand red used sparingly.
+ * Team colours carry the data; status colours only signal status.
  */
 @theme {
-  --color-bg: #0b0b0c;
-  --color-bg-2: #0f0f11;
-  --color-panel: #131315;
-  --color-elevated: #1b1b1e;
-  --color-line: #232327;
-  --color-line-strong: #323238;
-  --color-fg: #ececee;
-  --color-fg-2: #9d9da6;
-  --color-fg-3: #67676f;
-  --color-accent: #ff6b1a;
-  --color-accent-dim: #8f3a0b;
-  --color-cyan: #5ac8d8;
-  --color-pos: #3fbf86;
-  --color-warn: #e3b04f;
-  --color-neg: #ec5b5b;
-  --color-gold: #d8b25a;
-  --color-silver: #b9bcc2;
-  --color-bronze: #bf8456;
+  --color-bg: #f5f4f2;
+  --color-bg-2: #ffffff;
+  --color-panel: #ffffff;
+  --color-elevated: #f1efed;
+  --color-line: #e4e1dd;
+  --color-line-strong: #cfcac4;
+  --color-fg: #161513;
+  --color-fg-2: #514c47;
+  --color-fg-3: #6f6964;
+  --color-accent: #0e7297;
+  --color-accent-dim: #e4f1f7;
+  --color-brand: #c74634;
+  --color-band: #312d2a;
+  --color-band-2: #3a3632;
+  --color-cyan: #6c3fb5;
+  --color-pos: #3f6e1b;
+  --color-warn: #965509;
+  --color-neg: #c2341f;
+  --color-gold: #9a7400;
+  --color-silver: #66707b;
+  --color-bronze: #94562a;
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
@@ -38,7 +43,7 @@
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
     background: var(--color-bg);
   }
   body {
@@ -46,6 +51,7 @@
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "cv11";
+    text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
   }
   ::selection {
@@ -73,12 +79,40 @@
     font-size: 0.75rem;
     line-height: 1rem;
     color: var(--color-fg-3);
-    font-weight: 450;
+    font-weight: 500;
+  }
+  .link {
+    color: var(--color-accent);
+    text-underline-offset: 3px;
+  }
+  .link:hover {
+    text-decoration: underline;
   }
   .panel {
     background: var(--color-panel);
     border: 1px solid var(--color-line);
-    border-radius: var(--radius);
+    border-radius: var(--radius-md);
+    box-shadow: 0 1px 2px rgb(22 21 19 / 0.04);
+  }
+  /* The page title band: the one decorative element (a contour pattern of racing lines). */
+  .title-band {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--color-panel);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+  }
+  .title-band::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: url("/pattern-lines.svg");
+    background-repeat: no-repeat;
+    background-position: right -60px center;
+    background-size: auto 260%;
+    opacity: 0.7;
   }
   .table-data {
     width: 100%;
@@ -90,18 +124,18 @@
     position: sticky;
     top: 0;
     z-index: 1;
-    background: var(--color-panel);
-    color: var(--color-fg-3);
+    background: var(--color-elevated);
+    color: var(--color-fg-2);
     font-size: 0.75rem;
-    font-weight: 450;
+    font-weight: 600;
     text-align: left;
     padding: 0.5rem 0.75rem;
     border-bottom: 1px solid var(--color-line);
     white-space: nowrap;
   }
   .table-data tbody td {
-    padding: 0.4375rem 0.75rem;
-    border-bottom: 1px solid color-mix(in oklab, var(--color-line) 60%, transparent);
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--color-line);
     white-space: nowrap;
   }
   .table-data tbody tr:last-child td {
@@ -111,7 +145,7 @@
     transition: background-color 120ms ease;
   }
   .table-data tbody tr:hover {
-    background: color-mix(in oklab, var(--color-elevated) 70%, transparent);
+    background: #faf9f7;
   }
   .table-data .r {
     text-align: right;

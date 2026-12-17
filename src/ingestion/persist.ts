@@ -22,6 +22,7 @@ import {
   type ImportSummaryJson,
 } from "@/db/schema";
 import type { CanonicalDataset } from "./canonical";
+import { persistExtras } from "./persist-extras";
 
 type Counts = { extracted: number; inserted: number; updated: number; skipped: number };
 const CHUNK = 500;
@@ -145,6 +146,7 @@ export async function persistDataset(db: Db, ds: CanonicalDataset, importId: num
     let raceCounts = zero();
     let resultCounts = zero();
     let qualiCounts = zero();
+    const allRaceIds = new Map<string, number>();
 
     for (const season of ds.seasons) {
       seasonCounts = add(
@@ -180,6 +182,8 @@ export async function persistDataset(db: Db, ds: CanonicalDataset, importId: num
       const raceIds = new Map(
         (await tx.select({ id: races.id, ref: races.sourceRef }).from(races).where(eq(races.seasonId, seasonId))).map((r) => [r.ref, r.id]),
       );
+
+      for (const [ref, id] of raceIds) allRaceIds.set(`${season.year}|${ref}`, id);
 
       const resultRows: (typeof raceResults.$inferInsert)[] = [];
       const qualiRows: (typeof qualifyingResults.$inferInsert)[] = [];
@@ -254,6 +258,7 @@ export async function persistDataset(db: Db, ds: CanonicalDataset, importId: num
     entities.races = raceCounts;
     entities.raceResults = resultCounts;
     entities.qualifyingResults = qualiCounts;
+    Object.assign(entities, await persistExtras(tx, ds, sourceId, { driverIds, teamIds, raceIds: allRaceIds }));
     const totals = Object.values(entities).reduce(add, zero());
     return { sourceId, summary: { entities, warnings: ds.warnings }, totals };
   });

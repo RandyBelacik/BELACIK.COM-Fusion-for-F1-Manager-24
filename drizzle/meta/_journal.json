@@ -15,6 +15,13 @@
       "when": 1797528006464,
       "tag": "0001_workspaces",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797530990233,
+      "tag": "0002_extended_save_data",
+      "breakpoints": true
     }
   ]
 }

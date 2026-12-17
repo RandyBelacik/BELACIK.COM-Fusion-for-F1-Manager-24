@@ -1,5 +1,6 @@
 "use client";
 
+import { onLight } from "@/lib/color";
 import { useMemo } from "react";
 import { axisStyle, baseOption, EChart, SERIES_COLORS } from "./echart";
 
@@ -26,7 +27,7 @@ export function BarCompareChart({
       tooltip: {
         ...(baseOption().tooltip as object),
         trigger: "axis",
-        axisPointer: { type: "shadow", shadowStyle: { color: "rgba(255,255,255,0.03)" } },
+        axisPointer: { type: "shadow", shadowStyle: { color: "rgba(22,21,19,0.04)" } },
         valueFormatter: (v: number | null) => (v == null ? "n/a" : `${Number.isInteger(v) ? v : v.toFixed(2)}${unit ? ` ${unit}` : ""}`),
       },
       xAxis: { type: "value", ...axisStyle(unit) },
@@ -38,8 +39,8 @@ export function BarCompareChart({
         barMaxWidth: 14,
         barGap: "20%",
         itemStyle: { borderRadius: [0, 2, 2, 0] },
-        color: e.color ?? SERIES_COLORS[i % SERIES_COLORS.length],
-        label: { show: entrants.length <= 4, position: "right", color: "#9d9da6", fontSize: 10, formatter: (p: { value: number | null }) => (p.value == null ? "n/a" : Number.isInteger(p.value) ? String(p.value) : p.value.toFixed(1)) },
+        color: e.color ? onLight(e.color) : SERIES_COLORS[i % SERIES_COLORS.length],
+        label: { show: entrants.length <= 4, position: "right", color: "#514c47", fontSize: 10, formatter: (p: { value: number | null }) => (p.value == null ? "n/a" : Number.isInteger(p.value) ? String(p.value) : p.value.toFixed(1)) },
       })),
     }),
     [metrics, entrants, unit],
