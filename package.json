@@ -1,0 +1,54 @@
+{
+  "name": "motorsport-lens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Motorsport Lens: database and analytics system for motorsport simulation data (F1 Manager 24 first).",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed-fixture": "tsx scripts/seed-fixture.ts",
+    "db:reset-local": "tsx scripts/reset-local.ts",
+    "import:save": "tsx scripts/import-save.ts",
+    "inspect:save": "tsx scripts/inspect-save.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "clsx": "^2.1.1",
+    "drizzle-orm": "^0.45.4",
+    "echarts": "^6.1.0",
+    "geist": "^1.10.0",
+    "lucide-react": "^1.94.0",
+    "next": "^16.5.3",
+    "postgres": "^4.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "sql.js": "^1.17.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "^4.3.3",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/sql.js": "^1.16.1",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.3",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
