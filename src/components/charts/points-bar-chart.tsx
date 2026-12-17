@@ -13,7 +13,7 @@ export function PointsPerRoundChart({ labels, values, color, ariaLabel }: { labe
       tooltip: { ...(baseOption().tooltip as object), trigger: "axis", valueFormatter: (v: number | null) => (v == null ? "no result" : `${v} pts`) },
       xAxis: { type: "category", data: labels, ...axisStyle(), splitLine: { show: false } },
       yAxis: { type: "value", minInterval: 1, ...axisStyle("Points") },
-      series: [{ name: "Points", type: "bar", data: values, barMaxWidth: 18, itemStyle: { borderRadius: [2, 2, 0, 0] }, color: color ?? "#3685ff" }],
+      series: [{ name: "Points", type: "bar", data: values, barMaxWidth: 18, itemStyle: { borderRadius: [2, 2, 0, 0] }, color: color ?? "#ff6b1a" }],
     }),
     [labels, values, color],
   );

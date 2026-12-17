@@ -29,9 +29,8 @@ export default function AboutPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="System"
         title="Methodology"
-        description="How Motorsport Lens stores data and calculates every figure. The same definitions are implemented in src/lib/analytics and documented in docs/ANALYTICS_METHODOLOGY.md."
+        description="How data is stored and how every figure is calculated."
       />
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title="Driver metrics">
@@ -53,7 +52,7 @@ export default function AboutPage() {
           </Panel>
           <Panel title="Data provenance">
             <p className="text-[13px] leading-6 text-fg-2">
-              Each record belongs to exactly one data source: an F1 Manager 24 career, an external dataset, or the development fixture. Sources never mix. The development fixture is fictional and is always marked <span className="rounded-sm border border-warn/40 px-1 font-mono text-[10px] text-warn">FIXTURE</span>.
+              Each record belongs to exactly one data source: an F1 Manager 24 career, an external dataset, or the development fixture. Sources never mix. The development fixture is fictional and is always marked <span className="rounded-sm border border-warn/40 px-1 text-[11px] text-warn">Fixture</span>.
             </p>
           </Panel>
         </div>

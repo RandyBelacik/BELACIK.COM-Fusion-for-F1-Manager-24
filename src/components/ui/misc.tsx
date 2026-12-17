@@ -10,7 +10,7 @@ export function TeamSwatch({ color, className }: { color: string | null; classNa
 export function PositionCell({ position }: { position: number | null }) {
   if (position == null) return <span className="text-fg-3">—</span>;
   const tone = position === 1 ? "text-gold" : position === 2 ? "text-silver" : position === 3 ? "text-bronze" : "text-fg";
-  return <span className={clsx("num font-mono font-medium", tone)}>{position}</span>;
+  return <span className={clsx("num font-medium", tone)}>{position}</span>;
 }
 
 export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {

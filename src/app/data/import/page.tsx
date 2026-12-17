@@ -15,9 +15,8 @@ export default function ImportPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="Data management"
         title="Import data"
-        description="Import an F1 Manager 24 save. Your browser locates and reads the game database inside the file; only the extracted results are sent, validated again on the server and stored in a single transaction."
+        description="Add a career from an F1 Manager 24 save file. The file is read in your browser and never uploaded."
       />
       <div className="grid gap-4 xl:grid-cols-3">
         <Panel title="Upload" className="xl:col-span-2">
@@ -25,35 +24,22 @@ export default function ImportPage() {
             <Upload />
           </Suspense>
         </Panel>
-        <div className="space-y-4">
-          <Panel title="Pipeline">
-            <ol className="space-y-2 text-[13px] text-fg-2">
-              {[
-                ["Identify", "in your browser: format detected from file contents, not the extension"],
-                ["Unpack", "in your browser: locate the SQLite database inside the save"],
-                ["Extract", "in your browser: the F1 Manager 24 adapter maps game tables to the canonical model"],
-                ["Validate", "on the server: schema and relational consistency checks"],
-                ["Deduplicate", "identical files (SHA-256) are not imported twice"],
-                ["Persist", "upsert in one transaction; counts recorded"],
-              ].map(([t, d], i) => (
-                <li key={t} className="flex gap-3">
-                  <span className="num w-4 shrink-0 font-mono text-xs text-fg-3">{i + 1}</span>
-                  <span>
-                    <span className="font-medium text-fg">{t}</span> · {d}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </Panel>
-          <Panel title="Adapter status">
-            <div className="flex items-center gap-2 text-[13px]">
-              F1 Manager 24 <Badge tone="pos">Verified on a real save</Badge>
-            </div>
-            <p className="mt-2 text-xs leading-5 text-fg-3">
-              The mapping was checked against a real save (game build 1.11.0): points calculated from the imported results matched the game&apos;s own championship table for every driver. Each import repeats that check and reports it. Seasons before the career start are skipped because the game only stores partial history for them. A save from a different game build may stop with a schema mismatch listing the tables it found: nothing is guessed.
-            </p>
-          </Panel>
-        </div>
+        <Panel title="How it works">
+          <dl className="space-y-3 text-[13px]">
+            {[
+              ["Supported", <>F1 Manager 24 career saves <Badge tone="pos">Tested on build 1.11.0</Badge></>],
+              ["Stays on your device", "The save file itself."],
+              ["Sent to the server", "Drivers, teams, calendar, qualifying and race results of your career."],
+              ["Checked", "Points are recalculated from the results and compared with the game's own standings."],
+              ["Not imported", "Seasons before your career started; the game keeps only partial history for them."],
+            ].map(([k, v]) => (
+              <div key={String(k)}>
+                <dt className="text-xs text-fg-3">{k}</dt>
+                <dd className="mt-0.5 flex flex-wrap items-center gap-2 text-fg-2">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
       </div>
     </div>
   );

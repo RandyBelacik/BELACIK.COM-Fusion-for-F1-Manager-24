@@ -11,7 +11,7 @@ import { SeasonSelect } from "@/components/ui/season-select";
 import { fmtDate } from "@/lib/format";
 import { listRaces, resolveSeason } from "@/services/data";
 
-export const metadata: Metadata = { title: "Races & results" };
+export const metadata: Metadata = { title: "Races" };
 
 export default function RacesPage(props: PageProps<"/races">) {
   return (
@@ -27,7 +27,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
   if (!season) {
     return (
       <div className="space-y-4">
-        <PageHeader eyebrow="Championship" title="Races & results" />
+        <PageHeader title="Races" />
         <Panel>
           <EmptyState icon={<Flag className="size-8" strokeWidth={1.25} />} title="No races" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
         </Panel>
@@ -38,10 +38,9 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="Championship"
         title={
           <span className="flex items-center gap-2">
-            Races & results · {season.year} <FixtureBadge kind={season.sourceKind} />
+            {season.year} calendar <FixtureBadge kind={season.sourceKind} />
           </span>
         }
         description={season.sourceName}
@@ -64,7 +63,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
             <tbody>
               {races.map(({ race, circuitName }) => (
                 <tr key={race.id}>
-                  <td className="r num font-mono text-fg-3">{race.round}</td>
+                  <td className="r num text-fg-3">{race.round}</td>
                   <td>
                     <Link href={`/races/${race.id}`} className="font-medium hover:text-accent">
                       {race.name}
@@ -72,7 +71,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
                   </td>
                   <td className="text-fg-2">{race.country ?? "—"}</td>
                   <td className="text-fg-2">{circuitName ?? "—"}</td>
-                  <td className="num font-mono text-xs text-fg-2">{fmtDate(race.raceDate)}</td>
+                  <td className="num text-xs text-fg-2">{fmtDate(race.raceDate)}</td>
                   <td>{race.hasSprint ? <Badge tone="cyan">Sprint</Badge> : <span className="text-xs text-fg-3">Standard</span>}</td>
                   <td>{race.completed ? <StatusBadge status="completed" /> : <Badge>Scheduled</Badge>}</td>
                 </tr>

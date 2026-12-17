@@ -64,13 +64,13 @@ function ResultTable({ rows }: { rows: Rows }) {
                     {team.name}
                   </Link>
                 </td>
-                <td className="r num font-mono text-fg-2">{result.gridPosition ?? "—"}</td>
-                <td className={`r num font-mono ${delta == null ? "text-fg-3" : delta > 0 ? "text-pos" : delta < 0 ? "text-neg" : "text-fg-3"}`}>{delta == null ? "—" : fmtSigned(delta, 0)}</td>
-                <td className="r num font-mono text-fg-2">{result.lapsCompleted ?? "—"}</td>
+                <td className="r num text-fg-2">{result.gridPosition ?? "—"}</td>
+                <td className={`r num ${delta == null ? "text-fg-3" : delta > 0 ? "text-pos" : delta < 0 ? "text-neg" : "text-fg-3"}`}>{delta == null ? "—" : fmtSigned(delta, 0)}</td>
+                <td className="r num text-fg-2">{result.lapsCompleted ?? "—"}</td>
                 <td>
                   <StatusBadge status={result.status} />
                 </td>
-                <td className="r num font-mono font-semibold">{fmtPoints(result.points)}</td>
+                <td className="r num font-semibold">{fmtPoints(result.points)}</td>
               </tr>
             );
           })}
@@ -159,8 +159,8 @@ async function Race({ params }: { params: PageProps<"/races/[id]">["params"] }) 
                             {driver.lastName}
                           </span>
                         </td>
-                        <td className="r num font-mono text-xs">{fmtLapTime(q.bestLapMs)}</td>
-                        <td className="r num font-mono text-xs text-fg-3">{poleMs != null && q.bestLapMs != null && q.position > 1 ? `+${((q.bestLapMs - poleMs) / 1000).toFixed(3)}` : "—"}</td>
+                        <td className="r num text-xs">{fmtLapTime(q.bestLapMs)}</td>
+                        <td className="r num text-xs text-fg-3">{poleMs != null && q.bestLapMs != null && q.position > 1 ? `+${((q.bestLapMs - poleMs) / 1000).toFixed(3)}` : "—"}</td>
                       </tr>
                     ))}
                   </tbody>

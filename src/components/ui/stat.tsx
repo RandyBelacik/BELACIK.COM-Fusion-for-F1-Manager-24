@@ -1,15 +1,15 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
 
-/** A single KPI. `value` is pre-formatted; pass "—" for unavailable values, never 0. */
+/** A single KPI. `value` is pre-formatted; pass "—" for unavailable values, never 0.
+ *  `accent` renders neutral on purpose: orange is reserved for interaction. */
 export function Stat({ label, value, unit, hint, tone }: { label: string; value: ReactNode; unit?: string; hint?: ReactNode; tone?: "accent" | "pos" | "neg" | "warn" }) {
   return (
     <div className="min-w-0 px-4 py-3">
       <div className="eyebrow truncate">{label}</div>
       <div
         className={clsx(
-          "num mt-1 font-mono text-[22px] font-medium leading-7 tracking-tight",
-          tone === "accent" && "text-accent",
+          "num mt-1 text-2xl font-semibold leading-8 tracking-tight",
           tone === "pos" && "text-pos",
           tone === "neg" && "text-neg",
           tone === "warn" && "text-warn",

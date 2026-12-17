@@ -35,7 +35,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
   if (!sc.source) {
     return (
       <div className="space-y-4">
-        <PageHeader eyebrow="Analytics" title="Driver comparison" />
+        <PageHeader title="Driver comparison" />
         <Panel>
           <EmptyState icon={<GitCompareArrows className="size-8" strokeWidth={1.25} />} title="Nothing to compare yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
         </Panel>
@@ -80,9 +80,8 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="Analytics"
         title="Driver comparison"
-        description={`${sc.source.name} · ${scopeLabel}. Select up to six drivers; the selection is kept in the URL.`}
+        description={`${sc.source.name} · ${scopeLabel}. Up to six drivers.`}
         actions={
           <>
             <SourceSelect sources={sc.sources.map((s) => ({ id: s.id, name: s.name }))} value={sc.source.id} />
@@ -158,15 +157,15 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
                         <td>
                           {a.lastName} <span className="text-fg-3">vs</span> {b.lastName}
                         </td>
-                        <td className="r num font-mono">{h.sharedRaces}</td>
-                        <td className="r num font-mono">
+                        <td className="r num">{h.sharedRaces}</td>
+                        <td className="r num">
                           <Score a={h.raceAhead[0]} b={h.raceAhead[1]} />
                         </td>
-                        <td className="r num font-mono text-fg-3">{h.neitherClassified}</td>
-                        <td className="r num font-mono">
+                        <td className="r num text-fg-3">{h.neitherClassified}</td>
+                        <td className="r num">
                           <Score a={h.qualifyingAhead[0]} b={h.qualifyingAhead[1]} />
                         </td>
-                        <td className="r num font-mono">{h.asTeammates.races ? <Score a={h.asTeammates.raceAhead[0]} b={h.asTeammates.raceAhead[1]} /> : <span className="text-fg-3">—</span>}</td>
+                        <td className="r num">{h.asTeammates.races ? <Score a={h.asTeammates.raceAhead[0]} b={h.asTeammates.raceAhead[1]} /> : <span className="text-fg-3">—</span>}</td>
                       </tr>
                     ))}
                   </tbody>

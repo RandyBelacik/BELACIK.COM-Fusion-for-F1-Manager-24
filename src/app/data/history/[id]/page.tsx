@@ -57,10 +57,10 @@ async function Detail({ params }: { params: PageProps<"/data/history/[id]">["par
                   {Object.entries(imp.summary.entities).map(([k, c]) => (
                     <tr key={k}>
                       <td className="font-mono text-xs">{k}</td>
-                      <td className="r num font-mono">{c.extracted}</td>
-                      <td className="r num font-mono">{c.inserted}</td>
-                      <td className="r num font-mono">{c.updated}</td>
-                      <td className="r num font-mono text-fg-3">{c.skipped}</td>
+                      <td className="r num">{c.extracted}</td>
+                      <td className="r num">{c.inserted}</td>
+                      <td className="r num">{c.updated}</td>
+                      <td className="r num text-fg-3">{c.skipped}</td>
                     </tr>
                   ))}
                 </tbody>

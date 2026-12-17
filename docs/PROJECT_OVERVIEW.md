@@ -1,8 +1,8 @@
 # Project overview
 
-**Motorsport Lens** is a database-driven analytics system for motorsport simulation data. The first
+**BELACIK.COM Fusion** is a database-driven analytics system for motorsport simulation data. The first
 supported source is **F1 Manager 24** (Frontier Developments). It is also the practical part of the
-Slovak maturitná práca *"Motorsport Lens – Database and Analytics System for Motorsport Data
+Slovak maturitná práca *"BELACIK.COM Fusion – Database and Analytics System for Motorsport Data
 Processing"*.
 
 ## Goals (in priority order)

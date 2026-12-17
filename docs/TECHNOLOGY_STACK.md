@@ -8,7 +8,7 @@ Versions are those installed on 2026-12-17 (`package.json`).
 | Language | TypeScript 5, `strict` | Type safety across DB, analytics and UI | — |
 | Styling | Tailwind CSS 4 with design tokens in `globals.css` | Fast, consistent tokens | shadcn/ui: its CLI needs network access not available here; components are hand-written in the same spirit (`src/components/ui`) |
 | Icons | lucide-react | — | — |
-| Fonts | Geist Sans / Geist Mono (`geist` package, self-hosted) | Neutral, legible UI face plus a mono for numbers and identifiers; no runtime Google Fonts request | Inter, IBM Plex |
+| Fonts | Geist Sans / Geist Mono (`geist` package, self-hosted) | Neutral, legible UI face with tabular figures; mono only for identifiers; no runtime Google Fonts request | Inter, IBM Plex |
 | Database | PostgreSQL (prod), PGlite (local dev/tests) | Relational integrity, CHECKs, enums; PGlite runs real PostgreSQL in-process so tests exercise the same SQL | SQLite (different SQL dialect from production) |
 | ORM | Drizzle ORM 0.45 + drizzle-kit | SQL-first, no code generation step or engine binary, thin runtime suited to serverless, schema readable for the thesis | Prisma: heavier generated client and a generate step; its npm `latest` tag pointed to a release candidate (8.0.0-rc.43) on 2026-12-17 |
 | DB driver | postgres.js (`prepare: false` for transaction poolers) | Works with Neon/Supabase pooled URLs and plain PostgreSQL | `@neondatabase/serverless` (Neon-specific) |

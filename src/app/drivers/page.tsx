@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Drivers" };
 export default function DriversPage() {
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="People & teams" title="Drivers" description="Career totals across all imported seasons of each driver's source." actions={<ButtonLink href="/compare/drivers">Compare drivers</ButtonLink>} />
+      <PageHeader title="Drivers" description="Career totals across every imported season." actions={<ButtonLink href="/compare/drivers">Compare drivers</ButtonLink>} />
       <Suspense fallback={<PageSkeleton />}>
         <Directory />
       </Suspense>

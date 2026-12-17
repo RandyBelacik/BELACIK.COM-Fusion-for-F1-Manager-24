@@ -77,7 +77,7 @@ export function DriverDirectory({ rows }: { rows: DriverDirectoryRow[] }) {
           <tbody>
             {shown.map((r) => (
               <tr key={r.id}>
-                <td className="r num font-mono text-fg-3">{r.number ?? "—"}</td>
+                <td className="r num text-fg-3">{r.number ?? "—"}</td>
                 <td>
                   <Link href={`/drivers/${r.id}`} className="flex items-center gap-2 hover:text-accent">
                     <TeamSwatch color={r.teamColor} />
@@ -90,13 +90,13 @@ export function DriverDirectory({ rows }: { rows: DriverDirectoryRow[] }) {
                 </td>
                 <td className="text-fg-2">{r.nationality ?? "—"}</td>
                 <td className="text-fg-2">{r.teamName ?? "—"}</td>
-                <td className="num font-mono text-xs text-fg-2">{r.seasons.join(", ") || "—"}</td>
-                <td className="r num font-mono">{r.starts}</td>
-                <td className="r num font-mono">{r.wins}</td>
-                <td className="r num font-mono">{r.podiums}</td>
-                <td className="r num font-mono">{r.poles}</td>
-                <td className="r num font-mono text-fg-2">{fmtNumber(r.avgFinish, 1)}</td>
-                <td className="r num font-mono font-semibold">{fmtPoints(r.points)}</td>
+                <td className="num text-xs text-fg-2">{r.seasons.join(", ") || "—"}</td>
+                <td className="r num">{r.starts}</td>
+                <td className="r num">{r.wins}</td>
+                <td className="r num">{r.podiums}</td>
+                <td className="r num">{r.poles}</td>
+                <td className="r num text-fg-2">{fmtNumber(r.avgFinish, 1)}</td>
+                <td className="r num font-semibold">{fmtPoints(r.points)}</td>
               </tr>
             ))}
             {shown.length === 0 && (

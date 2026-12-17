@@ -1,8 +1,13 @@
-# Motorsport Lens
+# BELACIK.COM Fusion (for F1 Manager 24)
 
-Database and analytics system for motorsport simulation data. First supported source: **F1 Manager 24**.
-Practical part of the maturitná práca *"Motorsport Lens – Database and Analytics System for Motorsport
-Data Processing"* (BELACIK.COM Fusion for F1 Manager 24).
+Import an F1 Manager 24 save and get the standings, results, head-to-heads and charts of your career.
+The save is read in your browser; only the extracted results are stored, in a private workspace.
+
+This is the practical part of a Slovak **maturitná práca** (secondary-school thesis). The thesis
+context and theory chapters 1.1–1.5 are in [MATURITNA_PRACA.md](MATURITNA_PRACA.md) (Slovak).
+
+Versions are numbered like `Build 0.1.N`, where N is the number of commits in the history
+(`scripts/build-number.mjs`); the current build is shown in the site footer.
 
 - Next.js 16 · React 19 · TypeScript (strict) · Tailwind CSS 4
 - PostgreSQL · Drizzle ORM · Zod

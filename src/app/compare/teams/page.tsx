@@ -31,7 +31,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
   if (!sc.source) {
     return (
       <div className="space-y-4">
-        <PageHeader eyebrow="Analytics" title="Team comparison" />
+        <PageHeader title="Team comparison" />
         <Panel>
           <EmptyState icon={<Activity className="size-8" strokeWidth={1.25} />} title="Nothing to compare yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
         </Panel>
@@ -69,7 +69,6 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="Analytics"
         title="Team comparison"
         description={`${sc.source.name} · ${scopeLabel}`}
         actions={
@@ -105,7 +104,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
                     <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-fg-3">
                       {stats[i].driverContribution.map((c) => (
                         <span key={c.driverId}>
-                          {drivers.get(c.driverId)?.lastName} <span className="num font-mono text-fg-2">{fmtPoints(c.points)}</span> ({fmtPercent(c.share, 0)})
+                          {drivers.get(c.driverId)?.lastName} <span className="num text-fg-2">{fmtPoints(c.points)}</span> ({fmtPercent(c.share, 0)})
                         </span>
                       ))}
                     </div>

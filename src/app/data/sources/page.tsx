@@ -21,9 +21,8 @@ export default function SourcesPage({ searchParams }: PageProps<"/data/sources">
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="Data management"
         title="Data sources"
-        description="Each source is one independent universe of data: a game career, an external dataset, or the development fixture. Records never mix between sources, and you only ever see the sources of your own private workspace."
+        description="Each career is kept separate. Only you can see the sources in your workspace."
       />
       <Suspense fallback={<PageSkeleton />}>
         <Sources searchParams={searchParams} />
@@ -86,7 +85,7 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
                     <td className="font-mono text-xs text-fg-2">{s.slug}</td>
                     <td className="font-mono text-xs">{s.game}</td>
                     <td>{s.kind === "dev_fixture" ? <Badge tone="warn">Fixture</Badge> : <Badge>{s.kind.replace("_", " ")}</Badge>}</td>
-                    <td className="num font-mono text-fg-2">
+                    <td className="num text-fg-2">
                       {seasons
                         .filter((x) => x.sourceId === s.id)
                         .map((x) => x.year)

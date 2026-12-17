@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Import history" };
 export default function HistoryPage() {
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Data management" title="Import history" description="Every import attempt is recorded, including failed and duplicate ones." actions={<ButtonLink href="/data/import" variant="primary">New import</ButtonLink>} />
+      <PageHeader title="Import history" description="Every import attempt, including failed and duplicate ones." actions={<ButtonLink href="/data/import" variant="primary">New import</ButtonLink>} />
       <Suspense fallback={<PageSkeleton />}>
         <HistoryTable />
       </Suspense>
@@ -55,7 +55,7 @@ async function HistoryTable() {
           <tbody>
             {rows.map(({ imp, sourceName }) => (
               <tr key={imp.id}>
-                <td className="r num font-mono">
+                <td className="r num">
                   <Link href={`/data/history/${imp.id}`} className="text-accent hover:underline">
                     {imp.id}
                   </Link>
@@ -68,11 +68,11 @@ async function HistoryTable() {
                 <td>
                   <StatusBadge status={imp.status} />
                 </td>
-                <td className="r num font-mono text-fg-3">{fmtBytes(imp.fileBytes)}</td>
-                <td className="r num font-mono">{imp.recordsExtracted}</td>
-                <td className="r num font-mono">{imp.recordsInserted}</td>
-                <td className="r num font-mono">{imp.recordsUpdated}</td>
-                <td className="r num font-mono text-fg-3">{imp.recordsSkipped}</td>
+                <td className="r num text-fg-3">{fmtBytes(imp.fileBytes)}</td>
+                <td className="r num">{imp.recordsExtracted}</td>
+                <td className="r num">{imp.recordsInserted}</td>
+                <td className="r num">{imp.recordsUpdated}</td>
+                <td className="r num text-fg-3">{imp.recordsSkipped}</td>
                 <td className="text-fg-3">{fmtDateTime(imp.startedAt)}</td>
               </tr>
             ))}

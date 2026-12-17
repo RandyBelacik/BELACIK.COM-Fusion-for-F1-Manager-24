@@ -58,11 +58,11 @@ export function TeamDirectory({ rows }: { rows: TeamDirectoryRow[] }) {
                 </td>
                 <td className="text-fg-2">{r.nationality ?? "—"}</td>
                 <td className="text-fg-2">{r.lineup.join(" · ") || "—"}</td>
-                <td className="r num font-mono">{r.raceWeekends}</td>
-                <td className="r num font-mono">{r.wins}</td>
-                <td className="r num font-mono">{r.podiums}</td>
-                <td className="r num font-mono text-fg-2">{fmtNumber(r.pointsPerRace, 2)}</td>
-                <td className="r num font-mono font-semibold">{fmtPoints(r.points)}</td>
+                <td className="r num">{r.raceWeekends}</td>
+                <td className="r num">{r.wins}</td>
+                <td className="r num">{r.podiums}</td>
+                <td className="r num text-fg-2">{fmtNumber(r.pointsPerRace, 2)}</td>
+                <td className="r num font-semibold">{fmtPoints(r.points)}</td>
               </tr>
             ))}
             {shown.length === 0 && (

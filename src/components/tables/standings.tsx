@@ -36,11 +36,11 @@ export function DriverStandingsTable({ rows, limit, compact }: { rows: SeasonOve
                 </Link>
               </td>
               {!compact && <td className="text-fg-2">{r.team?.name ?? "—"}</td>}
-              <td className="r num font-mono">{r.wins}</td>
-              {!compact && <td className="r num font-mono">{r.podiums}</td>}
-              {!compact && <td className="r num font-mono text-fg-2">{fmtNumber(r.stats.avgFinish, 1)}</td>}
-              <td className="r num font-mono text-fg-3">{r.position === 1 ? "—" : `−${fmtPoints(Math.round((leader - r.points) * 10) / 10)}`}</td>
-              <td className="r num font-mono font-semibold">{fmtPoints(r.points)}</td>
+              <td className="r num">{r.wins}</td>
+              {!compact && <td className="r num">{r.podiums}</td>}
+              {!compact && <td className="r num text-fg-2">{fmtNumber(r.stats.avgFinish, 1)}</td>}
+              <td className="r num text-fg-3">{r.position === 1 ? "—" : `−${fmtPoints(Math.round((leader - r.points) * 10) / 10)}`}</td>
+              <td className="r num font-semibold">{fmtPoints(r.points)}</td>
             </tr>
           ))}
         </tbody>
@@ -77,15 +77,15 @@ export function ConstructorStandingsTable({ rows, limit, compact }: { rows: Seas
                   {r.team.name}
                 </Link>
               </td>
-              <td className="r num font-mono">{r.wins}</td>
-              {!compact && <td className="r num font-mono">{r.podiums}</td>}
-              {!compact && <td className="r num font-mono text-fg-2">{fmtNumber(r.stats.pointsPerRace, 2)}</td>}
+              <td className="r num">{r.wins}</td>
+              {!compact && <td className="r num">{r.podiums}</td>}
+              {!compact && <td className="r num text-fg-2">{fmtNumber(r.stats.pointsPerRace, 2)}</td>}
               <td className="r">
                 <div className="flex items-center justify-end gap-2">
                   <div className="hidden h-1 flex-1 overflow-hidden rounded-full bg-elevated sm:block" aria-hidden>
                     <div className="h-full rounded-full" style={{ width: `${(r.points / max) * 100}%`, background: r.team.color ?? "var(--color-fg-3)" }} />
                   </div>
-                  <span className="num w-12 font-mono font-semibold">{fmtPoints(r.points)}</span>
+                  <span className="num w-12 font-semibold">{fmtPoints(r.points)}</span>
                 </div>
               </td>
             </tr>

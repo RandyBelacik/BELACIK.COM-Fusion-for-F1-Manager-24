@@ -115,14 +115,14 @@ async function Season({ params }: { params: PageProps<"/seasons/[id]">["params"]
                 const pd = poles.has(race.id) ? ov.driversById.get(poles.get(race.id)!) : undefined;
                 return (
                   <tr key={race.id}>
-                    <td className="r num font-mono text-fg-3">{race.round}</td>
+                    <td className="r num text-fg-3">{race.round}</td>
                     <td>
                       <Link href={`/races/${race.id}`} className="font-medium hover:text-accent">
                         {race.name}
                       </Link>
                     </td>
                     <td className="text-fg-2">{circuitName ?? "—"}</td>
-                    <td className="num font-mono text-xs text-fg-2">{fmtDate(race.raceDate)}</td>
+                    <td className="num text-xs text-fg-2">{fmtDate(race.raceDate)}</td>
                     <td>{race.hasSprint ? <Badge tone="cyan">Sprint</Badge> : <span className="text-xs text-fg-3">Standard</span>}</td>
                     <td className="text-fg-2">{pd ? driverName(pd) : "—"}</td>
                     <td>

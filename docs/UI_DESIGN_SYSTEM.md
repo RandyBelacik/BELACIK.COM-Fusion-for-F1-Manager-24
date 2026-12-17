@@ -1,33 +1,47 @@
 # UI design system
 
-Direction: an engineering tool, not a marketing dashboard. Dark, dense, precise; colour carries meaning.
+Direction: a timing-sheet style data tool, not a template admin dashboard. Neutral graphite surfaces
+so that team colours are the only strong colours in the data; one brand accent; little explanatory
+filler text (definitions live on `/about`).
+
+Brand: **BELACIK.COM Fusion**, subtitle "for F1 Manager 24". Text wordmark (`layout/Wordmark`), the dot
+in "BELACIK.COM" in the accent colour; app icon `src/app/icon.svg`.
 
 ## Tokens (`src/app/globals.css`, Tailwind 4 `@theme`)
 
 | Token | Value | Use |
 |---|---|---|
-| `bg` / `bg-2` | #080B10 / #0D121A | App background / sidebar, inputs |
-| `panel` / `elevated` | #111923 / #17212D | Panels / hover, selected, controls |
-| `line` / `line-strong` | #1F2A37 / #2B3846 | Hairlines / control borders |
-| `fg` / `fg-2` / `fg-3` | #F1F4F8 / #8D9AAA / #5D6A79 | Primary / secondary / muted text |
-| `accent` | #3685FF | Interaction, selection, active navigation |
-| `cyan` | #42C8D5 | Data highlight (best value, fastest lap) |
-| `pos` / `warn` / `neg` | #36C98F / #E8B45C / #EF626C | Status only (success, fixture/caution, error/DNF) |
+| `bg` / `bg-2` | #0B0B0C / #0F0F11 | App background / inputs |
+| `panel` / `elevated` | #131315 / #1B1B1E | Panels / hover, selected, controls |
+| `line` / `line-strong` | #232327 / #323238 | Hairlines / control borders |
+| `fg` / `fg-2` / `fg-3` | #ECECEE / #9D9DA6 / #67676F | Primary / secondary / muted text |
+| `accent` | #FF6B1A | Brand, interaction, active navigation, primary button |
+| `cyan` | #5AC8D8 | Data highlight (best value, fastest lap) |
+| `pos` / `warn` / `neg` | #3FBF86 / #E3B04F / #EC5B5B | Status only (success, fixture/caution, error/DNF) |
 | `gold` / `silver` / `bronze` | — | P1–P3 position tints |
 
-Radii are small (2–6 px); no gradients or heavy shadows; 1 px borders separate surfaces.
+Radius 4 px; no gradients or heavy shadows; 1 px borders separate surfaces. Chart colours in
+`components/charts/echart.tsx` use the same values.
 
 ## Typography
 
-Geist Sans for UI text, Geist Mono with tabular figures (`.num`) for every number, code, lap time and
-identifier so columns align. Labels use small uppercase "eyebrow" text.
+Geist Sans everywhere, with tabular figures (`.num`) for numbers so columns align. Geist Mono only for
+identifiers: driver codes, file names, hashes, slugs. Labels and table headers are sentence case (no
+uppercase letter-spaced labels).
+
+## Versioning
+
+`Build 0.1.N`, where N is the commit count of the built commit (`scripts/build-number.mjs`, exposed by
+`next.config.ts` as `NEXT_PUBLIC_BUILD_VERSION`/`NEXT_PUBLIC_BUILD_SHA`). On Vercel's shallow clone the
+script unshallows from the public repository, then falls back to the GitHub API, then to `0.1.dev`.
+Shown in the site footer.
 
 ## Components (`src/components`)
 
 | Component | Notes |
 |---|---|
-| `layout/Sidebar` | Persistent sections (Overview, Championship, People & Teams, Analytics, Data Management, System); only real routes; collapsible on mobile |
-| `layout/PageHeader` | Eyebrow, title, description, actions |
+| `layout/SiteHeader`, `layout/SubNav`, `layout/SiteFooter` | Top navigation (Overview, Seasons, Races, Drivers, Teams, Compare, Data); Compare and Data have tabs; footer shows the build number. Only real routes (`layout/nav.ts`) |
+| `layout/PageHeader` | Optional context line, title, description, actions |
 | `layout/FixtureBanner` | Shown whenever fictional fixture data exists |
 | `ui/Panel`, `ui/Stat`, `ui/StatStrip` | Surfaces and KPI rows |
 | `ui/Badge`, `FixtureBadge`, `StatusBadge` | Status semantics |

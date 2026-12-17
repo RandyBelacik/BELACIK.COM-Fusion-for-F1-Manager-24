@@ -1,40 +1,38 @@
-import type { LucideIcon } from "lucide-react";
-import { Activity, CalendarRange, Database, Flag, GitCompareArrows, History, Info, LayoutDashboard, Shield, Upload, Users } from "lucide-react";
-
-export type NavItem = { href: string; label: string; icon: LucideIcon };
-export type NavSection = { title: string; items: NavItem[] };
+export type NavLink = { href: string; label: string };
+export type NavItem = NavLink & {
+  /** Paths that also mark this item active (sections with their own sub-navigation). */
+  match: string;
+  children?: NavLink[];
+};
 
 /** Only routes that exist are listed: no placeholder navigation. */
-export const NAV: NavSection[] = [
-  { title: "Overview", items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }] },
+export const NAV: NavItem[] = [
+  { href: "/dashboard", label: "Overview", match: "/dashboard" },
+  { href: "/seasons", label: "Seasons", match: "/seasons" },
+  { href: "/races", label: "Races", match: "/races" },
+  { href: "/drivers", label: "Drivers", match: "/drivers" },
+  { href: "/teams", label: "Teams", match: "/teams" },
   {
-    title: "Championship",
-    items: [
-      { href: "/seasons", label: "Seasons", icon: CalendarRange },
-      { href: "/races", label: "Races & Results", icon: Flag },
+    href: "/compare/drivers",
+    label: "Compare",
+    match: "/compare",
+    children: [
+      { href: "/compare/drivers", label: "Drivers" },
+      { href: "/compare/teams", label: "Teams" },
     ],
   },
   {
-    title: "People & Teams",
-    items: [
-      { href: "/drivers", label: "Drivers", icon: Users },
-      { href: "/teams", label: "Constructors", icon: Shield },
+    href: "/data/import",
+    label: "Data",
+    match: "/data",
+    children: [
+      { href: "/data/import", label: "Import" },
+      { href: "/data/history", label: "History" },
+      { href: "/data/sources", label: "Sources & workspace" },
     ],
   },
-  {
-    title: "Analytics",
-    items: [
-      { href: "/compare/drivers", label: "Driver Comparison", icon: GitCompareArrows },
-      { href: "/compare/teams", label: "Team Comparison", icon: Activity },
-    ],
-  },
-  {
-    title: "Data Management",
-    items: [
-      { href: "/data/import", label: "Import Data", icon: Upload },
-      { href: "/data/history", label: "Import History", icon: History },
-      { href: "/data/sources", label: "Data Sources", icon: Database },
-    ],
-  },
-  { title: "System", items: [{ href: "/about", label: "Methodology", icon: Info }] },
 ];
+
+export function isActive(pathname: string, prefix: string) {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}

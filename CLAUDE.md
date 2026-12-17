@@ -1,4 +1,4 @@
-# CLAUDE.md: Motorsport Lens
+# CLAUDE.md: BELACIK.COM Fusion
 
 Read this first, then `docs/DEVELOPMENT_PROGRESS.md` for the current state.
 
@@ -63,7 +63,10 @@ docs/               thesis-grade documentation
   dataset. Report assumptions as `warnings`; fail with `SchemaMismatchError` rather than guessing.
 - Real data only: the dev fixture is fictional and must stay labelled (`kind = 'dev_fixture'`, banner,
   FIXTURE badges). Never present invented numbers as real.
-- UI: use the tokens in `globals.css` and components in `src/components/ui`. Numbers use `.num font-mono`.
+- UI: use the tokens in `globals.css` and components in `src/components/ui`. Numbers use `.num`
+  (tabular figures); mono only for identifiers. Sentence-case labels, short copy; explanations go on `/about`.
+- Versions: `Build 0.1.N`, N = commit count (`scripts/build-number.mjs`), shown in the footer.
+- Thesis context and theory chapters: `MATURITNA_PRACA.md` (Slovak). Keep it in sync with what is implemented.
   Every visible control must work; only real routes in `components/layout/nav.ts`.
 - Security: never commit `.env*`, saves (`*.sav`, `*.db`), or credentials. Uploaded files and
   browser-extracted datasets are untrusted: never execute them; size/format checks and full validation.

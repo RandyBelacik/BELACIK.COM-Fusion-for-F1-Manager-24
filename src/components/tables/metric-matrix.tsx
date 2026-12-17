@@ -41,7 +41,7 @@ export function MetricMatrix({ entrants, metrics }: { entrants: { id: number; na
                   {m.hint && <span className="ml-1 text-fg-3">ⓘ</span>}
                 </td>
                 {m.values.map((v, i) => (
-                  <td key={i} className={clsx("r num font-mono", best != null && !allEqual && v === best ? "font-semibold text-cyan" : v == null ? "text-fg-3" : "")}>
+                  <td key={i} className={clsx("r num", best != null && !allEqual && v === best ? "font-semibold text-cyan" : v == null ? "text-fg-3" : "")}>
                     {m.format(v)}
                   </td>
                 ))}

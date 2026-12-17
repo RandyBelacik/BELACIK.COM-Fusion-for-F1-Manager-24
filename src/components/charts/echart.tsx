@@ -11,16 +11,16 @@ echarts.use([LineChart, BarChart, GridComponent, TooltipComponent, LegendCompone
 
 /** Shared chart styling: matches the CSS tokens in globals.css. */
 export const chartTheme = {
-  text: "#8d9aaa",
-  muted: "#5d6a79",
-  line: "#1f2a37",
-  tooltipBg: "#17212d",
+  text: "#9d9da6",
+  muted: "#67676f",
+  line: "#232327",
+  tooltipBg: "#1b1b1e",
   font: "var(--font-geist-sans), system-ui, sans-serif",
   mono: "var(--font-geist-mono), ui-monospace, monospace",
 };
 
 /** Fallback series palette for entrants without a team colour. */
-export const SERIES_COLORS = ["#3685ff", "#42c8d5", "#e8b45c", "#ef626c", "#36c98f", "#9b7bff", "#f08a4b", "#c25b9a", "#d9d9d9", "#5ea3a3"];
+export const SERIES_COLORS = ["#ff6b1a", "#5ac8d8", "#e8b45c", "#ef626c", "#36c98f", "#9b7bff", "#f08a4b", "#c25b9a", "#d9d9d9", "#5ea3a3"];
 
 export function baseOption(): EChartsCoreOption {
   return {
@@ -29,10 +29,10 @@ export function baseOption(): EChartsCoreOption {
     animationDuration: 400,
     tooltip: {
       backgroundColor: chartTheme.tooltipBg,
-      borderColor: "#2b3846",
+      borderColor: "#323238",
       borderWidth: 1,
       padding: [8, 10],
-      textStyle: { color: "#f1f4f8", fontSize: 12, fontFamily: chartTheme.font },
+      textStyle: { color: "#ececee", fontSize: 12, fontFamily: chartTheme.font },
       extraCssText: "border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.4);",
     },
     legend: { textStyle: { color: chartTheme.text, fontSize: 11 }, icon: "roundRect", itemWidth: 10, itemHeight: 3, top: 0, type: "scroll", pageTextStyle: { color: chartTheme.text } },
@@ -47,7 +47,7 @@ export function axisStyle(name?: string) {
     axisLine: { lineStyle: { color: chartTheme.line } },
     axisTick: { show: false },
     axisLabel: { color: chartTheme.text, fontSize: 10, fontFamily: chartTheme.mono },
-    splitLine: { lineStyle: { color: chartTheme.line, type: "dashed" as const } },
+    splitLine: { lineStyle: { color: chartTheme.line, type: "solid" as const } },
   };
 }
 

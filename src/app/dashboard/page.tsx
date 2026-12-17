@@ -2,22 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { ArrowRight, DatabaseZap, Upload } from "lucide-react";
+import { DatabaseZap, Upload } from "lucide-react";
 import { ProgressionChart } from "@/components/charts/progression-chart";
 import { PageHeader } from "@/components/layout/page-header";
 import { ConstructorStandingsTable, DriverStandingsTable } from "@/components/tables/standings";
-import { FixtureBadge, StatusBadge } from "@/components/ui/badge";
-import { ButtonLink, EmptyState, PageSkeleton, PositionCell, TableWrap, TeamSwatch } from "@/components/ui/misc";
+import { FixtureBadge } from "@/components/ui/badge";
+import { ButtonLink, EmptyState, PageSkeleton, PositionCell, TeamSwatch } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { SeasonSelect } from "@/components/ui/season-select";
 import { Stat, StatStrip } from "@/components/ui/stat";
-import { driverName, fmtDate, fmtDateTime, fmtNumber, fmtPoints } from "@/lib/format";
+import { driverName, fmtDate, fmtPoints } from "@/lib/format";
 import { webMutationsEnabled } from "@/lib/mutations";
-import { getOverviewCounts, getRaceResults, listImports, resolveSeason } from "@/services/data";
+import { getRaceResults, resolveSeason } from "@/services/data";
 import { seasonOverview } from "@/services/views";
 import { loadFixtureAction } from "../data/actions";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Overview" };
 
 export default function DashboardPage(props: PageProps<"/dashboard">) {
   return (
@@ -30,15 +30,15 @@ export default function DashboardPage(props: PageProps<"/dashboard">) {
 async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard">["searchParams"] }) {
   await connection();
   const sp = await searchParams;
-  const [{ season, all }, counts, recentImports] = await Promise.all([resolveSeason(sp.season), getOverviewCounts(), listImports(5)]);
+  const { season, all } = await resolveSeason(sp.season);
 
   if (!season) {
     return (
       <div className="space-y-5">
-        <PageHeader eyebrow="Overview" title="Dashboard" />
+        <PageHeader title="Overview" />
         <Panel>
-          <EmptyState icon={<DatabaseZap className="size-8" strokeWidth={1.25} />} title="No motorsport data yet">
-            <p>Import your F1 Manager 24 save to see standings, results and comparisons for your career. Every figure in Motorsport Lens is calculated from imported data, and your imports are private to you.</p>
+          <EmptyState icon={<DatabaseZap className="size-8" strokeWidth={1.25} />} title="No career imported yet">
+            <p>Import an F1 Manager 24 save to see the standings, results and head-to-heads of your career. Your imports are visible only to you.</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <ButtonLink href="/data/import" variant="primary">
                 <Upload className="size-4" /> Import a save
@@ -53,7 +53,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
             </div>
             <p className="mt-3 text-xs text-fg-3">
               {webMutationsEnabled()
-                ? "Demo data is a clearly labelled fictional championship for exploring the interface."
+                ? "The demo is a fictional championship, labelled as such."
                 : "Imports are temporarily disabled on this deployment."}
             </p>
           </EmptyState>
@@ -73,7 +73,6 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="Overview"
         title={
           <span className="flex items-center gap-2">
             {season.year} Championship <FixtureBadge kind={season.sourceKind} />
@@ -83,13 +82,11 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
         actions={<SeasonSelect value={season.id} options={all.map((s) => ({ id: s.id, label: `${s.year} · ${s.sourceName}` }))} />}
       />
 
-      <StatStrip cols={6}>
-        <Stat label="Championship leader" value={leader ? leader.driver.lastName : "—"} hint={leader ? `${fmtPoints(leader.points)} pts` : "No results yet"} tone="accent" />
+      <StatStrip cols={4}>
+        <Stat label="Championship leader" value={leader ? leader.driver.lastName : "—"} hint={leader ? `${fmtPoints(leader.points)} pts` : "No results yet"} />
         <Stat label="Lead" value={leader && second ? fmtPoints(Math.round((leader.points - second.points) * 10) / 10) : "—"} unit={leader && second ? "pts" : undefined} hint={second ? `over ${second.driver.lastName}` : undefined} />
         <Stat label="Rounds completed" value={`${season.completedRaces}/${season.totalRaces}`} hint={season.status === "completed" ? "Season complete" : "Season in progress"} />
-        <Stat label="Different winners" value={new Set(ov.results.filter((r) => r.session === "race" && r.finishPosition === 1).map((r) => r.driverId)).size} hint="this season" />
-        <Stat label="Drivers / teams" value={`${counts.drivers}/${counts.teams}`} hint="all sources" />
-        <Stat label="Results stored" value={fmtNumber(counts.results)} hint={`${counts.imports} successful import${counts.imports === 1 ? "" : "s"}`} />
+        <Stat label="Different winners" value={new Set(ov.results.filter((r) => r.session === "race" && r.finishPosition === 1).map((r) => r.driverId)).size} hint={`${season.completedRaces} race${season.completedRaces === 1 ? "" : "s"}`} />
       </StatStrip>
 
       <div className="grid gap-4 xl:grid-cols-3">
@@ -130,7 +127,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
                     <div className="truncate text-xs text-fg-3">{team.name}</div>
                   </div>
                   <div className="text-right">
-                    <div className="num font-mono text-sm">{fmtPoints(result.points)}</div>
+                    <div className="num text-sm">{fmtPoints(result.points)}</div>
                     <div className="text-[10px] text-fg-3">pts · grid {result.gridPosition ?? "—"}</div>
                   </div>
                 </li>
@@ -151,44 +148,6 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
         </Panel>
       </div>
 
-      <Panel title="Recent imports" flush actions={<Link href="/data/history" className="text-xs text-fg-3 hover:text-accent">History →</Link>}>
-        <TableWrap>
-          <table className="table-data">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>File</th>
-                <th>Source</th>
-                <th>Status</th>
-                <th className="r">Inserted</th>
-                <th className="r">Updated</th>
-                <th>Started</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {recentImports.map(({ imp, sourceName }) => (
-                <tr key={imp.id}>
-                  <td className="num font-mono text-fg-3">{imp.id}</td>
-                  <td className="max-w-64 truncate font-mono text-xs">{imp.filename}</td>
-                  <td className="text-fg-2">{sourceName ?? "—"}</td>
-                  <td>
-                    <StatusBadge status={imp.status} />
-                  </td>
-                  <td className="r num font-mono">{imp.recordsInserted}</td>
-                  <td className="r num font-mono">{imp.recordsUpdated}</td>
-                  <td className="text-fg-3">{fmtDateTime(imp.startedAt)}</td>
-                  <td className="r">
-                    <Link href={`/data/history/${imp.id}`} aria-label={`Import ${imp.id} details`} className="text-fg-3 hover:text-accent">
-                      <ArrowRight className="size-3.5" />
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
-      </Panel>
     </div>
   );
 }

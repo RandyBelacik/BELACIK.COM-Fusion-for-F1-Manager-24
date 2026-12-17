@@ -1,6 +1,6 @@
 # System architecture
 
-Motorsport Lens is one Next.js application with clearly separated layers. There are no microservices.
+BELACIK.COM Fusion is one Next.js application with clearly separated layers. There are no microservices.
 
 ```mermaid
 flowchart LR

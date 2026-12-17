@@ -1,5 +1,5 @@
 /**
- * Motorsport Lens relational schema (PostgreSQL, Drizzle ORM).
+ * BELACIK.COM Fusion relational schema (PostgreSQL, Drizzle ORM).
  *
  * Design rules (see docs/DATABASE_DESIGN.md):
  * - Every data source belongs to one workspace: the private space of one visitor, opened by a secret

@@ -1,9 +1,9 @@
 {
-  "name": "motorsport-lens",
+  "name": "belacik-fusion",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Motorsport Lens: database and analytics system for motorsport simulation data (F1 Manager 24 first).",
+  "description": "BELACIK.COM Fusion (for F1 Manager 24): database and analytics system for motorsport simulation data (F1 Manager 24 first).",
   "engines": {
     "node": ">=22"
   },

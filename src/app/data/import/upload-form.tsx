@@ -114,7 +114,7 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
           </button>
         </div>
         <p className="text-xs text-fg-3">
-          Your save is read in this browser and never uploaded; only the extracted results are sent. Imports with the same career name update the same data source, and re-importing an identical file changes nothing.
+          Importing again under the same career name updates that career. An identical file is skipped.
         </p>
       </form>
 
@@ -180,10 +180,10 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
               {Object.entries(outcome.summary.entities).map(([k, c]) => (
                 <tr key={k}>
                   <td>{ENTITY_LABELS[k] ?? k}</td>
-                  <td className="r num font-mono">{c.extracted}</td>
-                  <td className="r num font-mono">{c.inserted}</td>
-                  <td className="r num font-mono">{c.updated}</td>
-                  <td className="r num font-mono text-fg-3">{c.skipped}</td>
+                  <td className="r num">{c.extracted}</td>
+                  <td className="r num">{c.inserted}</td>
+                  <td className="r num">{c.updated}</td>
+                  <td className="r num text-fg-3">{c.skipped}</td>
                 </tr>
               ))}
             </tbody>

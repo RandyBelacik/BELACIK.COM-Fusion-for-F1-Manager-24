@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Seasons" };
 export default function SeasonsPage() {
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Championship" title="Seasons" description="All seasons across data sources." />
+      <PageHeader title="Seasons"  />
       <Suspense fallback={<PageSkeleton />}>
         <Seasons />
       </Suspense>
@@ -49,7 +49,7 @@ async function Seasons() {
             {seasons.map((s) => (
               <tr key={s.id}>
                 <td>
-                  <Link href={`/seasons/${s.id}`} className="num font-mono text-sm font-semibold hover:text-accent">
+                  <Link href={`/seasons/${s.id}`} className="num text-sm font-semibold hover:text-accent">
                     {s.year}
                   </Link>
                 </td>
@@ -61,7 +61,7 @@ async function Seasons() {
                 <td>
                   <StatusBadge status={s.status} />
                 </td>
-                <td className="r num font-mono">
+                <td className="r num">
                   {s.completedRaces}/{s.totalRaces}
                 </td>
                 <td>

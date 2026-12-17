@@ -20,10 +20,11 @@ _Last updated: 2026-12-17_
 
 | Item | Status |
 |---|---|
-| Design tokens, typography, layout, sidebar | ✅ |
+| Design tokens, typography, layout, top navigation | ✅ |
 | Dashboard with onboarding empty state | ✅ |
 | Reusable components (panels, stats, tables, badges, charts, skeletons) | ✅ |
-| Responsive layout (desktop first, collapsible sidebar) | ✅ (basic) |
+| Responsive layout (desktop first, collapsible mobile menu) | ✅ (basic) |
+| Rebrand to BELACIK.COM Fusion; neutral redesign (top navigation, sentence-case labels, less filler copy); build numbers `0.1.N` in the footer | ✅ |
 
 ## Milestone 3: Database
 

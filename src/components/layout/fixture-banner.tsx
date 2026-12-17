@@ -18,7 +18,7 @@ export async function FixtureBanner() {
       <FlaskConical className="size-3.5 shrink-0" aria-hidden />
       <span>
         <strong className="font-semibold">Development fixture loaded.</strong> Entries marked{" "}
-        <span className="rounded-sm border border-warn/40 px-1 font-mono text-[10px]">FIXTURE</span> are fictional test data, not game or real-world results.{" "}
+        <span className="rounded-sm border border-warn/40 px-1 text-[11px]">Fixture</span> are fictional test data, not game or real-world results.{" "}
         <Link href="/data/sources" className="underline decoration-warn/40 underline-offset-2 hover:decoration-warn">
           Manage sources
         </Link>

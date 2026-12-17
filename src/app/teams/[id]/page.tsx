@@ -88,7 +88,7 @@ async function Team({ params }: { params: PageProps<"/teams/[id]">["params"] }) 
                 {perSeason.map((s) => (
                   <tr key={s.season.id}>
                     <td>
-                      <Link href={`/seasons/${s.season.id}`} className="num font-mono font-semibold hover:text-accent">
+                      <Link href={`/seasons/${s.season.id}`} className="num font-semibold hover:text-accent">
                         {s.season.year}
                       </Link>{" "}
                       {s.season.status === "in_progress" && <StatusBadge status="in_progress" />}
@@ -96,17 +96,17 @@ async function Team({ params }: { params: PageProps<"/teams/[id]">["params"] }) 
                     <td className="text-fg-2">
                       {s.stats.driverContribution.map((c) => (
                         <Link key={c.driverId} href={`/drivers/${c.driverId}`} className="mr-3 hover:text-accent">
-                          {drivers.get(c.driverId)?.lastName} <span className="num font-mono text-xs text-fg-3">{fmtPercent(c.share, 0)}</span>
+                          {drivers.get(c.driverId)?.lastName} <span className="num text-xs text-fg-3">{fmtPercent(c.share, 0)}</span>
                         </Link>
                       ))}
                     </td>
                     <td className="r">
                       <PositionCell position={s.pos} />
                     </td>
-                    <td className="r num font-mono">{s.stats.wins}</td>
-                    <td className="r num font-mono">{s.stats.podiums}</td>
-                    <td className="r num font-mono text-fg-2">{fmtNumber(s.stats.pointsPerRace, 2)}</td>
-                    <td className="r num font-mono font-semibold">{fmtPoints(s.stats.points)}</td>
+                    <td className="r num">{s.stats.wins}</td>
+                    <td className="r num">{s.stats.podiums}</td>
+                    <td className="r num text-fg-2">{fmtNumber(s.stats.pointsPerRace, 2)}</td>
+                    <td className="r num font-semibold">{fmtPoints(s.stats.points)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -123,7 +123,7 @@ async function Team({ params }: { params: PageProps<"/teams/[id]">["params"] }) 
                     <Link href={`/drivers/${c.driverId}`} className="hover:text-accent">
                       {d ? driverName(d) : c.driverId}
                     </Link>
-                    <span className="num font-mono text-fg-2">
+                    <span className="num text-fg-2">
                       {fmtPoints(c.points)} · {fmtPercent(c.share, 0)}
                     </span>
                   </div>

@@ -1,29 +1,29 @@
 @import "tailwindcss";
 
 /*
- * Motorsport Lens design tokens. See docs/UI_DESIGN_SYSTEM.md.
- * Surfaces step up in lightness; accents are used sparingly and always carry meaning:
- * blue = interactive/selection, cyan = data highlight, green/amber/red = status only.
+ * BELACIK.COM Fusion design tokens. See docs/UI_DESIGN_SYSTEM.md.
+ * Neutral graphite surfaces so team colours carry the data. One brand accent (signal orange)
+ * for interaction and selection; green/amber/red are status only.
  */
 @theme {
-  --color-bg: #080b10;
-  --color-bg-2: #0d121a;
-  --color-panel: #111923;
-  --color-elevated: #17212d;
-  --color-line: #1f2a37;
-  --color-line-strong: #2b3846;
-  --color-fg: #f1f4f8;
-  --color-fg-2: #8d9aaa;
-  --color-fg-3: #5d6a79;
-  --color-accent: #3685ff;
-  --color-accent-dim: #1d4f9e;
-  --color-cyan: #42c8d5;
-  --color-pos: #36c98f;
-  --color-warn: #e8b45c;
-  --color-neg: #ef626c;
-  --color-gold: #d9b45a;
-  --color-silver: #b7c0cc;
-  --color-bronze: #c08457;
+  --color-bg: #0b0b0c;
+  --color-bg-2: #0f0f11;
+  --color-panel: #131315;
+  --color-elevated: #1b1b1e;
+  --color-line: #232327;
+  --color-line-strong: #323238;
+  --color-fg: #ececee;
+  --color-fg-2: #9d9da6;
+  --color-fg-3: #67676f;
+  --color-accent: #ff6b1a;
+  --color-accent-dim: #8f3a0b;
+  --color-cyan: #5ac8d8;
+  --color-pos: #3fbf86;
+  --color-warn: #e3b04f;
+  --color-neg: #ec5b5b;
+  --color-gold: #d8b25a;
+  --color-silver: #b9bcc2;
+  --color-bronze: #bf8456;
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
@@ -68,18 +68,17 @@
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum";
   }
+  /* Small muted label above a value or a page title. Sentence case, no letter-spacing. */
   .eyebrow {
-    font-size: var(--text-2xs);
+    font-size: 0.75rem;
     line-height: 1rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--color-fg-3);
-    font-weight: 500;
+    font-weight: 450;
   }
   .panel {
     background: var(--color-panel);
     border: 1px solid var(--color-line);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius);
   }
   .table-data {
     width: 100%;
@@ -93,10 +92,8 @@
     z-index: 1;
     background: var(--color-panel);
     color: var(--color-fg-3);
-    font-size: var(--text-2xs);
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 0.75rem;
+    font-weight: 450;
     text-align: left;
     padding: 0.5rem 0.75rem;
     border-bottom: 1px solid var(--color-line);

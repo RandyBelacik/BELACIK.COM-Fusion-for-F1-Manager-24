@@ -39,7 +39,7 @@ export function BarCompareChart({
         barGap: "20%",
         itemStyle: { borderRadius: [0, 2, 2, 0] },
         color: e.color ?? SERIES_COLORS[i % SERIES_COLORS.length],
-        label: { show: entrants.length <= 4, position: "right", color: "#8d9aaa", fontSize: 10, formatter: (p: { value: number | null }) => (p.value == null ? "n/a" : Number.isInteger(p.value) ? String(p.value) : p.value.toFixed(1)) },
+        label: { show: entrants.length <= 4, position: "right", color: "#9d9da6", fontSize: 10, formatter: (p: { value: number | null }) => (p.value == null ? "n/a" : Number.isInteger(p.value) ? String(p.value) : p.value.toFixed(1)) },
       })),
     }),
     [metrics, entrants, unit],

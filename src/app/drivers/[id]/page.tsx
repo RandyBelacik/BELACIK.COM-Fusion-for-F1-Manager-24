@@ -114,7 +114,7 @@ async function Driver({ params }: { params: PageProps<"/drivers/[id]">["params"]
                 {perSeason.map((s) => (
                   <tr key={s.season.id}>
                     <td>
-                      <Link href={`/seasons/${s.season.id}`} className="num font-mono font-semibold hover:text-accent">
+                      <Link href={`/seasons/${s.season.id}`} className="num font-semibold hover:text-accent">
                         {s.season.year}
                       </Link>{" "}
                       {s.season.status === "in_progress" && <StatusBadge status="in_progress" />}
@@ -130,12 +130,12 @@ async function Driver({ params }: { params: PageProps<"/drivers/[id]">["params"]
                     <td className="r">
                       <PositionCell position={s.pos} />
                     </td>
-                    <td className="r num font-mono">{s.stats.starts}</td>
-                    <td className="r num font-mono">{s.stats.wins}</td>
-                    <td className="r num font-mono">{s.stats.podiums}</td>
-                    <td className="r num font-mono">{s.stats.poles}</td>
-                    <td className="r num font-mono text-fg-2">{fmtNumber(s.stats.avgFinish, 1)}</td>
-                    <td className="r num font-mono font-semibold">{fmtPoints(s.stats.points)}</td>
+                    <td className="r num">{s.stats.starts}</td>
+                    <td className="r num">{s.stats.wins}</td>
+                    <td className="r num">{s.stats.podiums}</td>
+                    <td className="r num">{s.stats.poles}</td>
+                    <td className="r num text-fg-2">{fmtNumber(s.stats.avgFinish, 1)}</td>
+                    <td className="r num font-semibold">{fmtPoints(s.stats.points)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -196,8 +196,8 @@ async function Driver({ params }: { params: PageProps<"/drivers/[id]">["params"]
                 const t = teams.get(r.teamId);
                 return (
                   <tr key={`${r.raceId}-${r.session}`}>
-                    <td className="num font-mono text-fg-2">{seasonsById.get(r.seasonId)?.year}</td>
-                    <td className="r num font-mono text-fg-3">{r.round}</td>
+                    <td className="num text-fg-2">{seasonsById.get(r.seasonId)?.year}</td>
+                    <td className="r num text-fg-3">{r.round}</td>
                     <td>
                       <Link href={`/races/${r.raceId}`} className="hover:text-accent">
                         {race?.name ?? `Round ${r.round}`}
@@ -209,14 +209,14 @@ async function Driver({ params }: { params: PageProps<"/drivers/[id]">["params"]
                         {t?.name}
                       </span>
                     </td>
-                    <td className="r num font-mono text-fg-2">{r.gridPosition ?? "—"}</td>
+                    <td className="r num text-fg-2">{r.gridPosition ?? "—"}</td>
                     <td className="r">
                       <PositionCell position={r.finishPosition} />
                     </td>
                     <td>
                       <StatusBadge status={r.status} />
                     </td>
-                    <td className="r num font-mono font-semibold">{fmtPoints(r.points)}</td>
+                    <td className="r num font-semibold">{fmtPoints(r.points)}</td>
                   </tr>
                 );
               })}
@@ -233,9 +233,9 @@ function H2HBar({ label, a, b, total }: { label: string; a: number; b: number; t
   return (
     <div className="mb-1.5">
       <div className="flex justify-between text-[11px] text-fg-3">
-        <span className="num font-mono text-fg">{a}</span>
+        <span className="num text-fg">{a}</span>
         <span>{label}</span>
-        <span className="num font-mono text-fg">{b}</span>
+        <span className="num text-fg">{b}</span>
       </div>
       <div className="mt-0.5 flex h-1.5 overflow-hidden rounded-full bg-elevated" role="img" aria-label={`${label}: ${a} to ${b}`}>
         <div className="bg-accent" style={{ width: `${pct}%` }} />

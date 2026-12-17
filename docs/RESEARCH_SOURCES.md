@@ -30,8 +30,24 @@ Dates are when they were consulted (2026-12-17).
 | Neon free plan documentation, https://neon.com/docs/introduction/free-plan | Found; limits not yet read, verify before choosing a plan |
 | Drizzle vs Prisma comparisons, e.g. https://www.prisma.io/docs/orm/v7/more/comparisons/prisma-and-drizzle | Found; decision rests on verified properties (no codegen, SQL-first) rather than these articles |
 
-## Still to research (thesis chapters 1.1–1.6)
+## Theory sources (thesis chapters 1.1–1.5)
 
-Academic sources for motorsport data analytics, relational database theory (Codd; normal forms),
-data visualisation principles (e.g. Tufte, Few), sports statistics, and ML fundamentals. None have been
-collected yet; do not cite anything not read.
+Bibliographic data confirmed through web search on 2026-12-17; the texts themselves were not read
+here. Read them before quoting page numbers. Used in [MATURITNA_PRACA.md](../MATURITNA_PRACA.md).
+
+| Source | Used for |
+|---|---|
+| Codd, E. F. (1970). A Relational Model of Data for Large Shared Data Banks. CACM 13(6), 377–387 | 1.3 relational model |
+| Wang, R. Y., Strong, D. M. (1996). Beyond Accuracy: What Data Quality Means to Data Consumers. JMIS 12(4), 5–33 | 1.3 data quality dimensions |
+| Tufte, E. R. (1983). The Visual Display of Quantitative Information. Graphics Press | 1.5 data-ink, chartjunk |
+| Cleveland, W. S., McGill, R. (1984). Graphical Perception. JASA 79(387), 531–554 | 1.5 ranking of visual encodings |
+| Li, D. et al. (2018). ECharts: A declarative framework for rapid construction of web-based visualization. Visual Informatics 2(2), 136–146 | 1.4/1.5 chart library |
+| FastF1 README, https://github.com/theOehrly/Fast-F1 (read) | 1.4 existing tools: real-F1 timing, telemetry, Pandas |
+| Jolpica-F1 README, https://github.com/jolpica/jolpica-f1 (read) | 1.4 Ergast-compatible open F1 results API |
+| F1 Manager 24 release date (23 July 2024), e.g. GamingBolt | 1.2 |
+| formula1.com, fastest-lap point scrapped from 2025 (Oct 2024) | 1.1 rule changes |
+| AWS, Formula 1 and AWS, https://aws.amazon.com/sports/f1/ | 1.1 data in broadcasts (F1 Insights) |
+
+## Still to research
+
+Normal forms (a database textbook), sports statistics literature beyond the above.

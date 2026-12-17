@@ -12,19 +12,19 @@ import * as schema from "./schema";
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 type Holder = { db?: Promise<Db>; close?: () => Promise<void> };
-const g = globalThis as typeof globalThis & { __motorsportLensDb?: Holder };
+const g = globalThis as typeof globalThis & { __fusionDb?: Holder };
 
 export function getDb(): Promise<Db> {
-  g.__motorsportLensDb ??= {};
-  const holder = g.__motorsportLensDb;
+  g.__fusionDb ??= {};
+  const holder = g.__fusionDb;
   holder.db ??= createDb(holder);
   return holder.db;
 }
 
 export async function closeDb(): Promise<void> {
-  const holder = g.__motorsportLensDb;
+  const holder = g.__fusionDb;
   if (holder?.close) await holder.close();
-  delete g.__motorsportLensDb;
+  delete g.__fusionDb;
 }
 
 async function createDb(holder: Holder): Promise<Db> {
@@ -37,7 +37,7 @@ async function createDb(holder: Holder): Promise<Db> {
     holder.close = () => client.end();
     return drizzle(client, { schema }) as unknown as Db;
   }
-  if (process.env.NODE_ENV === "production" && process.env.MOTORSPORT_LENS_ALLOW_EMBEDDED_DB !== "1") {
+  if (process.env.NODE_ENV === "production" && process.env.FUSION_ALLOW_EMBEDDED_DB !== "1") {
     throw new Error("DATABASE_URL is not set. Configure a PostgreSQL connection string for production.");
   }
   const { PGlite } = await import("@electric-sql/pglite");
