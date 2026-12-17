@@ -66,7 +66,7 @@ async function Upload() {
     <>
       {!enabled && (
         <p role="note" className="mb-3 rounded border border-warn/30 bg-warn/[0.06] p-2.5 text-xs text-warn">
-          Web imports are disabled on this deployment (set ALLOW_WEB_IMPORTS=1 to enable). Use the local import helper instead.
+          Imports are temporarily disabled on this deployment.
         </p>
       )}
       <UploadForm enabled={enabled} maxBytes={Math.min(MAX_IMPORT_BYTES, 100 * 1024 * 1024)} />

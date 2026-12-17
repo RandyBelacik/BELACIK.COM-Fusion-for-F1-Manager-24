@@ -6,20 +6,23 @@ import { and, count, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDb, getDb, type Db } from "@/db/client";
 import { runMigrations } from "@/db/migrate";
-import { dataSources, drivers, imports, raceResults, races, seasons, teams } from "@/db/schema";
+import { dataSources, drivers, imports, raceResults, races, seasons, teams, workspaces } from "@/db/schema";
 import { buildDevFixture } from "@/ingestion/adapters/dev-fixture";
 import type { CanonicalDatasetInput } from "@/ingestion/canonical";
-import { importDataset, importFile } from "@/ingestion/import-service";
+import { importDataset, importFile, importParsedDataset, LIMITS } from "@/ingestion/import-service";
+import { createWorkspace, deleteWorkspaces, findWorkspace, purgeStaleWorkspaces, type Workspace } from "@/ingestion/workspaces";
 import { deleteSource } from "@/ingestion/sources";
 import { buildSyntheticDb, wrapAsGvas } from "./helpers/synthetic-save";
 
 let db: Db;
+let ws: Workspace;
 
 beforeAll(async () => {
   delete process.env.DATABASE_URL;
   process.env.PGLITE_DIR = "memory://";
   db = await getDb();
   await runMigrations(db);
+  ws = await createWorkspace(db);
 });
 afterAll(() => closeDb());
 
@@ -27,7 +30,7 @@ const clone = <T>(x: T): T => structuredClone(x);
 
 describe("import pipeline", () => {
   it("imports the development fixture with every row counted as inserted", async () => {
-    const out = await importDataset(db, buildDevFixture(), "fixture");
+    const out = await importDataset(db, ws.id, buildDevFixture(), "fixture");
     expect(out.status).toBe("succeeded");
     if (out.status !== "succeeded") return;
     expect(out.totals.inserted).toBe(out.totals.extracted);
@@ -38,7 +41,7 @@ describe("import pipeline", () => {
 
   it("detects an identical re-import as a duplicate and writes nothing", async () => {
     const before = (await db.select({ n: count() }).from(raceResults))[0].n;
-    const out = await importDataset(db, buildDevFixture(), "fixture again");
+    const out = await importDataset(db, ws.id, buildDevFixture(), "fixture again");
     expect(out.status).toBe("duplicate");
     expect((await db.select({ n: count() }).from(raceResults))[0].n).toBe(before);
   });
@@ -47,7 +50,7 @@ describe("import pipeline", () => {
     const ds = clone(buildDevFixture());
     ds.drivers[0].nationality = "Changed";
     ds.seasons[1].races[0].results[0].points = 26;
-    const out = await importDataset(db, ds, "fixture edited");
+    const out = await importDataset(db, ws.id, ds, "fixture edited");
     expect(out.status).toBe("succeeded");
     if (out.status !== "succeeded") return;
     expect(out.summary.entities.drivers).toMatchObject({ inserted: 0, updated: 1, skipped: 20 });
@@ -76,7 +79,7 @@ describe("import pipeline", () => {
     const ds: CanonicalDatasetInput = clone(buildDevFixture());
     ds.source = { ...ds.source, slug: "broken-source" };
     ds.seasons[0].races[0].results[1].finishPosition = ds.seasons[0].races[0].results[0].finishPosition; // duplicate position
-    const out = await importDataset(db, ds, "broken");
+    const out = await importDataset(db, ws.id, ds, "broken");
     expect(out.status).toBe("failed");
     if (out.status !== "failed") return;
     expect(out.details.join("\n")).toMatch(/Duplicate 2024 R1 (sprint|race) position/);
@@ -89,7 +92,7 @@ describe("import pipeline", () => {
     const ds = clone(buildDevFixture());
     ds.source = { ...ds.source, slug: "bad-refs" };
     ds.seasons[0].races[0].results[0].driverRef = "NOPE";
-    const out = await importDataset(db, ds, "bad refs");
+    const out = await importDataset(db, ws.id, ds, "bad refs");
     expect(out.status).toBe("failed");
     if (out.status === "failed") expect(out.details.join("\n")).toMatch(/unknown driver NOPE/);
   });
@@ -106,22 +109,87 @@ describe("import pipeline", () => {
 
   it("imports a synthetic F1 Manager 24 save end to end and rejects unknown formats", async () => {
     const save = wrapAsGvas(await buildSyntheticDb({ withSprint: true }));
-    const ok = await importFile(db, { name: "career.sav", bytes: save }, { careerName: "Test career" });
+    const ok = await importFile(db, ws.id, { name: "career.sav", bytes: save }, { careerName: "Test career" });
     expect(ok.status).toBe("succeeded");
     if (ok.status === "succeeded") {
       expect(ok.summary.entities.raceResults.extracted).toBe(12);
       expect(ok.summary.entities.races.extracted).toBe(3);
     }
-    const bad = await importFile(db, { name: "career.sav", bytes: Buffer.from("definitely not a save") }, {});
+    const bad = await importFile(db, ws.id, { name: "career.sav", bytes: Buffer.from("definitely not a save") }, {});
     expect(bad).toMatchObject({ status: "failed", importId: null });
-    const empty = await importFile(db, { name: "e.sav", bytes: new Uint8Array() }, {});
+    const empty = await importFile(db, ws.id, { name: "e.sav", bytes: new Uint8Array() }, {});
     expect(empty.status).toBe("failed");
   });
 
   it("allows re-importing the fixture after its source was deleted", async () => {
-    expect(await deleteSource(db, "dev-fixture")).toBe(true);
+    expect(await deleteSource(db, ws.id, "dev-fixture")).toBe(true);
     expect(await db.select().from(drivers).where(eq(drivers.sourceRef, "D01"))).toHaveLength(0);
-    const out = await importDataset(db, buildDevFixture(), "fixture reloaded");
+    const out = await importDataset(db, ws.id, buildDevFixture(), "fixture reloaded");
     expect(out.status).toBe("succeeded");
+  });
+});
+
+describe("workspaces", () => {
+  const sha = "a".repeat(64);
+  const parsedFixture = () => ({ ...clone(buildDevFixture()), source: { ...buildDevFixture().source, slug: "f1m24-career", game: "f1m24" } });
+
+  it("keeps each workspace's imports separate, including duplicate detection", async () => {
+    const a = await createWorkspace(db);
+    const b = await createWorkspace(db);
+    expect(a.publicId).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(await findWorkspace(db, a.publicId)).toEqual(a);
+    expect(await findWorkspace(db, "not a valid id!")).toBeUndefined();
+    const first = await importParsedDataset(db, a.id, parsedFixture(), { filename: "x.sav", fileSha256: sha, fileBytes: 10 });
+    const same = await importParsedDataset(db, b.id, parsedFixture(), { filename: "x.sav", fileSha256: sha, fileBytes: 10 });
+    expect(first.status).toBe("succeeded");
+    expect(same.status).toBe("succeeded"); // another visitor's identical file is not "their" duplicate
+    const again = await importParsedDataset(db, a.id, parsedFixture(), { filename: "x.sav", fileSha256: sha, fileBytes: 10 });
+    expect(again.status).toBe("duplicate");
+    const sources = await db.select().from(dataSources).where(eq(dataSources.slug, "f1m24-career"));
+    expect(sources.map((s) => s.workspaceId).sort()).toEqual([a.id, b.id].sort());
+
+    expect(await deleteWorkspaces(db, [a.id])).toBe(1);
+    const left = await db.select().from(dataSources).where(eq(dataSources.slug, "f1m24-career"));
+    expect(left.map((s) => s.workspaceId)).toEqual([b.id]);
+    expect(await db.select().from(imports).where(eq(imports.workspaceId, a.id))).toHaveLength(0);
+  });
+
+  it("treats browser-extracted data as untrusted", async () => {
+    const w = await createWorkspace(db);
+    const asFixture = parsedFixture();
+    asFixture.source.kind = "dev_fixture";
+    const out = await importParsedDataset(db, w.id, asFixture, { filename: "x.sav", fileSha256: sha, fileBytes: 10 });
+    expect(out.status).toBe("succeeded");
+    const [src] = await db.select().from(dataSources).where(eq(dataSources.workspaceId, w.id));
+    expect(src.kind).toBe("game_save");
+    expect(await importParsedDataset(db, w.id, parsedFixture(), { filename: "x", fileSha256: "nothex", fileBytes: 10 })).toMatchObject({ status: "failed" });
+    expect(await importParsedDataset(db, w.id, { nonsense: true }, { filename: "x", fileSha256: sha, fileBytes: 10 })).toMatchObject({ status: "failed" });
+  });
+
+  it("limits the number of careers per workspace", async () => {
+    const w = await createWorkspace(db);
+    const max = LIMITS.sourcesPerWorkspace;
+    LIMITS.sourcesPerWorkspace = 1;
+    try {
+      const one = parsedFixture();
+      const two = parsedFixture();
+      two.source.slug = "f1m24-other";
+      expect((await importParsedDataset(db, w.id, one, { filename: "1", fileSha256: "b".repeat(64), fileBytes: 1 })).status).toBe("succeeded");
+      expect(await importParsedDataset(db, w.id, two, { filename: "2", fileSha256: "c".repeat(64), fileBytes: 1 })).toMatchObject({ status: "failed", error: expect.stringMatching(/already holds 1 career/) });
+      // Re-importing an existing career is still allowed.
+      one.drivers[0].nationality = "Updated";
+      expect((await importParsedDataset(db, w.id, one, { filename: "1", fileSha256: "d".repeat(64), fileBytes: 1 })).status).toBe("succeeded");
+    } finally {
+      LIMITS.sourcesPerWorkspace = max;
+    }
+  });
+
+  it("deletes workspaces that were not opened within the retention period", async () => {
+    const old = await createWorkspace(db);
+    await importDataset(db, old.id, buildDevFixture(), "old");
+    await db.update(workspaces).set({ lastSeenAt: new Date(Date.now() - 400 * 86_400_000) }).where(eq(workspaces.id, old.id));
+    expect(await purgeStaleWorkspaces(db)).toBeGreaterThanOrEqual(1);
+    expect(await findWorkspace(db, old.publicId)).toBeUndefined();
+    expect(await findWorkspace(db, ws.publicId)).toBeDefined();
   });
 });

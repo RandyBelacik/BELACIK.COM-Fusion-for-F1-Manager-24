@@ -2,6 +2,8 @@
  * Motorsport Lens relational schema (PostgreSQL, Drizzle ORM).
  *
  * Design rules (see docs/DATABASE_DESIGN.md):
+ * - Every data source belongs to one workspace: the private space of one visitor, opened by a secret
+ *   link. Workspaces never see each other's data; every read is filtered by the current workspace.
  * - Every entity belongs to exactly one data source (a game career, a dataset, or the dev fixture).
  *   Two careers of the same game are separate universes and never share rows.
  * - Source-specific identifiers live in `source_ref` columns, unique per source. Internal ids are
@@ -33,20 +35,46 @@ export const sessionType = pgEnum("session_type", ["race", "sprint"]);
 export const resultStatus = pgEnum("result_status", ["finished", "dnf", "dsq", "dns"]);
 export const seasonStatus = pgEnum("season_status", ["in_progress", "completed", "unknown"]);
 
-export const dataSources = pgTable("data_sources", {
-  id: serial("id").primaryKey(),
-  slug: text("slug").notNull().unique(),
-  name: text("name").notNull(),
-  /** Game or dataset identifier, e.g. "f1m24". */
-  game: text("game").notNull(),
-  kind: sourceKind("kind").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+/**
+ * A private space for one visitor's imports. `publicId` is the secret in the visitor's link and
+ * cookie (128 random bits); there are no accounts. Workspaces unused for a retention period are
+ * deleted (see src/lib/workspace.ts).
+ */
+export const workspaces = pgTable(
+  "workspaces",
+  {
+    id: serial("id").primaryKey(),
+    publicId: text("public_id").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("workspaces_last_seen_idx").on(t.lastSeenAt)],
+);
+
+export const dataSources = pgTable(
+  "data_sources",
+  {
+    id: serial("id").primaryKey(),
+    workspaceId: integer("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    /** Game or dataset identifier, e.g. "f1m24". */
+    game: text("game").notNull(),
+    kind: sourceKind("kind").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("data_sources_workspace_slug_uq").on(t.workspaceId, t.slug)],
+);
 
 export const imports = pgTable(
   "imports",
   {
     id: serial("id").primaryKey(),
+    workspaceId: integer("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
     sourceId: integer("source_id").references(() => dataSources.id, { onDelete: "set null" }),
     adapter: text("adapter").notNull(),
     filename: text("filename").notNull(),
@@ -63,7 +91,10 @@ export const imports = pgTable(
     summary: jsonb("summary").$type<ImportSummaryJson>(),
     error: text("error"),
   },
-  (t) => [index("imports_sha_idx").on(t.fileSha256), index("imports_started_idx").on(t.startedAt)],
+  (t) => [
+    index("imports_workspace_sha_idx").on(t.workspaceId, t.fileSha256),
+    index("imports_workspace_started_idx").on(t.workspaceId, t.startedAt),
+  ],
 );
 
 export type ImportSummaryJson = {

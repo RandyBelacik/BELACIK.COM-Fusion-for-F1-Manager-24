@@ -8,8 +8,10 @@ import { gunzipSync } from "node:zlib";
 import { importDataset, importParsedDataset, type ImportOutcome } from "@/ingestion/import-service";
 import { deleteSource } from "@/ingestion/sources";
 import { webMutationsEnabled } from "@/lib/mutations";
+import { deleteWorkspaces } from "@/ingestion/workspaces";
+import { ensureWorkspace, forgetWorkspace, getCurrentWorkspace } from "@/lib/workspace";
 
-const DISABLED = "Web imports are disabled on this deployment. Use the local import helper (npm run import:save).";
+const DISABLED = "Imports are temporarily disabled on this deployment.";
 
 export type UploadState = { outcome?: ImportOutcome; error?: string };
 
@@ -38,23 +40,42 @@ export async function importParsedAction(_prev: UploadState, form: FormData): Pr
   } catch {
     return { error: "The extracted data could not be read." };
   }
+  const ws = await ensureWorkspace();
   const db = await getDb();
-  const outcome = await importParsedDataset(db, dataset, { filename, fileSha256: sha, fileBytes });
+  const outcome = await importParsedDataset(db, ws.id, dataset, { filename, fileSha256: sha, fileBytes });
   refresh();
   return { outcome };
 }
 
+/** Loads the fictional demo championship into the visitor's own workspace (clearly labelled). */
 export async function loadFixtureAction(): Promise<void> {
   if (!webMutationsEnabled()) throw new Error(DISABLED);
+  const ws = await ensureWorkspace();
   const db = await getDb();
-  await importDataset(db, buildDevFixture(), "development-fixture");
+  await importDataset(db, ws.id, buildDevFixture(), "development-fixture");
   redirect("/dashboard");
 }
 
-/** Deletes ONLY the fictional development fixture source (cascades to its rows). */
+/** Deletes ONLY the fictional development fixture source of this workspace. */
 export async function removeFixtureAction(): Promise<void> {
-  if (!webMutationsEnabled()) throw new Error(DISABLED);
-  const db = await getDb();
-  await deleteSource(db, FIXTURE_SOURCE_SLUG);
+  const ws = await getCurrentWorkspace();
+  if (ws) await deleteSource(await getDb(), ws.id, FIXTURE_SOURCE_SLUG);
   redirect("/data/sources");
+}
+
+/** Deletes one career (data source) of this workspace. */
+export async function deleteSourceAction(form: FormData): Promise<void> {
+  const slug = form.get("slug");
+  const ws = await getCurrentWorkspace();
+  if (ws && typeof slug === "string") await deleteSource(await getDb(), ws.id, slug);
+  refresh();
+  redirect("/data/sources");
+}
+
+/** Deletes this workspace and everything in it, and forgets it in this browser. */
+export async function deleteWorkspaceAction(): Promise<void> {
+  const ws = await getCurrentWorkspace();
+  if (ws) await deleteWorkspaces(await getDb(), [ws.id]);
+  await forgetWorkspace();
+  redirect("/dashboard");
 }

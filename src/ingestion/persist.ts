@@ -81,13 +81,13 @@ const zero = (): Counts => ({ extracted: 0, inserted: 0, updated: 0, skipped: 0 
 
 export type PersistResult = { sourceId: number; summary: ImportSummaryJson; totals: Counts };
 
-export async function persistDataset(db: Db, ds: CanonicalDataset, importId: number): Promise<PersistResult> {
+export async function persistDataset(db: Db, ds: CanonicalDataset, importId: number, workspaceId: number): Promise<PersistResult> {
   return db.transaction(async (tx0) => {
     const tx = tx0 as unknown as Db;
     const [src] = await tx
       .insert(dataSources)
-      .values(ds.source)
-      .onConflictDoUpdate({ target: dataSources.slug, set: { name: ds.source.name } })
+      .values({ ...ds.source, workspaceId })
+      .onConflictDoUpdate({ target: [dataSources.workspaceId, dataSources.slug], set: { name: ds.source.name } })
       .returning({ id: dataSources.id, game: dataSources.game, kind: dataSources.kind });
     if (src.game !== ds.source.game || src.kind !== ds.source.kind) {
       throw new Error(`Source '${ds.source.slug}' already exists for ${src.game}/${src.kind}; refusing to mix sources.`);

@@ -38,7 +38,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
         <PageHeader eyebrow="Overview" title="Dashboard" />
         <Panel>
           <EmptyState icon={<DatabaseZap className="size-8" strokeWidth={1.25} />} title="No motorsport data yet">
-            <p>Import an F1 Manager 24 save to populate drivers, constructors, seasons and results. Every figure in Motorsport Lens is calculated from imported data.</p>
+            <p>Import your F1 Manager 24 save to see standings, results and comparisons for your career. Every figure in Motorsport Lens is calculated from imported data, and your imports are private to you.</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <ButtonLink href="/data/import" variant="primary">
                 <Upload className="size-4" /> Import a save
@@ -46,15 +46,15 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
               {webMutationsEnabled() && (
                 <form action={loadFixtureAction}>
                   <button className="inline-flex h-8 items-center gap-1.5 rounded border border-line-strong bg-elevated px-3 text-[13px] font-medium hover:border-fg-3">
-                    Load development fixture
+                    Try with demo data
                   </button>
                 </form>
               )}
             </div>
             <p className="mt-3 text-xs text-fg-3">
               {webMutationsEnabled()
-                ? "The development fixture is clearly labelled fictional data for exploring the interface."
-                : "Web imports are disabled on this deployment. Import saves with the local helper: npm run import:save -- file.sav"}
+                ? "Demo data is a clearly labelled fictional championship for exploring the interface."
+                : "Imports are temporarily disabled on this deployment."}
             </p>
           </EmptyState>
         </Panel>

@@ -22,7 +22,8 @@
     "db:seed-fixture": "tsx scripts/seed-fixture.ts",
     "db:reset-local": "tsx scripts/reset-local.ts",
     "import:save": "tsx scripts/import-save.ts",
-    "inspect:save": "tsx scripts/inspect-save.ts"
+    "inspect:save": "tsx scripts/inspect-save.ts",
+    "workspace:list": "tsx scripts/list-workspaces.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
