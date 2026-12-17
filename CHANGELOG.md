@@ -1,0 +1,59 @@
+# Changelog
+
+Builds are numbered `0.1.N`, where N is the number of commits on `main` (see
+`scripts/build-number.mjs`); the current build is shown in the site footer. Entries are grouped by
+release; each release lists the build it ends with.
+
+## Professional release (Build 0.1.16)
+
+Added
+- Global search (Ctrl+K, ⌘K or `/`) across pages, seasons, races, drivers and constructors of the
+  workspace, with keyboard navigation; keyboard shortcuts (`?` for the list, `g` then a letter to
+  jump to a section).
+- Data grid for the drivers, constructors and driver market lists: search, filters, toggles,
+  column chooser, compact rows, sticky header inside the panel and CSV export of the rows on
+  screen. Column and density choices are remembered in the browser.
+- Season results grid (drivers × rounds) on every season page: finishing position coloured by
+  outcome, pole in bold, fastest lap in italics, sprint finishes in the points as small numbers.
+- Pole sitter and winner columns in the race calendar, and a "Next" marker on the next round.
+- Repository documents: README with screenshots, CHANGELOG, SECURITY, LICENSE (all rights
+  reserved), issue and pull request templates.
+
+Changed
+- The drivers list hides drivers without a start by default (the save also lists drivers who have
+  not raced in the imported seasons); the footnote that said otherwise was wrong and is corrected.
+- Import page explains which data is sent to the server, now including the extended data.
+- Middle-dot strings replaced with plain punctuation in the remaining places.
+
+Removed
+- Unused data-access helpers and formatters left over from earlier builds.
+
+## Import fix (Build 0.1.15)
+
+- A driver who changed teams during a season has one game record per team; imports of such saves
+  failed with "Duplicate career record". The unique key now includes the team.
+- Driver practice table shows the season.
+
+## Extended data and Redwood redesign (Builds 0.1.12 – 0.1.14)
+
+- 16 new tables from the save: ratings, contracts, staff, career records, practice, pit stops and
+  their stages, pit-stop awards, finances, facilities and car part designs.
+- Paddock section: driver market, finances, car development, facilities and pit stops; extended
+  sections on driver, team and race pages.
+- Light theme in the style of Oracle Redwood (palette from Oracle JET 21.1.1), WCAG AA contrast.
+- Maturitná práca text expanded to paper-ready chapters.
+
+## Rebrand (Builds 0.1.10 – 0.1.11)
+
+- Renamed to BELACIK.COM Fusion, new interface, build numbers in the footer.
+
+## Public multi-user release (Builds 0.1.6 – 0.1.9)
+
+- Mapping verified on a real F1 Manager 24 save (build 1.11.0); points are cross-checked against
+  the game's standings on every import.
+- Saves are read in the browser; only extracted data is sent to the server.
+- Private workspaces opened by a secret link, without accounts.
+
+## Foundation (Builds 0.1.1 – 0.1.5)
+
+- Database schema, import pipeline, analytics engine, pages, documentation and Vercel deployment.

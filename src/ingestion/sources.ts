@@ -1,4 +1,4 @@
-import { and, count, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { dataSources, seasons } from "@/db/schema";
 
@@ -21,7 +21,3 @@ export async function deleteSource(db: Db, workspaceId: number, slug: string): P
   });
 }
 
-export async function countSources(db: Db, workspaceId: number): Promise<number> {
-  const [row] = await db.select({ n: count() }).from(dataSources).where(eq(dataSources.workspaceId, workspaceId));
-  return row.n;
-}

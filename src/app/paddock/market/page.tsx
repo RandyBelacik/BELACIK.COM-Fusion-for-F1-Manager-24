@@ -57,7 +57,7 @@ async function Market({ searchParams }: { searchParams: PageProps<"/paddock/mark
         <Stat label="Highest paid" value={top ? top.lastName : "—"} hint={top ? fmtMoney(top.salary) : undefined} />
         <Stat label="Contracts ending this season" value={expiring} tone={expiring ? "warn" : undefined} hint={year ? `End of ${year}` : undefined} />
       </StatStrip>
-      <Panel title="All drivers" subtitle="Click a column to sort" flush>
+      <Panel flush>
         <MarketTable rows={rows} currentYear={year} />
       </Panel>
       <Explain>

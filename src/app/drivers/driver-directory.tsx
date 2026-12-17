@@ -1,114 +1,86 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { TableWrap, TeamSwatch } from "@/components/ui/misc";
-import { compareValues, SortHeader, type SortDir } from "@/components/tables/sortable";
+import { TeamSwatch } from "@/components/ui/misc";
+import { DataGrid, type GridColumn } from "@/components/tables/data-grid";
 import { fmtNumber, fmtPoints } from "@/lib/format";
 import type { DriverDirectoryRow } from "@/services/views";
 
-type Key = "lastName" | "nationality" | "teamName" | "starts" | "wins" | "podiums" | "poles" | "points" | "avgFinish";
+type R = DriverDirectoryRow;
 
-export function DriverDirectory({ rows }: { rows: DriverDirectoryRow[] }) {
-  const [query, setQuery] = useState("");
-  const [team, setTeam] = useState("");
-  const [nat, setNat] = useState("");
-  const [sort, setSort] = useState<{ key: Key; dir: SortDir }>({ key: "points", dir: "desc" });
-
-  const teams = useMemo(() => [...new Set(rows.map((r) => r.teamName).filter(Boolean) as string[])].sort(), [rows]);
-  const nations = useMemo(() => [...new Set(rows.map((r) => r.nationality).filter(Boolean) as string[])].sort(), [rows]);
-
-  const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return rows
-      .filter((r) => !q || `${r.firstName} ${r.lastName} ${r.code}`.toLowerCase().includes(q))
-      .filter((r) => !team || r.teamName === team)
-      .filter((r) => !nat || r.nationality === nat)
-      .sort((a, b) => compareValues(a[sort.key], b[sort.key], sort.dir) || a.lastName.localeCompare(b.lastName));
-  }, [rows, query, team, nat, sort]);
-
-  const onSort = (key: Key) =>
-    setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: ["lastName", "nationality", "teamName", "avgFinish"].includes(key) ? "asc" : "desc" }));
-
-  const select = "h-8 rounded border border-line-strong bg-elevated px-2 text-[13px]";
-  return (
-    <div>
-      <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
-        <label className="relative flex-1 sm:max-w-72">
-          <span className="sr-only">Search drivers</span>
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name or code" className="h-8 w-full rounded border border-line-strong bg-elevated pl-8 pr-2 text-[13px] placeholder:text-fg-3" />
-        </label>
-        <select aria-label="Filter by team" value={team} onChange={(e) => setTeam(e.target.value)} className={select}>
-          <option value="">All teams</option>
-          {teams.map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
-        <select aria-label="Filter by nationality" value={nat} onChange={(e) => setNat(e.target.value)} className={select}>
-          <option value="">All nationalities</option>
-          {nations.map((n) => (
-            <option key={n}>{n}</option>
-          ))}
-        </select>
-        <span className="ml-auto text-xs text-fg-3" aria-live="polite">
-          {shown.length} of {rows.length} drivers
+const COLUMNS: GridColumn<R>[] = [
+  {
+    key: "number",
+    label: "No.",
+    align: "right",
+    sort: (r) => r.number,
+    firstDir: "asc",
+    render: (r) => <span className="num text-fg-3">{r.number ?? "—"}</span>,
+  },
+  {
+    key: "lastName",
+    label: "Driver",
+    locked: true,
+    sort: (r) => r.lastName,
+    csv: (r) => `${r.firstName} ${r.lastName}`,
+    render: (r) => (
+      <Link href={`/drivers/${r.id}`} className="flex items-center gap-2 hover:text-accent">
+        <TeamSwatch color={r.teamColor} />
+        <span className="w-8 font-mono text-[11px] text-fg-3">{r.code}</span>
+        <span className="font-medium">
+          {r.firstName} {r.lastName}
         </span>
-      </div>
-      <TableWrap>
-        <table className="table-data">
-          <thead>
-            <tr>
-              <th className="r w-10">No.</th>
-              <SortHeader label="Driver" k="lastName" sort={sort} onSort={onSort} />
-              <SortHeader label="Nationality" k="nationality" sort={sort} onSort={onSort} />
-              <SortHeader label="Latest team" k="teamName" sort={sort} onSort={onSort} />
-              <th>Seasons</th>
-              <SortHeader label="Starts" k="starts" sort={sort} onSort={onSort} align="right" />
-              <SortHeader label="Wins" k="wins" sort={sort} onSort={onSort} align="right" />
-              <SortHeader label="Podiums" k="podiums" sort={sort} onSort={onSort} align="right" />
-              <SortHeader label="Poles" k="poles" sort={sort} onSort={onSort} align="right" />
-              <SortHeader label="Avg fin." k="avgFinish" sort={sort} onSort={onSort} align="right" title="Mean classified finishing position" />
-              <SortHeader label="Points" k="points" sort={sort} onSort={onSort} align="right" />
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((r) => (
-              <tr key={r.id}>
-                <td className="r num text-fg-3">{r.number ?? "—"}</td>
-                <td>
-                  <Link href={`/drivers/${r.id}`} className="flex items-center gap-2 hover:text-accent">
-                    <TeamSwatch color={r.teamColor} />
-                    <span className="font-mono text-[11px] text-fg-3">{r.code}</span>
-                    <span className="font-medium">
-                      {r.firstName} <span className="uppercase tracking-wide">{r.lastName}</span>
-                    </span>
-                    {r.sourceKind === "dev_fixture" && <Badge tone="warn">Fixture</Badge>}
-                  </Link>
-                </td>
-                <td className="text-fg-2">{r.nationality ?? "—"}</td>
-                <td className="text-fg-2">{r.teamName ?? "—"}</td>
-                <td className="num text-xs text-fg-2">{r.seasons.join(", ") || "—"}</td>
-                <td className="r num">{r.starts}</td>
-                <td className="r num">{r.wins}</td>
-                <td className="r num">{r.podiums}</td>
-                <td className="r num">{r.poles}</td>
-                <td className="r num text-fg-2">{fmtNumber(r.avgFinish, 1)}</td>
-                <td className="r num font-semibold">{fmtPoints(r.points)}</td>
-              </tr>
-            ))}
-            {shown.length === 0 && (
-              <tr>
-                <td colSpan={11} className="py-8 text-center text-fg-3">
-                  No drivers match these filters.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </TableWrap>
-    </div>
+        {r.sourceKind === "dev_fixture" && <Badge tone="warn">Fixture</Badge>}
+      </Link>
+    ),
+  },
+  { key: "code", label: "Code", sort: (r) => r.code, defaultHidden: true, render: (r) => <span className="font-mono text-xs">{r.code}</span> },
+  { key: "nationality", label: "Nationality", sort: (r) => r.nationality, render: (r) => <span className="text-fg-2">{r.nationality ?? "—"}</span> },
+  { key: "teamName", label: "Latest team", sort: (r) => r.teamName, render: (r) => <span className="text-fg-2">{r.teamName ?? "—"}</span> },
+  {
+    key: "seasons",
+    label: "Seasons",
+    csv: (r) => r.seasons.join(" "),
+    render: (r) => <span className="num text-xs text-fg-2">{r.seasons.join(", ") || "—"}</span>,
+  },
+  { key: "starts", label: "Starts", align: "right", sort: (r) => r.starts, render: (r) => <span className="num">{r.starts}</span> },
+  { key: "wins", label: "Wins", align: "right", sort: (r) => r.wins, render: (r) => <span className="num">{r.wins}</span> },
+  { key: "podiums", label: "Podiums", align: "right", sort: (r) => r.podiums, render: (r) => <span className="num">{r.podiums}</span> },
+  { key: "poles", label: "Poles", align: "right", sort: (r) => r.poles, render: (r) => <span className="num">{r.poles}</span> },
+  {
+    key: "avgFinish",
+    label: "Avg finish",
+    align: "right",
+    title: "Mean classified finishing position in main races",
+    sort: (r) => r.avgFinish,
+    firstDir: "asc",
+    csv: (r) => (r.avgFinish == null ? null : Number(r.avgFinish.toFixed(2))),
+    render: (r) => <span className="num text-fg-2">{fmtNumber(r.avgFinish, 1)}</span>,
+  },
+  { key: "points", label: "Points", align: "right", sort: (r) => r.points, render: (r) => <span className="num font-semibold">{fmtPoints(r.points)}</span> },
+];
+
+export function DriverDirectory({ rows }: { rows: R[] }) {
+  return (
+    <DataGrid
+      id="drivers"
+      exportName="drivers"
+      rows={rows}
+      columns={COLUMNS}
+      rowKey={(r) => r.id}
+      initialSort={{ key: "points", dir: "desc" }}
+      tiebreak={(a, b) => a.lastName.localeCompare(b.lastName)}
+      search={{ label: "Search drivers", placeholder: "Search name or code", text: (r) => `${r.firstName} ${r.lastName} ${r.code}` }}
+      filters={FILTERS}
+      toggles={TOGGLES}
+      noun={["driver", "drivers"]}
+    />
   );
 }
+
+const FILTERS = [
+  { key: "team", label: "Filter by latest team", allLabel: "All teams", value: (r: R) => r.teamName },
+  { key: "nat", label: "Filter by nationality", allLabel: "All nationalities", value: (r: R) => r.nationality },
+];
+const TOGGLES = [{ key: "raced", label: "Only drivers with starts", test: (r: R) => r.starts > 0, defaultOn: true }];

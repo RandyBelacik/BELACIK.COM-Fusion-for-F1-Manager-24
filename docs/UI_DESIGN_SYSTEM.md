@@ -66,9 +66,27 @@ Shown in the site footer.
 | `ui/misc` | TeamSwatch, PositionCell, EmptyState, ButtonLink, Skeleton/PageSkeleton, Explain |
 | `ui/SeasonSelect`, `ui/EntityPicker`, `ScopeSelect`, `SourceSelect` | URL-state controls (shareable views) |
 | `tables/standings`, `tables/metric-matrix`, `tables/sortable` | Data tables with sticky headers, sortable columns (`aria-sort`) |
+| `tables/DataGrid` | Long browsable lists (drivers, constructors, driver market): toolbar with search, select filters, toggles, result count, column chooser, compact/comfortable rows and CSV export of the rows and columns on screen; the body scrolls inside the panel so the header stays visible; column and density choices persist in localStorage per grid |
+| `tables/ResultsMatrix` | Season results grid, drivers × rounds: outcome tints (winner, second, third, points, classified, retired), bold = pole, italic = fastest lap, superscript = sprint finish in the points; sticky driver column; every cell has a text description for screen readers |
+| `layout/CommandMenu` | Global search (Ctrl/⌘+K or `/`) over pages, seasons, races, drivers and constructors of the workspace (`/api/search`), ARIA combobox with arrow-key navigation; keyboard shortcuts dialog (`?`, `g` + letter) |
 | `charts/*` | ECharts wrappers with a shared theme: progression lines (teammates dashed), grouped bars, per-round bars, balance step lines, horizontal ranking bars, ratings radar |
 | `ui/meter` | Meter (rating bar), LevelPips (facility level), FactList (labelled values) |
 | `extended/*` | Driver, team and race sections for the extended save data; render nothing for careers without it |
+
+## Interaction patterns and where they come from
+
+The grid and search follow patterns of Oracle's data-heavy products rather than copying any of them:
+the APEX Interactive Grid (search field, column chooser, row count and download in one toolbar above
+the grid) and the Redwood table pattern (toolbar above the table, filters as controls rather than
+hidden menus, sticky header). Features that need write access (inline editing, saved reports, bulk
+actions) were evaluated and left out, because the app only reads a save: offering them would be
+controls without a function. The season results grid follows the convention of encyclopaedia season
+tables, which the F1 Manager community tool DatabaseEditor also uses for its season review (used as
+inspiration only; no code taken).
+
+Keyboard: Ctrl/⌘+K or `/` search, `?` shortcuts list, `g` then o/s/r/d/t/p/c/i jumps to a section.
+Shortcuts are ignored while typing in a field and never use single letters without the `g` prefix, so
+they do not collide with screen-reader quick keys in browse mode.
 
 ## States
 
@@ -79,4 +97,6 @@ warnings), duplicate and failure (with details) states.
 ## Accessibility
 
 Skip link, visible focus ring, `aria-current` on navigation, labelled controls, `aria-live` result
-counts, `role="img"` + labels on charts, reduced-motion support.
+counts, `role="img"` + labels on charts, reduced-motion support. Dialogs use the native `<dialog>`
+element (focus trapping and Escape handled by the browser). Matrix tints were computed with the WCAG
+formula against the text colours: body text 12.5:1 or more, the small sprint numbers 5.8:1 or more.

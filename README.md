@@ -1,63 +1,196 @@
 # BELACIK.COM Fusion (for F1 Manager 24)
 
-Import an F1 Manager 24 save and get the standings, results, head-to-heads and charts of your career.
-The save is read in your browser; only the extracted results are stored, in a private workspace.
+Career analytics for **F1 Manager 24** saves. Import your save and get standings, a season results
+grid, race classifications, head-to-heads, driver ratings and contracts, team finances, car
+development, facilities and pit-stop statistics, all derived from the data in your file.
 
-This is the practical part of a Slovak **maturitná práca** (secondary-school thesis). The thesis
-context and theory chapters 1.1–1.5 are in [MATURITNA_PRACA.md](MATURITNA_PRACA.md) (Slovak).
+The save is read in your browser. Only the extracted career data is sent to the server and kept in
+a private workspace that only your secret link opens. No account is needed.
 
-Versions are numbered like `Build 0.1.N`, where N is the number of commits in the history
-(`scripts/build-number.mjs`); the current build is shown in the site footer.
+This is the practical part of a Slovak **maturitná práca** (secondary-school thesis) by Randy
+Belacik. The thesis text is in [MATURITNA_PRACA.md](MATURITNA_PRACA.md) (Slovak).
 
-- Next.js 16 · React 19 · TypeScript (strict) · Tailwind CSS 4
-- PostgreSQL · Drizzle ORM · Zod
-- Apache ECharts · Vitest
+![Season overview: standings, championship progression and the latest result](docs/screenshots/overview.jpg)
 
-## Quick start
+## Contents
+
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Using the app](#using-the-app)
+- [Running it locally](#running-it-locally)
+- [Configuration](#configuration)
+- [Project structure](#project-structure)
+- [Quality checks](#quality-checks)
+- [Troubleshooting](#troubleshooting)
+- [Limitations](#limitations)
+- [Documentation](#documentation)
+- [Contributing and security](#contributing-and-security)
+- [Licence and credits](#licence-and-credits)
+
+## Features
+
+| Area | What you get |
+|---|---|
+| Overview | Championship leader, gap, rounds completed, progression chart, latest podium, both standings |
+| Seasons | Standings with countback tie-breaks, points progression, a results grid of every driver in every round, calendar with pole and winner |
+| Races | Classification, sprint, qualifying, practice sessions, pit stops with stage timings |
+| Drivers and constructors | Career totals and per-season records, ratings radar, contract, teammate head-to-head, points per round |
+| Paddock | Driver market, team finances (balance over time, income and spending by category), car part designs, facility levels, pit-crew performance |
+| Compare | Up to six drivers or teams side by side for a season or a whole career |
+| Data | In-browser import with validation report, import history, careers and the private workspace link |
+| Working with data | Global search (Ctrl+K), keyboard shortcuts (`?`), sortable and filterable tables with a column chooser, compact rows and CSV export |
+
+Every import recalculates the standings from the race results and compares them with the game's own
+standings, so a wrong mapping is caught instead of shown. Missing values are shown as "—", never as 0.
+How each metric is defined is on the app's [Methodology](docs/ANALYTICS_METHODOLOGY.md) page.
+
+## Screenshots
+
+All screenshots come from a real career save (F1 Manager 24 build 1.11.0, seasons 2026 to 2028).
+
+| | |
+|---|---|
+| ![Season results grid: drivers by round, coloured by outcome](docs/screenshots/season-results.jpg) | ![Drivers list with search, filters, column chooser and CSV export](docs/screenshots/drivers.jpg) |
+| Season results grid | Drivers list |
+| ![Driver page with career record and teammate head-to-head](docs/screenshots/driver.jpg) | ![Race page with classification and qualifying](docs/screenshots/race.jpg) |
+| Driver | Race |
+| ![Team finances: balances and spending by category](docs/screenshots/finances.jpg) | ![Pit stops: pit-crew championship and stop times](docs/screenshots/pit-stops.jpg) |
+| Finances | Pit stops |
+| ![Global search across drivers, races and pages](docs/screenshots/search.jpg) | ![Import page: the save is read in the browser](docs/screenshots/import.jpg) |
+| Search (Ctrl+K) | Import |
+
+## Using the app
+
+1. Find your save. On Windows the game keeps its saves under
+   `%LOCALAPPDATA%\F1Manager24\Saved\SaveGames\` (files ending in `.sav`).
+2. Open **Data → Import**, choose the file and press **Import**. Parsing takes about a second.
+3. The app opens your workspace. Copy its private link from **Data → Sources & workspace** to open
+   the same data on another device; anyone with the link can see and delete it.
+4. Import a newer save of the same career under the same name to update it; an identical file is
+   skipped.
+
+Keyboard: Ctrl+K or `/` to search, `?` for all shortcuts, `g` then a letter to jump to a section.
+
+## Running it locally
+
+Requirements: Node.js 22 or newer and npm. PostgreSQL is optional: without `DATABASE_URL` the app
+uses an embedded PostgreSQL (PGlite) stored in `./.data/pglite`.
 
 ```bash
 npm install
-npm run db:migrate        # embedded PostgreSQL (PGlite) in ./.data when DATABASE_URL is unset
-npm run db:seed-fixture   # optional: fictional development data, clearly labelled in the UI
+npm run db:migrate        # create the tables
 npm run dev               # http://localhost:3000
 ```
 
-Import a save:
+Optional:
 
 ```bash
-npm run inspect:save -- path/to/save.sav            # show the embedded database structure
-npm run import:save -- path/to/save.sav --career "My career"
+npm run db:seed-fixture                         # fictional demo data, clearly labelled in the UI
+npm run inspect:save -- path/to/save.sav        # list the tables inside a save
+npm run import:save -- path/to/save.sav --career "My career"   # import from the command line
+npm run workspace:list                          # private links of local workspaces
 ```
 
-or use **Data Management → Import Data** in the app.
+The embedded database allows one process at a time: stop `npm run dev` before running a script
+against it, or point the script at another folder with `PGLITE_DIR`.
 
-## Scripts
+### Deploying
 
-| Script | Purpose |
-|---|---|
-| `dev`, `build`, `start` | Next.js |
-| `test`, `typecheck`, `lint` | Quality checks |
-| `db:generate` | Generate a migration after editing `src/db/schema.ts` |
-| `db:migrate` | Apply migrations (`DATABASE_URL` or embedded DB) |
-| `db:seed-fixture` | Load the fictional development fixture |
-| `db:reset-local` | Delete the embedded local database |
-| `import:save`, `inspect:save` | Local save import / inspection (prints a link to the workspace) |
-| `workspace:list` | List workspaces and their private links |
+The production site runs on Vercel with a Neon PostgreSQL database. `vercel.json` runs the
+migrations during the build when `DATABASE_URL` is set. Saves are parsed in the browser because
+Vercel functions accept at most 4.5 MB per request.
 
 ## Configuration
 
-See `.env.example`. Production requires `DATABASE_URL`. Anyone can import a save; each visitor's data is
-kept in a private workspace opened by a secret link (no accounts). `DISABLE_WEB_IMPORTS=1` makes a
-deployment read-only.
+Copy `.env.example` to `.env.local` and adjust.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | unset (embedded DB) | PostgreSQL connection string; required in production |
+| `DATABASE_POOL_MAX` | 5 | Connections per server instance |
+| `DISABLE_WEB_IMPORTS` | unset | `1` makes the deployment read-only |
+| `WORKSPACE_RETENTION_DAYS` | 90 | Workspaces not opened for this long are deleted |
+| `MAX_SOURCES_PER_WORKSPACE` | 10 | Careers per workspace |
+| `MAX_IMPORTS_PER_DAY` | 30 | Imports per workspace per day |
+| `MAX_IMPORT_BYTES` | 200 MB | File size limit of the command-line import |
+| `FUSION_ALLOW_EMBEDDED_DB` | unset | `1` allows the embedded DB in a production build (local testing only) |
+
+## Project structure
+
+```
+src/app/            pages and route handlers (overview, seasons, races, drivers, teams, paddock, compare, data, about)
+src/components/     layout, tables (data grid, results grid), charts (ECharts), UI primitives
+src/services/       server-only data access, every query scoped to the visitor's workspace
+src/lib/analytics/  metric definitions (one place, tested)
+src/ingestion/      canonical data model (Zod), F1 Manager 24 adapter, browser worker, persistence
+src/db/             schema (Drizzle ORM), database client, migrations runner
+drizzle/            SQL migrations
+scripts/            command-line import, inspection, migrations, build number
+tests/              Vitest suites and a synthetic save builder
+docs/               technical and thesis documentation
+```
+
+Stack: Next.js 16, React 19, TypeScript (strict), Tailwind CSS 4, PostgreSQL with Drizzle ORM,
+Zod, sql.js (SQLite in WebAssembly), Apache ECharts, Vitest. Reasons for each choice are in
+[docs/TECHNOLOGY_STACK.md](docs/TECHNOLOGY_STACK.md).
+
+## Quality checks
+
+```bash
+npm run typecheck
+npm run lint
+npm test                                    # unit and integration tests on an in-memory PostgreSQL
+F1M24_SAMPLE_SAV=path/to/save.sav npm test  # adds the end-to-end test on a real save
+npm run build
+```
+
+## Troubleshooting
+
+| Problem | Cause and fix |
+|---|---|
+| "DATABASE_URL is not set" on `npm start` | Production builds refuse the embedded DB. Set `DATABASE_URL`, or `FUSION_ALLOW_EMBEDDED_DB=1` for a local test |
+| Script hangs or reports a lock | The embedded DB is open in `npm run dev`. Stop it or use another `PGLITE_DIR` |
+| Import fails with "No embedded database matches the expected F1 Manager 24 tables" or "lacks expected columns" | The file is not an F1 Manager 24 career save, or it comes from an untested game build. Open an issue with the game version (do not attach the save) |
+| Import report shows "Check FAILED: points differ from the game's championship table" | Some results could not be mapped; the message names an example driver. Please report it with the game version |
+| Paddock pages say "no paddock data" | The career was imported before the extended data existed. Import the save again |
+| Another device shows no data | Workspaces are per browser. Open your private link from **Data → Sources & workspace** |
+
+## Limitations
+
+The save mapping is verified on F1 Manager 24 build 1.11.0. Only Formula 1 sessions are imported
+(no F2 or F3 results, no lap-by-lap data). There are no accounts: a workspace is protected only by
+its secret link. The full list is in [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
 ## Documentation
 
-`docs/` holds the architecture, database design, data extraction research, analytics methodology,
-design system, testing, sources, progress and limitations. `CLAUDE.md` is the entry point for
-development sessions.
+| Document | Contents |
+|---|---|
+| [PROJECT_OVERVIEW](docs/PROJECT_OVERVIEW.md) | Goals and mapping to the thesis chapters |
+| [SYSTEM_ARCHITECTURE](docs/SYSTEM_ARCHITECTURE.md) | Components, data flow, security boundaries |
+| [DATABASE_DESIGN](docs/DATABASE_DESIGN.md) | Tables, constraints, replace semantics |
+| [DATA_EXTRACTION](docs/DATA_EXTRACTION.md) | Save format and verified table mapping |
+| [ANALYTICS_METHODOLOGY](docs/ANALYTICS_METHODOLOGY.md) | Metric definitions |
+| [UI_DESIGN_SYSTEM](docs/UI_DESIGN_SYSTEM.md) | Tokens, components, interaction patterns, accessibility |
+| [TESTING](docs/TESTING.md) | Test suites and latest results |
+| [RESEARCH_SOURCES](docs/RESEARCH_SOURCES.md) | Sources used |
+| [DEVELOPMENT_PROGRESS](docs/DEVELOPMENT_PROGRESS.md), [CHANGELOG](CHANGELOG.md) | State and history |
 
-## Status
+## Contributing and security
 
-Public milestone: anyone can import an F1 Manager 24 save; it is read in the browser and stored in the
-visitor's private workspace. The table mapping was verified on a real save (points match the game's own
-standings); see `docs/DATA_EXTRACTION.md`.
+This is a thesis project with a single author, so pull requests are not accepted. Bug reports and
+ideas are welcome as [issues](../../issues/new/choose); please never attach a save file, because
+this repository is public. Report vulnerabilities privately as described in
+[SECURITY.md](SECURITY.md).
+
+## Licence and credits
+
+Copyright © 2026 Randy Belacik. All rights reserved; see [LICENSE](LICENSE). Third-party packages
+keep their own licences.
+
+- The README of [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) (GPL-3.0) was read
+  for orientation on the save format and on which data players look at; the format itself was
+  verified independently on a real save, and this project contains no code from it.
+- Colour values follow Oracle's Redwood palette from Oracle JET 21.1.1; fonts are Geist by Vercel.
+
+F1 Manager 24 is a product of Frontier Developments. This project is not affiliated with or
+endorsed by Frontier Developments, Formula 1 or the FIA.

@@ -38,7 +38,7 @@ Without `DATABASE_URL`, the app and scripts use PGlite in `./.data/pglite` (sing
 ## Layout
 
 ```
-src/app/            routes (dashboard, seasons, races, drivers, teams, paddock/*, compare/*, data/*, about)
+src/app/            routes (dashboard, seasons, races, drivers, teams, paddock/*, compare/*, data/*, about, api/search)
 src/components/     layout/, ui/, tables/, charts/ (ECharts, client)
 src/services/       server-only data access + view models (UI never queries the DB directly); extended.ts = paddock data
 src/lib/analytics/  pure metric functions (single source of truth for definitions)
@@ -63,7 +63,9 @@ docs/               thesis-grade documentation
   dataset. Report assumptions as `warnings`; fail with `SchemaMismatchError` rather than guessing.
 - Real data only: the dev fixture is fictional and must stay labelled (`kind = 'dev_fixture'`, banner,
   FIXTURE badges). Never present invented numbers as real.
-- UI: use the tokens in `globals.css` and components in `src/components/ui`. Numbers use `.num`
+- UI: use the tokens in `globals.css` and components in `src/components/ui`. Long browsable lists use
+  `tables/DataGrid` (search, filters, column chooser, density, CSV export); global search and shortcuts live
+  in `layout/CommandMenu` and read `/api/search` (workspace-scoped `searchIndex()`). Numbers use `.num`
   (tabular figures); mono only for identifiers. Sentence-case labels, short copy; explanations go on `/about`.
 - Versions: `Build 0.1.N`, N = commit count (`scripts/build-number.mjs`), shown in the footer.
 - Thesis context and theory chapters: `MATURITNA_PRACA.md` (Slovak). Keep it in sync with what is implemented.
@@ -72,6 +74,9 @@ docs/               thesis-grade documentation
   browser-extracted datasets are untrusted: never execute them; size/format checks and full validation.
 
 ## Git
+
+The repository is public but all rights reserved (`LICENSE`); do not add an open-source licence. Update
+`CHANGELOG.md` with each release.
 
 Develop on a feature branch, open a PR. Descriptive commit messages at meaningful milestones.
 

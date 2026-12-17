@@ -35,7 +35,7 @@ async function Directory() {
     <Panel flush>
       <DriverDirectory rows={rows} />
       <div className="border-t border-line px-4 pb-3">
-        <Explain>Starts count main races only. Points include sprint points. Only drivers who took part in at least one imported session are stored.</Explain>
+        <Explain>Starts count main races only. Points include sprint points. The save also lists drivers who have not started a race in the imported seasons; clear “Only drivers with starts” to see them.</Explain>
       </div>
     </Panel>
   );

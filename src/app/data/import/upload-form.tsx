@@ -47,7 +47,11 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
       form.set("fileBytes", String(file.size));
       startTransition(() => action(form));
     } catch (err) {
-      setParseError(err instanceof SaveParseError ? { message: err.message, details: err.details } : { message: "The save could not be read in this browser.", details: [] });
+      setParseError(
+        err instanceof SaveParseError
+          ? { message: err.message, details: err.details }
+          : { message: "The save could not be read in this browser.", details: [] },
+      );
     } finally {
       setProgress(null);
     }
@@ -86,12 +90,20 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
           <label htmlFor="file" className="cursor-pointer text-sm font-medium text-accent hover:underline">
             Choose a save file
           </label>
-          <span className="mt-1 text-xs text-fg-3">or drop it here · .sav from F1 Manager 24, or an extracted SQLite database · max {fmtBytes(maxBytes)}</span>
-          <input ref={input} id="file" name="file" type="file" className="sr-only" disabled={!enabled || pending} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <span className="mt-1 text-xs text-fg-3">or drop it here. An F1 Manager 24 .sav or an extracted SQLite database, up to {fmtBytes(maxBytes)}.</span>
+          <input
+            ref={input}
+            id="file"
+            name="file"
+            type="file"
+            className="sr-only"
+            disabled={!enabled || pending}
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          />
           {file && (
             <div className={clsx("mt-3 font-mono text-xs", tooLarge ? "text-neg" : "text-fg-2")}>
-              {file.name} · {fmtBytes(file.size)}
-              {tooLarge && " · too large"}
+              {file.name}, {fmtBytes(file.size)}
+              {tooLarge && ", too large"}
             </div>
           )}
         </div>
@@ -113,9 +125,7 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
             {progress ? STEP_LABELS[progress.step] : uploading ? "Saving…" : "Import"}
           </button>
         </div>
-        <p className="text-xs text-fg-3">
-          Importing again under the same career name updates that career. An identical file is skipped.
-        </p>
+        <p className="text-xs text-fg-3">Importing again under the same career name updates that career. An identical file is skipped.</p>
       </form>
 
       {parseError && (

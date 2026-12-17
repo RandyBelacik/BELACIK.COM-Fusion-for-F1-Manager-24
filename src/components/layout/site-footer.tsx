@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ShortcutsButton } from "./command-menu";
 import { Wordmark } from "./wordmark";
 
 const REPO_URL = "https://github.com/RandyBelacik/BELACIK.COM-Fusion-for-F1-Manager-24";
@@ -26,6 +27,7 @@ export function SiteFooter() {
             <a href={REPO_URL} className="hover:text-fg hover:underline">
               Source code
             </a>
+            <ShortcutsButton className="hover:text-fg hover:underline" />
           </nav>
           <span className="num" title={sha ? `Commit ${sha}` : undefined}>
             Build {version}

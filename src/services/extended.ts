@@ -6,7 +6,6 @@ import "server-only";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import {
   contracts,
-  dataSources,
   driverAttributes,
   driverCareerRecords,
   driverProfiles,
@@ -36,11 +35,6 @@ export async function getSnapshot(sourceId: number) {
     .from(sourceSnapshots)
     .where(and(eq(sourceSnapshots.sourceId, sourceId), inArray(sourceSnapshots.sourceId, sourceIds)));
   return row;
-}
-
-/** Whether a source has any extended data (older imports and the fixture do not). */
-export async function hasExtendedData(sourceId: number) {
-  return !!(await getSnapshot(sourceId));
 }
 
 // --- Drivers -------------------------------------------------------------------------------------
@@ -266,13 +260,3 @@ export async function getRaceExtended(raceId: number) {
   return { practice, stops, awards, stages };
 }
 
-/** Source of a season, for pages that show source-wide data next to a season picker. */
-export async function sourceOfSeason(seasonId: number) {
-  const { db, sourceIds } = await scoped();
-  const [row] = await db
-    .select({ sourceId: seasons.sourceId, kind: dataSources.kind, name: dataSources.name })
-    .from(seasons)
-    .innerJoin(dataSources, eq(dataSources.id, seasons.sourceId))
-    .where(and(eq(seasons.id, seasonId), inArray(seasons.sourceId, sourceIds)));
-  return row;
-}

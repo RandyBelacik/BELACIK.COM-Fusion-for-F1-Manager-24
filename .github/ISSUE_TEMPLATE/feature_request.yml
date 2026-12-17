@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest a view, metric or improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to find out or do?
+      description: Describe the question about your career that the app cannot answer yet.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Suggested solution
+  - type: textarea
+    id: data
+    attributes:
+      label: Where is the data in the game?
+      description: If you know which screen or save table holds the data, say so.

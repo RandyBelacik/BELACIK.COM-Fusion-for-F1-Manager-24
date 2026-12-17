@@ -70,7 +70,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
     <div className="space-y-4">
       <PageHeader
         title="Team comparison"
-        description={`${sc.source.name} · ${scopeLabel}`}
+        description={`${sc.source.name}, ${scopeLabel}`}
         actions={
           <>
             <SourceSelect sources={sc.sources.map((s) => ({ id: s.id, name: s.name }))} value={sc.source.id} />

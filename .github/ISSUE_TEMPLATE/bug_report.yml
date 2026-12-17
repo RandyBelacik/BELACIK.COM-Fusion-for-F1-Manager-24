@@ -1,0 +1,27 @@
+name: Bug report
+description: Something in the app does not work or shows wrong data.
+labels: [bug]
+body:
+  - type: input
+    id: build
+    attributes:
+      label: Build
+      description: Shown in the site footer, e.g. "Build 0.1.16".
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game build and save
+      description: F1 Manager 24 version and career season, if the problem is about an import. Do not attach the save file here; it is personal data and this repository is public.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device

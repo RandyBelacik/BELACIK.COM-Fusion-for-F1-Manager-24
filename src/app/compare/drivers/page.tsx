@@ -81,7 +81,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
     <div className="space-y-4">
       <PageHeader
         title="Driver comparison"
-        description={`${sc.source.name} · ${scopeLabel}. Up to six drivers.`}
+        description={`${sc.source.name}, ${scopeLabel}. Up to six drivers.`}
         actions={
           <>
             <SourceSelect sources={sc.sources.map((s) => ({ id: s.id, name: s.name }))} value={sc.source.id} />

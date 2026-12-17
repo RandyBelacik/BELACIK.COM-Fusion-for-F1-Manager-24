@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import clsx from "clsx";
+import { CommandMenu } from "./command-menu";
 import { NAV, isActive } from "./nav";
 import { Wordmark } from "./wordmark";
 
@@ -19,7 +20,7 @@ export function SiteHeaderView({ pathname }: { pathname: string }) {
 
   return (
     <header className="sticky top-0 z-30 bg-band text-white shadow-[0_1px_0_rgb(0_0_0/0.2)]">
-      <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-8 px-4 md:px-6">
+      <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-6 px-4 md:px-6">
         <Link href="/dashboard" className="shrink-0" aria-label="BELACIK.COM Fusion, overview">
           <Wordmark tone="dark" />
         </Link>
@@ -45,16 +46,19 @@ export function SiteHeaderView({ pathname }: { pathname: string }) {
             })}
           </ul>
         </nav>
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-          aria-label={open ? "Close navigation" : "Open navigation"}
-          className="ml-auto rounded p-1.5 text-white/80 hover:bg-band-2 hover:text-white md:hidden"
-        >
-          {open ? <X className="size-5" /> : <Menu className="size-5" />}
-        </button>
+        <div className="ml-auto flex items-center gap-2">
+          <CommandMenu />
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            aria-label={open ? "Close navigation" : "Open navigation"}
+            className="rounded p-1.5 text-white/80 hover:bg-band-2 hover:text-white md:hidden"
+          >
+            {open ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
+        </div>
       </div>
       {open && (
         <nav id="mobile-nav" aria-label="Primary" className="border-t border-white/10 px-2 py-2 md:hidden">

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ProgressionChart } from "@/components/charts/progression-chart";
 import { PageHeader } from "@/components/layout/page-header";
+import { ResultsMatrix } from "@/components/tables/results-matrix";
 import { ConstructorStandingsTable, DriverStandingsTable } from "@/components/tables/standings";
 import { Badge, FixtureBadge, StatusBadge } from "@/components/ui/badge";
 import { EmptyState, Explain, PageSkeleton, TableWrap, TeamSwatch } from "@/components/ui/misc";
@@ -61,7 +62,11 @@ async function Season({ params }: { params: PageProps<"/seasons/[id]">["params"]
             <ProgressionChart
               ariaLabel="Drivers' cumulative points by round"
               rounds={ov.prog.rounds}
-              series={top8.map((d) => ({ name: d.driver.lastName, color: d.team?.color, values: ov.prog.series.find((s) => s.key === d.key)?.cumulative ?? [] }))}
+              series={top8.map((d) => ({
+                name: d.driver.lastName,
+                color: d.team?.color,
+                values: ov.prog.series.find((s) => s.key === d.key)?.cumulative ?? [],
+              }))}
             />
           ) : (
             <EmptyState title="No completed rounds" />
@@ -72,7 +77,11 @@ async function Season({ params }: { params: PageProps<"/seasons/[id]">["params"]
             <ProgressionChart
               ariaLabel="Constructors' cumulative points by round"
               rounds={ov.teamProg.rounds}
-              series={ov.teamTable.map((t) => ({ name: t.team.name, color: t.team.color, values: ov.teamProg.series.find((s) => s.key === t.key)?.cumulative ?? [] }))}
+              series={ov.teamTable.map((t) => ({
+                name: t.team.name,
+                color: t.team.color,
+                values: ov.teamProg.series.find((s) => s.key === t.key)?.cumulative ?? [],
+              }))}
             />
           ) : (
             <EmptyState title="No completed rounds" />
@@ -83,9 +92,25 @@ async function Season({ params }: { params: PageProps<"/seasons/[id]">["params"]
       <Panel title="Drivers' standings" flush>
         <DriverStandingsTable rows={ov.driverTable} />
         <div className="border-t border-line px-4 pb-3">
-          <Explain>Points include sprint races. Ties are broken by countback (most wins, then most 2nd places, …). Average finish counts classified main-race finishes only. Team shown is the most recent one; ×2 marks drivers who raced for two teams.</Explain>
+          <Explain>
+            Points include sprint races. Ties are broken by countback (most wins, then most 2nd places, …). Average finish counts classified main-race finishes
+            only. Team shown is the most recent one; ×2 marks drivers who raced for two teams.
+          </Explain>
         </div>
       </Panel>
+
+      {ov.completed.length > 0 && (
+        <div id="results" className="scroll-mt-20">
+          <Panel title="Results by round" subtitle="Main-race result of every driver in every round" flush>
+            <ResultsMatrix
+              rows={ov.driverTable}
+              races={ov.raceList.map(({ race }) => ({ id: race.id, round: race.round, name: race.name, completed: race.completed, hasSprint: race.hasSprint }))}
+              results={ov.results}
+              qualifying={ov.qualifying}
+            />
+          </Panel>
+        </div>
+      )}
 
       <div id="constructors" className="scroll-mt-4">
         <Panel title="Constructors' standings" flush>

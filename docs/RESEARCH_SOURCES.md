@@ -54,6 +54,8 @@ here. Read them before quoting page numbers. Used in [MATURITNA_PRACA.md](../MAT
 |---|---|
 | Oracle JET 21.1.1, npm package `@oracle/oraclejet`, file `dist/pcss/oj/21.1.1/oj/all-components/themes/redwood/oj.redwood.cssvars.settings.css` (read 2026-12-17) | Neutral, brand, status and data-visualisation colours of the light theme |
 | W3C. Web Content Accessibility Guidelines (WCAG) 2.2, 2023. https://www.w3.org/TR/WCAG22/ | Contrast minimum 4.5:1 and the relative luminance formula used in `src/lib/color.ts` |
+| Oracle. APEX 24.2 JavaScript API Reference, interactiveGrid widget (toolbar with search, Actions menu, column chooser, download). https://docs.oracle.com/en/database/oracle/apex/24.2/aexjs/interactiveGrid.html (found 2026-12-17) | Toolbar of the data grid: search, column chooser, row count, CSV download |
+| IUrreta, DatabaseEditor README, https://github.com/IUrreta/DatabaseEditor (GPL-3.0; README read 2026-12-17, no code used) | Which save data players care about: season review table, career records, contracts, car performance; inspiration for the season results grid |
 | Anthropic `frontend-design`, Vercel `web-design-guidelines`, AccessLint skills (agent skills used while redesigning) | Review checklists; nothing copied into the code |
 
 ## Still to research

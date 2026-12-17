@@ -9,7 +9,7 @@ import {
   type QualifyingFact,
   type ResultFact,
 } from "@/lib/analytics";
-import { getDriversByIds, getTeamsByIds, listRaces, loadFacts, type DriverRow, type TeamRow } from "./data";
+import { getDriversByIds, getTeamsByIds, listRaces, loadFacts } from "./data";
 
 /** The team a driver represented in their latest result within the given facts. */
 export function latestTeamOf(driverId: number, results: ResultFact[]): number | undefined {
@@ -52,10 +52,6 @@ export async function seasonOverview(seasonId: number) {
 }
 
 export type SeasonOverview = Awaited<ReturnType<typeof seasonOverview>>;
-
-export function nameMaps(drivers: DriverRow[], teams: TeamRow[]) {
-  return { driversById: new Map(drivers.map((d) => [d.id, d])), teamsById: new Map(teams.map((t) => [t.id, t])) };
-}
 
 /** Facts restricted to a subset of seasons (null = all). */
 export function filterFacts(results: ResultFact[], qualifying: QualifyingFact[], seasonId: number | null) {

@@ -24,19 +24,6 @@ export async function scoped() {
 export type DriverRow = typeof drivers.$inferSelect;
 export type TeamRow = typeof teams.$inferSelect;
 
-export async function getOverviewCounts() {
-  const { db, workspaceId, sourceIds, seasonIds, raceIds } = await scoped();
-  const [d, t, s, r, rr, i] = await Promise.all([
-    db.select({ n: count() }).from(drivers).where(inArray(drivers.sourceId, sourceIds)),
-    db.select({ n: count() }).from(teams).where(inArray(teams.sourceId, sourceIds)),
-    db.select({ n: count() }).from(seasons).where(inArray(seasons.sourceId, sourceIds)),
-    db.select({ n: count() }).from(races).where(and(eq(races.completed, true), inArray(races.seasonId, seasonIds))),
-    db.select({ n: count() }).from(raceResults).where(inArray(raceResults.raceId, raceIds)),
-    db.select({ n: count() }).from(imports).where(and(eq(imports.status, "succeeded"), eq(imports.workspaceId, workspaceId))),
-  ]);
-  return { drivers: d[0].n, teams: t[0].n, seasons: s[0].n, completedRaces: r[0].n, results: rr[0].n, imports: i[0].n };
-}
-
 export async function listSources() {
   const { db, workspaceId } = await scoped();
   return db.select().from(dataSources).where(eq(dataSources.workspaceId, workspaceId)).orderBy(asc(dataSources.name));
@@ -147,13 +134,19 @@ export async function loadFacts(filter: { seasonId?: number; sourceId?: number }
 export async function getDriversByIds(ids: number[]) {
   if (!ids.length) return [];
   const { db, sourceIds } = await scoped();
-  return db.select().from(drivers).where(and(inArray(drivers.id, ids), inArray(drivers.sourceId, sourceIds)));
+  return db
+    .select()
+    .from(drivers)
+    .where(and(inArray(drivers.id, ids), inArray(drivers.sourceId, sourceIds)));
 }
 
 export async function getTeamsByIds(ids: number[]) {
   if (!ids.length) return [];
   const { db, sourceIds } = await scoped();
-  return db.select().from(teams).where(and(inArray(teams.id, ids), inArray(teams.sourceId, sourceIds)));
+  return db
+    .select()
+    .from(teams)
+    .where(and(inArray(teams.id, ids), inArray(teams.sourceId, sourceIds)));
 }
 
 export async function listDrivers() {
@@ -198,12 +191,20 @@ export async function getTeam(id: number) {
 
 export async function listTeamsOfSource(sourceId: number) {
   const { db, sourceIds } = await scoped();
-  return db.select().from(teams).where(and(eq(teams.sourceId, sourceId), inArray(teams.sourceId, sourceIds))).orderBy(asc(teams.name));
+  return db
+    .select()
+    .from(teams)
+    .where(and(eq(teams.sourceId, sourceId), inArray(teams.sourceId, sourceIds)))
+    .orderBy(asc(teams.name));
 }
 
 export async function listDriversOfSource(sourceId: number) {
   const { db, sourceIds } = await scoped();
-  return db.select().from(drivers).where(and(eq(drivers.sourceId, sourceId), inArray(drivers.sourceId, sourceIds))).orderBy(asc(drivers.lastName));
+  return db
+    .select()
+    .from(drivers)
+    .where(and(eq(drivers.sourceId, sourceId), inArray(drivers.sourceId, sourceIds)))
+    .orderBy(asc(drivers.lastName));
 }
 
 export async function listRaces(seasonId: number) {
@@ -293,5 +294,78 @@ export async function getSeasonYears(ids: number[]) {
 export async function getRacesByIds(ids: number[]) {
   if (!ids.length) return [];
   const { db, seasonIds } = await scoped();
-  return db.select().from(races).where(and(inArray(races.id, ids), inArray(races.seasonId, seasonIds)));
+  return db
+    .select()
+    .from(races)
+    .where(and(inArray(races.id, ids), inArray(races.seasonId, seasonIds)));
+}
+
+export type SearchItem = { kind: "season" | "race" | "driver" | "team"; id: number; label: string; detail: string; href: string; keywords: string };
+
+/** Everything the global search can jump to, limited to the visitor's workspace. */
+export async function searchIndex(): Promise<SearchItem[]> {
+  const { db, workspaceId } = await scoped();
+  const inWs = eq(dataSources.workspaceId, workspaceId);
+  const [seasonRows, raceRows, driverRows, teamRows] = await Promise.all([
+    db
+      .select({ id: seasons.id, year: seasons.year, source: dataSources.name })
+      .from(seasons)
+      .innerJoin(dataSources, eq(dataSources.id, seasons.sourceId))
+      .where(inWs),
+    db
+      .select({ id: races.id, name: races.name, round: races.round, country: races.country, year: seasons.year, circuit: circuits.name })
+      .from(races)
+      .innerJoin(seasons, eq(seasons.id, races.seasonId))
+      .innerJoin(dataSources, eq(dataSources.id, seasons.sourceId))
+      .leftJoin(circuits, eq(circuits.id, races.circuitId))
+      .where(inWs),
+    db
+      .select({
+        id: drivers.id,
+        first: drivers.firstName,
+        last: drivers.lastName,
+        code: drivers.abbreviation,
+        nat: drivers.nationality,
+        n: drivers.racingNumber,
+      })
+      .from(drivers)
+      .innerJoin(dataSources, eq(dataSources.id, drivers.sourceId))
+      .where(inWs),
+    db.select({ id: teams.id, name: teams.name, nat: teams.nationality }).from(teams).innerJoin(dataSources, eq(dataSources.id, teams.sourceId)).where(inWs),
+  ]);
+  return [
+    ...seasonRows
+      .sort((a, b) => b.year - a.year)
+      .map((s) => ({
+        kind: "season" as const,
+        id: s.id,
+        label: `${s.year} season`,
+        detail: s.source,
+        href: `/seasons/${s.id}`,
+        keywords: `${s.year} ${s.source}`,
+      })),
+    ...raceRows
+      .sort((a, b) => b.year - a.year || a.round - b.round)
+      .map((r) => ({
+        kind: "race" as const,
+        id: r.id,
+        label: `${r.year} ${r.name}`,
+        detail: [`Round ${r.round}`, r.circuit].filter(Boolean).join(", "),
+        href: `/races/${r.id}`,
+        keywords: `${r.year} ${r.name} ${r.country ?? ""} ${r.circuit ?? ""}`,
+      })),
+    ...driverRows
+      .sort((a, b) => a.last.localeCompare(b.last))
+      .map((d) => ({
+        kind: "driver" as const,
+        id: d.id,
+        label: `${d.first} ${d.last}`,
+        detail: [d.code, d.nat].filter(Boolean).join(", "),
+        href: `/drivers/${d.id}`,
+        keywords: `${d.first} ${d.last} ${d.code ?? ""} ${d.n ?? ""}`,
+      })),
+    ...teamRows
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((t) => ({ kind: "team" as const, id: t.id, label: t.name, detail: t.nat ?? "Constructor", href: `/teams/${t.id}`, keywords: t.name })),
+  ];
 }

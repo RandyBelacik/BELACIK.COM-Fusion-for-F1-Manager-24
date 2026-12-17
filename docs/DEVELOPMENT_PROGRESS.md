@@ -9,7 +9,7 @@ _Last updated: 2026-12-17_
 | Item | Status | Notes |
 |---|---|---|
 | Environment reconnaissance | ✅ | Repository was empty (no commits). Node 22, npm 10 available. |
-| DatabaseEditor research | 🟡 | README/licence/dependencies read; source not readable from this environment |
+| DatabaseEditor research | ✅ | README, licence and feature list read (inspiration only, GPL-3.0, no code used); save layout verified independently |
 | Racing League Tools research | 🟡 | Org and RLT-Recorder README read; code not inspected |
 | Swofty Launcher inspection | ✅ | Binaries only; F1 25 mod launcher installer, not relevant (see DATA_EXTRACTION.md) |
 | F1 Manager 24 save research | ✅ | Verified on a real save (build 1.11.0); see DATA_EXTRACTION.md |
@@ -27,6 +27,8 @@ _Last updated: 2026-12-17_
 | Rebrand to BELACIK.COM Fusion; neutral redesign (top navigation, sentence-case labels, less filler copy); build numbers `0.1.N` in the footer | ✅ |
 | Light redesign in the Oracle Redwood style (palette from Oracle JET 21.1.1), title band with facts row, dark header band | ✅ |
 | Paddock section: driver market, finances, car development, facilities, pit stops; extended driver, team and race sections | ✅ |
+| Data grid (search, filters, column chooser, density, CSV export), global search (Ctrl+K), keyboard shortcuts, season results grid | ✅ |
+| Repository documents: README with screenshots, CHANGELOG, SECURITY, LICENSE, issue and PR templates | ✅ |
 
 ## Milestone 3: Database
 
@@ -65,15 +67,15 @@ _Last updated: 2026-12-17_
 
 | Item | Status |
 |---|---|
-| Unit + integration tests (35) | ✅ |
+| Unit + integration tests (62 with the real-save test) | ✅ |
 | Browser smoke check (manual Playwright run) | ✅ |
 | Automated browser tests | ⏳ |
 | Production build | ✅ |
-| Vercel deployment | ⏳ ready; needs project + DATABASE_URL |
+| Vercel deployment (Neon PostgreSQL) | ✅ |
 
 ## Next steps
 
-1. Get a real F1 Manager 24 save, run `npm run inspect:save`, fix `mapping.ts`, add a regression test.
-2. Provision Neon (or Supabase) and a Vercel project; run migrations; deploy.
-3. Write thesis theory chapters 1.1–1.6 with verified academic sources.
-4. Add Playwright tests; season-vs-season comparison; authentication before enabling web imports publicly.
+1. Playwright test suite in CI (navigation, grid, search, import).
+2. Season-vs-season comparison; reconcile the game's own season records with derived totals.
+3. Optional accounts that can claim a workspace; IP rate limiting.
+4. Thesis chapters 2.6–2.7 (AI/ML, predictive analytics) if kept in scope.

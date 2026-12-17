@@ -1,0 +1,299 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { CalendarDays, CornerDownLeft, Flag, Keyboard, LayoutGrid, Search, Shield, User } from "lucide-react";
+import clsx from "clsx";
+import type { SearchItem } from "@/services/data";
+import { NAV } from "./nav";
+
+type Item = { kind: SearchItem["kind"] | "page" | "action"; label: string; detail: string; href?: string; action?: "help"; keywords: string };
+
+const GROUPS: { kind: Item["kind"]; label: string }[] = [
+  { kind: "page", label: "Pages" },
+  { kind: "season", label: "Seasons" },
+  { kind: "race", label: "Races" },
+  { kind: "driver", label: "Drivers" },
+  { kind: "team", label: "Constructors" },
+  { kind: "action", label: "Help" },
+];
+const ICON = { page: LayoutGrid, season: CalendarDays, race: Flag, driver: User, team: Shield, action: Keyboard } as const;
+
+const PAGES: Item[] = [
+  ...NAV.flatMap((n) => (n.children ? n.children.map((c) => ({ label: `${n.label}: ${c.label}`, href: c.href })) : [{ label: n.label, href: n.href }])),
+  { label: "About and methodology", href: "/about" },
+].map((p) => ({ kind: "page" as const, detail: p.href, keywords: p.label, ...p }));
+
+/** "g" followed by a key jumps to a section (shown in the shortcuts dialog). */
+export const GO_KEYS: Record<string, { href: string; label: string }> = {
+  o: { href: "/dashboard", label: "Overview" },
+  s: { href: "/seasons", label: "Seasons" },
+  r: { href: "/races", label: "Races" },
+  d: { href: "/drivers", label: "Drivers" },
+  t: { href: "/teams", label: "Constructors" },
+  p: { href: "/paddock/market", label: "Paddock" },
+  c: { href: "/compare/drivers", label: "Compare" },
+  i: { href: "/data/import", label: "Import a save" },
+};
+
+const OPEN_SHORTCUTS = "fusion:shortcuts";
+const PER_GROUP = 6;
+
+function isTyping(t: EventTarget | null) {
+  const el = t as HTMLElement | null;
+  return !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+}
+
+/**
+ * Global search and keyboard shortcuts. Ctrl/⌘+K or "/" opens a search over pages, seasons, races,
+ * drivers and constructors of the current workspace; "?" lists the shortcuts.
+ */
+export function CommandMenu() {
+  const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const help = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const listId = useId();
+  const [query, setQuery] = useState("");
+  const [index, setIndex] = useState<SearchItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [active, setActive] = useState(0);
+
+  const openSearch = useCallback(() => {
+    setQuery("");
+    setActive(0);
+    dialog.current?.showModal();
+    input.current?.focus();
+    fetch("/api/search", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d: { items: SearchItem[] }) => {
+        setIndex(d.items);
+        setFailed(false);
+      })
+      .catch(() => setFailed(true));
+  }, []);
+  const openHelp = useCallback(() => {
+    dialog.current?.close();
+    help.current?.showModal();
+  }, []);
+
+  useEffect(() => {
+    let pendingG = 0;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (dialog.current?.open) dialog.current.close();
+        else openSearch();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target) || dialog.current?.open || help.current?.open) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        openSearch();
+      } else if (e.key === "?") {
+        e.preventDefault();
+        openHelp();
+      } else if (e.key === "g") {
+        pendingG = Date.now();
+      } else if (pendingG && Date.now() - pendingG < 1200 && GO_KEYS[e.key]) {
+        pendingG = 0;
+        router.push(GO_KEYS[e.key].href);
+      } else {
+        pendingG = 0;
+      }
+    };
+    const onHelp = () => openHelp();
+    window.addEventListener("keydown", onKey);
+    window.addEventListener(OPEN_SHORTCUTS, onHelp);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_SHORTCUTS, onHelp);
+    };
+  }, [openSearch, openHelp, router]);
+
+  const groups = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const terms = q.split(/\s+/).filter(Boolean);
+    const all: Item[] = [
+      ...PAGES,
+      ...(index ?? []),
+      { kind: "action", label: "Keyboard shortcuts", detail: "?", keywords: "keyboard shortcuts help", action: "help" },
+    ];
+    const score = (it: Item) => {
+      if (!terms.length) return it.kind === "page" || it.kind === "action" ? 1 : 0;
+      const hay = `${it.label} ${it.keywords}`.toLowerCase();
+      if (!terms.every((t) => hay.includes(t))) return 0;
+      const words = hay.split(/[\s,]+/);
+      return 1 + terms.filter((t) => words.some((w) => w.startsWith(t))).length + (it.label.toLowerCase().startsWith(q) ? 2 : 0);
+    };
+    return GROUPS.map((g) => ({
+      ...g,
+      items: all
+        .filter((it) => it.kind === g.kind)
+        .map((it) => ({ it, s: score(it) }))
+        .filter((x) => x.s > 0)
+        .sort((a, b) => b.s - a.s)
+        .slice(0, terms.length ? PER_GROUP : 20)
+        .map((x) => x.it),
+    })).filter((g) => g.items.length);
+  }, [query, index]);
+
+  const flat = groups.flatMap((g) => g.items);
+  const offsets = groups.map((_, gi) => groups.slice(0, gi).reduce((sum, g) => sum + g.items.length, 0));
+  const current = Math.min(active, Math.max(flat.length - 1, 0));
+
+  const choose = (it: Item | undefined) => {
+    if (!it) return;
+    if (it.action === "help") return openHelp();
+    dialog.current?.close();
+    if (it.href) router.push(it.href);
+  };
+
+  const onInputKey = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const n = flat.length;
+      if (!n) return;
+      const next = (current + (e.key === "ArrowDown" ? 1 : -1) + n) % n;
+      setActive(next);
+      document.getElementById(`${listId}-${next}`)?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      choose(flat[current]);
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={openSearch}
+        className="flex h-8 items-center gap-2 rounded border border-white/15 bg-white/5 px-2.5 text-[13px] text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+        aria-label="Search (Ctrl+K)"
+      >
+        <Search className="size-3.5" aria-hidden />
+        <span className="hidden lg:inline">Search</span>
+        <kbd className="hidden rounded border border-white/20 px-1 font-sans text-[10px] text-white/60 lg:inline">Ctrl K</kbd>
+      </button>
+
+      <dialog
+        ref={dialog}
+        aria-label="Search"
+        onClick={(e) => e.target === dialog.current && dialog.current?.close()}
+        className="mx-auto mt-[12vh] w-[min(640px,calc(100vw-2rem))] rounded-md border border-line bg-panel p-0 text-fg shadow-2xl backdrop:bg-black/40"
+      >
+        <div className="flex items-center gap-2 border-b border-line px-3">
+          <Search className="size-4 shrink-0 text-fg-3" aria-hidden />
+          <input
+            ref={input}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActive(0);
+            }}
+            onKeyDown={onInputKey}
+            placeholder="Search drivers, constructors, races, seasons and pages"
+            className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-fg-3"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={listId}
+            aria-activedescendant={flat.length ? `${listId}-${current}` : undefined}
+            aria-autocomplete="list"
+          />
+          <kbd className="shrink-0 rounded border border-line-strong px-1.5 text-[10px] text-fg-3">Esc</kbd>
+        </div>
+        <div id={listId} role="listbox" aria-label="Results" className="max-h-[min(60vh,480px)] overflow-y-auto p-1.5">
+          {groups.map((g, gi) => (
+            <div key={g.kind} role="group" aria-label={g.label} className="pb-1">
+              <p className="px-2 pb-1 pt-2 text-xs font-semibold text-fg-3">{g.label}</p>
+              {g.items.map((it, ii) => {
+                const i = offsets[gi] + ii;
+                const Icon = ICON[it.kind];
+                return (
+                  <div
+                    key={`${it.kind}-${it.label}-${it.href ?? ""}`}
+                    id={`${listId}-${i}`}
+                    role="option"
+                    aria-selected={i === current}
+                    onMouseMove={() => i !== current && setActive(i)}
+                    onClick={() => choose(it)}
+                    className={clsx("flex cursor-pointer items-center gap-3 rounded px-2 py-2 text-[13px]", i === current && "bg-accent-dim")}
+                  >
+                    <Icon className={clsx("size-4 shrink-0", i === current ? "text-accent" : "text-fg-3")} aria-hidden />
+                    <span className="min-w-0 flex-1 truncate font-medium">{it.label}</span>
+                    <span className="max-w-[45%] shrink-0 truncate text-xs text-fg-3">{it.detail}</span>
+                    {i === current && <CornerDownLeft className="size-3.5 shrink-0 text-fg-3" aria-hidden />}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+          {!flat.length && (
+            <p className="px-3 py-8 text-center text-[13px] text-fg-3">
+              {failed ? "Search is unavailable right now." : index ? `Nothing matches “${query}”.` : "Loading…"}
+            </p>
+          )}
+        </div>
+        <div className="flex items-center gap-4 border-t border-line px-3 py-2 text-xs text-fg-3">
+          <span>
+            <Kbd>↑</Kbd> <Kbd>↓</Kbd> move
+          </span>
+          <span>
+            <Kbd>Enter</Kbd> open
+          </span>
+          <span className="ml-auto">
+            <Kbd>?</Kbd> all shortcuts
+          </span>
+        </div>
+      </dialog>
+
+      <dialog
+        ref={help}
+        aria-labelledby={`${listId}-help`}
+        onClick={(e) => e.target === help.current && help.current?.close()}
+        className="mx-auto mt-[12vh] w-[min(480px,calc(100vw-2rem))] rounded-md border border-line bg-panel p-0 text-fg shadow-2xl backdrop:bg-black/40"
+      >
+        <div className="flex items-center justify-between border-b border-line px-4 py-3">
+          <h2 id={`${listId}-help`} className="text-sm font-semibold">
+            Keyboard shortcuts
+          </h2>
+          <form method="dialog">
+            <button className="rounded px-2 py-1 text-[13px] text-accent hover:bg-elevated">Close</button>
+          </form>
+        </div>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 px-4 py-4 text-[13px]">
+          <dt>
+            <Kbd>Ctrl</Kbd> <Kbd>K</Kbd> or <Kbd>/</Kbd>
+          </dt>
+          <dd className="text-fg-2">Search</dd>
+          <dt>
+            <Kbd>?</Kbd>
+          </dt>
+          <dd className="text-fg-2">This list</dd>
+          {Object.entries(GO_KEYS).map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt>
+                <Kbd>g</Kbd> then <Kbd>{k}</Kbd>
+              </dt>
+              <dd className="text-fg-2">{v.label}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="border-t border-line px-4 py-3 text-xs text-fg-3">On macOS use ⌘ instead of Ctrl. Shortcuts are ignored while you type in a field.</p>
+      </dialog>
+    </>
+  );
+}
+
+/** Footer entry point for the shortcuts dialog. */
+export function ShortcutsButton({ className }: { className?: string }) {
+  return (
+    <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_SHORTCUTS))} className={className}>
+      Keyboard shortcuts
+    </button>
+  );
+}
+
+function Kbd({ children }: { children: React.ReactNode }) {
+  return <kbd className="inline-block min-w-5 rounded border border-line-strong bg-elevated px-1 text-center font-sans text-[11px] text-fg-2">{children}</kbd>;
+}

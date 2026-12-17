@@ -14,10 +14,7 @@ export const metadata: Metadata = { title: "Import data" };
 export default function ImportPage() {
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Import data"
-        description="Add a career from an F1 Manager 24 save file. The file is read in your browser and never uploaded."
-      />
+      <PageHeader title="Import data" description="Add a career from an F1 Manager 24 save file. The file is read in your browser and never uploaded." />
       <div className="grid gap-4 xl:grid-cols-3">
         <Panel title="Upload" className="xl:col-span-2">
           <Suspense fallback={<Skeleton className="h-56" />}>
@@ -27,9 +24,17 @@ export default function ImportPage() {
         <Panel title="How it works">
           <dl className="space-y-3 text-[13px]">
             {[
-              ["Supported", <>F1 Manager 24 career saves <Badge tone="pos">Tested on build 1.11.0</Badge></>],
+              [
+                "Supported",
+                <>
+                  F1 Manager 24 career saves <Badge tone="pos">Tested on build 1.11.0</Badge>
+                </>,
+              ],
               ["Stays on your device", "The save file itself."],
-              ["Sent to the server", "Drivers, teams, calendar, qualifying and race results of your career."],
+              [
+                "Sent to the server",
+                "The extracted career data: drivers, teams, calendar, practice, qualifying and race results, pit stops, plus ratings, contracts, finances, facilities and car parts at the save's date.",
+              ],
               ["Checked", "Points are recalculated from the results and compared with the game's own standings."],
               ["Not imported", "Seasons before your career started; the game keeps only partial history for them."],
             ].map(([k, v]) => (

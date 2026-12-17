@@ -397,6 +397,16 @@ vzorca relatívneho jasu z WCAG 2.2 [14] a spĺňa minimum 4,5 : 1 pre bežný t
 5,41 : 1, odkazy 5,42 : 1, biely text na hlavičke 13,64 : 1). Svetlé farby tímov (napr. biela) sa pred
 zobrazením stmavia, aby boli na bielom pozadí viditeľné.
 
+**Práca s dátami.** Dlhé zoznamy (jazdci, tímy, trh jazdcov) majú panel nástrojov podľa vzoru
+podnikových dátových mriežok, napr. Interactive Grid v Oracle APEX [15]: vyhľadávanie, filtre, výber
+stĺpcov, kompaktné riadky a export zobrazených riadkov do CSV. Voľby stĺpcov si prehliadač pamätá.
+Na stránke sezóny je mriežka výsledkov (jazdci × kolá): farba bunky ukazuje výsledok (víťaz, 2. a 3.
+miesto, body, bez bodov, nedokončil), tučné číslo pole position, kurzíva najrýchlejšie kolo. Tento
+spôsob zobrazenia sezóny používajú encyklopedické prehľady sezón aj komunitný nástroj DatabaseEditor [4].
+Globálne vyhľadávanie (Ctrl+K) nájde jazdca, tím, preteky, sezónu aj stránku a dá sa ovládať len
+klávesnicou; klávesové skratky zobrazí kláves „?“. Funkcie, ktoré by potrebovali zápis do dát
+(úpravy v tabuľke, hromadné akcie), aplikácia zámerne nemá, lebo uloženú hru len číta.
+
 **Stavy:** každá stránka má kostru pri načítaní, prázdny stav s ďalším krokom (napr. „Import the save
 again“ pri kariére importovanej pred pridaním rozšírených údajov) a chybovú stránku.
 
@@ -419,8 +429,9 @@ Automatické testy (Vitest) bežia na skutočnom SQL (PGlite, PostgreSQL vo WebA
 | Formát súboru | kontrola hlavičky zlib, viac databáz v jednom prúde, limit dekompresie, poškodený súbor |
 | Adaptér | syntetická uložená hra so všetkými špecifikami, zhoda s tabuľkou šampionátu z hry |
 | Import | transakčný návrat pri chybe, duplicitný súbor, historický tím jazdca, oddelenie pracovných priestorov, nahradenie rozšírených údajov pri opakovanom importe, zmluva s dvoma vlastníkmi je odmietnutá na úrovni aplikácie aj databázy |
+| Vyhľadávanie | index vyhľadávania obsahuje len záznamy aktuálneho pracovného priestoru |
 
-Stav k 17. 12. 2026: **59 testov prešlo**, vrátane testu na reálnej uloženej hre (spúšťa sa len
+Stav k 17. 12. 2026 (Build 0.1.16): **62 testov prešlo**, vrátane testu na reálnej uloženej hre (spúšťa sa len
 lokálne cez premennú `F1M24_SAMPLE_SAV`, lebo uložená hra sa do repozitára neukladá). Okrem toho
 kontrola typov (`tsc`), lint a produkčný build bez chýb a vizuálna kontrola stránok v prehliadači
 (Playwright).
@@ -467,7 +478,7 @@ databázu kariéry a ukáže z nej štatistiky. Analýzou formátu sa zistilo, �
 komprimované databázy SQLite, z ktorých aplikácia číta výsledky, tréningy, zastávky v boxoch, zmluvy,
 financie, budovy aj vývoj súčiastok. Dátový model v PostgreSQL uchováva historickú príslušnosť jazdcov
 k tímom, poradia odvodzuje z výsledkov a integritu vynucuje obmedzeniami priamo v databáze. Správnosť
-importu potvrdila zhoda bodov s tabuľkou šampionátu z hry a 59 automatických testov. Výsledkom je
+importu potvrdila zhoda bodov s tabuľkou šampionátu z hry a 62 automatických testov. Výsledkom je
 verejná webová aplikácia, v ktorej si každý hráč bez inštalácie pozrie analýzu vlastnej kariéry.
 
 *(Záver je návrh; pred odovzdaním ho treba doplniť o vlastné hodnotenie a prínos práce.)*
@@ -487,7 +498,8 @@ Pred citovaním v texte práce ich treba prečítať a citovať konkrétne stran
 3. WANG, R. Y., STRONG, D. M. Beyond Accuracy: What Data Quality Means to Data Consumers.
    *Journal of Management Information Systems*, 1996, roč. 12, č. 4, s. 5–33.
 4. URRETA, I. *DatabaseEditor* [softvér]. GitHub, https://github.com/IUrreta/DatabaseEditor
-   (README, LICENSE a package.json prečítané 17. 12. 2026).
+   (README, LICENSE a package.json prečítané 17. 12. 2026; zoznam funkcií v README znovu prečítaný
+   17. 12. 2026).
 5. *FastF1* [softvér]. GitHub, https://github.com/theOehrly/Fast-F1; *Jolpica-F1* [softvér]. GitHub,
    https://github.com/jolpica/jolpica-f1 (README prečítané 17. 12. 2026).
 6. Amazon Web Services. *Formula 1 and AWS*. https://aws.amazon.com/sports/f1/
@@ -507,6 +519,8 @@ Pred citovaním v texte práce ich treba prečítať a citovať konkrétne stran
     (prečítané 17. 12. 2026).
 14. W3C. *Web Content Accessibility Guidelines (WCAG) 2.2*. W3C Recommendation, 2023.
     https://www.w3.org/TR/WCAG22/
+15. Oracle. *Oracle APEX 24.2 JavaScript API Reference: interactiveGrid*. Oracle Help Center.
+    https://docs.oracle.com/en/database/oracle/apex/24.2/aexjs/interactiveGrid.html
 
 Zoznam konzultovaných technických zdrojov s poznámkou, čo sa z nich prevzalo:
 [`docs/RESEARCH_SOURCES.md`](docs/RESEARCH_SOURCES.md).

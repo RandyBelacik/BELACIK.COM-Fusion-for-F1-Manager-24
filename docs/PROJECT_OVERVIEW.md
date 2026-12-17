@@ -17,14 +17,14 @@ Processing"*.
 
 | Thesis chapter | Where in the project | Status |
 |---|---|---|
-| 1.1–1.6 Theory | `docs/RESEARCH_SOURCES.md` (sources collected so far) | Partial: references started, theory text not yet written |
+| 1.1–1.5 Theory | `MATURITNA_PRACA.md`, `docs/RESEARCH_SOURCES.md` | Written (Slovak); sources must be read by the author before quoting pages |
 | 2.1 System architecture | `docs/SYSTEM_ARCHITECTURE.md` | Implemented |
 | 2.2 Data extraction | `docs/DATA_EXTRACTION.md`, `src/ingestion` | Implemented: F1M24 mapping verified on a real save; parsing runs in the browser |
 | 2.3 Database design | `docs/DATABASE_DESIGN.md`, `src/db/schema.ts`, `drizzle/` | Implemented |
-| 2.4 UI and data management | `src/app`, `docs/UI_DESIGN_SYSTEM.md` | Implemented (initial) |
-| 2.5 Data analytics | `src/lib/analytics`, `docs/ANALYTICS_METHODOLOGY.md` | Implemented (initial) |
+| 2.4 UI and data management | `src/app`, `docs/UI_DESIGN_SYSTEM.md` | Implemented: Redwood-style design system, data grid, global search, results grid |
+| 2.5 Data analytics | `src/lib/analytics`, `docs/ANALYTICS_METHODOLOGY.md` | Implemented: standings, comparisons, extended paddock metrics |
 | 2.6 AI/ML module | — | Planned |
 | 2.7 Predictive analytics | — | Planned |
-| 2.8 Testing and evaluation | `tests/`, `docs/TESTING.md` | Implemented (initial) |
+| 2.8 Testing and evaluation | `tests/`, `docs/TESTING.md` | Implemented: 62 automated tests, scripted browser checks |
 
 See `docs/DEVELOPMENT_PROGRESS.md` for the current state and `docs/KNOWN_LIMITATIONS.md` for what does not work yet.

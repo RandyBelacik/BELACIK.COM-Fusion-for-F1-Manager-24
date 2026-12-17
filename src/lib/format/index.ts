@@ -16,10 +16,6 @@ export function fmtPercent(v: number | null | undefined, digits = 1): string {
   return `${(v * 100).toFixed(digits)}%`;
 }
 
-export function fmtPosition(v: number | null | undefined): string {
-  return v == null ? DASH : `P${v}`;
-}
-
 export function fmtSigned(v: number | null | undefined, digits = 1): string {
   if (v == null || Number.isNaN(v)) return DASH;
   const s = v.toFixed(digits);

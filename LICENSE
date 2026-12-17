@@ -1,0 +1,17 @@
+Copyright (c) 2026 Randy Belacik. All rights reserved.
+
+This repository is published so that the source code of BELACIK.COM Fusion (for F1 Manager 24),
+the practical part of a maturitná práca, can be read and reviewed.
+
+No licence is granted. Without the prior written permission of the copyright holder you may not
+copy, modify, merge, publish, distribute, sublicense or sell the software or the documentation, in
+whole or in part, or use them to build another product or service. Viewing the repository and
+forking it on GitHub remain possible as far as the GitHub Terms of Service allow.
+
+Third-party packages listed in package.json are not covered by this notice; each keeps its own
+licence. "F1 Manager 24" is a product of Frontier Developments; "Formula 1", "F1" and related marks
+belong to Formula One Licensing B.V. This project is not affiliated with or endorsed by them.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT
+SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR
+ITS USE.
