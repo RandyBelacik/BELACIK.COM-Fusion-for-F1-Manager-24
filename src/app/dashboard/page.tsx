@@ -12,6 +12,7 @@ import { Panel } from "@/components/ui/panel";
 import { SeasonSelect } from "@/components/ui/season-select";
 import { Stat, StatStrip } from "@/components/ui/stat";
 import { driverName, fmtDate, fmtDateTime, fmtNumber, fmtPoints } from "@/lib/format";
+import { webMutationsEnabled } from "@/lib/mutations";
 import { getOverviewCounts, getRaceResults, listImports, resolveSeason } from "@/services/data";
 import { seasonOverview } from "@/services/views";
 import { loadFixtureAction } from "../data/actions";
@@ -42,13 +43,19 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
               <ButtonLink href="/data/import" variant="primary">
                 <Upload className="size-4" /> Import a save
               </ButtonLink>
-              <form action={loadFixtureAction}>
-                <button className="inline-flex h-8 items-center gap-1.5 rounded border border-line-strong bg-elevated px-3 text-[13px] font-medium hover:border-fg-3">
-                  Load development fixture
-                </button>
-              </form>
+              {webMutationsEnabled() && (
+                <form action={loadFixtureAction}>
+                  <button className="inline-flex h-8 items-center gap-1.5 rounded border border-line-strong bg-elevated px-3 text-[13px] font-medium hover:border-fg-3">
+                    Load development fixture
+                  </button>
+                </form>
+              )}
             </div>
-            <p className="mt-3 text-xs text-fg-3">The development fixture is clearly labelled fictional data for exploring the interface.</p>
+            <p className="mt-3 text-xs text-fg-3">
+              {webMutationsEnabled()
+                ? "The development fixture is clearly labelled fictional data for exploring the interface."
+                : "Web imports are disabled on this deployment. Import saves with the local helper: npm run import:save -- file.sav"}
+            </p>
           </EmptyState>
         </Panel>
       </div>
