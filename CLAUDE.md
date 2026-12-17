@@ -1,0 +1,81 @@
+# CLAUDE.md: Motorsport Lens
+
+Read this first, then `docs/DEVELOPMENT_PROGRESS.md` for the current state.
+
+## What this is
+
+Next.js web app + PostgreSQL database that imports motorsport simulation data (F1 Manager 24 first),
+stores it relationally, and shows statistics, standings, comparisons and charts. Also the practical
+part of a Slovak secondary-school thesis, so documentation in `docs/` must stay accurate and
+academically defensible (implemented vs partial vs planned, real sources only).
+
+## Next.js version warning
+
+This is Next.js 16.5 with **Cache Components** and **partialPrefetching** enabled. APIs differ from older
+versions. Read `node_modules/next/dist/docs/` before using an unfamiliar API. Pattern used everywhere:
+page = static shell + `<Suspense fallback={<PageSkeleton/>}>` around an async component that calls
+`await connection()` before reading the database. Client hooks like `usePathname`/`useSearchParams`
+must also sit under a Suspense boundary. Do not add `export const runtime`.
+
+## Commands
+
+```bash
+npm run dev | build | start
+npm test            # vitest (unit + PGlite integration)
+npm run typecheck   # tsc --noEmit
+npm run lint
+npm run db:generate # after schema changes; commit drizzle/
+npm run db:migrate
+npm run db:seed-fixture
+npm run import:save -- file.sav [--career "Name"]
+npm run inspect:save -- file.sav [--filter Races] [--sample 3]
+```
+
+Without `DATABASE_URL`, the app and scripts use PGlite in `./.data/pglite` (single process: stop
+`next dev` before running scripts against it, or set `PGLITE_DIR`). Tests use `PGLITE_DIR=memory://`.
+
+## Layout
+
+```
+src/app/            routes (dashboard, seasons, races, drivers, teams, compare/*, data/*, about)
+src/components/     layout/, ui/, tables/, charts/ (ECharts, client)
+src/services/       server-only data access + view models (UI never queries the DB directly)
+src/lib/analytics/  pure metric functions (single source of truth for definitions)
+src/lib/format/     formatting; missing values render as "—"
+src/ingestion/      canonical model (Zod), adapters/, persist.ts (one transaction), import-service.ts
+src/db/             schema.ts, client.ts (postgres.js or PGlite), migrate.ts
+drizzle/            SQL migrations (generated)
+scripts/            CLI: migrate, seed fixture, import/inspect save
+tests/              vitest suites + helpers (synthetic save builder)
+docs/               thesis-grade documentation
+```
+
+## Conventions
+
+- TypeScript strict; no `any` unless unavoidable at library boundaries.
+- Database: every entity belongs to a `data_sources` row; source ids go in `source_ref`
+  (unique per source). Results store the team of that session (historical affiliation). Standings are
+  derived, never stored. Add constraints in the schema, then `npm run db:generate`.
+- Analytics: define a metric once in `src/lib/analytics`, document it in
+  `docs/ANALYTICS_METHODOLOGY.md` and on `/about`, and test it. Never treat missing as zero.
+- Ingestion: new source = new `DataSourceAdapter` in `src/ingestion/adapters` producing the canonical
+  dataset. Report assumptions as `warnings`; fail with `SchemaMismatchError` rather than guessing.
+- Real data only: the dev fixture is fictional and must stay labelled (`kind = 'dev_fixture'`, banner,
+  FIXTURE badges). Never present invented numbers as real.
+- UI: use the tokens in `globals.css` and components in `src/components/ui`. Numbers use `.num font-mono`.
+  Every visible control must work; only real routes in `components/layout/nav.ts`.
+- Security: never commit `.env*`, saves (`*.sav`, `*.db`), or credentials. Uploaded files are untrusted:
+  never execute them; size/format checks before parsing.
+
+## Git
+
+Develop on a feature branch, open a PR. Descriptive commit messages at meaningful milestones.
+
+## Important decisions (see docs/ for reasons)
+
+- Drizzle over Prisma; postgres.js driver with `prepare: false`; PGlite for local/tests.
+- Independent save parser (zlib scan + SQLite header) instead of reusing GPL DatabaseEditor code.
+- The uploaded "Swifty/Swofty Launcher" is an F1 25 mod launcher installer: irrelevant to F1M24 saves.
+- F1M24 table mapping (`src/ingestion/adapters/f1m24/mapping.ts`) is UNVERIFIED until tested on a
+  real save. Verifying it is the top open task.
+- Web imports are off in production unless `ALLOW_WEB_IMPORTS=1` (no auth yet).

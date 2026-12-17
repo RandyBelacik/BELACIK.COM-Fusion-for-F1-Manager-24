@@ -1,0 +1,81 @@
+# Database design
+
+PostgreSQL, schema defined in `src/db/schema.ts` (Drizzle ORM), migrations in `drizzle/`.
+
+## ER diagram
+
+```mermaid
+erDiagram
+  data_sources ||--o{ drivers : owns
+  data_sources ||--o{ teams : owns
+  data_sources ||--o{ circuits : owns
+  data_sources ||--o{ seasons : owns
+  data_sources |o--o{ imports : "produced by"
+  seasons ||--o{ races : contains
+  circuits |o--o{ races : "held at"
+  races ||--o{ race_results : has
+  races ||--o{ qualifying_results : has
+  drivers ||--o{ race_results : scores
+  teams ||--o{ race_results : "represented in"
+  drivers ||--o{ qualifying_results : sets
+  teams ||--o{ qualifying_results : "represented in"
+  imports |o--o{ seasons : "last updated"
+
+  data_sources { serial id PK; text slug UK; text name; text game; source_kind kind }
+  imports { serial id PK; int source_id FK; text adapter; text filename; text file_sha256; import_status status; int records_extracted; int records_inserted; int records_updated; int records_skipped; jsonb summary; text error }
+  drivers { serial id PK; int source_id FK; text source_ref; text first_name; text last_name; text abbreviation; text nationality; date date_of_birth; int racing_number }
+  teams { serial id PK; int source_id FK; text source_ref; text name; text nationality; text color }
+  circuits { serial id PK; int source_id FK; text source_ref; text name; text country }
+  seasons { serial id PK; int source_id FK; int year; season_status status; int last_import_id FK }
+  races { serial id PK; int season_id FK; int circuit_id FK; text source_ref; int round; text name; date race_date; bool has_sprint; bool completed }
+  race_results { serial id PK; int race_id FK; session_type session; int driver_id FK; int team_id FK; int grid_position; int finish_position; result_status status; numeric points; int laps_completed; bool fastest_lap }
+  qualifying_results { serial id PK; int race_id FK; int driver_id FK; int team_id FK; int position; int best_lap_ms }
+```
+
+## Tables
+
+| Table | Purpose | Natural key (unique) |
+|---|---|---|
+| `data_sources` | One universe of data: a game career, a dataset, or the dev fixture | `slug` |
+| `imports` | Audit trail of every import attempt, including failures and duplicates | — (indexed by `file_sha256`) |
+| `drivers`, `teams`, `circuits` | Entities of a source; `source_ref` is the source's own id | `(source_id, source_ref)` |
+| `seasons` | A championship year within a source | `(source_id, year)` |
+| `races` | A round of a season | `(season_id, round)`, `(season_id, source_ref)` |
+| `race_results` | Classification of the main race and sprint | `(race_id, session, driver_id)` |
+| `qualifying_results` | Final qualifying classification | `(race_id, driver_id)` |
+
+## Integrity rules
+
+- **Foreign keys everywhere.** Source → entities cascade on delete. Results → driver/team are `RESTRICT`:
+  a driver with results cannot be deleted on its own. A whole source is removed with
+  `deleteSource()` (`src/ingestion/sources.ts`), which deletes seasons first inside one transaction.
+- **CHECK constraints:** points ≥ 0; positions > 0; season year 1950–2100; team colour is `#RRGGBB`;
+  `finish_position` is set **iff** `status = 'finished'` (a retirement cannot have a position).
+- **Enums** for session type, result status, season status, import status and source kind.
+- **Indexes** on natural keys, result → driver/team, import hash and start time.
+
+## Historical accuracy
+
+Each result row stores the team the driver represented **in that session**. Driver and constructor
+statistics are always computed from those rows, never from a "current team" field (there is none).
+The development fixture contains an off-season seat swap and a mid-season replacement; integration tests
+check that both keep their historical teams.
+
+## Multiple sources
+
+Internal ids are surrogate keys. Game ids live only in `source_ref`, unique per source. A new game or
+dataset needs a new adapter, not a schema change.
+
+## Normalisation
+
+Tables are in third normal form. Standings and statistics are not stored (derived data), which avoids
+update anomalies; this is a deliberate trade of some CPU per request for guaranteed consistency. If data
+volume grows, materialised views can be added without changing the source tables.
+
+## Import process (persistence)
+
+1. Insert an `imports` row with status `running` (outside the transaction, so failures are recorded).
+2. In one transaction: upsert source, drivers, teams, circuits, seasons, races, then results and qualifying
+   (`INSERT … ON CONFLICT DO UPDATE … WHERE values changed RETURNING (xmax = 0)` to count inserted /
+   updated / unchanged rows). Results of re-imported races that no longer exist in the source are deleted.
+3. Update the import row to `succeeded` with counts, or `failed` with the error.

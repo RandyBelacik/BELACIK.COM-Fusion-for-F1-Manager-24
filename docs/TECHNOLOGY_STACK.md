@@ -1,0 +1,35 @@
+# Technology stack
+
+Versions are those installed on 2026-12-17 (`package.json`).
+
+| Concern | Choice | Why | Alternatives considered |
+|---|---|---|---|
+| Framework | Next.js 16.5 (App Router, Cache Components, Turbopack), React 19.3 | Server Components keep DB access on the server; one deployable unit on Vercel | — (prescribed) |
+| Language | TypeScript 5, `strict` | Type safety across DB, analytics and UI | — |
+| Styling | Tailwind CSS 4 with design tokens in `globals.css` | Fast, consistent tokens | shadcn/ui: its CLI needs network access not available here; components are hand-written in the same spirit (`src/components/ui`) |
+| Icons | lucide-react | — | — |
+| Fonts | Geist Sans / Geist Mono (`geist` package, self-hosted) | Neutral, legible UI face plus a mono for numbers and identifiers; no runtime Google Fonts request | Inter, IBM Plex |
+| Database | PostgreSQL (prod), PGlite (local dev/tests) | Relational integrity, CHECKs, enums; PGlite runs real PostgreSQL in-process so tests exercise the same SQL | SQLite (different SQL dialect from production) |
+| ORM | Drizzle ORM 0.45 + drizzle-kit | SQL-first, no code generation step or engine binary, thin runtime suited to serverless, schema readable for the thesis | Prisma: heavier generated client and a generate step; its npm `latest` tag pointed to a release candidate (8.0.0-rc.43) on 2026-12-17 |
+| DB driver | postgres.js (`prepare: false` for transaction poolers) | Works with Neon/Supabase pooled URLs and plain PostgreSQL | `@neondatabase/serverless` (Neon-specific) |
+| Validation | Zod 4 + relational checks + DB constraints | Defence in depth | — |
+| Save parsing | Node `zlib` + sql.js (SQLite in WebAssembly) | Pure JS/WASM: portable to serverless and CLI, no native build | Python service: no technical need yet |
+| Charts | Apache ECharts 6 (tree-shaken core, SVG renderer) | Rich interaction (tooltips, legends, zoom), many series, custom theme | Recharts (less flexible for dense analytics), Chart.js |
+| Tests | Vitest 5 (unit + PGlite integration), Playwright (manual browser checks) | Fast, TS-native | — |
+
+## Database hosting
+
+Not yet provisioned (needs the owner's account). Recommended: **Neon** via the Vercel Marketplace
+integration (serverless PostgreSQL, free plan, pooled connection string, branching per preview). Supabase is
+an equivalent alternative. Check the provider's current free-plan limits before choosing; they change often.
+
+## Deployment (Vercel)
+
+1. Import the GitHub repository in Vercel (framework preset: Next.js).
+2. Add a PostgreSQL database (e.g. Neon integration) so `DATABASE_URL` is set for Production and Preview.
+3. Run migrations once against that database: `DATABASE_URL=… npm run db:migrate` (from a local machine).
+4. Import data locally with `DATABASE_URL=… npm run import:save -- file.sav`, or enable web uploads on a
+   private deployment with `ALLOW_WEB_IMPORTS=1`.
+
+Constraints: Vercel Functions accept request bodies up to 20 MiB (Vercel changelog), so larger saves must
+use the local helper. The serverless filesystem is not persistent; nothing is written to disk at runtime.

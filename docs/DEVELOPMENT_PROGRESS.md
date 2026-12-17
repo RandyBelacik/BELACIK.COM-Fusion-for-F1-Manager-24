@@ -1,0 +1,73 @@
+# Development progress
+
+Legend: ✅ implemented · 🟡 partial · ⏳ planned · ⛔ blocked
+
+_Last updated: 2026-12-17_
+
+## Milestone 1: Research and foundation
+
+| Item | Status | Notes |
+|---|---|---|
+| Environment reconnaissance | ✅ | Repository was empty (no commits). Node 22, npm 10 available. |
+| DatabaseEditor research | 🟡 | README/licence/dependencies read; source not readable from this environment |
+| Racing League Tools research | 🟡 | Org and RLT-Recorder README read; code not inspected |
+| Swofty Launcher inspection | ✅ | Binaries only; F1 25 mod launcher installer, not relevant (see DATA_EXTRACTION.md) |
+| F1 Manager 24 save research | 🟡 | Container approach established; table mapping unverified |
+| Claude Code skills (section 4 of the brief) | ⏳ | Not installed: skill repositories outside this project could not be inspected from this session. Install manually after reviewing each SKILL.md. |
+| Architecture, CLAUDE.md, docs | ✅ | `docs/` |
+
+## Milestone 2: Design and frontend
+
+| Item | Status |
+|---|---|
+| Design tokens, typography, layout, sidebar | ✅ |
+| Dashboard with onboarding empty state | ✅ |
+| Reusable components (panels, stats, tables, badges, charts, skeletons) | ✅ |
+| Responsive layout (desktop first, collapsible sidebar) | ✅ (basic) |
+
+## Milestone 3: Database
+
+| Item | Status |
+|---|---|
+| Schema, constraints, indexes, enums | ✅ |
+| Drizzle ORM + migrations | ✅ |
+| Embedded PGlite for dev/tests; postgres.js for production | ✅ |
+| Development fixture (fictional, labelled) | ✅ |
+| Hosted PostgreSQL (Neon/Supabase) | ⏳ needs owner's account |
+
+## Milestone 4: Data management
+
+| Item | Status |
+|---|---|
+| Upload UI with states, import history, import detail, data sources | ✅ |
+| Validation, duplicate detection, transactional persistence, import records | ✅ |
+| Adapter architecture | ✅ |
+| F1 Manager 24 adapter | 🟡 tested only on synthetic data; ⛔ real-save verification needs a save file |
+| Local import + inspect CLI | ✅ |
+
+## Milestone 5: Analytics
+
+| Item | Status |
+|---|---|
+| Driver and constructor statistics | ✅ |
+| Standings (countback), progression | ✅ |
+| Driver comparison (metrics, charts, head-to-head) | ✅ |
+| Team comparison | ✅ |
+| Season-vs-season comparison | ⏳ |
+
+## Milestone 6: Testing and deployment
+
+| Item | Status |
+|---|---|
+| Unit + integration tests (35) | ✅ |
+| Browser smoke check (manual Playwright run) | ✅ |
+| Automated browser tests | ⏳ |
+| Production build | ✅ |
+| Vercel deployment | ⏳ ready; needs project + DATABASE_URL |
+
+## Next steps
+
+1. Get a real F1 Manager 24 save, run `npm run inspect:save`, fix `mapping.ts`, add a regression test.
+2. Provision Neon (or Supabase) and a Vercel project; run migrations; deploy.
+3. Write thesis theory chapters 1.1–1.6 with verified academic sources.
+4. Add Playwright tests; season-vs-season comparison; authentication before enabling web imports publicly.
