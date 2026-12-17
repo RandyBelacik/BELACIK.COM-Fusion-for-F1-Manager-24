@@ -14,11 +14,20 @@
  *      (https://www.sqlite.org/fileformat.html): magic string, page size (offset 16) and
  *      database size in pages (offset 28, valid when offset 92 equals the change counter at 24).
  * Every database found is returned; the adapter chooses the one whose tables match.
+ *
+ * Platform-neutral (Uint8Array only): the same code runs on the server (node:zlib) and in the
+ * browser (DecompressionStream), which is how public uploads avoid sending whole saves to a function.
  */
-import { inflateSync } from "node:zlib";
+import { indexOf, readU16BE, readU32BE, startsWith } from "../../bytes";
 
-export const SQLITE_MAGIC = Buffer.from("SQLite format 3\0", "latin1");
-export const GVAS_MAGIC = Buffer.from("GVAS", "latin1");
+export const SQLITE_MAGIC = new TextEncoder().encode("SQLite format 3\0");
+export const GVAS_MAGIC = new TextEncoder().encode("GVAS");
+
+/**
+ * Inflates one zlib (RFC 1950) stream that starts at input[0]. Trailing bytes after the stream must
+ * be ignored. Returns null when nothing could be inflated or the output would exceed maxBytes.
+ */
+export type InflateFn = (input: Uint8Array, maxBytes: number) => Promise<Uint8Array | null>;
 
 export type UnpackLimits = {
   /** Max bytes one zlib stream may inflate to (decompression-bomb guard). */
@@ -32,36 +41,46 @@ export class UnsupportedFileError extends Error {
   readonly code = "UNSUPPORTED_FILE";
 }
 
-export type FoundDatabase = { bytes: Buffer; container: "raw" | "zlib"; streamOffset: number | null };
+export type FoundDatabase = { bytes: Uint8Array; container: "raw" | "zlib"; streamOffset: number | null };
 
-export function findSqliteDatabases(input: Uint8Array, limits: UnpackLimits = DEFAULT_LIMITS): FoundDatabase[] {
-  const buf = Buffer.from(input.buffer, input.byteOffset, input.byteLength);
-  if (buf.subarray(0, SQLITE_MAGIC.length).equals(SQLITE_MAGIC)) {
-    return [{ bytes: sliceSqlite(buf, 0), container: "raw", streamOffset: null }];
+export function looksLikeSave(head: Uint8Array): boolean {
+  return startsWith(head, GVAS_MAGIC) || startsWith(head, SQLITE_MAGIC);
+}
+
+export async function findSqliteDatabases(
+  input: Uint8Array,
+  inflate: InflateFn,
+  limits: UnpackLimits = DEFAULT_LIMITS,
+  onProgress?: (fraction: number) => void,
+): Promise<FoundDatabase[]> {
+  if (startsWith(input, SQLITE_MAGIC)) {
+    return [{ bytes: sliceSqlite(input, 0), container: "raw", streamOffset: null }];
   }
-  if (!buf.subarray(0, 4).equals(GVAS_MAGIC)) {
+  if (!startsWith(input, GVAS_MAGIC)) {
     throw new UnsupportedFileError("Not an Unreal Engine save (missing GVAS header) and not an SQLite database.");
   }
   const found: FoundDatabase[] = [];
   let tried = 0;
   let pos = 4;
-  while (pos < buf.length - 2 && tried < limits.maxCandidates) {
-    const off = buf.indexOf(0x78, pos);
-    if (off < 0 || off >= buf.length - 2) break;
+  while (pos < input.length - 2 && tried < limits.maxCandidates) {
+    const off = input.indexOf(0x78, pos);
+    if (off < 0 || off >= input.length - 2) break;
     pos = off + 1;
-    if (!isZlibHeader(buf[off], buf[off + 1])) continue;
+    if (!isZlibHeader(input[off], input[off + 1])) continue;
     tried++;
-    let inflated: Buffer;
-    try {
-      inflated = inflateSync(buf.subarray(off), { maxOutputLength: limits.maxInflatedBytes });
-    } catch {
-      continue;
-    }
-    let dbStart = inflated.indexOf(SQLITE_MAGIC);
+    onProgress?.(off / input.length);
+    const inflated = await inflate(input.subarray(off), limits.maxInflatedBytes);
+    if (!inflated) continue;
+    let dbStart = indexOf(inflated, SQLITE_MAGIC);
     while (dbStart >= 0) {
-      const db = sliceSqlite(inflated, dbStart);
+      let db: Uint8Array;
+      try {
+        db = sliceSqlite(inflated, dbStart);
+      } catch {
+        break; // a truncated or garbage match (e.g. a stream decoded from a wrong offset)
+      }
       found.push({ bytes: db, container: "zlib", streamOffset: off });
-      dbStart = inflated.indexOf(SQLITE_MAGIC, dbStart + db.length);
+      dbStart = indexOf(inflated, SQLITE_MAGIC, dbStart + db.length);
     }
   }
   if (found.length === 0) {
@@ -76,23 +95,23 @@ export function isZlibHeader(cmf: number, flg: number): boolean {
 }
 
 /** Returns exactly one SQLite database starting at `start`, sized from its header when valid. */
-export function sliceSqlite(buf: Buffer, start: number): Buffer {
+export function sliceSqlite(buf: Uint8Array, start: number): Uint8Array {
   if (buf.length - start < 100) throw new UnsupportedFileError("Truncated SQLite header.");
-  const raw = buf.readUInt16BE(start + 16);
+  const raw = readU16BE(buf, start + 16);
   const pageSize = raw === 1 ? 65536 : raw;
   if (pageSize < 512 || pageSize > 65536 || (pageSize & (pageSize - 1)) !== 0) {
     throw new UnsupportedFileError(`Invalid SQLite page size ${raw}.`);
   }
-  const changeCounter = buf.readUInt32BE(start + 24);
-  const pages = buf.readUInt32BE(start + 28);
-  const versionValidFor = buf.readUInt32BE(start + 92);
+  const changeCounter = readU32BE(buf, start + 24);
+  const pages = readU32BE(buf, start + 28);
+  const versionValidFor = readU32BE(buf, start + 92);
   if (pages > 0 && versionValidFor === changeCounter) {
     const size = pages * pageSize;
     if (start + size > buf.length) throw new UnsupportedFileError("SQLite database is truncated.");
     return buf.subarray(start, start + size);
   }
   // Legacy header without a trustworthy size: take whole pages up to the next database or the end.
-  const next = buf.indexOf(SQLITE_MAGIC, start + pageSize);
+  const next = indexOf(buf, SQLITE_MAGIC, start + pageSize);
   const end = next < 0 ? buf.length : next;
   return buf.subarray(start, start + Math.floor((end - start) / pageSize) * pageSize);
 }

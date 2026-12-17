@@ -1,4 +1,4 @@
-import { f1m24Adapter } from "./f1m24/adapter";
+import { f1m24Adapter } from "./f1m24";
 import type { DataSourceAdapter } from "./types";
 
 /** Registered file adapters, tried in order. Add new games/datasets here. */

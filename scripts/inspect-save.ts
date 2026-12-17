@@ -5,7 +5,9 @@
  */
 import { readFile } from "node:fs/promises";
 import { findSqliteDatabases } from "../src/ingestion/adapters/f1m24/unpack";
-import { listTables, openSqlite, queryAll } from "../src/ingestion/sqlite";
+import { inflateNode } from "../src/ingestion/platform/inflate-node";
+import { openSqliteNode as openSqlite } from "../src/ingestion/platform/sqlite-node";
+import { listTables, queryAll } from "../src/ingestion/sqlite";
 
 const args = process.argv.slice(2);
 const file = args.find((a) => !a.startsWith("--"));
@@ -18,7 +20,7 @@ if (!file) {
 const filterIdx = args.indexOf("--filter");
 const filter = filterIdx >= 0 ? args[filterIdx + 1] : undefined;
 const bytes = await readFile(file);
-const dbs = findSqliteDatabases(bytes);
+const dbs = await findSqliteDatabases(new Uint8Array(bytes), inflateNode);
 console.log(`${file}: ${bytes.length} bytes, ${dbs.length} embedded SQLite database(s)`);
 for (const [i, found] of dbs.entries()) {
   console.log(`\n== database #${i + 1}: ${found.bytes.length} bytes (${found.container}${found.streamOffset != null ? ` @ ${found.streamOffset}` : ""})`);

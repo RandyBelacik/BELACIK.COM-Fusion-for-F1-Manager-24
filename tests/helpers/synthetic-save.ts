@@ -1,44 +1,62 @@
 /**
- * Builds SYNTHETIC test files. These are not real F1 Manager 24 saves: they reproduce only the
- * container properties the unpacker relies on (GVAS magic, zlib stream, SQLite database) and the
- * hypothesised table layout in src/ingestion/adapters/f1m24/mapping.ts.
+ * Builds SYNTHETIC test files. They are not real saves: they reproduce the container properties the
+ * unpacker relies on (GVAS magic, zlib stream, SQLite database) and a small subset of the table
+ * layout verified on a real F1 Manager 24 save (see src/ingestion/adapters/f1m24/mapping.ts),
+ * including the traps found there: F2/F3 rows, sprint-shootout qualifying, pre-career history,
+ * unpadded dates, literal and localisation-key names.
  */
 import { deflateSync } from "node:zlib";
-import { loadSqlJs } from "@/ingestion/sqlite";
+import { loadSqlJs } from "@/ingestion/platform/sqlite-node";
 
-export async function buildSyntheticDb(opts: { withSprint?: boolean; withFormula?: boolean } = {}): Promise<Uint8Array> {
+export async function buildSyntheticDb(opts: { withSprint?: boolean; wrongStandings?: boolean } = {}): Promise<Uint8Array> {
   const SQL = await loadSqlJs();
   const db = new SQL.Database();
   db.run(`
-    CREATE TABLE Staff_BasicData (StaffID INTEGER PRIMARY KEY, FirstName TEXT, LastName TEXT, Nationality TEXT, DOB_ISO TEXT);
-    CREATE TABLE Staff_DriverData (StaffID INTEGER PRIMARY KEY, Number INTEGER);
-    CREATE TABLE Teams (TeamID INTEGER PRIMARY KEY, TeamName TEXT, Nationality TEXT);
-    CREATE TABLE Races (RaceID INTEGER PRIMARY KEY, SeasonID INTEGER, TrackID INTEGER, Day INTEGER);
-    CREATE TABLE Races_Tracks (TrackID INTEGER PRIMARY KEY, Name TEXT, Country TEXT);
-    CREATE TABLE Races_Results (Season INTEGER, RaceID INTEGER, DriverID INTEGER, TeamID INTEGER, FinishingPos INTEGER, Points REAL, DNF INTEGER, StartingPos INTEGER, Laps INTEGER ${opts.withFormula ? ", Formula INTEGER" : ""});
-    CREATE TABLE Races_QualifyingResults (SeasonID INTEGER, RaceID INTEGER, DriverID INTEGER, TeamID INTEGER, FinishingPos INTEGER, QualifyingStage INTEGER);
-    ${opts.withSprint ? "CREATE TABLE Races_SprintResults (SeasonID INTEGER, RaceID INTEGER, DriverID INTEGER, FinishingPos INTEGER, ChampionshipPoints REAL, DNF INTEGER);" : ""}
+    CREATE TABLE Countries (CountryID INTEGER PRIMARY KEY, Name TEXT, EnumName TEXT);
+    CREATE TABLE Staff_BasicData (StaffID INTEGER PRIMARY KEY, FirstName TEXT, LastName TEXT, CountryID INTEGER, DOB_ISO TEXT);
+    CREATE TABLE Staff_DriverData (StaffID INTEGER PRIMARY KEY, DriverCode TEXT, LastKnownDriverNumber INTEGER);
+    CREATE TABLE Teams (Formula INTEGER, TeamID INTEGER PRIMARY KEY, TeamName TEXT, TeamNameLocKey TEXT, CountryID INTEGER);
+    CREATE TABLE Teams_Colours (ColourID INTEGER PRIMARY KEY, TeamID INTEGER, Colour INTEGER);
+    CREATE TABLE Player (FirstName TEXT, LastName TEXT, TeamID INTEGER, FirstGameDay INTEGER);
+    CREATE TABLE Races (RaceID INTEGER PRIMARY KEY, SeasonID INTEGER, Day INTEGER, TrackID INTEGER, State INTEGER, WeekendType INTEGER);
+    CREATE TABLE Races_Tracks (TrackID INTEGER PRIMARY KEY, Name TEXT, CountryID INTEGER);
+    CREATE TABLE Races_Results (Season INTEGER, RaceID INTEGER, FinishingPos INTEGER, DriverID INTEGER, TeamID INTEGER, Laps INTEGER, FastestLap REAL, Points INTEGER, DNF INTEGER, StartingPos INTEGER);
+    CREATE TABLE Races_QualifyingResults (SeasonID INTEGER, RaceID INTEGER, QualifyingStage INTEGER, SprintShootout INTEGER, FinishingPos INTEGER, DriverID INTEGER, TeamID INTEGER, FastestLap REAL, RaceFormula INTEGER);
+    CREATE TABLE Races_DriverStandings (SeasonID INTEGER, DriverID INTEGER, Points INTEGER, Position INTEGER, RaceFormula INTEGER);
+    ${opts.withSprint ? "CREATE TABLE Races_SprintResults (SeasonID INTEGER, RaceID INTEGER, FinishingPos INTEGER, DriverID INTEGER, TeamID INTEGER, DNF INTEGER, LapCount INTEGER, RaceFormula INTEGER, ChampionshipPoints INTEGER);" : ""}
   `);
+  db.run(`INSERT INTO Countries VALUES (1,'[Nationality_Testland]','UnitedTestland'),(2,'[Nationality_Exampleland]','Exampleland')`);
   db.run(`INSERT INTO Staff_BasicData VALUES
-    (1,'[StaffName_Forename_Male_Alpha]','[StaffName_Surname_One]','Testland','1999-01-01'),
-    (2,'Beta','Two','Exampleland','2000-02-02'),
-    (3,'Gamma','Three','Testland',NULL),
-    (4,'Delta','Four','Exampleland',NULL),
-    (99,'Reserve','Unused','Testland',NULL)`);
-  db.run(`INSERT INTO Staff_DriverData VALUES (1,11),(2,22),(3,33),(4,44),(99,99)`);
-  db.run(`INSERT INTO Teams VALUES (1,'Team A','Testland'),(2,'Team B','Exampleland'),(3,'Unused team',NULL)`);
-  db.run(`INSERT INTO Races_Tracks VALUES (10,'Circuit Ten','Testland'),(20,'Circuit Twenty','Exampleland')`);
-  // Season 2024: two races (day ordering reversed vs RaceID), second not yet run.
-  db.run(`INSERT INTO Races VALUES (501,2024,20,200),(500,2024,10,100),(502,2024,10,300)`);
-  const f = opts.withFormula ? ",1" : "";
+    (1,'[StaffName_Forename_Male_Alpha]','[StaffName_Surname_One]',1,'1999-1-1'),
+    (2,'[STRING_LITERAL:Value=|Beta|]','[STRING_LITERAL:Value=|Two Words|]',2,'2000-02-02'),
+    (3,'Gamma','Three',1,NULL),
+    (4,'Delta','Four',2,NULL),
+    (99,'Reserve','Unused',1,NULL)`);
+  db.run(`INSERT INTO Staff_DriverData VALUES (1,'[STRING_LITERAL:Value=|ALP|]',11),(2,'[STRING_LITERAL:Value=|1ST|]',22),(3,NULL,33),(4,NULL,0),(99,NULL,99)`);
+  db.run(`INSERT INTO Teams VALUES (1,1,'Team A','[TeamName_F1_TeamA]',1),(1,2,'CustomTeam','[STRING_LITERAL:Value=|Custom Squad|]',2),(2,3,'F2 Team','[TeamName_F2_Team]',NULL)`);
+  db.run(`INSERT INTO Teams_Colours VALUES (5,1,4293394477),(6,1,4278190080),(7,2,4278255360)`);
+  db.run(`INSERT INTO Player VALUES ('Test','Principal',2,45340)`);
+  db.run(`INSERT INTO Races_Tracks VALUES (10,'Bahrain',1),(20,'SomeNewTrack',2)`);
+  // 400 = pre-career history; in 2024 the day order differs from the RaceID order; 502 not yet run.
+  db.run(`INSERT INTO Races VALUES (400,2023,45000,10,2,0),(501,2024,45380,20,2,1),(500,2024,45353,10,2,0),(502,2024,45400,10,0,0)`);
   db.run(`INSERT INTO Races_Results VALUES
-    (2024,500,1,1,1,25,0,2,50${f}),(2024,500,2,1,2,18,0,1,50${f}),(2024,500,3,2,3,15,0,3,50${f}),(2024,500,4,2,0,0,1,4,12${f}),
-    (2024,501,3,2,1,25,0,1,57${f}),(2024,501,2,1,2,18,0,3,57${f}),(2024,501,1,1,3,15,0,2,57${f}),(2024,501,4,2,4,12,0,4,57${f})`);
-  if (opts.withFormula) db.run(`INSERT INTO Races_Results VALUES (2024,500,99,3,1,25,0,1,30,2)`);
+    (2023,400,1,1,1,57,90.5,25,0,1),(2023,400,2,2,1,57,91.0,18,0,2),
+    (2024,500,1,1,1,57,91.2,25,0,2),(2024,500,2,2,1,57,90.9,18,0,1),(2024,500,3,3,2,57,92.0,15,0,3),(2024,500,4,4,2,12,95.0,0,1,4),
+    (2024,500,5,99,3,57,0,0,0,5),
+    (2024,501,1,3,2,50,80.0,25,0,1),(2024,501,2,2,1,50,80.5,18,0,3),(2024,501,3,1,1,50,81.0,15,0,2),(2024,501,4,4,2,50,0,12,0,4)`);
   db.run(`INSERT INTO Races_QualifyingResults VALUES
-    (2024,500,1,1,4,1),(2024,500,1,1,2,2),(2024,500,2,1,1,2),(2024,500,3,2,3,2),(2024,500,4,2,4,1),
-    (2024,501,3,2,1,1),(2024,501,1,1,2,1),(2024,501,2,1,3,1),(2024,501,4,2,4,1)`);
-  if (opts.withSprint) db.run(`INSERT INTO Races_SprintResults VALUES (2024,501,1,1,8,0),(2024,501,2,2,7,0),(2024,501,3,3,6,0),(2024,501,4,0,0,1)`);
+    (2024,500,1,0,3,1,1,92.1,1),(2024,500,1,0,1,2,1,91.5,1),(2024,500,1,0,2,3,2,91.9,1),(2024,500,1,0,4,4,2,93.8,1),
+    (2024,500,2,0,2,1,1,91.0,1),(2024,500,2,0,1,2,1,90.8,1),(2024,500,2,0,3,3,2,0,1),
+    (2024,500,1,0,1,99,3,85.0,2),
+    (2024,501,1,1,1,4,2,79.0,1),
+    (2024,501,1,0,1,3,2,79.5,1),(2024,501,1,0,2,1,1,79.6,1),(2024,501,1,0,3,2,1,79.7,1),(2024,501,1,0,4,4,2,79.8,1)`);
+  const extra = opts.withSprint ? [8, 7, 6, 0] : [0, 0, 0, 0];
+  const standings = [25 + 15 + extra[0], 18 + 18 + extra[1], 15 + 25 + extra[2], 12 + extra[3]];
+  if (opts.wrongStandings) standings[0] += 1;
+  db.run(`INSERT INTO Races_DriverStandings VALUES (2024,1,${standings[0]},1,1),(2024,2,${standings[1]},3,1),(2024,3,${standings[2]},2,1),(2024,4,${standings[3]},4,1),(2024,99,30,1,2),(2023,1,999,1,1)`);
+  if (opts.withSprint) {
+    db.run(`INSERT INTO Races_SprintResults VALUES (2024,501,1,1,1,0,19,1,8),(2024,501,2,2,1,0,19,1,7),(2024,501,3,3,2,0,19,1,6),(2024,501,4,4,2,1,3,1,0),(2024,501,1,99,3,0,20,2,10)`);
+  }
   const bytes = db.export();
   db.close();
   return bytes;

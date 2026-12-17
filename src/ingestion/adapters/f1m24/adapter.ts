@@ -1,13 +1,17 @@
 /**
- * F1 Manager 24 adapter: .sav (or extracted main.db) -> canonical dataset.
- * See mapping.ts for the verification status of the table mapping.
+ * F1 Manager 24 adapter: .sav (or an extracted main.db) -> canonical dataset.
+ * See mapping.ts for how the mapping was verified. Platform-neutral: zlib inflation and the SQLite
+ * engine are injected, so the same code runs on the server and in the browser.
  */
 import type { Database } from "sql.js";
 import type { CanonicalDatasetInput } from "../../canonical";
-import { listTables, openSqlite, queryAll, type TableInfo } from "../../sqlite";
-import { SchemaMismatchError, slugify, type AdapterOptions, type DataSourceAdapter } from "../types";
-import { F1M24_COLUMNS, F1M24_TABLES, resolveLocKey } from "./mapping";
-import { findSqliteDatabases, GVAS_MAGIC, SQLITE_MAGIC } from "./unpack";
+import { listTables, queryAll, type SqliteOpener, type TableInfo } from "../../sqlite";
+import { SchemaMismatchError, slugify, type AdapterOptions } from "../types";
+import { F1M24_COLUMNS, F1M24_TABLES, GRAND_PRIX_BY_TRACK, RACE_STATE_COMPLETE, gameDayToIso, resolveLocKey, splitCamel } from "./mapping";
+import { findSqliteDatabases, type InflateFn } from "./unpack";
+
+export type SavePlatform = { inflate: InflateFn; openSqlite: SqliteOpener };
+export type ExtractProgress = (step: "unpacking" | "reading", fraction?: number) => void;
 
 type Cols<T extends Record<string, readonly string[]>> = { [K in keyof T]: string | null };
 
@@ -22,41 +26,61 @@ function resolveColumns<T extends Record<string, readonly string[]>>(info: Table
 const q = (name: string) => `"${name.replaceAll('"', '""')}"`;
 const num = (v: unknown): number | null => (v == null || v === "" || Number.isNaN(Number(v)) ? null : Number(v));
 const truthy = (v: unknown) => v === 1 || v === "1" || v === true;
-
-export const f1m24Adapter: DataSourceAdapter = {
-  id: "f1m24",
-  label: "F1 Manager 24 save",
-  detect(head) {
-    const b = Buffer.from(head.buffer, head.byteOffset, Math.min(head.byteLength, 16));
-    return b.subarray(0, 4).equals(GVAS_MAGIC) || b.equals(SQLITE_MAGIC);
-  },
-  async extract(bytes, filename, options) {
-    const candidates = findSqliteDatabases(bytes);
-    const problems: string[] = [];
-    for (const [i, c] of candidates.entries()) {
-      const db = await openSqlite(c.bytes);
-      try {
-        const tables = listTables(db);
-        const missing = Object.values(F1M24_TABLES)
-          .filter((t) => t.required && !tables.some((x) => x.name === t.table))
-          .map((t) => t.table);
-        if (missing.length) {
-          problems.push(`database #${i + 1} (${tables.length} tables): missing ${missing.join(", ")}`);
-          continue;
-        }
-        return mapDatabase(db, tables, filename, options);
-      } finally {
-        db.close();
-      }
-    }
-    throw new SchemaMismatchError("No embedded database matches the expected F1 Manager 24 tables.", problems);
-  },
+const posInt = (v: unknown) => {
+  const n = num(v);
+  return n != null && Number.isInteger(n) && n > 0 ? n : null;
 };
+
+export async function extractF1m24(
+  bytes: Uint8Array,
+  filename: string,
+  options: AdapterOptions,
+  platform: SavePlatform,
+  onProgress?: ExtractProgress,
+): Promise<CanonicalDatasetInput> {
+  onProgress?.("unpacking", 0);
+  const candidates = await findSqliteDatabases(bytes, platform.inflate, undefined, (f) => onProgress?.("unpacking", f));
+  onProgress?.("reading");
+  const problems: string[] = [];
+  let best: { db: Database; tables: TableInfo[]; results: number; index: number } | null = null;
+  for (const [i, c] of candidates.entries()) {
+    const db = await platform.openSqlite(c.bytes);
+    let keep = false;
+    try {
+      const tables = listTables(db);
+      const missing = Object.values(F1M24_TABLES)
+        .filter((t) => t.required && !tables.some((x) => x.name === t.table))
+        .map((t) => t.table);
+      if (missing.length) {
+        problems.push(`database #${i + 1} (${tables.length} tables): missing ${missing.join(", ")}`);
+        continue;
+      }
+      const results = tables.find((t) => t.name === F1M24_TABLES.results.table)!.rowCount;
+      if (!best || results > best.results) {
+        best?.db.close();
+        best = { db, tables, results, index: i };
+        keep = true;
+      }
+    } finally {
+      if (!keep) db.close();
+    }
+  }
+  if (!best) throw new SchemaMismatchError("No embedded database matches the expected F1 Manager 24 tables.", problems);
+  try {
+    const ds = mapDatabase(best.db, best.tables, filename, options);
+    if (candidates.length > 1) {
+      ds.warnings!.push(`The save contains ${candidates.length} databases; the one with the most race results (#${best.index + 1}) was imported.`);
+    }
+    return ds;
+  } finally {
+    best.db.close();
+  }
+}
 
 function mapDatabase(db: Database, tables: TableInfo[], filename: string, options: AdapterOptions): CanonicalDatasetInput {
   const warnings: string[] = [];
   const info = (key: keyof typeof F1M24_TABLES) => tables.find((t) => t.name === F1M24_TABLES[key].table);
-  const require = <T extends Record<string, readonly string[]>>(key: keyof typeof F1M24_TABLES, cols: T, needed: (keyof T)[]) => {
+  const need = <T extends Record<string, readonly string[]>>(key: keyof typeof F1M24_TABLES, cols: T, needed: (keyof T)[]) => {
     const t = info(key);
     if (!t) return null;
     const c = resolveColumns(t, cols);
@@ -66,146 +90,176 @@ function mapDatabase(db: Database, tables: TableInfo[], filename: string, option
     }
     return { table: t.name, c };
   };
+  const opt = (alias: string, col: string | null, prefix = "") => (col ? `, ${prefix}${q(col)} AS ${alias}` : "");
 
-  const res = require("results", F1M24_COLUMNS.results, ["race", "driver", "team", "position", "points"])!;
-  const rc = require("races", F1M24_COLUMNS.races, ["id", "season"])!;
-  const st = require("staff", F1M24_COLUMNS.staff, ["id", "first", "last"])!;
-  const dd = require("driverData", F1M24_COLUMNS.driverData, ["id"])!;
-  const tm = require("teams", F1M24_COLUMNS.teams, ["id"])!;
-  const sp = require("sprint", F1M24_COLUMNS.sprint, ["race", "driver", "position"]);
-  const ql = require("qualifying", F1M24_COLUMNS.qualifying, ["race", "driver", "position"]);
-  const tr = info("tracks") ? require("tracks", F1M24_COLUMNS.tracks, ["id"]) : null;
+  const res = need("results", F1M24_COLUMNS.results, ["race", "driver", "team", "position", "points"])!;
+  const rc = need("races", F1M24_COLUMNS.races, ["id", "season"])!;
+  const st = need("staff", F1M24_COLUMNS.staff, ["id", "first", "last"])!;
+  const dd = need("driverData", F1M24_COLUMNS.driverData, ["id"])!;
+  const tm = need("teams", F1M24_COLUMNS.teams, ["id"])!;
+  const sp = need("sprint", F1M24_COLUMNS.sprint, ["race", "driver", "position"]);
+  const ql = need("qualifying", F1M24_COLUMNS.qualifying, ["race", "driver", "position"]);
+  const tr = need("tracks", F1M24_COLUMNS.tracks, ["id"]);
+  const co = need("countries", F1M24_COLUMNS.countries, ["id", "name"]);
+  const pl = need("player", F1M24_COLUMNS.player, []);
+  const ds = need("driverStandings", F1M24_COLUMNS.driverStandings, ["season", "driver", "points"]);
 
-  // --- Races -------------------------------------------------------------------------------
+  // --- Lookups ------------------------------------------------------------------------------
+  const countries = new Map<string, string>();
+  if (co) for (const r of queryAll(db, `SELECT ${q(co.c.id!)} AS id, ${q(co.c.name!)} AS name FROM ${q(co.table)}`)) countries.set(String(r.id), splitCamel(String(r.name ?? "")));
+  const country = (id: unknown) => (id == null ? null : (countries.get(String(id)) ?? null));
+
+  const teamRows = queryAll(db, `SELECT ${q(tm.c.id!)} AS id${opt("name", tm.c.name)}${opt("fallback", tm.c.fallbackName)}${opt("country", tm.c.country)}${opt("formula", tm.c.formula)} FROM ${q(tm.table)}`);
+  const teamInfo = new Map(teamRows.map((r) => [String(r.id), r]));
+  const isF1Team = (ref: string) => !tm.c.formula || num(teamInfo.get(ref)?.formula) === 1;
+
+  const player = pl ? queryAll(db, `SELECT 1 AS x${opt("day", pl.c.firstGameDay)}${opt("team", pl.c.team)} FROM ${q(pl.table)} LIMIT 1`)[0] : undefined;
+
+  // --- Races and career scope ---------------------------------------------------------------
   const raceRows = queryAll(
     db,
-    `SELECT ${q(rc.c.id!)} AS id, ${q(rc.c.season!)} AS season${rc.c.track ? `, ${q(rc.c.track)} AS track` : ""}${rc.c.day ? `, ${q(rc.c.day)} AS day` : ""}${rc.c.weekendType ? `, ${q(rc.c.weekendType)} AS wt` : ""} FROM ${q(rc.table)}`,
+    `SELECT ${q(rc.c.id!)} AS id, ${q(rc.c.season!)} AS season${opt("track", rc.c.track)}${opt("day", rc.c.day)}${opt("state", rc.c.state)} FROM ${q(rc.table)}`,
   );
-  if (!rc.c.day) warnings.push("Races has no Day column: rounds are ordered by RaceID.");
-  warnings.push("Race dates are not imported: the game's day numbering has not been verified.");
+  const raceSeason = new Map(raceRows.map((r) => [String(r.id), Number(r.season)]));
+  const firstDay = num(player?.day);
+  let careerStart: number | null = null;
+  if (firstDay != null && rc.c.day) {
+    const seasonsAfter = raceRows.filter((r) => (num(r.day) ?? -1) >= firstDay).map((r) => Number(r.season));
+    careerStart = seasonsAfter.length ? Math.min(...seasonsAfter) : null;
+  }
+  if (careerStart == null) warnings.push("Career start could not be determined (Player.FirstGameDay): every season with results was imported, including the game's pre-career history.");
+  const inCareer = (raceId: string) => raceSeason.has(raceId) && (careerStart == null || raceSeason.get(raceId)! >= careerStart);
 
-  // --- Results (main race) ----------------------------------------------------------------
-  const formulaFilter = res.c.formula ? ` WHERE ${q(res.c.formula)} = 1` : "";
-  if (res.c.formula) warnings.push("Races_Results has a Formula column: only rows with Formula = 1 were imported (assumed F1).");
+  // --- Main race results ----------------------------------------------------------------------
+  type R = NonNullable<CanonicalDatasetInput["seasons"][number]["races"][number]["results"]>[number];
+  type Q = NonNullable<CanonicalDatasetInput["seasons"][number]["races"][number]["qualifying"]>[number];
   const mainRows = queryAll(
     db,
     `SELECT ${q(res.c.race!)} AS race, ${q(res.c.driver!)} AS driver, ${q(res.c.team!)} AS team, ${q(res.c.position!)} AS pos, ${q(res.c.points!)} AS points` +
-      `${res.c.dnf ? `, ${q(res.c.dnf)} AS dnf` : ""}${res.c.grid ? `, ${q(res.c.grid)} AS grid` : ""}${res.c.laps ? `, ${q(res.c.laps)} AS laps` : ""} FROM ${q(res.table)}${formulaFilter}`,
+      `${opt("dnf", res.c.dnf)}${opt("grid", res.c.grid)}${opt("laps", res.c.laps)}${opt("fl", res.c.fastestLap)} FROM ${q(res.table)}`,
   );
   if (!res.c.dnf) warnings.push("Races_Results has no DNF column: every result is treated as classified.");
-  if (!res.c.grid) warnings.push("No grid position column found: average grid and positions gained are unavailable.");
-  warnings.push("Fastest-lap flags are not imported (column semantics unverified).");
+  const orphan = new Set(mainRows.map((r) => String(r.race)).filter((id) => !raceSeason.has(id)));
+  if (orphan.size) warnings.push(`${orphan.size} race id(s) in results have no Races row and were skipped.`);
+  const preCareer = new Set(mainRows.map((r) => String(r.race)).filter((id) => raceSeason.has(id) && !inCareer(id)));
+  if (preCareer.size) {
+    warnings.push(`${preCareer.size} race(s) before the career start (${careerStart}) were skipped: the game seeds them with partial history that does not add up to its own standings.`);
+  }
 
-  const sprintRows = sp
-    ? queryAll(
-        db,
-        `SELECT ${q(sp.c.race!)} AS race, ${q(sp.c.driver!)} AS driver${sp.c.team ? `, ${q(sp.c.team)} AS team` : ""}, ${q(sp.c.position!)} AS pos` +
-          `${sp.c.points ? `, ${q(sp.c.points)} AS points` : ""}${sp.c.dnf ? `, ${q(sp.c.dnf)} AS dnf` : ""}${sp.c.grid ? `, ${q(sp.c.grid)} AS grid` : ""} FROM ${q(sp.table)}`,
-      )
-    : [];
-  const qualiRows = ql
-    ? queryAll(
-        db,
-        `SELECT ${q(ql.c.race!)} AS race, ${q(ql.c.driver!)} AS driver${ql.c.team ? `, ${q(ql.c.team)} AS team` : ""}, ${q(ql.c.position!)} AS pos` +
-          `${ql.c.stage ? `, ${q(ql.c.stage)} AS stage` : ""} FROM ${q(ql.table)}`,
-      )
-    : [];
+  const resultsByRace = new Map<string, R[]>();
+  const usedDrivers = new Set<string>();
+  const usedTeams = new Set<string>();
+  const fastest = new Map<string, { lap: number; row: R }>();
+  let nonF1 = 0;
+  const push = (race: string, row: R) => {
+    usedDrivers.add(row.driverRef);
+    usedTeams.add(row.teamRef);
+    (resultsByRace.get(race) ?? resultsByRace.set(race, []).get(race)!).push(row);
+  };
+  for (const r of mainRows) {
+    const race = String(r.race);
+    if (!inCareer(race)) continue;
+    const teamRef = String(r.team);
+    if (!isF1Team(teamRef)) {
+      nonF1++;
+      continue;
+    }
+    const dnf = truthy(r.dnf);
+    const pos = posInt(r.pos);
+    const row: R = {
+      session: "race",
+      driverRef: String(r.driver),
+      teamRef,
+      gridPosition: posInt(r.grid),
+      finishPosition: dnf || !pos ? null : pos,
+      status: dnf || !pos ? "dnf" : "finished",
+      points: num(r.points) ?? 0,
+      lapsCompleted: num(r.laps),
+      fastestLap: false,
+    };
+    push(race, row);
+    const lap = num(r.fl);
+    if (lap != null && lap > 0 && (!fastest.has(race) || lap < fastest.get(race)!.lap)) fastest.set(race, { lap, row });
+  }
+  for (const { row } of fastest.values()) row.fastestLap = true;
+  if (nonF1) warnings.push(`${nonF1} race result(s) of non-F1 teams were skipped.`);
 
-  const racesWithResults = new Set(mainRows.map((r) => String(r.race)));
-  const raceSeason = new Map(raceRows.map((r) => [String(r.id), Number(r.season)]));
-  const raceIdsInScope = new Set([...racesWithResults].filter((id) => raceSeason.has(id)));
-  const orphanResults = [...racesWithResults].filter((id) => !raceSeason.has(id));
-  if (orphanResults.length) warnings.push(`${orphanResults.length} race id(s) in results have no Races row and were skipped.`);
+  // --- Sprints ---------------------------------------------------------------------------------
+  if (sp) {
+    const sprintRows = queryAll(
+      db,
+      `SELECT ${q(sp.c.race!)} AS race, ${q(sp.c.driver!)} AS driver${opt("team", sp.c.team)}, ${q(sp.c.position!)} AS pos` +
+        `${opt("points", sp.c.points)}${opt("dnf", sp.c.dnf)}${opt("laps", sp.c.laps)} FROM ${q(sp.table)}${sp.c.formula ? ` WHERE ${q(sp.c.formula)} = 1` : ""}`,
+    );
+    if (!sp.c.formula) warnings.push("Races_SprintResults has no RaceFormula column: all rows were treated as F1.");
+    let skipped = 0;
+    for (const r of sprintRows) {
+      const race = String(r.race);
+      if (!inCareer(race)) continue;
+      const driverRef = String(r.driver);
+      const teamRef = r.team != null ? String(r.team) : resultsByRace.get(race)?.find((x) => x.driverRef === driverRef)?.teamRef;
+      if (!teamRef || !resultsByRace.has(race)) {
+        skipped++;
+        continue;
+      }
+      const dnf = truthy(r.dnf);
+      const pos = posInt(r.pos);
+      push(race, {
+        session: "sprint",
+        driverRef,
+        teamRef,
+        gridPosition: null,
+        finishPosition: dnf || !pos ? null : pos,
+        status: dnf || !pos ? "dnf" : "finished",
+        points: num(r.points) ?? 0,
+        lapsCompleted: num(r.laps),
+        fastestLap: false,
+      });
+    }
+    if (skipped) warnings.push(`${skipped} sprint row(s) skipped: no team or no main-race result for that weekend.`);
+  }
 
-  // Seasons that have at least one race with results define the import scope; their full calendars are imported.
-  const seasonYears = [...new Set([...raceIdsInScope].map((id) => raceSeason.get(id)!))].sort((a, b) => a - b);
+  // --- Qualifying: each driver's row from the latest stage reached (Q3 > Q2 > Q1) --------------
+  const qualiByRace = new Map<string, Map<string, { stage: number; row: Q }>>();
+  if (ql) {
+    const where = [ql.c.formula ? `${q(ql.c.formula)} = 1` : null, ql.c.sprintShootout ? `${q(ql.c.sprintShootout)} = 0` : null].filter(Boolean);
+    const qualiRows = queryAll(
+      db,
+      `SELECT ${q(ql.c.race!)} AS race, ${q(ql.c.driver!)} AS driver${opt("team", ql.c.team)}, ${q(ql.c.position!)} AS pos${opt("stage", ql.c.stage)}${opt("lap", ql.c.lap)}` +
+        ` FROM ${q(ql.table)}${where.length ? ` WHERE ${where.join(" AND ")}` : ""}`,
+    );
+    for (const r of qualiRows) {
+      const race = String(r.race);
+      if (!inCareer(race) || !resultsByRace.has(race)) continue;
+      const driverRef = String(r.driver);
+      const teamRef = r.team != null ? String(r.team) : resultsByRace.get(race)!.find((x) => x.driverRef === driverRef)?.teamRef;
+      const pos = posInt(r.pos);
+      if (!teamRef || !pos || !isF1Team(teamRef)) continue;
+      const stage = num(r.stage) ?? 0;
+      const lap = num(r.lap);
+      const m = qualiByRace.get(race) ?? qualiByRace.set(race, new Map()).get(race)!;
+      const prev = m.get(driverRef);
+      if (!prev || stage > prev.stage) {
+        m.set(driverRef, { stage, row: { driverRef, teamRef, position: pos, bestLapMs: lap != null && lap > 0 ? Math.round(lap * 1000) : null } });
+      }
+      usedDrivers.add(driverRef);
+      usedTeams.add(teamRef);
+    }
+  }
 
-  // --- Tracks ------------------------------------------------------------------------------
-  const trackNames = new Map<string, { name: string; country: string | null }>();
+  // --- Tracks, seasons, races ----------------------------------------------------------------
+  const tracks = new Map<string, { name: string; country: string | null }>();
   if (tr) {
-    for (const t of queryAll(db, `SELECT ${q(tr.c.id!)} AS id${tr.c.name ? `, ${q(tr.c.name)} AS name` : ""}${tr.c.country ? `, ${q(tr.c.country)} AS country` : ""} FROM ${q(tr.table)}`)) {
-      const name = resolveLocKey(t.name).text || `Track ${t.id}`;
-      trackNames.set(String(t.id), { name, country: t.country ? resolveLocKey(t.country).text : null });
+    for (const t of queryAll(db, `SELECT ${q(tr.c.id!)} AS id${opt("name", tr.c.name)}${opt("country", tr.c.country)} FROM ${q(tr.table)}`)) {
+      tracks.set(String(t.id), { name: resolveLocKey(t.name).text, country: country(t.country) });
     }
   } else {
     warnings.push("No Races_Tracks table: circuits are labelled by track id.");
   }
 
-  // --- Main race results -> canonical -------------------------------------------------------
-  type R = NonNullable<CanonicalDatasetInput["seasons"][number]["races"][number]["results"]>[number];
-  type Q = NonNullable<CanonicalDatasetInput["seasons"][number]["races"][number]["qualifying"]>[number];
-  const resultsByRace = new Map<string, R[]>();
-  const usedDrivers = new Set<string>();
-  const usedTeams = new Set<string>();
-  const mainTeam = new Map<string, string>();
-  for (const r of mainRows) {
-    const race = String(r.race);
-    if (!raceIdsInScope.has(race)) continue;
-    const dnf = truthy(r.dnf);
-    const pos = num(r.pos);
-    const row: R = {
-      session: "race",
-      driverRef: String(r.driver),
-      teamRef: String(r.team),
-      gridPosition: num(r.grid) && num(r.grid)! > 0 ? num(r.grid) : null,
-      finishPosition: dnf || !pos || pos <= 0 ? null : pos,
-      status: dnf || !pos || pos <= 0 ? "dnf" : "finished",
-      points: num(r.points) ?? 0,
-      lapsCompleted: num(r.laps),
-      fastestLap: false,
-    };
-    usedDrivers.add(row.driverRef);
-    usedTeams.add(row.teamRef);
-    mainTeam.set(`${race}|${row.driverRef}`, row.teamRef);
-    (resultsByRace.get(race) ?? resultsByRace.set(race, []).get(race)!).push(row);
-  }
-  let sprintSkipped = 0;
-  for (const r of sprintRows) {
-    const race = String(r.race);
-    if (!raceIdsInScope.has(race)) continue;
-    const driverRef = String(r.driver);
-    const teamRef = r.team != null ? String(r.team) : mainTeam.get(`${race}|${driverRef}`);
-    if (!teamRef) {
-      sprintSkipped++;
-      continue;
-    }
-    const dnf = truthy(r.dnf);
-    const pos = num(r.pos);
-    resultsByRace.get(race)!.push({
-      session: "sprint",
-      driverRef,
-      teamRef,
-      gridPosition: num(r.grid) && num(r.grid)! > 0 ? num(r.grid) : null,
-      finishPosition: dnf || !pos || pos <= 0 ? null : pos,
-      status: dnf || !pos || pos <= 0 ? "dnf" : "finished",
-      points: num(r.points) ?? 0,
-      lapsCompleted: null,
-      fastestLap: false,
-    });
-    usedDrivers.add(driverRef);
-    usedTeams.add(teamRef);
-  }
-  if (sprintSkipped) warnings.push(`${sprintSkipped} sprint row(s) skipped: team could not be determined.`);
-
-  // Qualifying: keep each driver's row from the latest stage reached (Q3 > Q2 > Q1).
-  const qualiByRace = new Map<string, Map<string, { stage: number; row: Q }>>();
-  for (const r of qualiRows) {
-    const race = String(r.race);
-    if (!raceIdsInScope.has(race)) continue;
-    const driverRef = String(r.driver);
-    const teamRef = r.team != null ? String(r.team) : mainTeam.get(`${race}|${driverRef}`);
-    const pos = num(r.pos);
-    if (!teamRef || !pos || pos <= 0) continue;
-    const stage = num(r.stage) ?? 0;
-    const m = qualiByRace.get(race) ?? qualiByRace.set(race, new Map()).get(race)!;
-    const prev = m.get(driverRef);
-    if (!prev || stage > prev.stage) m.set(driverRef, { stage, row: { driverRef, teamRef, position: pos, bestLapMs: null } });
-    usedDrivers.add(driverRef);
-    usedTeams.add(teamRef);
-  }
-
-  // --- Seasons / races --------------------------------------------------------------------
+  const seasonYears = [...new Set([...resultsByRace.keys()].map((id) => raceSeason.get(id)!))].sort((a, b) => a - b);
   const circuits = new Map<string, { ref: string; name: string; country: string | null }>();
+  let completeWithoutResults = 0;
   const seasons: CanonicalDatasetInput["seasons"] = seasonYears.map((year) => {
     const rows = raceRows
       .filter((r) => Number(r.season) === year)
@@ -213,16 +267,18 @@ function mapDatabase(db: Database, tables: TableInfo[], filename: string, option
     const races = rows.map((r, i) => {
       const id = String(r.id);
       const trackRef = r.track != null ? String(r.track) : null;
-      const track = trackRef ? trackNames.get(trackRef) : undefined;
-      if (trackRef) circuits.set(trackRef, { ref: trackRef, name: track?.name ?? `Track ${trackRef}`, country: track?.country ?? null });
+      const track = trackRef ? tracks.get(trackRef) : undefined;
+      const known = track ? GRAND_PRIX_BY_TRACK[track.name] : undefined;
+      if (trackRef) circuits.set(trackRef, { ref: trackRef, name: known?.circuit ?? (track?.name ? splitCamel(track.name) : `Track ${trackRef}`), country: track?.country ?? null });
       const results = resultsByRace.get(id) ?? [];
+      if (!results.length && num(r.state) === RACE_STATE_COMPLETE) completeWithoutResults++;
       return {
         ref: id,
         round: i + 1,
-        name: track ? `${track.country ?? track.name} Grand Prix` : `Round ${i + 1}`,
+        name: known?.event ?? (track?.name ? `${splitCamel(track.name)} Grand Prix` : `Round ${i + 1}`),
         country: track?.country ?? null,
         circuitRef: trackRef,
-        raceDate: null,
+        raceDate: gameDayToIso(r.day),
         hasSprint: results.some((x) => x.session === "sprint"),
         completed: results.length > 0,
         results,
@@ -232,14 +288,14 @@ function mapDatabase(db: Database, tables: TableInfo[], filename: string, option
     const status = races.length > 0 && races.every((r) => r.completed) ? ("completed" as const) : ("in_progress" as const);
     return { year, status, races };
   });
+  if (completeWithoutResults) warnings.push(`${completeWithoutResults} race(s) are marked complete in the game but have no F1 results.`);
 
-  // --- Drivers / teams (only those that appear in imported sessions) ------------------------
+  // --- Drivers ------------------------------------------------------------------------------------
   let heuristicNames = 0;
   const staffRows = queryAll(
     db,
-    `SELECT s.${q(st.c.id!)} AS id, s.${q(st.c.first!)} AS first, s.${q(st.c.last!)} AS last` +
-      `${st.c.nationality ? `, s.${q(st.c.nationality)} AS nat` : ""}${st.c.dobIso ? `, s.${q(st.c.dobIso)} AS dob` : ""}` +
-      `${dd.c.number ? `, d.${q(dd.c.number)} AS number` : ""}${dd.c.abbreviation ? `, d.${q(dd.c.abbreviation)} AS abbr` : ""}` +
+    `SELECT s.${q(st.c.id!)} AS id, s.${q(st.c.first!)} AS first, s.${q(st.c.last!)} AS last${opt("country", st.c.country, "s.")}${opt("dob", st.c.dobIso, "s.")}` +
+      `${opt("number", dd.c.number, "d.")}${opt("abbr", dd.c.abbreviation, "d.")}` +
       ` FROM ${q(st.table)} s LEFT JOIN ${q(dd.table)} d ON d.${q(dd.c.id!)} = s.${q(st.c.id!)}`,
   );
   const staff = new Map(staffRows.map((r) => [String(r.id), r]));
@@ -252,42 +308,72 @@ function mapDatabase(db: Database, tables: TableInfo[], filename: string, option
     const first = resolveLocKey(s.first);
     const last = resolveLocKey(s.last);
     if (first.heuristic || last.heuristic) heuristicNames++;
-    const dob = typeof s.dob === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.dob) ? s.dob : null;
     const number = num(s.number);
-    const abbr = typeof s.abbr === "string" && /^[A-Za-z]{2,4}$/.test(s.abbr) ? s.abbr.toUpperCase() : null;
-    const nat = typeof s.nat === "string" && s.nat.trim() && !/^\d+$/.test(s.nat) ? resolveLocKey(s.nat).text : null;
+    const abbr = resolveLocKey(s.abbr).text.toUpperCase();
     return {
       ref,
       firstName: first.text,
       lastName: last.text || `Driver ${ref}`,
-      abbreviation: abbr,
-      nationality: nat,
-      dateOfBirth: dob,
-      racingNumber: number != null && number >= 0 && number <= 999 ? number : null,
+      abbreviation: /^[A-Z]{2,4}$/.test(abbr) ? abbr : null,
+      nationality: country(s.country),
+      dateOfBirth: normaliseDate(s.dob),
+      racingNumber: number != null && Number.isInteger(number) && number > 0 && number <= 999 ? number : null,
     };
   });
-  if (heuristicNames) warnings.push(`${heuristicNames} driver name(s) were localisation keys and were shortened heuristically.`);
+  if (heuristicNames) warnings.push(`${heuristicNames} driver name(s) came from localisation keys and were shortened to the last key segment (e.g. "[StaffName_Forename_Male_Ed]" -> "Ed").`);
 
-  const teamRows = queryAll(
-    db,
-    `SELECT ${q(tm.c.id!)} AS id${tm.c.name ? `, ${q(tm.c.name)} AS name` : ""}${tm.c.nationality ? `, ${q(tm.c.nationality)} AS nat` : ""} FROM ${q(tm.table)}`,
-  );
-  const teamInfo = new Map(teamRows.map((r) => [String(r.id), r]));
-  if (!tm.c.name) warnings.push("Teams has no name column: teams are labelled by id.");
+  // --- Teams --------------------------------------------------------------------------------------
+  const colours = new Map<string, string>();
+  if (tables.some((t) => t.name === "Teams_Colours" && ["ColourID", "TeamID", "Colour"].every((c) => t.columns.includes(c)))) {
+    for (const r of queryAll(db, `SELECT TeamID AS team, Colour AS argb FROM Teams_Colours ORDER BY ColourID`)) {
+      const argb = num(r.argb);
+      if (argb != null && !colours.has(String(r.team))) colours.set(String(r.team), `#${(argb & 0xffffff).toString(16).padStart(6, "0").toUpperCase()}`);
+    }
+  }
   const teams: CanonicalDatasetInput["teams"] = [...usedTeams].map((ref) => {
     const t = teamInfo.get(ref);
-    const name = t?.name ? resolveLocKey(t.name).text : "";
-    const nat = typeof t?.nat === "string" && t.nat.trim() && !/^\d+$/.test(t.nat) ? resolveLocKey(t.nat).text : null;
-    return { ref, name: name || `Team ${ref}`, nationality: nat };
+    const loc = resolveLocKey(t?.name);
+    const name = loc.heuristic ? resolveLocKey(t?.fallback).text || loc.text : loc.text;
+    return { ref, name: name || `Team ${ref}`, nationality: country(t?.country), color: colours.get(ref) ?? null };
   });
 
-  const career = options.careerName?.trim() || filename;
+  // --- Cross-check against the game's own championship table ------------------------------------
+  if (ds) {
+    const game = queryAll(
+      db,
+      `SELECT ${q(ds.c.season!)} AS season, ${q(ds.c.driver!)} AS driver, ${q(ds.c.points!)} AS points FROM ${q(ds.table)}${ds.c.formula ? ` WHERE ${q(ds.c.formula)} = 1` : ""}`,
+    );
+    for (const year of seasonYears) {
+      const derived = new Map<string, number>();
+      for (const race of seasons.find((s) => s.year === year)!.races) {
+        for (const r of race.results ?? []) derived.set(r.driverRef, (derived.get(r.driverRef) ?? 0) + (r.points ?? 0));
+      }
+      const rows = game.filter((g) => Number(g.season) === year);
+      const mismatched = rows.filter((g) => Math.abs((derived.get(String(g.driver)) ?? 0) - (num(g.points) ?? 0)) > 1e-6);
+      warnings.push(
+        mismatched.length === 0
+          ? `Check passed: ${year} points derived from race results match the game's championship table for all ${rows.length} drivers.`
+          : `Check FAILED: ${year} points differ from the game's championship table for ${mismatched.length} of ${rows.length} drivers (e.g. driver ${mismatched[0].driver}: game ${mismatched[0].points}, derived ${derived.get(String(mismatched[0].driver)) ?? 0}).`,
+      );
+    }
+  }
+
+  const playerTeam = player?.team != null ? teams.find((t) => t.ref === String(player.team))?.name : undefined;
+  const career = options.careerName?.trim() || playerTeam || filename.replace(/\.[a-z0-9]+$/i, "");
   return {
-    source: { slug: `f1m24-${slugify(career)}`, name: `F1 Manager 24 · ${career}`, game: "f1m24", kind: "game_save" },
+    source: { slug: `f1m24-${slugify(career)}`, name: `F1 Manager 24 · ${career}`.slice(0, 120), game: "f1m24", kind: "game_save" },
     drivers,
     teams,
     circuits: [...circuits.values()],
     seasons,
     warnings,
   };
+}
+
+/** The game stores some dates unpadded ("2000-7-9"). */
+function normaliseDate(v: unknown): string | null {
+  const m = typeof v === "string" ? /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v.trim()) : null;
+  if (!m) return null;
+  const iso = `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  return Number.isNaN(Date.parse(iso)) ? null : iso;
 }
