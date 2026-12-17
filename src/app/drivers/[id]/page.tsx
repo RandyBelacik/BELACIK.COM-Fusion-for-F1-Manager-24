@@ -5,14 +5,15 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PointsPerRoundChart } from "@/components/charts/points-bar-chart";
 import { DriverExtended } from "@/components/extended/driver-extended";
-import { PageHeader } from "@/components/layout/page-header";
+import { FormChips, ProfileHero } from "@/components/layout/profile-hero";
 import { FixtureBadge, StatusBadge } from "@/components/ui/badge";
-import { ButtonLink, Explain, PageSkeleton, PositionCell, TableWrap, TeamSwatch } from "@/components/ui/misc";
+import { Explain, PageSkeleton, PositionCell, TableWrap, TeamSwatch } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { Stat, StatStrip } from "@/components/ui/stat";
-import { computeDriverStats, driverStandings, headToHead } from "@/lib/analytics";
+import { computeDriverStats, driverStandings, headToHead, recentForm } from "@/lib/analytics";
 import { driverName, fmtDate, fmtNumber, fmtPercent, fmtPoints, fmtSigned } from "@/lib/format";
 import { getDriver, getDriversByIds, getRacesByIds, getTeamsByIds, listSeasons, loadFacts } from "@/services/data";
+import { GitCompareArrows, UserRound } from "lucide-react";
 
 export const metadata: Metadata = { title: "Driver profile" };
 
@@ -53,7 +54,8 @@ async function Driver({ params }: { params: PageProps<"/drivers/[id]">["params"]
   });
 
   const latestSeasonId = seasonIds.at(-1);
-  const latestRounds = latestSeasonId != null ? [...new Set(results.filter((r) => r.seasonId === latestSeasonId).map((r) => r.round))].sort((a, b) => a - b) : [];
+  const latestRounds =
+    latestSeasonId != null ? [...new Set(results.filter((r) => r.seasonId === latestSeasonId).map((r) => r.round))].sort((a, b) => a - b) : [];
   const perRound = latestRounds.map((round) => {
     const rs = mine.filter((r) => r.seasonId === latestSeasonId && r.round === round);
     return rs.length ? rs.reduce((a, r) => a + r.points, 0) : null;
@@ -61,44 +63,94 @@ async function Driver({ params }: { params: PageProps<"/drivers/[id]">["params"]
 
   // Teammates in the latest season, with head-to-head over races as teammates.
   const latestFacts = results.filter((r) => r.seasonId === latestSeasonId);
-  const mateIds = [...new Set(latestFacts.filter((r) => r.driverId !== id && mine.some((m) => m.raceId === r.raceId && m.teamId === r.teamId && m.session === r.session)).map((r) => r.driverId))];
+  const mateIds = [
+    ...new Set(
+      latestFacts
+        .filter((r) => r.driverId !== id && mine.some((m) => m.raceId === r.raceId && m.teamId === r.teamId && m.session === r.session))
+        .map((r) => r.driverId),
+    ),
+  ];
   const mates = await getDriversByIds(mateIds);
-  const h2h = mates.map((m) => ({ mate: m, h: headToHead(id, m.id, latestFacts, qualifying.filter((q) => q.seasonId === latestSeasonId)) }));
+  const h2h = mates.map((m) => ({
+    mate: m,
+    h: headToHead(
+      id,
+      m.id,
+      latestFacts,
+      qualifying.filter((q) => q.seasonId === latestSeasonId),
+    ),
+  }));
 
-  const currentTeam = mine.length ? teams.get(mine.reduce((a, r) => (seasonsById.get(r.seasonId)!.year * 100 + r.round > seasonsById.get(a.seasonId)!.year * 100 + a.round ? r : a)).teamId) : undefined;
+  const currentTeam = mine.length
+    ? teams.get(mine.reduce((a, r) => (seasonsById.get(r.seasonId)!.year * 100 + r.round > seasonsById.get(a.seasonId)!.year * 100 + a.round ? r : a)).teamId)
+    : undefined;
   const recent = [...mine]
     .filter((r) => r.session === "race")
-    .sort((a, b) => (seasonsById.get(b.seasonId)!.year - seasonsById.get(a.seasonId)!.year) || b.round - a.round)
+    .sort((a, b) => seasonsById.get(b.seasonId)!.year - seasonsById.get(a.seasonId)!.year || b.round - a.round)
     .slice(0, 30);
+
+  const form = recentForm(id, latestFacts, 5);
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        eyebrow="Driver"
-        title={
+      <ProfileHero
+        eyebrow={
           <span className="flex items-center gap-2">
-            <TeamSwatch color={currentTeam?.color ?? null} className="h-5" />
-            {d.firstName} <span className="uppercase tracking-wide">{d.lastName}</span> <FixtureBadge kind={row.sourceKind} />
+            <UserRound className="size-3.5" aria-hidden /> Driver <FixtureBadge kind={row.sourceKind} />
           </span>
         }
+        overline={d.firstName}
+        title={d.lastName}
+        color={currentTeam?.color}
+        watermark={d.racingNumber != null ? String(d.racingNumber) : d.abbreviation}
         meta={[
-          { label: "Team", value: currentTeam?.name },
+          {
+            label: "Team",
+            value: currentTeam ? (
+              <Link href={`/teams/${currentTeam.id}`} className="hover:underline">
+                {currentTeam.name}
+              </Link>
+            ) : null,
+          },
           { label: "Number", value: d.racingNumber != null ? `#${d.racingNumber}` : null },
           { label: "Code", value: d.abbreviation },
           { label: "Nationality", value: d.nationality },
           { label: "Born", value: d.dateOfBirth ? fmtDate(d.dateOfBirth) : null },
           { label: "Career", value: row.sourceName },
         ]}
-        actions={<ButtonLink href={`/compare/drivers?ids=${id}${mateIds[0] ? `,${mateIds[0]}` : ""}`}>Compare</ButtonLink>}
-      />
+        actions={
+          <Link
+            href={`/compare/drivers?ids=${id}${mateIds[0] ? `,${mateIds[0]}` : ""}`}
+            className="glass inline-flex h-8 items-center gap-1.5 px-3 text-[13px] font-medium transition-colors hover:bg-white/15"
+          >
+            <GitCompareArrows className="size-4" aria-hidden /> Compare
+          </Link>
+        }
+      >
+        <FormChips label={`Form, last ${Math.min(5, form.length) || 5} races`} results={form} />
+      </ProfileHero>
 
       <StatStrip cols={6}>
         <Stat label="Starts" value={career.starts} hint={`${career.classifiedFinishes} classified`} />
-        <Stat label="Wins" value={career.wins} tone={career.wins ? "accent" : undefined} hint={`Best finish ${career.bestFinish != null ? `P${career.bestFinish}` : "—"}`} />
+        <Stat
+          label="Wins"
+          value={career.wins}
+          tone={career.wins ? "accent" : undefined}
+          hint={`Best finish ${career.bestFinish != null ? `P${career.bestFinish}` : "—"}`}
+        />
         <Stat label="Podiums" value={career.podiums} hint={`${career.poles} pole${career.poles === 1 ? "" : "s"}`} />
         <Stat label="Points" value={fmtPoints(career.points)} hint={`${fmtNumber(career.pointsPerStart, 2)} per start`} />
-        <Stat label="Avg finish / grid" value={`${fmtNumber(career.avgFinish, 1)} / ${fmtNumber(career.avgGrid, 1)}`} hint={`Positions gained ${fmtSigned(career.avgPositionsGained)}`} />
-        <Stat label="DNF rate" value={fmtPercent(career.dnfRate)} hint={`${career.dnfs} DNF`} tone={career.dnfRate != null && career.dnfRate > 0.15 ? "warn" : undefined} />
+        <Stat
+          label="Avg finish / grid"
+          value={`${fmtNumber(career.avgFinish, 1)} / ${fmtNumber(career.avgGrid, 1)}`}
+          hint={`Positions gained ${fmtSigned(career.avgPositionsGained)}`}
+        />
+        <Stat
+          label="DNF rate"
+          value={fmtPercent(career.dnfRate)}
+          hint={`${career.dnfs} DNF`}
+          tone={career.dnfRate != null && career.dnfRate > 0.15 ? "warn" : undefined}
+        />
       </StatStrip>
 
       <div className="grid gap-4 xl:grid-cols-3">
@@ -169,7 +221,9 @@ async function Driver({ params }: { params: PageProps<"/drivers/[id]">["params"]
                   </div>
                 );
               })}
-              <Explain>Race: ahead at the flag when both started; a classified finish beats a retirement. Races where neither was classified are not counted.</Explain>
+              <Explain>
+                Race: ahead at the flag when both started; a classified finish beats a retirement. Races where neither was classified are not counted.
+              </Explain>
             </div>
           ) : (
             <p className="text-[13px] text-fg-3">No teammate data.</p>

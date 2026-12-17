@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { DatabaseZap, RefreshCw } from "lucide-react";
+import { Briefcase, DatabaseZap, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState } from "@/components/ui/misc";
@@ -25,7 +25,7 @@ export async function loadPaddock(title: string, requested: string | string[] | 
     return {
       page: (
         <div className="space-y-4">
-          <PageHeader eyebrow="Paddock" title={title} />
+          <PageHeader icon={<Briefcase strokeWidth={1.75} />} eyebrow="Paddock" title={title} />
           <Panel>
             <EmptyState
               icon={<DatabaseZap className="size-8" strokeWidth={1.25} />}
@@ -75,7 +75,7 @@ export function PaddockHeader({
   description?: ReactNode;
 }) {
   return (
-    <PageHeader
+    <PageHeader icon={<Briefcase strokeWidth={1.75} />}
       eyebrow="Paddock"
       title={
         <span className="flex items-center gap-2">

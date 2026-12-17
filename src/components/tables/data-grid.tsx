@@ -122,10 +122,14 @@ export function DataGrid<R>({
     URL.revokeObjectURL(url);
   };
 
-  const control = "h-8 rounded border border-line-strong bg-panel px-2 text-[13px] text-fg";
+  const control = "field";
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5" role="toolbar" aria-label={`${noun[1]} table tools`}>
+      <div
+        className="flex flex-wrap items-center gap-2 border-b border-line bg-[linear-gradient(180deg,#fff,#fbfaf9)] px-3 py-2.5"
+        role="toolbar"
+        aria-label={`${noun[1]} table tools`}
+      >
         {search && (
           <label className="relative min-w-48 flex-1 sm:max-w-72">
             <span className="sr-only">{search.label}</span>
@@ -291,7 +295,7 @@ function ColumnMenu<R>({
       {open && (
         <div
           id={menuId}
-          className="absolute right-0 top-9 z-20 w-56 rounded-md border border-line bg-panel p-1 shadow-lg"
+          className="menu-pop absolute right-0 top-9 z-20 w-56 rounded-md border border-line bg-panel p-1 shadow-[var(--shadow-raised)]"
           role="group"
           aria-label="Visible columns"
         >

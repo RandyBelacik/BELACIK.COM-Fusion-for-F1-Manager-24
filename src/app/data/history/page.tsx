@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Import history" };
 export default function HistoryPage() {
   return (
     <div className="space-y-4">
-      <PageHeader title="Import history" description="Every import attempt, including failed and duplicate ones." actions={<ButtonLink href="/data/import" variant="primary">New import</ButtonLink>} />
+      <PageHeader icon={<History strokeWidth={1.75} />} title="Import history" description="Every import attempt, including failed and duplicate ones." actions={<ButtonLink href="/data/import" variant="primary">New import</ButtonLink>} />
       <Suspense fallback={<PageSkeleton />}>
         <HistoryTable />
       </Suspense>

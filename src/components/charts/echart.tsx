@@ -42,7 +42,8 @@ export function baseOption(): EChartsCoreOption {
       fontFamily: chartTheme.font,
       fontSize: 11,
     },
-    animationDuration: 400,
+    animationDuration: 700,
+    animationEasing: "cubicOut",
     tooltip: {
       backgroundColor: chartTheme.tooltipBg,
       borderColor: "#cfcac4",
@@ -53,7 +54,8 @@ export function baseOption(): EChartsCoreOption {
         fontSize: 12,
         fontFamily: chartTheme.font,
       },
-      extraCssText: "border-radius:4px;box-shadow:0 4px 8px rgba(0,0,0,.16);",
+      extraCssText: "border-radius:6px;box-shadow:0 2px 4px rgba(22,21,19,.06),0 16px 32px -12px rgba(22,21,19,.28);",
+      axisPointer: { lineStyle: { color: "#9a938c", type: "dashed" as const }, crossStyle: { color: "#9a938c" } },
     },
     legend: {
       textStyle: { color: chartTheme.text, fontSize: 11 },
@@ -80,7 +82,7 @@ export function axisStyle(name?: string) {
       fontFamily: chartTheme.font,
     },
     splitLine: {
-      lineStyle: { color: chartTheme.line, type: "solid" as const },
+      lineStyle: { color: chartTheme.line, type: [3, 3] as number[] },
     },
   };
 }

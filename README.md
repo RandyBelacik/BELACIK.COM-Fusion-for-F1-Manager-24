@@ -10,7 +10,7 @@ a private workspace that only your secret link opens. No account is needed.
 This is the practical part of a Slovak **maturitná práca** (secondary-school thesis) by Randy
 Belacik. The thesis text is in [MATURITNA_PRACA.md](MATURITNA_PRACA.md) (Slovak).
 
-![Season overview: standings, championship progression and the latest result](docs/screenshots/overview.jpg)
+![Season overview: championship leader, title fight, key figures, progression and the latest podium](docs/screenshots/overview.jpg)
 
 ## Contents
 
@@ -31,9 +31,9 @@ Belacik. The thesis text is in [MATURITNA_PRACA.md](MATURITNA_PRACA.md) (Slovak)
 
 | Area | What you get |
 |---|---|
-| Overview | Championship leader, gap, rounds completed, progression chart, latest podium, both standings |
-| Seasons | Standings with countback tie-breaks, points progression, a results grid of every driver in every round, calendar with pole and winner |
-| Races | Classification, sprint, qualifying, practice sessions, pit stops with stage timings |
+| Overview | Championship leader and lead, title fight (points still available, drivers who can still win), next race, constructors' leader, winners, won from pole, latest podium and race facts, form guide, progression chart, both standings |
+| Seasons | Season cards, standings with countback tie-breaks, points progression, a results grid of every driver in every round, calendar with pole, winner and a season timeline |
+| Races | Race summary (podium, pole, fastest lap, places gained), classification, sprint, qualifying, practice sessions, pit stops with stage timings |
 | Drivers and constructors | Career totals and per-season records, ratings radar, contract, teammate head-to-head, points per round |
 | Paddock | Driver market, team finances (balance over time, income and spending by category), car part designs, facility levels, pit-crew performance |
 | Compare | Up to six drivers or teams side by side for a season or a whole career |
@@ -52,7 +52,7 @@ All screenshots come from a real career save (F1 Manager 24 build 1.11.0, season
 |---|---|
 | ![Season results grid: drivers by round, coloured by outcome](docs/screenshots/season-results.jpg) | ![Drivers list with search, filters, column chooser and CSV export](docs/screenshots/drivers.jpg) |
 | Season results grid | Drivers list |
-| ![Driver page with career record and teammate head-to-head](docs/screenshots/driver.jpg) | ![Race page with classification and qualifying](docs/screenshots/race.jpg) |
+| ![Driver page: identity band in the team colour, recent form, career record and teammate head-to-head](docs/screenshots/driver.jpg) | ![Race page: podium, race facts, classification and qualifying](docs/screenshots/race.jpg) |
 | Driver | Race |
 | ![Team finances: balances and spending by category](docs/screenshots/finances.jpg) | ![Pit stops: pit-crew championship and stop times](docs/screenshots/pit-stops.jpg) |
 | Finances | Pit stops |

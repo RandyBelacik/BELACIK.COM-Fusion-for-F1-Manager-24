@@ -39,6 +39,22 @@
 
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
+
+  /* Motion, from the Redwood animation tokens (Oracle JET 21.1.1). */
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --shadow-panel: 0 1px 2px rgb(22 21 19 / 0.05), 0 6px 20px -12px rgb(22 21 19 / 0.12);
+  --shadow-raised: 0 2px 4px rgb(22 21 19 / 0.06), 0 18px 36px -14px rgb(22 21 19 / 0.22);
+}
+
+/*
+ * Section identity: every top-level section has its own colour (set on :root by the site header from
+ * the current route). It tints the title band, its pattern and eyebrow, and the section icon. All
+ * values are 4.5:1 or more on white.
+ */
+:root {
+  --section: #c74634;
 }
 
 @layer base {
@@ -47,7 +63,11 @@
     background: var(--color-bg);
   }
   body {
-    background: var(--color-bg);
+    background:
+      radial-gradient(1100px 380px at 12% -140px, color-mix(in oklab, var(--section) 9%, transparent), transparent 70%),
+      radial-gradient(900px 340px at 92% -160px, rgb(14 114 151 / 0.06), transparent 70%),
+      var(--color-bg);
+    background-repeat: no-repeat;
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "cv11";
@@ -92,27 +112,157 @@
     background: var(--color-panel);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-md);
-    box-shadow: 0 1px 2px rgb(22 21 19 / 0.04);
+    box-shadow: var(--shadow-panel);
+    animation: rise 0.3s var(--ease-out) both;
   }
-  /* The page title band: the one decorative element (a contour pattern of racing lines). */
+  /* Cards that link somewhere lift slightly on hover. */
+  .panel-link {
+    transition:
+      box-shadow 0.2s var(--ease-out),
+      transform 0.2s var(--ease-out),
+      border-color 0.2s var(--ease-out);
+  }
+  .panel-link:hover {
+    box-shadow: var(--shadow-raised);
+    border-color: var(--color-line-strong);
+    transform: translateY(-1px);
+  }
+  /* Page title band: white surface with a section-coloured top rule and contour pattern of racing lines. */
   .title-band {
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    background: var(--color-panel);
+    background: linear-gradient(100deg, var(--color-panel) 45%, color-mix(in oklab, var(--section) 5%, var(--color-panel)));
     border: 1px solid var(--color-line);
     border-radius: var(--radius-md);
+    box-shadow: var(--shadow-panel);
+    animation: rise 0.3s var(--ease-out) both;
   }
-  .title-band::after {
+  .title-band::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: linear-gradient(90deg, var(--section), color-mix(in oklab, var(--section) 30%, #d7790f) 70%, transparent);
+  }
+  .title-band::after,
+  .hero::after {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
-    background-image: url("/pattern-lines.svg");
+    background: var(--section);
+    mask: url("/pattern-lines.svg") no-repeat right -40px center / auto 240%;
+    opacity: 0.32;
+    pointer-events: none;
+  }
+  /* Dark hero (overview): the product's signature surface. */
+  .hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: #fff;
+    border-radius: var(--radius-md);
+    background:
+      radial-gradient(700px 320px at 88% -10%, color-mix(in srgb, var(--hero-glow, #c74634) 42%, transparent), transparent 62%),
+      radial-gradient(620px 300px at -5% 115%, rgb(14 114 151 / 0.32), transparent 60%),
+      linear-gradient(135deg, #2a2623 0%, #36312d 55%, #2c2825 100%);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, var(--shadow-raised);
+    animation: rise 0.35s var(--ease-out) both;
+  }
+  .hero::after {
+    background: #fff;
+    opacity: 0.14;
+    mask-size: auto 200%;
+  }
+  /* Profile hero: oversized racing number or initials in the background. */
+  .hero-watermark {
+    position: absolute;
+    right: 1.5rem;
+    bottom: -2.2rem;
+    z-index: -1;
+    font-size: clamp(7rem, 16vw, 12.5rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.06em;
+    font-style: italic;
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgb(255 255 255 / 0.16);
+    pointer-events: none;
+    user-select: none;
+  }
+  .glass {
+    background: rgb(255 255 255 / 0.06);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: var(--radius-md);
+    backdrop-filter: blur(6px);
+  }
+  /* Form controls: one look for inputs and selects (custom chevron, accent focus ring). */
+  .field {
+    height: 2rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--color-panel);
+    padding-inline: 0.625rem;
+    font-size: 0.8125rem;
+    color: var(--color-fg);
+    box-shadow: 0 1px 1px rgb(22 21 19 / 0.04);
+    transition:
+      border-color 0.15s var(--ease-out),
+      box-shadow 0.15s var(--ease-out),
+      background-color 0.15s var(--ease-out);
+  }
+  .field:hover:not(:disabled) {
+    border-color: var(--color-fg-3);
+  }
+  .field:focus-visible {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 22%, transparent);
+  }
+  .field:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .field::placeholder {
+    color: var(--color-fg-3);
+  }
+  select.field {
+    appearance: none;
+    padding-right: 1.9rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236f6964' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right -60px center;
-    background-size: auto 260%;
-    opacity: 0.7;
+    background-position: right 0.5rem center;
+    background-size: 1rem;
+    cursor: pointer;
+  }
+  .field-dark {
+    border-color: rgb(255 255 255 / 0.2);
+    background-color: rgb(255 255 255 / 0.1);
+    color: #fff;
+    box-shadow: none;
+  }
+  .field-dark:hover:not(:disabled) {
+    border-color: rgb(255 255 255 / 0.4);
+    background-color: rgb(255 255 255 / 0.15);
+  }
+  select.field-dark {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-opacity='.75' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+  }
+  .field-dark option {
+    color: var(--color-fg);
+  }
+  /* Small rounded square with a section icon. */
+  .icon-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-md);
+    color: var(--section);
+    background: color-mix(in oklab, var(--section) 10%, white);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--section) 22%, white);
   }
   .table-data {
     width: 100%;
@@ -124,7 +274,7 @@
     position: sticky;
     top: 0;
     z-index: 1;
-    background: var(--color-elevated);
+    background: linear-gradient(var(--color-elevated), color-mix(in oklab, var(--color-elevated) 70%, var(--color-line)));
     color: var(--color-fg-2);
     font-size: 0.75rem;
     font-weight: 600;
@@ -146,10 +296,13 @@
     border-bottom: 0;
   }
   .table-data tbody tr {
-    transition: background-color 120ms ease;
+    transition: background-color 0.15s var(--ease-out);
   }
   .table-data tbody tr:hover {
-    background: #faf9f7;
+    background: color-mix(in oklab, var(--color-accent-dim) 55%, white);
+  }
+  .table-data tbody tr:hover > :first-child {
+    box-shadow: inset 3px 0 0 var(--color-accent);
   }
   .table-data .r {
     text-align: right;
@@ -220,6 +373,85 @@
   }
 }
 
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pending {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Dialogs and menus open with a short fade and lift. */
+dialog[open] {
+  animation: pop 0.2s var(--ease-out);
+}
+dialog[open]::backdrop {
+  animation: fade 0.2s var(--ease-out);
+  backdrop-filter: blur(2px);
+}
+.menu-pop {
+  animation: pop 0.15s var(--ease-out);
+  transform-origin: top right;
+}
+/* Bars in meters and rankings grow in once. */
+.bar-grow {
+  transform-origin: left;
+  animation: grow 0.6s var(--ease-out) both;
+}
+.pending-line {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.pending-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, #fff, transparent);
+  animation: pending 0.9s var(--ease-in-out) infinite;
+}
+.pending-line.is-pending {
+  opacity: 0.8;
+}
+
 @keyframes shimmer {
   from {
     background-position: 200% 0;
@@ -230,7 +462,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton {
+  .skeleton,
+  .panel,
+  .title-band,
+  .hero,
+  .bar-grow,
+  .menu-pop,
+  dialog[open],
+  dialog[open]::backdrop,
+  .pending-line::after {
     animation: none;
   }
   * {

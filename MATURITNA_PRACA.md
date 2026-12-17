@@ -377,6 +377,9 @@ Výber definícií (úplný zoznam v [`docs/ANALYTICS_METHODOLOGY.md`](docs/ANAL
 | Poradie šampionátu | body zostupne, pri rovnosti viac víťazstiev, potom viac druhých miest atď. |
 | Medián čistej zastávky | medián času zastávok bez zdržania; medián preto, lebo pár veľmi pomalých zastávok by priemer skreslil |
 | Pohár mechanikov | súčet bodov za ocenenie najrýchlejšej zastávky v sezóne |
+| Body, ktoré ešte zostávajú | zostávajúce hlavné preteky × najviac bodov za jedny hlavné preteky v tejto sezóne + zostávajúce šprinty × najviac bodov za šprint; jazdec môže titul ešte získať, ak jeho body + tento súčet dosiahnu body lídra |
+| Víťazstvá z pole position | počet hlavných pretekov, ktoré vyhral jazdec z 1. miesta kvalifikácie, z pretekov so známym pole aj víťazom |
+| Forma | posledných päť výsledkov hlavných pretekov jazdca v poradí kôl |
 | Zostatok v čase | zostatok na konci dňa *d* = zostatok k dátumu uloženia − súčet transakcií po dni *d* |
 | Hodnotenie (náš priemer) | priemer hodnotení prepočítaných na 0–100; nejde o celkové hodnotenie z hry, ktorého váhy v uloženej hre nie sú |
 
@@ -407,8 +410,24 @@ Globálne vyhľadávanie (Ctrl+K) nájde jazdca, tím, preteky, sezónu aj strá
 klávesnicou; klávesové skratky zobrazí kláves „?“. Funkcie, ktoré by potrebovali zápis do dát
 (úpravy v tabuľke, hromadné akcie), aplikácia zámerne nemá, lebo uloženú hru len číta.
 
-**Stavy:** každá stránka má kostru pri načítaní, prázdny stav s ďalším krokom (napr. „Import the save
-again“ pri kariére importovanej pred pridaním rozšírených údajov) a chybovú stránku.
+**Vizuálna identita.** Aby aplikácia nepôsobila ako šablóna, má vlastné prvky: logo (štvorec v
+značkovej červenej so šikmým písmenom F), vzor „pretekárskych stôp“ (sústava kriviek) za nadpismi a
+farbu pre každú sekciu (prehľad, sezóny, preteky, jazdci, tímy, paddock, porovnania, dáta). Farba
+sekcie sa objavuje v nadpisovom páse, ikonách, záložkách a ukazovateľoch, takže používateľ vždy vie,
+kde je; každá z nich má voči bielej kontrast aspoň 4,5 : 1 (vypočítané). Prehľad sezóny, profil
+jazdca a profil tímu majú tmavý úvodný pás: na prehľade je stav boja o titul (koľko bodov ešte
+zostáva a koľko jazdcov môže titul ešte získať), na profiloch farba tímu, číslo jazdca a jeho
+posledné výsledky. Stránka pretekov má súhrn s pódiom a časovú os sezóny podľa víťazov. Ukazovatele
+boja o titul, premeny pole position a formy sú definované v kapitole 2.5 a na stránke Methodology.
+
+**Pohyb.** Krátke animácie (panely sa pri načítaní vysunú, ponuky a dialógy sa plynulo otvoria,
+stĺpce grafov narastú, pri prechode na inú stránku sa pod odkazom zobrazí priebeh) používajú
+dĺžky 100 – 500 ms a krivky zrýchlenia z témy Redwood [13]. Ak má používateľ v systéme zapnuté
+obmedzenie pohybu (`prefers-reduced-motion`), všetky animácie sa vypnú.
+
+**Stavy:** každá stránka má kostru pri načítaní v tvare stránky, prázdny stav s ďalším krokom (napr.
+„Import the save again“ pri kariére importovanej pred pridaním rozšírených údajov, alebo návrhy
+dvojíc na porovnanie jazdcov) a chybovú stránku s odkazmi späť do aplikácie.
 
 ### 2.7 Bezpečnosť a ochrana súkromia
 

@@ -4,6 +4,34 @@ Builds are numbered `0.1.N`, where N is the number of commits on `main` (see
 `scripts/build-number.mjs`); the current build is shown in the site footer. Entries are grouped by
 release; each release lists the build it ends with.
 
+## Visual elevation (Build 0.1.17)
+
+Added
+- Visual identity: new logo mark (red square with a slanted F), a colour per section (overview,
+  seasons, races, drivers, teams, paddock, compare, data) used in title bands, icons, tabs and meters,
+  section icons in every page header, and the racing-line pattern drawn in the section colour.
+- Overview rebuilt around a dark hero: championship leader and lead, title fight (points still
+  available and how many drivers can still win), season progress ring, next race; KPI cards
+  (constructors' leader, race winners, won from pole, retirements); podium with pole, fastest lap and
+  most places gained; form guide of the top eight.
+- Seasons as cards: champion or leader, runner-up, constructors' leader, winners and progress.
+- Race page summary: podium, race facts and headline numbers (classified, retirements, laps, winner's
+  grid slot, places changed). Season timeline on the calendar, coloured by each round's winner.
+- Driver and team identity heroes in the team colour, with the racing number or initials as a
+  watermark, the last five results (drivers) or the current line-up (teams).
+- Suggested pairs on the empty driver comparison; new 404 and error pages with links back into the app.
+- New metrics, documented on Methodology and in docs/ANALYTICS_METHODOLOGY.md: title fight, won from
+  pole, form guide, places changed.
+
+Changed
+- Motion with Redwood durations and easings: panels rise in, menus and dialogs pop, bars grow, the
+  navigation underline slides, a loading bar shows under a link while its page loads, cards lift on
+  hover. All of it is off with reduced motion.
+- Depth: soft layered shadows, panel headers with a section tick, a warmer canvas, a gradient primary
+  button with a press state; charts with smoother animation, rounded tooltips and end labels.
+- One style for inputs and selects (custom chevron, focus ring), a livelier upload area, and a loading
+  skeleton shaped like the page.
+
 ## Professional release (Build 0.1.16)
 
 Added

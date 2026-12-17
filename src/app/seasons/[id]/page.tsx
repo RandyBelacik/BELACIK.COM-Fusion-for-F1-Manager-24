@@ -14,6 +14,7 @@ import { Stat, StatStrip } from "@/components/ui/stat";
 import { driverName, fmtDate } from "@/lib/format";
 import { listSeasons } from "@/services/data";
 import { seasonOverview } from "@/services/views";
+import { CalendarRange } from "lucide-react";
 
 export const metadata: Metadata = { title: "Season" };
 
@@ -39,7 +40,7 @@ async function Season({ params }: { params: PageProps<"/seasons/[id]">["params"]
 
   return (
     <div className="space-y-4">
-      <PageHeader
+      <PageHeader icon={<CalendarRange strokeWidth={1.75} />}
         eyebrow="Season"
         title={
           <span className="flex items-center gap-2">

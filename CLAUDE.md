@@ -90,6 +90,9 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
   use `F1M24_SAMPLE_SAV=path npm test` for the real-save test.
 - Extended save data (`adapters/f1m24/extras.ts`, `ingestion/persist-extras.ts`) is replaced, not upserted, on
   every import of a source. Unverified game codes are shown as stored and marked "unverified".
+- Visual identity: per-section accent `--section` (`SECTION_COLORS` in `layout/nav.ts`), dark `.hero` for overview,
+  driver/team profiles (`layout/ProfileHero`), 404 and error; `.title-band` elsewhere; motion uses the Redwood easings and
+  must stay off under reduced motion. Inputs/selects use `.field`. See docs/UI_DESIGN_SYSTEM.md.
 - UI: light theme with the Oracle Redwood palette (values from Oracle JET 21.1.1 CSS variables, see
   docs/UI_DESIGN_SYSTEM.md); team colours go through `onLight()`; SERIES_COLORS live in `charts/palette.ts`
   so server components can import them (importing values from a "use client" module yields a reference).

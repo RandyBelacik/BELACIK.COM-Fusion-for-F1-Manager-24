@@ -14,13 +14,14 @@ import { listSeasons, listSources } from "@/services/data";
 import { deleteSourceAction, deleteWorkspaceAction, loadFixtureAction, removeFixtureAction } from "../actions";
 import { ConfirmSubmit } from "./confirm-submit";
 import { CopyLink } from "./copy-link";
+import { Database } from "lucide-react";
 
 export const metadata: Metadata = { title: "Data sources" };
 
 export default function SourcesPage({ searchParams }: PageProps<"/data/sources">) {
   return (
     <div className="space-y-4">
-      <PageHeader
+      <PageHeader icon={<Database strokeWidth={1.75} />}
         title="Data sources"
         description="Each career is kept separate. Only you can see the sources in your workspace."
       />

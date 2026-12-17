@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
 import { Panel } from "@/components/ui/panel";
+import { BookOpen } from "lucide-react";
 
 export const metadata: Metadata = { title: "Methodology" };
 
@@ -9,7 +10,10 @@ const DRIVER_METRICS: [string, string][] = [
   ["Win / podium", "Classified main-race finish in P1 / P1–P3."],
   ["Pole position", "Qualifying classification P1 (not the grid after penalties)."],
   ["Points", "All points recorded by the source, main race plus sprint."],
-  ["Average finish", "Mean of classified main-race finishing positions. DNF, DSQ and DNS are excluded, not imputed. Shown as — when there is no classified finish."],
+  [
+    "Average finish",
+    "Mean of classified main-race finishing positions. DNF, DSQ and DNS are excluded, not imputed. Shown as — when there is no classified finish.",
+  ],
   ["Average grid / qualifying", "Mean recorded grid position / qualifying position."],
   ["Points per start", "Points ÷ main-race starts. Sprint points are in the numerator; the denominator is main-race starts."],
   ["DNF rate", "Main-race DNFs ÷ starts. Disqualifications are counted separately."],
@@ -25,20 +29,37 @@ const TEAM_METRICS: [string, string][] = [
   ["Driver contribution", "Share of the team's points scored by each driver while driving for it."],
 ];
 
+const SEASON_METRICS: [string, string][] = [
+  [
+    "Title fight",
+    "Points still available = remaining main races × the most points one main race has paid this season + remaining sprints × the most a sprint has paid. A driver can still win the title if their points plus that total reach the leader's. Shown as open, not counted, when a sprint remains but none has been run yet. Ties on points are not resolved by countback.",
+  ],
+  ["Won from pole", "Main races in which the qualifying P1 also won, out of the races that have both a pole and a winner."],
+  ["Form guide", "A driver's last five main-race results in round order; retirements are marked, not ranked."],
+  ["Places changed", "Sum of |grid − finish| over classified finishers of one race: a rough measure of how much the order moved."],
+];
+
 const PADDOCK_METRICS: [string, string][] = [
   ["Pit stop time", "Stationary time: the sum of the stop's stage durations as recorded by the game. An incident delay is stored separately."],
   ["Median clean stop", "Median stationary time over stops without an incident delay, so a few very slow stops do not hide a crew's usual pace."],
   ["Pit crew championship", "Sum of the game's fastest-pit-stop award points per team in a season."],
-  ["Balance history", "Calculated backwards from the balance at the save date by removing each day's transactions. The opening balance is the result, not a stored value."],
+  [
+    "Balance history",
+    "Calculated backwards from the balance at the save date by removing each day's transactions. The opening balance is the result, not a stored value.",
+  ],
   ["Rating", "Our own mean of a person's attributes on a 0–100 scale. Not the game's overall rating, whose weighting is not stored in the save."],
   ["Current part design", "The design fitted to the cars at the save date; when none is fitted, the newest completed design."],
-  ["Unverified codes", "Contract positions other than race seats and reserve, and the units of part stat values, are shown as stored and marked where relevant."],
+  [
+    "Unverified codes",
+    "Contract positions other than race seats and reserve, and the units of part stat values, are shown as stored and marked where relevant.",
+  ],
 ];
 
 export default function AboutPage() {
   return (
     <div className="space-y-4">
       <PageHeader
+        icon={<BookOpen strokeWidth={1.75} />}
         eyebrow="About"
         title="Methodology"
         description="How data is stored and how every figure is calculated."
@@ -47,6 +68,9 @@ export default function AboutPage() {
         <div className="space-y-4">
           <Panel title="Driver metrics">
             <Definitions rows={DRIVER_METRICS} />
+          </Panel>
+          <Panel title="Season summary" subtitle="Overview and race pages">
+            <Definitions rows={SEASON_METRICS} />
           </Panel>
           <Panel title="Paddock metrics" subtitle="Contracts, finances, facilities, car parts and pit stops">
             <Definitions rows={PADDOCK_METRICS} />
@@ -58,17 +82,22 @@ export default function AboutPage() {
           </Panel>
           <Panel title="Championship standings">
             <p className="text-[13px] leading-6 text-fg-2">
-              Standings are derived from stored results on every request, never stored separately, so they cannot drift from the underlying data. Ordering: total points, then countback on main-race finishing positions (most wins, then most second places, and so on). Entrants still level share a position.
+              Standings are derived from stored results on every request, never stored separately, so they cannot drift from the underlying data. Ordering:
+              total points, then countback on main-race finishing positions (most wins, then most second places, and so on). Entrants still level share a
+              position.
             </p>
           </Panel>
           <Panel title="Missing data">
             <p className="text-[13px] leading-6 text-fg-2">
-              A value that is not available is shown as —, never as 0. Metrics are calculated only from data present in the selected scope; when a source does not provide a field (for example grid positions), the dependent metric is unavailable rather than estimated.
+              A value that is not available is shown as —, never as 0. Metrics are calculated only from data present in the selected scope; when a source does
+              not provide a field (for example grid positions), the dependent metric is unavailable rather than estimated.
             </p>
           </Panel>
           <Panel title="Data provenance">
             <p className="text-[13px] leading-6 text-fg-2">
-              Each record belongs to exactly one data source: an F1 Manager 24 career, an external dataset, or the development fixture. Sources never mix. The development fixture is fictional and is always marked <span className="rounded-sm border border-warn/40 px-1 text-[11px] text-warn">Fixture</span>.
+              Each record belongs to exactly one data source: an F1 Manager 24 career, an external dataset, or the development fixture. Sources never mix. The
+              development fixture is fictional and is always marked <span className="rounded-sm border border-warn/40 px-1 text-[11px] text-warn">Fixture</span>
+              .
             </p>
           </Panel>
         </div>

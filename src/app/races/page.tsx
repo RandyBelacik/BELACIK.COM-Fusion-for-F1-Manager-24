@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import clsx from "clsx";
 import { Flag } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge, FixtureBadge, StatusBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, PageSkeleton, TableWrap, TeamSwatch } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { SeasonSelect } from "@/components/ui/season-select";
+import { onLight } from "@/lib/color";
 import { driverName, fmtDate } from "@/lib/format";
 import { getDriversByIds, getTeamsByIds, listRaces, loadFacts, resolveSeason } from "@/services/data";
 
@@ -27,7 +29,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
   if (!season) {
     return (
       <div className="space-y-4">
-        <PageHeader title="Races" />
+        <PageHeader icon={<Flag strokeWidth={1.75} />} title="Races" />
         <Panel>
           <EmptyState
             icon={<Flag className="size-8" strokeWidth={1.25} />}
@@ -47,6 +49,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
   const driversById = new Map(driverRows.map((d) => [d.id, d]));
   const teamsById = new Map(teamRows.map((t) => [t.id, t]));
   const nextId = races.find((r) => !r.race.completed)?.race.id;
+  const done = races.filter((r) => r.race.completed).length;
   const who = (r?: { driverId: number; teamId: number }) => {
     const d = r && driversById.get(r.driverId);
     if (!r || !d) return <span className="text-fg-3">—</span>;
@@ -60,6 +63,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
   return (
     <div className="space-y-4">
       <PageHeader
+        icon={<Flag strokeWidth={1.75} />}
         title={
           <span className="flex items-center gap-2">
             {season.year} calendar <FixtureBadge kind={season.sourceKind} />
@@ -68,6 +72,43 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
         description={season.sourceName}
         actions={<SeasonSelect value={season.id} options={all.map((s) => ({ id: s.id, label: `${s.year}, ${s.sourceName}` }))} />}
       />
+      <Panel
+        title="Season timeline"
+        subtitle={`${done} of ${races.length} rounds run, ${new Set([...winners.values()].map((w) => w.driverId)).size} different winners, ${new Set([...poles.values()].map((p) => p.driverId)).size} different pole sitters, ${races.filter((r) => r.race.hasSprint).length} sprint weekends`}
+      >
+        <ol className="grid gap-1 [grid-template-columns:repeat(auto-fill,minmax(3.25rem,1fr))]" aria-label="Rounds">
+          {races.map(({ race }) => {
+            const w = winners.get(race.id);
+            const color = w ? onLight(teamsById.get(w.teamId)?.color ?? null) : undefined;
+            const d = w && driversById.get(w.driverId);
+            return (
+              <li key={race.id}>
+                <Link
+                  href={`/races/${race.id}`}
+                  title={`Round ${race.round}, ${race.name}${d ? `: won by ${driverName(d)}` : race.completed ? "" : ", not run yet"}`}
+                  className={clsx(
+                    "group flex h-14 flex-col justify-between rounded border px-1.5 pb-1 pt-1.5 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-raised)]",
+                    race.id === nextId
+                      ? "border-accent bg-accent-dim"
+                      : race.completed
+                        ? "border-line bg-panel"
+                        : "border-dashed border-line-strong bg-transparent",
+                  )}
+                  style={color ? { boxShadow: `inset 0 3px 0 ${color}` } : undefined}
+                >
+                  <span className="flex items-center justify-between text-[10px] text-fg-3">
+                    <span className="num">R{race.round}</span>
+                    {race.hasSprint && <span className="size-1.5 rounded-full bg-cyan" aria-label="Sprint" />}
+                  </span>
+                  <span className={clsx("font-mono text-[11px] font-semibold", d ? "text-fg" : "text-fg-3")}>
+                    {d ? (d.abbreviation ?? d.lastName.slice(0, 3).toUpperCase()) : race.id === nextId ? "Next" : "—"}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </Panel>
       <Panel flush>
         <TableWrap>
           <table className="table-data">
@@ -86,7 +127,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
             </thead>
             <tbody>
               {races.map(({ race, circuitName }) => (
-                <tr key={race.id}>
+                <tr key={race.id} className={race.id === nextId ? "bg-accent-dim/60" : undefined}>
                   <td className="r num text-fg-3">{race.round}</td>
                   <td>
                     <Link href={`/races/${race.id}`} className="font-medium hover:text-accent">

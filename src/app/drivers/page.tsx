@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { Users } from "lucide-react";
+import { UserRound, Users } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ButtonLink, EmptyState, Explain, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Drivers" };
 export default function DriversPage() {
   return (
     <div className="space-y-4">
-      <PageHeader title="Drivers" description="Career totals across every imported season." actions={<ButtonLink href="/compare/drivers">Compare drivers</ButtonLink>} />
+      <PageHeader icon={<UserRound strokeWidth={1.75} />} title="Drivers" description="Career totals across every imported season." actions={<ButtonLink href="/compare/drivers">Compare drivers</ButtonLink>} />
       <Suspense fallback={<PageSkeleton />}>
         <Directory />
       </Suspense>

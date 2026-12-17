@@ -17,11 +17,11 @@ export function Stat({
   tone?: "accent" | "pos" | "neg" | "warn";
 }) {
   return (
-    <div className="min-w-0 px-4 py-3">
-      <div className="eyebrow truncate">{label}</div>
+    <div className="min-w-0 px-4 py-3.5 transition-colors duration-200 hover:bg-[#fcfbfa]">
+      <div className="truncate text-xs font-medium text-fg-2">{label}</div>
       <div
         className={clsx(
-          "num mt-1 text-2xl font-semibold leading-8 tracking-tight",
+          "num mt-1 text-[26px] font-bold leading-8 tracking-[-0.025em]",
           tone === "pos" && "text-pos",
           tone === "neg" && "text-neg",
           tone === "warn" && "text-warn",

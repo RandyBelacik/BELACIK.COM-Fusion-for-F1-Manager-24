@@ -82,13 +82,17 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
             }
           }}
           className={clsx(
-            "flex flex-col items-center justify-center rounded-md border border-dashed px-6 py-10 text-center transition-colors",
-            dragging ? "border-accent bg-accent/5" : "border-line-strong bg-bg-2",
+            "relative flex flex-col items-center justify-center rounded-lg border-[1.5px] border-dashed px-6 py-12 text-center transition-all duration-200 focus-within:border-accent",
+            dragging
+              ? "scale-[1.01] border-accent bg-accent-dim shadow-[0_0_0_4px_rgb(14_114_151/0.12)]"
+              : "border-line-strong bg-[radial-gradient(420px_160px_at_50%_0%,color-mix(in_oklab,var(--section)_7%,transparent),transparent)] hover:border-fg-3",
           )}
         >
-          <FileUp className="mb-2 size-7 text-fg-3" strokeWidth={1.25} />
-          <label htmlFor="file" className="cursor-pointer text-sm font-medium text-accent hover:underline">
-            Choose a save file
+          <span className={clsx("icon-chip mb-3 size-14 rounded-full transition-transform duration-200 [&>svg]:size-6", dragging && "-translate-y-1")}>
+            <FileUp strokeWidth={1.6} />
+          </span>
+          <label htmlFor="file" className="cursor-pointer text-[15px] font-semibold text-accent after:absolute after:inset-0 hover:underline">
+            {dragging ? "Drop to select this file" : "Choose a save file"}
           </label>
           <span className="mt-1 text-xs text-fg-3">or drop it here. An F1 Manager 24 .sav or an extracted SQLite database, up to {fmtBytes(maxBytes)}.</span>
           <input
@@ -101,7 +105,13 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
           {file && (
-            <div className={clsx("mt-3 font-mono text-xs", tooLarge ? "text-neg" : "text-fg-2")}>
+            <div
+              className={clsx(
+                "relative mt-4 inline-flex items-center gap-2 rounded-full border bg-panel px-3 py-1 font-mono text-xs shadow-[var(--shadow-panel)]",
+                tooLarge ? "border-neg/40 text-neg" : "border-line text-fg-2",
+              )}
+            >
+              <span className={clsx("size-1.5 rounded-full", tooLarge ? "bg-neg" : "bg-pos")} aria-hidden />
               {file.name}, {fmtBytes(file.size)}
               {tooLarge && ", too large"}
             </div>
@@ -109,7 +119,7 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex min-w-64 flex-1 flex-col gap-1">
-            <span className="eyebrow">Career name (optional)</span>
+            <span className="text-xs font-medium text-fg-2">Career name (optional)</span>
             <input
               name="career"
               maxLength={80}
@@ -117,7 +127,7 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
               onChange={(e) => setCareer(e.target.value)}
               placeholder="Defaults to your team's name"
               disabled={!enabled || pending}
-              className="h-8 rounded border border-line-strong bg-elevated px-2.5 text-[13px] placeholder:text-fg-3"
+              className="field h-9"
             />
           </label>
           <button type="submit" disabled={!enabled || pending || !file || tooLarge} className={buttonClass("primary")}>

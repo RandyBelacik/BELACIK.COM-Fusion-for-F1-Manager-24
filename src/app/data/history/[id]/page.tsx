@@ -9,6 +9,7 @@ import { Panel } from "@/components/ui/panel";
 import { Stat, StatStrip } from "@/components/ui/stat";
 import { fmtBytes, fmtDateTime } from "@/lib/format";
 import { getImport } from "@/services/data";
+import { History } from "lucide-react";
 
 export const metadata: Metadata = { title: "Import detail" };
 
@@ -30,7 +31,7 @@ async function Detail({ params }: { params: PageProps<"/data/history/[id]">["par
   const durationMs = imp.finishedAt ? imp.finishedAt.getTime() - imp.startedAt.getTime() : null;
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow={`Import #${imp.id}`} title={<span className="font-mono text-lg">{imp.filename}</span>} actions={<StatusBadge status={imp.status} />} description={sourceName ? `Source: ${sourceName}` : undefined} />
+      <PageHeader icon={<History strokeWidth={1.75} />} eyebrow={`Import #${imp.id}`} title={<span className="font-mono text-lg">{imp.filename}</span>} actions={<StatusBadge status={imp.status} />} description={sourceName ? `Source: ${sourceName}` : undefined} />
       <StatStrip cols={6}>
         <Stat label="Extracted" value={imp.recordsExtracted} />
         <Stat label="Inserted" value={imp.recordsInserted} tone="pos" />

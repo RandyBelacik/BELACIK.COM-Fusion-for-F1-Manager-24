@@ -57,6 +57,16 @@ may use additional criteria, which would then be documented here once verified.
 Cumulative points after each round that has results; an entrant without a result in a round carries its
 total forward. Position progression ranks entrants by cumulative points after each round.
 
+## Season summary (`src/lib/analytics/season-summary.ts`, tested in `tests/analytics.test.ts`)
+
+| Metric | Definition |
+|---|---|
+| Points still available | Remaining main races × the highest points any driver scored in one main race of the season + remaining sprints × the highest sprint score. Derived from the results because the save's points system can be changed in the game; if a bonus point exists but nobody has scored it yet this season, the estimate is that bonus too low. Unknown (shown as "still open") when a sprint remains but no sprint has been run, and 0 once the season is completed. |
+| Title contenders | Drivers whose points + points still available ≥ the leader's points. The title is "decided" when only the leader remains. Ties are not resolved by countback, so the count can include a driver who could only tie. |
+| Won from pole | Main races where the qualifying P1 won, over races with both a known pole and a winner. |
+| Form guide | The last *n* (5) main-race results of a driver in round order; non-finishers are shown by status. |
+| Places changed | Per race: Σ \|grid − finish\| over classified finishers with a recorded grid. Not an overtake count (pit stops and retirements also change the order). |
+
 ## Head-to-head
 
 Over main races both drivers started: a classified finish beats a non-classified one; if neither is

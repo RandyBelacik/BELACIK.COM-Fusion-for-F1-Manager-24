@@ -5,15 +5,16 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PointsPerRoundChart } from "@/components/charts/points-bar-chart";
 import { TeamExtended } from "@/components/extended/team-extended";
-import { PageHeader } from "@/components/layout/page-header";
+import { ProfileHero } from "@/components/layout/profile-hero";
 import { FixtureBadge, StatusBadge } from "@/components/ui/badge";
-import { ButtonLink, Explain, PageSkeleton, PositionCell, TableWrap, TeamSwatch } from "@/components/ui/misc";
+import { Explain, PageSkeleton, PositionCell, TableWrap } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { Stat, StatStrip } from "@/components/ui/stat";
 import { computeTeamStats, constructorStandings } from "@/lib/analytics";
 import { onLight } from "@/lib/color";
 import { driverName, fmtNumber, fmtPercent, fmtPoints } from "@/lib/format";
 import { getDriversByIds, getTeam, listSeasons, loadFacts } from "@/services/data";
+import { GitCompareArrows, Shield } from "lucide-react";
 
 export const metadata: Metadata = { title: "Constructor profile" };
 
@@ -50,24 +51,72 @@ async function Team({ params }: { params: PageProps<"/teams/[id]">["params"] }) 
     return rs.length ? Math.round(rs.reduce((a, r) => a + r.points, 0) * 10) / 10 : null;
   });
 
+  const latestMine = latest ? mine.filter((r) => r.seasonId === latest.season.id) : [];
+  const lineup = [...new Set(latestMine.map((r) => r.driverId))]
+    .map((did) => ({ driver: drivers.get(did)!, points: latestMine.filter((r) => r.driverId === did).reduce((a, r) => a + r.points, 0) }))
+    .filter((l) => l.driver)
+    .sort((a, b) => b.points - a.points)
+    .slice(0, 4);
+  const initials = t.name
+    .split(/\s+/)
+    .filter((w) => /^[A-Za-z]/.test(w) && !/^(F1|Racing|Team)$/i.test(w))
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+
   return (
     <div className="space-y-4">
-      <PageHeader
-        eyebrow="Constructor"
-        title={
+      <ProfileHero
+        eyebrow={
           <span className="flex items-center gap-2">
-            <TeamSwatch color={t.color} className="h-5" /> {t.name} <FixtureBadge kind={row.sourceKind} />
+            <Shield className="size-3.5" aria-hidden /> Constructor <FixtureBadge kind={row.sourceKind} />
           </span>
         }
+        title={t.name}
+        color={t.color}
+        watermark={initials}
         meta={[
           { label: "Base", value: t.nationality },
+          { label: "Seasons", value: perSeason.length ? String(perSeason.length) : null },
+          {
+            label: latest?.season.status === "completed" ? `${latest.season.year} result` : `${latest?.season.year ?? ""} standing`,
+            value: latest?.pos ? `P${latest.pos}` : null,
+          },
           { label: "Career", value: row.sourceName },
         ]}
-        actions={<ButtonLink href={`/compare/teams?ids=${id}`}>Compare</ButtonLink>}
-      />
+        actions={
+          <Link
+            href={`/compare/teams?ids=${id}`}
+            className="glass inline-flex h-8 items-center gap-1.5 px-3 text-[13px] font-medium transition-colors hover:bg-white/15"
+          >
+            <GitCompareArrows className="size-4" aria-hidden /> Compare
+          </Link>
+        }
+      >
+        {lineup.length > 0 && (
+          <div className="glass min-w-64 p-3.5">
+            <div className="text-xs font-medium text-white/60">{latest!.season.year} line-up</div>
+            <ul className="mt-2 space-y-1.5">
+              {lineup.map(({ driver, points }) => (
+                <li key={driver.id} className="flex items-baseline justify-between gap-6 text-sm">
+                  <Link href={`/drivers/${driver.id}`} className="font-semibold hover:underline">
+                    {driverName(driver)}
+                  </Link>
+                  <span className="num text-white/70">{fmtPoints(points)} pts</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </ProfileHero>
       <StatStrip cols={6}>
         <Stat label="Race weekends" value={career.raceWeekends} />
-        <Stat label="Wins" value={career.wins} tone={career.wins ? "accent" : undefined} hint={`${career.oneTwos} one-two finish${career.oneTwos === 1 ? "" : "es"}`} />
+        <Stat
+          label="Wins"
+          value={career.wins}
+          tone={career.wins ? "accent" : undefined}
+          hint={`${career.oneTwos} one-two finish${career.oneTwos === 1 ? "" : "es"}`}
+        />
         <Stat label="Podiums" value={career.podiums} />
         <Stat label="Points" value={fmtPoints(career.points)} hint={`${fmtNumber(career.pointsPerRace, 2)} per race`} />
         <Stat label="Avg finish" value={fmtNumber(career.avgFinish, 1)} hint="classified entries" />

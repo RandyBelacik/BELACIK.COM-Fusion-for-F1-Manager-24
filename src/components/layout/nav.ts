@@ -45,6 +45,26 @@ export const NAV: NavItem[] = [
   },
 ];
 
+/**
+ * Section colours (Redwood data-visualisation hues, darkened where needed to reach 4.5:1 on white).
+ * The header publishes the current one as the CSS variable --section.
+ */
+export const SECTION_COLORS: { match: string; color: string }[] = [
+  { match: "/dashboard", color: "#c74634" },
+  { match: "/seasons", color: "#245d63" },
+  { match: "/races", color: "#a35a10" },
+  { match: "/drivers", color: "#0e7297" },
+  { match: "/teams", color: "#317a45" },
+  { match: "/paddock", color: "#6c3fb5" },
+  { match: "/compare", color: "#83401e" },
+  { match: "/data", color: "#4e4137" },
+  { match: "/about", color: "#514c47" },
+];
+
+export function sectionColor(pathname: string) {
+  return SECTION_COLORS.find((s) => isActive(pathname, s.match))?.color ?? "#c74634";
+}
+
 export function isActive(pathname: string, prefix: string) {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }

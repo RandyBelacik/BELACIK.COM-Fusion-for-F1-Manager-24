@@ -5,9 +5,43 @@ Direction: a light enterprise analytics product in the style of Oracle's Redwood
 sparingly), so the data reads like a business report rather than a template dashboard. Team colours
 are the only saturated colours in the data; status colours only signal status.
 
-Brand: **BELACIK.COM Fusion**, subtitle "F1 Manager 24". Text wordmark (`layout/Wordmark`) with a
-small brand-red square; app icon `src/app/icon.svg`. The one decorative element is a contour pattern of
-racing lines (`public/pattern-lines.svg`) behind page titles.
+Brand: **BELACIK.COM Fusion**, subtitle "F1 Manager 24". Text wordmark (`layout/Wordmark`) with the
+logo mark (`LogoMark`: a brand-red rounded square with a slanted white "F" and a darker lower corner);
+app icon `src/app/icon.svg` uses the same mark. The signature decorative element is a contour pattern of
+racing lines (`public/pattern-lines.svg`), used as a CSS mask so it takes the colour of the surface it
+sits on (section colour on title bands, white on dark heroes).
+
+## Identity and surfaces (visual elevation release)
+
+Redwood's public material describes the language as "organic and human" and image-led; Oracle's
+product pages pair large dark or photographic hero areas with calm white content and warm off-white
+tiles (#FCFBFA). Only the marketing HTML of oracle.com could be studied (no CSS access), so the
+surfaces below are our own interpretation, built on the Redwood tokens.
+
+| Surface | Class | Use |
+|---|---|---|
+| Canvas | `body` | Warm grey with two very faint radial tints (section colour top right, teal bottom left) |
+| Title band | `.title-band` | Standard page header: white to 5 % section tint, 3 px section-coloured top rule, racing-line pattern on the right |
+| Dark hero | `.hero` | Signature surface for the overview, driver and team identity (`layout/ProfileHero`), 404 and error pages: warm dark gradient, glow in `--hero-glow` (brand red by default, the team colour on profiles), white pattern at 14 % |
+| Glass card | `.glass` | Secondary cards on a dark hero (season progress, next race, form, line-up) |
+| Panel | `.panel`, `.panel-link` | Content surfaces; `.panel-link` lifts 1 px with a stronger shadow on hover for clickable cards |
+| Icon chip | `.icon-chip` | Section icon on a 10 % tint of the section colour |
+
+Section colours: every top-level section has its own accent (`SECTION_COLORS` in `layout/nav.ts`),
+exposed as the CSS variable `--section` by the header, so sections are recognisable without changing
+the shared layout. All pass 4.5:1 on white (computed): Overview #C74634 (4.82), Seasons #245D63 (7.44),
+Races #A35A10 (5.21), Drivers #0E7297 (5.42), Teams #317A45 (5.25), Paddock #6C3FB5 (6.96), Compare
+#83401E (7.73), Data #4E4137 (9.84), About #514C47. The section colour appears in the title-band rule,
+eyebrows, panel title ticks, icon chips, active tabs and meters; links and buttons stay teal.
+
+## Motion
+
+Durations and easings come from the Redwood theme (`oj-redwood.css` in `@oracle/oraclejet` 21.1.1):
+100–500 ms, ease-out `cubic-bezier(0, 0, 0.2, 1)` and ease-in-out `cubic-bezier(0.4, 0, 0.2, 1)`, as
+`--ease-out` / `--ease-in-out`. Used for: panels and heroes rising in (300 ms), menus and dialogs popping
+in (150 ms), bars growing from zero, the navigation underline, a pending bar under a navigation link
+while its page loads (`useLinkStatus`), card lift on hover and a 2 % press on buttons. Charts animate in
+700 ms with a cubic ease-out. `prefers-reduced-motion: reduce` turns all of it off.
 
 ## Palette source
 
@@ -37,7 +71,9 @@ the canvas; accent 5.42:1; warn 5.83:1; neg 5.52:1; pos 6.07:1; white on the hea
 meet the 4.5:1 AA minimum for normal text. Light team colours (e.g. Haas white) are darkened towards
 warm grey by `onLight()` in `src/lib/color.ts` so they stay visible on white.
 
-Radius 2/4/6 px, a 1 px border plus a barely visible shadow on panels, no gradients. Headings use weight
+Radius 2/4/6 px, a 1 px border plus a soft two-layer shadow on panels (`--shadow-panel`, `--shadow-raised`
+for hover and menus). Gradients are limited to surfaces (heroes, title bands, panel headers, the
+primary button) and never carry data. Headings use weight
 800 like Redwood. Charts (`components/charts/echart.tsx`) use the same greys and the Redwood DVT palette
 (`components/charts/palette.ts`) when an entrant has no team colour.
 
@@ -59,11 +95,14 @@ Shown in the site footer.
 | Component | Notes |
 |---|---|
 | `layout/SiteHeader`, `layout/SubNav`, `layout/SiteFooter` | Dark header band with top navigation (Overview, Seasons, Races, Drivers, Teams, Paddock, Compare, Data); Paddock, Compare and Data have tabs; footer shows the build number. Only real routes (`layout/nav.ts`) |
-| `layout/PageHeader` | Title band: eyebrow, title, a labelled facts row (`meta`) instead of "A · B · C" strings, actions |
+| `layout/PageHeader` | Title band: section icon chip, eyebrow, title, a labelled facts row (`meta`) instead of "A · B · C" strings, actions |
+| `layout/ProfileHero`, `FormChips` | Dark identity band for drivers and teams: team-colour glow and edge, outlined racing number or initials as a watermark, facts row, form chips or line-up card |
+| `race/race-summary` | Podium steps, race facts (pole, fastest lap, most places gained) and headline numbers, shared by the overview and the race page |
 | `layout/FixtureBanner` | Shown whenever fictional fixture data exists |
 | `ui/Panel`, `ui/Stat`, `ui/StatStrip` | Surfaces and KPI rows |
 | `ui/Badge`, `FixtureBadge`, `StatusBadge` | Status semantics |
-| `ui/misc` | TeamSwatch, PositionCell, EmptyState, ButtonLink, Skeleton/PageSkeleton, Explain |
+| `ui/misc` | TeamSwatch, PositionCell, EmptyState, ButtonLink, Skeleton/PageSkeleton (shaped like a page: title band, KPI row, table rows), Explain |
+| `.field`, `.field-dark` | One style for inputs and selects: custom chevron, teal focus ring, dark variant for heroes |
 | `ui/SeasonSelect`, `ui/EntityPicker`, `ScopeSelect`, `SourceSelect` | URL-state controls (shareable views) |
 | `tables/standings`, `tables/metric-matrix`, `tables/sortable` | Data tables with sticky headers, sortable columns (`aria-sort`) |
 | `tables/DataGrid` | Long browsable lists (drivers, constructors, driver market): toolbar with search, select filters, toggles, result count, column chooser, compact/comfortable rows and CSV export of the rows and columns on screen; the body scrolls inside the panel so the header stays visible; column and density choices persist in localStorage per grid |
@@ -90,8 +129,9 @@ they do not collide with screen-reader quick keys in browse mode.
 
 ## States
 
-Every data view has a skeleton (Suspense fallback), an empty state with a next action, and error
-handling (`app/error.tsx`, `not-found.tsx`). Import shows pending, success (per-entity counts and
+Every data view has a skeleton (Suspense fallback), an empty state with a next action (the driver
+comparison suggests starting pairs from the standings), and error handling (`app/error.tsx`,
+`not-found.tsx`, both on the dark hero with links back into the app). Import shows pending, success (per-entity counts and
 warnings), duplicate and failure (with details) states.
 
 ## Accessibility

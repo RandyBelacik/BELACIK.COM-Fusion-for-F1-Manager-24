@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { Activity } from "lucide-react";
+import { Activity, GitCompareArrows } from "lucide-react";
 import { BarCompareChart } from "@/components/charts/bar-compare-chart";
 import { ProgressionChart } from "@/components/charts/progression-chart";
 import { PageHeader } from "@/components/layout/page-header";
@@ -31,7 +31,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
   if (!sc.source) {
     return (
       <div className="space-y-4">
-        <PageHeader title="Team comparison" />
+        <PageHeader icon={<GitCompareArrows strokeWidth={1.75} />} title="Team comparison" />
         <Panel>
           <EmptyState icon={<Activity className="size-8" strokeWidth={1.25} />} title="Nothing to compare yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
         </Panel>
@@ -68,7 +68,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
 
   return (
     <div className="space-y-4">
-      <PageHeader
+      <PageHeader icon={<GitCompareArrows strokeWidth={1.75} />}
         title="Team comparison"
         description={`${sc.source.name}, ${scopeLabel}`}
         actions={

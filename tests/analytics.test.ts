@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { computeDriverStats, computeTeamStats, constructorStandings, driverStandings, headToHead, pointsProgression, positionProgression } from "@/lib/analytics";
+import {
+  computeDriverStats,
+  computeTeamStats,
+  constructorStandings,
+  driverStandings,
+  headToHead,
+  pointsProgression,
+  placesChanged,
+  poleConversion,
+  positionProgression,
+  recentForm,
+  titleFight,
+} from "@/lib/analytics";
 import { quali, res } from "./helpers/facts";
 
 describe("computeDriverStats", () => {
@@ -145,5 +157,52 @@ describe("headToHead", () => {
     expect(h.neitherClassified).toBe(1);
     expect(h.asTeammates).toEqual({ races: 3, raceAhead: [1, 1] });
     expect(h.qualifyingAhead).toEqual([1, 1]);
+  });
+});
+
+describe("season summary", () => {
+  const r = (driverId: number, round: number, pos: number | null, points: number, session: "race" | "sprint" = "race") =>
+    res({ driverId, round, pos, points, session });
+
+  it("estimates the points still available from this season's maxima and counts contenders", () => {
+    const results = [r(1, 1, 1, 26), r(2, 1, 2, 18), r(3, 1, 3, 15), r(1, 2, 1, 8, "sprint")];
+    const standings = [{ points: 34 }, { points: 18 }, { points: 5 }];
+    const tf = titleFight(standings, results, [{ hasSprint: false }], false);
+    expect(tf).toMatchObject({ maxRace: 26, maxSprint: 8, available: 26, contenders: 2, decided: false });
+    const decided = titleFight([{ points: 60 }, { points: 18 }], results, [{ hasSprint: false }], false);
+    expect(decided.decided).toBe(true);
+  });
+
+  it("returns null availability when a remaining sprint has no observed maximum", () => {
+    const tf = titleFight([{ points: 25 }, { points: 18 }], [r(1, 1, 1, 25), r(2, 1, 2, 18)], [{ hasSprint: true }], false);
+    expect(tf.available).toBeNull();
+    expect(tf.contenders).toBe(2);
+    expect(tf.decided).toBe(false);
+  });
+
+  it("treats a completed season as decided", () => {
+    expect(titleFight([{ points: 25 }, { points: 18 }], [r(1, 1, 1, 25)], [], true)).toMatchObject({ available: 0, contenders: 1, decided: true });
+  });
+
+  it("counts wins from pole and keeps recent form in round order", () => {
+    const results = [r(1, 1, 1, 25), r(2, 2, 1, 25), r(1, 2, 2, 18), r(1, 3, null, 0)];
+    const quali = [
+      { raceId: 1, seasonId: 1, round: 1, driverId: 1, teamId: 1, position: 1 },
+      { raceId: 2, seasonId: 1, round: 2, driverId: 1, teamId: 1, position: 1 },
+    ];
+    expect(poleConversion(results, quali)).toEqual({ races: 2, converted: 1 });
+    expect(recentForm(1, results, 2).map((x) => x.round)).toEqual([2, 3]);
+  });
+
+  it("places changed sums |grid − finish| over classified finishers only", () => {
+    expect(
+      placesChanged([
+        { gridPosition: 3, finishPosition: 1 },
+        { gridPosition: 1, finishPosition: 4 },
+        { gridPosition: 2, finishPosition: null },
+        { gridPosition: null, finishPosition: 2 },
+      ]),
+    ).toBe(5);
+    expect(placesChanged([{ gridPosition: 1, finishPosition: null }])).toBeNull();
   });
 });

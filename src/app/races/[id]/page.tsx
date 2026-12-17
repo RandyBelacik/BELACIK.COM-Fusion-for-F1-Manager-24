@@ -3,8 +3,9 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ChevronLeft, ChevronRight, Timer } from "lucide-react";
+import { ChevronLeft, ChevronRight, Flag, Timer } from "lucide-react";
 import { RaceExtended } from "@/components/extended/race-extended";
+import { Podium, RaceFacts, RaceNumbers } from "@/components/race/race-summary";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge, FixtureBadge, StatusBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, Explain, PageSkeleton, PositionCell, TableWrap, TeamSwatch } from "@/components/ui/misc";
@@ -34,7 +35,9 @@ function ResultTable({ rows }: { rows: Rows }) {
             <th>Driver</th>
             <th>Team</th>
             <th className="r">Grid</th>
-            <th className="r" title="Positions gained (grid − finish), classified finishers only">+/−</th>
+            <th className="r" title="Positions gained (grid − finish), classified finishers only">
+              +/−
+            </th>
             <th className="r">Laps</th>
             <th>Status</th>
             <th className="r">Pts</th>
@@ -66,7 +69,9 @@ function ResultTable({ rows }: { rows: Rows }) {
                   </Link>
                 </td>
                 <td className="r num text-fg-2">{result.gridPosition ?? "—"}</td>
-                <td className={`r num ${delta == null ? "text-fg-3" : delta > 0 ? "text-pos" : delta < 0 ? "text-neg" : "text-fg-3"}`}>{delta == null ? "—" : fmtSigned(delta, 0)}</td>
+                <td className={`r num ${delta == null ? "text-fg-3" : delta > 0 ? "text-pos" : delta < 0 ? "text-neg" : "text-fg-3"}`}>
+                  {delta == null ? "—" : fmtSigned(delta, 0)}
+                </td>
                 <td className="r num text-fg-2">{result.lapsCompleted ?? "—"}</td>
                 <td>
                   <StatusBadge status={result.status} />
@@ -91,10 +96,12 @@ async function Race({ params }: { params: PageProps<"/races/[id]">["params"] }) 
   const main = results.filter((r) => r.result.session === "race");
   const sprint = results.filter((r) => r.result.session === "sprint");
   const poleMs = qualifying[0]?.q.bestLapMs ?? null;
+  const winner = main.find((r) => r.result.finishPosition === 1);
 
   return (
     <div className="space-y-4">
       <PageHeader
+        icon={<Flag strokeWidth={1.75} />}
         eyebrow={`Round ${race.race.round}, ${race.season.year}`}
         title={
           <span className="flex items-center gap-2">
@@ -129,57 +136,71 @@ async function Race({ params }: { params: PageProps<"/races/[id]">["params"] }) 
           <EmptyState title="No results yet">This round has not been run in the imported data.</EmptyState>
         </Panel>
       ) : (
-        <div className="grid gap-4 xl:grid-cols-3">
-          <div className="space-y-4 xl:col-span-2">
-            <Panel title="Race classification" flush>
-              <ResultTable rows={main} />
-            </Panel>
-            {sprint.length > 0 && (
-              <Panel title="Sprint classification" flush>
-                <ResultTable rows={sprint} />
-              </Panel>
-            )}
-          </div>
-          <Panel title="Qualifying" flush>
-            {qualifying.length ? (
-              <TableWrap>
-                <table className="table-data">
-                  <thead>
-                    <tr>
-                      <th className="r w-10">Pos</th>
-                      <th>Driver</th>
-                      <th className="r">Best lap</th>
-                      <th className="r">Gap</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {qualifying.map(({ q, driver, team }) => (
-                      <tr key={q.id}>
-                        <td className="r">
-                          <PositionCell position={q.position} />
-                        </td>
-                        <td>
-                          <span className="flex items-center gap-2">
-                            <TeamSwatch color={team.color} />
-                            <span className="font-mono text-[11px] text-fg-3">{driverCode(driver)}</span>
-                            {driver.lastName}
-                          </span>
-                        </td>
-                        <td className="r num text-xs">{fmtLapTime(q.bestLapMs)}</td>
-                        <td className="r num text-xs text-fg-3">{poleMs != null && q.bestLapMs != null && q.position > 1 ? `+${((q.bestLapMs - poleMs) / 1000).toFixed(3)}` : "—"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableWrap>
-            ) : (
-              <p className="p-4 text-[13px] text-fg-3">No qualifying data in this source.</p>
-            )}
-            <div className="border-t border-line px-4 pb-3">
-              <Explain>Qualifying position is the final qualifying classification. The race grid can differ because of penalties.</Explain>
+        <>
+          <Panel
+            title="Race summary"
+            subtitle={winner ? `${driverName(winner.driver)} won the ${race.race.name}` : undefined}
+          >
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,14rem)] lg:items-center">
+              <Podium rows={main} />
+              <RaceFacts results={{ results, qualifying }} />
+              <RaceNumbers rows={results} />
             </div>
           </Panel>
-        </div>
+          <div className="grid gap-4 xl:grid-cols-3">
+            <div className="space-y-4 xl:col-span-2">
+              <Panel title="Race classification" flush>
+                <ResultTable rows={main} />
+              </Panel>
+              {sprint.length > 0 && (
+                <Panel title="Sprint classification" flush>
+                  <ResultTable rows={sprint} />
+                </Panel>
+              )}
+            </div>
+            <Panel title="Qualifying" flush>
+              {qualifying.length ? (
+                <TableWrap>
+                  <table className="table-data">
+                    <thead>
+                      <tr>
+                        <th className="r w-10">Pos</th>
+                        <th>Driver</th>
+                        <th className="r">Best lap</th>
+                        <th className="r">Gap</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {qualifying.map(({ q, driver, team }) => (
+                        <tr key={q.id}>
+                          <td className="r">
+                            <PositionCell position={q.position} />
+                          </td>
+                          <td>
+                            <span className="flex items-center gap-2">
+                              <TeamSwatch color={team.color} />
+                              <span className="font-mono text-[11px] text-fg-3">{driverCode(driver)}</span>
+                              {driver.lastName}
+                            </span>
+                          </td>
+                          <td className="r num text-xs">{fmtLapTime(q.bestLapMs)}</td>
+                          <td className="r num text-xs text-fg-3">
+                            {poleMs != null && q.bestLapMs != null && q.position > 1 ? `+${((q.bestLapMs - poleMs) / 1000).toFixed(3)}` : "—"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TableWrap>
+              ) : (
+                <p className="p-4 text-[13px] text-fg-3">No qualifying data in this source.</p>
+              )}
+              <div className="border-t border-line px-4 pb-3">
+                <Explain>Qualifying position is the final qualifying classification. The race grid can differ because of penalties.</Explain>
+              </div>
+            </Panel>
+          </div>
+        </>
       )}
 
       <Suspense fallback={null}>

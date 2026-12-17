@@ -62,7 +62,7 @@ export function EntityPicker({ options, selected, max = 6, noun }: { options: Pi
               setAdding("");
               if (id) push([...selected, id]);
             }}
-            className="h-8 rounded border border-dashed border-line-strong bg-transparent pl-7 pr-2 text-[13px] text-fg-2 hover:border-fg-3"
+            className="field border-dashed bg-transparent pl-7 text-fg-2 shadow-none"
           >
             <option value="">Add {noun}…</option>
             {options
@@ -91,7 +91,7 @@ export function ScopeSelect({ seasons, value }: { seasons: { id: number; year: n
   const [pending, start] = useTransition();
   return (
     <label className="flex items-center gap-2">
-      <span className="eyebrow">Scope</span>
+      <span className="text-xs font-medium text-fg-2">Scope</span>
       <select
         value={value}
         disabled={pending}
@@ -100,7 +100,7 @@ export function ScopeSelect({ seasons, value }: { seasons: { id: number; year: n
           next.set("scope", e.target.value);
           start(() => router.push(`${pathname}?${next.toString()}`, { scroll: false }));
         }}
-        className="h-8 rounded border border-line-strong bg-elevated px-2 text-[13px]"
+        className="field"
       >
         <option value="all">All seasons</option>
         {seasons.map((s) => (
@@ -121,7 +121,7 @@ export function SourceSelect({ sources, value }: { sources: { id: number; name: 
   if (sources.length < 2) return null;
   return (
     <label className="flex items-center gap-2">
-      <span className="eyebrow">Source</span>
+      <span className="text-xs font-medium text-fg-2">Source</span>
       <select
         value={value}
         disabled={pending}
@@ -132,7 +132,7 @@ export function SourceSelect({ sources, value }: { sources: { id: number; name: 
             }),
           )
         }
-        className="h-8 rounded border border-line-strong bg-elevated px-2 text-[13px]"
+        className="field"
       >
         {sources.map((s) => (
           <option key={s.id} value={s.id}>
