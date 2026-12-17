@@ -1,6 +1,6 @@
 # BELACIK.COM Fusion (for F1 Manager 24) – maturitná práca
 
-Tento repozitár je **praktická časť maturitnej práce** autora Sergeja (GitHub
+Tento repozitár je **praktická časť maturitnej práce** autora Randy Belacik (GitHub
 [RandyBelacik](https://github.com/RandyBelacik)). Pracovný názov práce: *Databázový a analytický systém
 na spracovanie dát z motoršportových simulácií*.
 
