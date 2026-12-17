@@ -69,12 +69,13 @@ export async function getDriverExtended(driverId: number) {
       .where(and(eq(driverCareerRecords.driverId, driverId), inScope))
       .orderBy(asc(driverCareerRecords.series), asc(driverCareerRecords.season)),
     db
-      .select({ raceId: practiceResults.raceId, round: races.round, raceName: races.name, session: practiceResults.session, bestLapMs: practiceResults.bestLapMs, laps: practiceResults.laps })
+      .select({ raceId: practiceResults.raceId, year: seasons.year, round: races.round, raceName: races.name, session: practiceResults.session, bestLapMs: practiceResults.bestLapMs, laps: practiceResults.laps })
       .from(practiceResults)
       .innerJoin(races, eq(races.id, practiceResults.raceId))
+      .innerJoin(seasons, eq(seasons.id, races.seasonId))
       .innerJoin(drivers, eq(drivers.id, practiceResults.driverId))
       .where(and(eq(practiceResults.driverId, driverId), inScope))
-      .orderBy(asc(races.round), asc(practiceResults.session)),
+      .orderBy(desc(seasons.year), asc(races.round), asc(practiceResults.session)),
     db
       .select({ durationMs: pitStops.durationMs, incidentDelayMs: pitStops.incidentDelayMs })
       .from(pitStops)

@@ -388,7 +388,7 @@ export const driverCareerRecords = pgTable(
   },
   (t) => [
     uniqueIndex("career_records_before_uq").on(t.driverId, t.series).where(sql`${t.scope} = 'before_game'`),
-    uniqueIndex("career_records_season_uq").on(t.driverId, t.series, t.season).where(sql`${t.scope} = 'season'`),
+    uniqueIndex("career_records_season_uq").on(t.driverId, t.series, t.season, t.teamId).where(sql`${t.scope} = 'season'`),
     check("career_records_season_scope", sql`(${t.scope} = 'season') = (${t.season} IS NOT NULL)`),
     check("career_records_series", sql`${t.series} BETWEEN 1 AND 3`),
     check("career_records_counts", sql`${t.wins} <= ${t.starts} AND ${t.podiums} <= ${t.starts}`),

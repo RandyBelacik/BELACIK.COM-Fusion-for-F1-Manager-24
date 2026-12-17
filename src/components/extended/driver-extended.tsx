@@ -34,13 +34,14 @@ export async function DriverExtended({
   const practice = new Map<
     number,
     {
+      year: number;
       round: number;
       raceName: string;
       s: Record<number, { bestLapMs: number | null; laps: number | null }>;
     }
   >();
   for (const r of x.practice) {
-    const e = practice.get(r.raceId) ?? practice.set(r.raceId, { round: r.round, raceName: r.raceName, s: {} }).get(r.raceId)!;
+    const e = practice.get(r.raceId) ?? practice.set(r.raceId, { year: r.year, round: r.round, raceName: r.raceName, s: {} }).get(r.raceId)!;
     e.s[r.session] = { bestLapMs: r.bestLapMs, laps: r.laps };
   }
 
@@ -194,6 +195,7 @@ export async function DriverExtended({
               <table className="table-data">
                 <thead>
                   <tr>
+                    <th>Season</th>
                     <th className="r">Rd</th>
                     <th>Grand Prix</th>
                     {[1, 2, 3].map((s) => (
@@ -205,9 +207,10 @@ export async function DriverExtended({
                 </thead>
                 <tbody>
                   {[...practice.entries()]
-                    .sort((a, b) => a[1].round - b[1].round)
+                    .sort((a, b) => b[1].year - a[1].year || a[1].round - b[1].round)
                     .map(([raceId, e]) => (
                       <tr key={raceId}>
+                        <td className="num text-fg-3">{e.year}</td>
                         <td className="r num text-fg-3">{e.round}</td>
                         <td>
                           <Link href={`/races/${raceId}`} className="hover:text-accent">

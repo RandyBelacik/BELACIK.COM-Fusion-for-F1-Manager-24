@@ -1,0 +1,2 @@
+DROP INDEX "career_records_season_uq";--> statement-breakpoint
+CREATE UNIQUE INDEX "career_records_season_uq" ON "driver_career_records" USING btree ("driver_id","series","season","team_id") WHERE "driver_career_records"."scope" = 'season';

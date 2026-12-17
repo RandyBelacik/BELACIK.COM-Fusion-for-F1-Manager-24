@@ -317,7 +317,8 @@ function findExtrasErrors(x: CanonicalExtras, driverRefs: Set<string>, teamRefs:
     driver(c.driverRef, "contract");
     if (c.staffRef && !staffRefs.has(c.staffRef)) errors.push(`contract: unknown staff ${c.staffRef}`);
   }
-  dupes("career record", x.careerRecords.map((r) => `${r.driverRef}|${r.scope}|${r.series}|${r.season ?? ""}`));
+  // A driver who changed teams during a season has one per-season record per team.
+  dupes("career record", x.careerRecords.map((r) => `${r.driverRef}|${r.scope}|${r.series}|${r.season ?? ""}|${r.teamRef ?? ""}`));
   for (const r of x.careerRecords) {
     driver(r.driverRef, "career record");
     team(r.teamRef, "career record");

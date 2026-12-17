@@ -131,6 +131,23 @@ describe("extended data persistence", () => {
     await expect(db.update(contracts).set({ staffId: c.staffId ?? 1, driverId: c.driverId ?? 1 }).where(eq(contracts.id, c.id))).rejects.toThrow();
   });
 
+  it("keeps one per-season career record per team for a driver who changed teams mid-season", async () => {
+    const ds = withExtras(1);
+    const [d1] = ds.drivers;
+    const [t1, t2] = ds.teams;
+    const rec = { driverRef: d1.ref, scope: "season" as const, series: 1, season: 2020, starts: 1, wins: 0, podiums: 0, points: 2 };
+    ds.extras!.careerRecords = [
+      { ...rec, teamRef: t1.ref },
+      { ...rec, teamRef: t2.ref, starts: 16, points: 0 },
+    ];
+    const out = await importDataset(db, ws.id, ds, "team change");
+    expect(out.status).toBe("succeeded");
+    if (out.status === "succeeded") expect(out.summary.entities.careerRecords.inserted).toBe(2);
+    ds.extras!.careerRecords.push({ ...rec, teamRef: t1.ref });
+    const dup = await importDataset(db, ws.id, ds, "true duplicate");
+    expect(dup.status).toBe("failed");
+  });
+
   it("rejects extras that reference unknown teams or drivers", async () => {
     const ds = withExtras(1);
     ds.extras!.teamFinances = [{ teamRef: "no-such-team", balance: 1 }];
