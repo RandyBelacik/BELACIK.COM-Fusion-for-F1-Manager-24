@@ -94,7 +94,7 @@ Shown in the site footer.
 
 | Component | Notes |
 |---|---|
-| `layout/SiteHeader`, `layout/SubNav`, `layout/SiteFooter` | Dark header band with top navigation (Overview, Seasons, Races, Drivers, Teams, Paddock, Compare, Data); Paddock, Compare and Data have tabs; footer shows the build number. Only real routes (`layout/nav.ts`) |
+| `layout/SiteHeader`, `layout/SubNav`, `layout/SiteFooter` | Dark header band with top navigation (Overview, Seasons, Races, Drivers, Teams, Analysis, Paddock, Compare, Data); Paddock, Compare and Data have tabs; footer shows the build number. Only real routes (`layout/nav.ts`) |
 | `layout/PageHeader` | Title band: section icon chip, eyebrow, title, a labelled facts row (`meta`) instead of "A · B · C" strings, actions |
 | `layout/ProfileHero`, `FormChips` | Dark identity band for drivers and teams: team-colour glow and edge, outlined racing number or initials as a watermark, facts row, form chips or line-up card |
 | `race/race-summary` | Podium steps, race facts (pole, fastest lap, most places gained) and headline numbers, shared by the overview and the race page |
@@ -110,9 +110,21 @@ Shown in the site footer.
 | `layout/CommandMenu` | Global search (Ctrl/⌘+K or `/`) over pages, seasons, races, drivers and constructors of the workspace (`/api/search`), ARIA combobox with arrow-key navigation; keyboard shortcuts dialog (`?`, `g` + letter) |
 | `charts/*` | ECharts wrappers with a shared theme: progression lines (teammates dashed), grouped bars, per-round bars, balance step lines, horizontal ranking bars, ratings radar |
 | `ui/meter` | Meter (rating bar), LevelPips (facility level), FactList (labelled values) |
+| `app/analysis/workspace` | Analysis workspace: parameter browser (search, groups, provenance badge, definition on demand, max 4), driver bar (chips, add, presets: top 3, top 6, teammates; max 6), the dark console with one ECharts instance holding a grid per parameter plus an event lane (linked axis pointer, one tooltip readout for every driver and parameter, inside + slider zoom on all panels, ←/→/Home/End move the cursor), readout table (at cursor / range summary), finishing-position box plot of the zoomed range, parameter definitions. Selection lives in the URL (`?d=`, `?p=`) |
+| `analysis/SeasonInsights`, `analysis/CoveragePanel` | Overview findings with their sample, each opening the workspace on its drivers and parameters; data-coverage bars (rounds holding each kind of data) |
+| `layout/RecordVisit` | Remembers record pages in localStorage for "Recently viewed" in search; only entries that exist in the current workspace's search index are shown |
 | `extended/*` | Driver, team and race sections for the extended save data; render nothing for careers without it |
 
 ## Interaction patterns and where they come from
+
+The analysis workspace (research in `docs/research/motorsport-software-analysis.md`) takes principles,
+not looks, from engineering tools: ATLAS (parameter browser, calculated parameters, synchronised
+cursor across displays, summary over a range, event markers), Grafana (shared crosshair and zoom,
+dashboard state in the URL, panel → detail links) and RaceWatch (one environment where standings,
+qualifying, race results and events sit on one time axis). The console is the only dark working surface
+outside the heroes: dense multi-series charts read better on it, and it reuses the warm charcoal of the
+header band (`.console`) with team colours passed through `onDark()`; tables and definitions around it
+stay light.
 
 The grid and search follow patterns of Oracle's data-heavy products rather than copying any of them:
 the APEX Interactive Grid (search field, column chooser, row count and download in one toolbar above
@@ -123,7 +135,7 @@ controls without a function. The season results grid follows the convention of e
 tables, which the F1 Manager community tool DatabaseEditor also uses for its season review (used as
 inspiration only; no code taken).
 
-Keyboard: Ctrl/⌘+K or `/` search, `?` shortcuts list, `g` then o/s/r/d/t/p/c/i jumps to a section.
+Keyboard: Ctrl/⌘+K or `/` search, `?` shortcuts list, `g` then o/s/r/d/t/a/p/c/i jumps to a section.
 Shortcuts are ignored while typing in a field and never use single letters without the `g` prefix, so
 they do not collide with screen-reader quick keys in browse mode.
 

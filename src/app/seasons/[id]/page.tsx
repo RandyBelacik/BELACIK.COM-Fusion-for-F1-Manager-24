@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RecordVisit } from "@/components/layout/record-visit";
 import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
@@ -40,6 +41,7 @@ async function Season({ params }: { params: PageProps<"/seasons/[id]">["params"]
 
   return (
     <div className="space-y-4">
+      <RecordVisit kind="season" label={`${season.year} season`} detail={season.sourceName} href={`/seasons/${id}`} />
       <PageHeader icon={<CalendarRange strokeWidth={1.75} />}
         eyebrow="Season"
         title={

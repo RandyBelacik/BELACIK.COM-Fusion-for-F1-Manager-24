@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
 import { Panel } from "@/components/ui/panel";
 import { BookOpen } from "lucide-react";
+import { INSIGHT_MIN, PARAMETERS } from "@/lib/analytics";
 
 export const metadata: Metadata = { title: "Methodology" };
 
@@ -55,6 +56,21 @@ const PADDOCK_METRICS: [string, string][] = [
   ],
 ];
 
+const INSIGHTS: [string, string][] = [
+  ["Fastest over one lap", `Lowest median gap to pole (%), drivers with at least ${INSIGHT_MIN.pace} qualifying sessions with a lap time.`],
+  ["Biggest race-day gainer", `Highest mean of grid − finish over classified finishes with a grid, at least ${INSIGHT_MIN.gainer}. Shown only when it is above zero.`],
+  [
+    "Most consistent finisher",
+    `Lowest standard deviation of classified finishing positions, at least ${INSIGHT_MIN.consistent} finishes. Read it with the average finish: a driver who always finishes P15 is consistent too.`,
+  ],
+  ["In form", "Most points over the latest three completed rounds."],
+  [
+    "Closest teammate battle",
+    `Smallest absolute median qualifying gap between two teammates who both set a lap in the same session, at least ${INSIGHT_MIN.teammates} sessions.`,
+  ],
+  ["Most retirements", "Most main races with status retired. The save does not record the cause."],
+];
+
 export default function AboutPage() {
   return (
     <div className="space-y-4">
@@ -72,11 +88,29 @@ export default function AboutPage() {
           <Panel title="Season summary" subtitle="Overview and race pages">
             <Definitions rows={SEASON_METRICS} />
           </Panel>
+          <Panel title="Season insights" subtitle="Overview page; a finding appears only when its minimum sample is met">
+            <Definitions rows={INSIGHTS} />
+          </Panel>
           <Panel title="Paddock metrics" subtitle="Contracts, finances, facilities, car parts and pit stops">
             <Definitions rows={PADDOCK_METRICS} />
           </Panel>
         </div>
         <div className="space-y-4">
+          <section id="parameters" className="scroll-mt-24">
+            <Panel title="Analysis parameters" subtitle="Analysis workspace, one value per driver and round">
+              <dl className="divide-y divide-line">
+                {PARAMETERS.map((p) => (
+                  <div key={p.id} className="grid gap-1 py-2.5 sm:grid-cols-[170px_1fr]">
+                    <dt className="text-[13px] font-medium">
+                      {p.label}
+                      <span className="block text-[11px] font-normal text-fg-3">{p.provenance === "measured" ? "Measured, from the save" : "Calculated by Fusion"}</span>
+                    </dt>
+                    <dd className="text-[13px] leading-5 text-fg-2">{p.formula}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Panel>
+          </section>
           <Panel title="Constructor metrics">
             <Definitions rows={TEAM_METRICS} />
           </Panel>

@@ -17,6 +17,8 @@ import {
   pitStops,
   pitStopStages,
   practiceResults,
+  qualifyingResults,
+  raceResults,
   races,
   seasons,
   sourceSnapshots,
@@ -260,3 +262,32 @@ export async function getRaceExtended(raceId: number) {
   return { practice, stops, awards, stages };
 }
 
+
+// --- Coverage ------------------------------------------------------------------------------------
+
+/**
+ * Which kinds of data the save holds for the completed rounds of a season: the denominator for every
+ * "n of m rounds" note and the data-quality panel. Counts distinct races, never rows.
+ */
+export async function seasonCoverage(seasonId: number) {
+  const { db, seasonIds } = await scoped();
+  const inSeason = and(eq(races.seasonId, seasonId), inArray(races.seasonId, seasonIds));
+  const distinctRaces = sql<number>`count(distinct ${races.id})::int`;
+  const [[completed], [qualiLaps], [grid], [stops], [practice]] = await Promise.all([
+    db.select({ n: distinctRaces }).from(races).where(and(inSeason, eq(races.completed, true))),
+    db
+      .select({ n: distinctRaces })
+      .from(qualifyingResults)
+      .innerJoin(races, eq(races.id, qualifyingResults.raceId))
+      .where(and(inSeason, sql`${qualifyingResults.bestLapMs} is not null`)),
+    db
+      .select({ n: distinctRaces })
+      .from(raceResults)
+      .innerJoin(races, eq(races.id, raceResults.raceId))
+      .where(and(inSeason, eq(raceResults.session, "race"), sql`${raceResults.gridPosition} is not null`)),
+    db.select({ n: distinctRaces }).from(pitStops).innerJoin(races, eq(races.id, pitStops.raceId)).where(inSeason),
+    db.select({ n: distinctRaces }).from(practiceResults).innerJoin(races, eq(races.id, practiceResults.raceId)).where(inSeason),
+  ]);
+  return { completed: completed.n, qualiLaps: qualiLaps.n, grid: grid.n, pitStops: stops.n, practice: practice.n };
+}
+export type SeasonCoverage = Awaited<ReturnType<typeof seasonCoverage>>;

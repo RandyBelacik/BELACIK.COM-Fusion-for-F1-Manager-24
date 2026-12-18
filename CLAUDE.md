@@ -38,7 +38,7 @@ Without `DATABASE_URL`, the app and scripts use PGlite in `./.data/pglite` (sing
 ## Layout
 
 ```
-src/app/            routes (dashboard, seasons, races, drivers, teams, paddock/*, compare/*, data/*, about, api/search)
+src/app/            routes (dashboard, seasons, races, drivers, teams, analysis, paddock/*, compare/*, data/*, about, api/search)
 src/components/     layout/, ui/, tables/, charts/ (ECharts, client)
 src/services/       server-only data access + view models (UI never queries the DB directly); extended.ts = paddock data
 src/lib/analytics/  pure metric functions (single source of truth for definitions)
@@ -93,6 +93,10 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
 - Visual identity: per-section accent `--section` (`SECTION_COLORS` in `layout/nav.ts`), dark `.hero` for overview,
   driver/team profiles (`layout/ProfileHero`), 404 and error; `.title-band` elsewhere; motion uses the Redwood easings and
   must stay off under reduced motion. Inputs/selects use `.field`. See docs/UI_DESIGN_SYSTEM.md.
+- Analysis workspace (`app/analysis`): parameters are defined once in `lib/analytics/parameters.ts` (label, unit,
+  provenance measured/calculated, formula); the Methodology page renders them from there. Never add an estimated or
+  predicted parameter; the save has no lap/telemetry data (see docs/research/motorsport-software-analysis.md).
+  The dark `.console` is the only dark working surface; team colours there go through `onDark()`.
 - UI: light theme with the Oracle Redwood palette (values from Oracle JET 21.1.1 CSS variables, see
   docs/UI_DESIGN_SYSTEM.md); team colours go through `onLight()`; SERIES_COLORS live in `charts/palette.ts`
   so server components can import them (importing values from a "use client" module yields a reference).

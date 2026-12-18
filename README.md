@@ -31,14 +31,15 @@ Belacik. The thesis text is in [MATURITNA_PRACA.md](MATURITNA_PRACA.md) (Slovak)
 
 | Area | What you get |
 |---|---|
-| Overview | Championship leader and lead, title fight (points still available, drivers who can still win), next race, constructors' leader, winners, won from pole, latest podium and race facts, form guide, progression chart, both standings |
+| Overview | Championship leader and lead, title fight (points still available, drivers who can still win), next race, constructors' leader, winners, won from pole, latest podium and race facts, season insights (each with its sample, opening the analysis workspace), data coverage, form guide, progression chart, both standings |
+| Analysis | A workspace for one season: pick up to six drivers and four parameters (measured or calculated, e.g. gap to pole, gap to teammate, positions gained, championship position), plotted in stacked panels with one shared cursor and zoom, an event lane (wins, poles, retirements), readout and range summary, finishing-position distribution, shareable link and CSV export |
 | Seasons | Season cards, standings with countback tie-breaks, points progression, a results grid of every driver in every round, calendar with pole, winner and a season timeline |
 | Races | Race summary (podium, pole, fastest lap, places gained), classification, sprint, qualifying, practice sessions, pit stops with stage timings |
 | Drivers and constructors | Career totals and per-season records, ratings radar, contract, teammate head-to-head, points per round |
 | Paddock | Driver market, team finances (balance over time, income and spending by category), car part designs, facility levels, pit-crew performance |
 | Compare | Up to six drivers or teams side by side for a season or a whole career |
 | Data | In-browser import with validation report, import history, careers and the private workspace link |
-| Working with data | Global search (Ctrl+K), keyboard shortcuts (`?`), sortable and filterable tables with a column chooser, compact rows and CSV export |
+| Working with data | Global search (Ctrl+K) with recently viewed records, keyboard shortcuts (`?`), sortable and filterable tables with a column chooser, compact rows and CSV export |
 
 Every import recalculates the standings from the race results and compares them with the game's own
 standings, so a wrong mapping is caught instead of shown. Missing values are shown as "—", never as 0.
@@ -173,6 +174,7 @@ its secret link. The full list is in [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMI
 | [UI_DESIGN_SYSTEM](docs/UI_DESIGN_SYSTEM.md) | Tokens, components, interaction patterns, accessibility |
 | [TESTING](docs/TESTING.md) | Test suites and latest results |
 | [RESEARCH_SOURCES](docs/RESEARCH_SOURCES.md) | Sources used |
+| [research/motorsport-software-analysis](docs/research/motorsport-software-analysis.md) | Study of professional motorsport and analytics software (ATLAS, RaceWatch, AWS F1 Insights, Grafana and others) and the resulting feature decisions |
 | [DEVELOPMENT_PROGRESS](docs/DEVELOPMENT_PROGRESS.md), [CHANGELOG](CHANGELOG.md) | State and history |
 
 ## Contributing and security

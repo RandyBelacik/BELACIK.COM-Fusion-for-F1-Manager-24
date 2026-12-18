@@ -31,3 +31,17 @@ export function onLight(hex: string | null | undefined, fallback = "#6f6964"): s
   const mix = (c: number, t: number) => Math.round(c * 0.45 + t * 0.55);
   return `#${[mix(r, 0x6f), mix(g, 0x69), mix(b, 0x64)].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
+
+/**
+ * A team colour that stays visible on the dark analysis console: very dark liveries are lightened
+ * towards white, everything else is returned unchanged.
+ */
+export function onDark(hex: string | null | undefined, fallback = "#d8d3cd"): string {
+  if (!hex) return fallback;
+  const l = luminance(hex);
+  if (l == null) return fallback;
+  if (l > 0.12) return hex;
+  const [r, g, b] = hexToRgb(hex)!;
+  const mix = (c: number) => Math.round(c * 0.4 + 255 * 0.6);
+  return `#${[mix(r), mix(g), mix(b)].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+}

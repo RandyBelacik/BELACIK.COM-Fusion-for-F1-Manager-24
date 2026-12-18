@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RecordVisit } from "@/components/layout/record-visit";
 import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
@@ -66,6 +67,7 @@ async function Team({ params }: { params: PageProps<"/teams/[id]">["params"] }) 
 
   return (
     <div className="space-y-4">
+      <RecordVisit kind="team" label={row.team.name} detail={row.sourceName} href={`/teams/${id}`} />
       <ProfileHero
         eyebrow={
           <span className="flex items-center gap-2">

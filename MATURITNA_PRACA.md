@@ -56,7 +56,8 @@ hru a uvidí analýzu vlastnej kariéry bez inštalácie a programovania.
   dátový model, validácia na serveri, uloženie v jednej transakcii, súkromné pracovné priestory,
   poradie jazdcov a konštruktérov, detail pretekov (vrátane tréningov a zastávok), jazdca (hodnotenia,
   zmluva, celková kariéra), tímu (financie, personál, budovy, vývoj auta) a sezóny, sekcia *Paddock*
-  (trh jazdcov, financie, vývoj auta, budovy, zastávky v boxoch), porovnania, grafy.
+  (trh jazdcov, financie, vývoj auta, budovy, zastávky v boxoch), porovnania, grafy, analytický
+  pracovný priestor (vypočítané ukazovatele po kolách v synchronizovaných grafoch) a zistenia sezóny.
 - **Overené:** mapovanie bolo overené na reálnej uloženej hre (build hry 1.11.0). Body vypočítané z
   importovaných výsledkov sa zhodujú s tabuľkou šampionátu, ktorú si ukladá samotná hra, pre každého
   jazdca. Túto kontrolu aplikácia opakuje pri každom importe.
@@ -381,6 +382,9 @@ Výber definícií (úplný zoznam v [`docs/ANALYTICS_METHODOLOGY.md`](docs/ANAL
 | Víťazstvá z pole position | počet hlavných pretekov, ktoré vyhral jazdec z 1. miesta kvalifikácie, z pretekov so známym pole aj víťazom |
 | Forma | posledných päť výsledkov hlavných pretekov jazdca v poradí kôl |
 | Zostatok v čase | zostatok na konci dňa *d* = zostatok k dátumu uloženia − súčet transakcií po dni *d* |
+| Odstup od pole position | (najlepšie kolo jazdca v kvalifikácii − najrýchlejšie kolo kvalifikácie) ÷ najrýchlejšie kolo × 100 %; len ak sú známe oba časy |
+| Odstup od tímového kolegu | (kolo jazdca − kolo kolegu) ÷ kolo kolegu × 100 %; záporná hodnota = rýchlejší. Porovnanie v rovnakom aute, preto menej závisí od kvality auta |
+| Priemer cieľovej pozície za 3 kolá | priemer dokončených pozícií v danom kole a dvoch predchádzajúcich; nedokončené preteky sa vynechávajú |
 | Hodnotenie (náš priemer) | priemer hodnotení prepočítaných na 0–100; nejde o celkové hodnotenie z hry, ktorého váhy v uloženej hre nie sú |
 
 ### 2.6 Používateľské rozhranie
@@ -425,6 +429,22 @@ stĺpce grafov narastú, pri prechode na inú stránku sa pod odkazom zobrazí p
 dĺžky 100 – 500 ms a krivky zrýchlenia z témy Redwood [13]. Ak má používateľ v systéme zapnuté
 obmedzenie pohybu (`prefers-reduced-motion`), všetky animácie sa vypnú.
 
+**Analytický pracovný priestor.** Pred jeho návrhom bol preskúmaný profesionálny softvér na analýzu
+dát v motoršporte a dátovú analytiku: ATLAS (McLaren Applied) [16], RaceWatch (Catapult) [17],
+F1 Insights powered by AWS [6], Grafana [18] a ďalšie; podrobný rozbor s rozlíšením overených
+funkcií a tvrdení výrobcov je v [`docs/research/motorsport-software-analysis.md`](docs/research/motorsport-software-analysis.md).
+Profesionálne nástroje pracujú s telemetriou (stovky senzorov, údaje po kolách a metroch trate),
+ktorú uložená hra F1 Manager 24 neobsahuje. Aplikácia preto prevzala princípy, nie konkrétne
+analýzy: z ATLAS vypočítané („virtuálne“) parametre a zobrazenie viacerých grafov pod sebou so
+spoločným kurzorom a súhrnom za zvolený úsek, z Grafany zdieľaný kurzor, priblíženie a stav zobrazenia
+v adrese URL, z RaceWatch spojenie rôznych údajov (poradie, kvalifikácia, výsledky, udalosti) na jednej
+časovej osi. Osou je kolo šampionátu. Každý parameter je označený ako *nameraný* (uložený v hre) alebo
+*vypočítaný* (so vzorcom v kapitole 2.5 a na stránke Methodology); nič sa neodhaduje ani nepredpovedá
+a chýbajúca hodnota je v grafe medzera. Na prehľade sezóny sú krátke zistenia (napr. najrýchlejší
+jazdec na jedno kolo, najvyrovnanejšie výsledky, najtesnejší súboj kolegov), ktoré sa zobrazia, len
+ak majú minimálnu vzorku, a odkazujú do pracovného priestoru. Pracovný priestor je jediná tmavá
+pracovná plocha aplikácie, lebo husté grafy s viacerými sériami sú na nej čitateľnejšie.
+
 **Stavy:** každá stránka má kostru pri načítaní v tvare stránky, prázdny stav s ďalším krokom (napr.
 „Import the save again“ pri kariére importovanej pred pridaním rozšírených údajov, alebo návrhy
 dvojíc na porovnanie jazdcov) a chybovú stránku s odkazmi späť do aplikácie.
@@ -449,9 +469,11 @@ Automatické testy (Vitest) bežia na skutočnom SQL (PGlite, PostgreSQL vo WebA
 | Adaptér | syntetická uložená hra so všetkými špecifikami, zhoda s tabuľkou šampionátu z hry |
 | Import | transakčný návrat pri chybe, duplicitný súbor, historický tím jazdca, oddelenie pracovných priestorov, nahradenie rozšírených údajov pri opakovanom importe, zmluva s dvoma vlastníkmi je odmietnutá na úrovni aplikácie aj databázy |
 | Vyhľadávanie | index vyhľadávania obsahuje len záznamy aktuálneho pracovného priestoru |
+| Parametre a zistenia | body v kole so šprintom, poradie po kole, odstupy len z časov kôl, medzery pri nedokončených pretekoch, kvartily, zistenia len nad minimálnou vzorkou |
 
-Stav k 17. 12. 2026 (Build 0.1.16): **62 testov prešlo**, vrátane testu na reálnej uloženej hre (spúšťa sa len
-lokálne cez premennú `F1M24_SAMPLE_SAV`, lebo uložená hra sa do repozitára neukladá). Okrem toho
+Stav k 18. 12. 2026 (Build 0.1.18): **82 testov prešlo**; test na reálnej uloženej hre sa spúšťa len
+lokálne cez premennú `F1M24_SAMPLE_SAV`, lebo uložená hra sa do repozitára neukladá (naposledy prešiel
+v Build 0.1.16; táto verzia import nemení). Okrem toho
 kontrola typov (`tsc`), lint a produkčný build bez chýb a vizuálna kontrola stránok v prehliadači
 (Playwright).
 
@@ -540,6 +562,12 @@ Pred citovaním v texte práce ich treba prečítať a citovať konkrétne stran
     https://www.w3.org/TR/WCAG22/
 15. Oracle. *Oracle APEX 24.2 JavaScript API Reference: interactiveGrid*. Oracle Help Center.
     https://docs.oracle.com/en/database/oracle/apex/24.2/aexjs/interactiveGrid.html
+
+16. McLaren Applied / Motion Applied. *ATLAS Product Suite documentation* (Displays, Using parameters,
+    Functions, Virtual Parameter Service). https://docs.atlas.mclarenapplied.com (prečítané 18. 12. 2026).
+17. Catapult. *RaceWatch*. https://www.catapult.com/solutions/racewatch (prečítané 18. 12. 2026).
+18. Grafana Labs. *Grafana documentation: Dashboards, Variables, Time series*.
+    https://grafana.com/docs/grafana/latest/dashboards/ (prečítané 18. 12. 2026).
 
 Zoznam konzultovaných technických zdrojov s poznámkou, čo sa z nich prevzalo:
 [`docs/RESEARCH_SOURCES.md`](docs/RESEARCH_SOURCES.md).

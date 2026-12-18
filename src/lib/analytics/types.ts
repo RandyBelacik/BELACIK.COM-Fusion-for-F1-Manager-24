@@ -23,4 +23,6 @@ export type QualifyingFact = {
   driverId: number;
   teamId: number;
   position: number;
+  /** Best qualifying lap in milliseconds, when the save records one. */
+  bestLapMs?: number | null;
 };

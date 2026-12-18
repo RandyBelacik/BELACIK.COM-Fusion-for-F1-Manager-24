@@ -91,6 +91,60 @@ which is the fairer driver comparison because the car is equal.
 Charts that compare team balances leave out a team whose balance is more than five times the median
 (e.g. a custom team with a large starting budget) and say so next to the chart; tables always list it.
 
+## Analysis parameters (`src/lib/analytics/parameters.ts`, tested in `tests/parameters.test.ts`)
+
+The analysis workspace (`/analysis`) plots one value per driver and **completed round** of one season.
+Inspired by the calculated ("virtual") parameters of engineering telemetry tools such as ATLAS, every
+parameter is labelled with its provenance:
+
+- **Measured**: recorded by the game in the save and shown as stored.
+- **Calculated**: derived by Fusion from measured values with the formula below. Nothing is estimated,
+  interpolated or predicted; when an input is missing the value is null and the chart shows a gap.
+
+| Parameter | Provenance | Definition |
+|---|---|---|
+| Points in round | Measured | Points of the round's main race plus its sprint. Null if the driver took no part. |
+| Cumulative points | Calculated | Running sum of points in round. Rounds a driver missed carry the total forward. |
+| Championship position | Calculated | 1 + drivers with more cumulative points after the round. Ties share a position (no per-round countback, unlike the standings table). |
+| Gap to leader | Calculated | Leader's cumulative points − driver's, after the round. |
+| Qualifying position | Measured | Qualifying classification (before grid penalties). |
+| Gap to pole | Calculated | (best qualifying lap − fastest lap of the session) ÷ fastest lap × 100. Needs both lap times. |
+| Gap to teammate | Calculated | (own best lap − teammate's best lap) ÷ teammate's lap × 100; negative = faster. Only when exactly one teammate of the same team set a lap. |
+| Grid position | Measured | Main-race starting position (after penalties). |
+| Finishing position | Measured | Classified main-race position; none for DNF/DSQ/DNS (shown as an event). |
+| Positions gained | Calculated | Grid − finish for classified finishes with a grid. Not an overtake count. |
+| Finish, 3-round average | Calculated | Mean of classified finishes in this round and the two before; missing finishes are left out, not counted. |
+
+Events (win, podium, pole, fastest lap, sprint win, retired, disqualified, did not start) come straight
+from the stored results and qualifying.
+
+Range summaries use `channelSummary` (count, min, max, mean over rounds with a value). The finishing
+position distribution uses the five-number summary with linear interpolation (`fiveNumber`, quantile
+type 7) and the population standard deviation (`stdDev`, null below two values); every individual
+finish is drawn as a dot so a small sample stays visible.
+
+**Not available in an F1 Manager 24 save** and therefore not shown: lap-by-lap times, sector times,
+tyre wear or compounds per stint, fuel, car telemetry channels and positions on track. Analyses that
+professional tools build on those (tyre degradation, undercut threat, battle forecasts, track
+dominance) are out of scope; see `docs/research/motorsport-software-analysis.md`.
+
+## Season insights (`src/lib/analytics/insights.ts`)
+
+Rule-based findings for the overview page. Each is produced only when its minimum sample is met, and
+names its sample in the UI. They describe the season so far; none predicts anything.
+
+| Insight | Rule | Minimum sample |
+|---|---|---|
+| Fastest over one lap | Lowest median gap to pole | 3 sessions with a lap time |
+| Biggest race-day gainer | Highest mean positions gained (shown only if > 0) | 3 classified finishes with a grid |
+| Most consistent finisher | Lowest standard deviation of classified finishes (shown with the mean) | 4 classified finishes |
+| In form | Most points in the latest three completed rounds | 1 round |
+| Closest teammate battle | Smallest absolute median qualifying gap between two teammates in the same sessions | 3 shared sessions |
+| Most retirements | Most main races with status retired | 1 retirement |
+
+Ties are broken by the secondary value named in the code (e.g. mean finish for consistency), then by
+the lower internal id, so the result is deterministic.
+
 ## Interpretation caveats
 
 Comparisons between drivers of different teams mix driver and car performance. Small samples (a few

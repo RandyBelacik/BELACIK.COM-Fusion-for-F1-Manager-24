@@ -6,3 +6,5 @@ export * from "./progression";
 export * from "./head-to-head";
 export * from "./extended";
 export * from "./season-summary";
+export * from "./parameters";
+export * from "./insights";

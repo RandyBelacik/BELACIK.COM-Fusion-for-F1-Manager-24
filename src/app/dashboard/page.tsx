@@ -12,12 +12,15 @@ import { FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, PageSkeleton, TeamSwatch } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { SeasonSelect } from "@/components/ui/season-select";
-import { poleConversion, recentForm, titleFight } from "@/lib/analytics";
+import { poleConversion, recentForm, seasonInsights, titleFight } from "@/lib/analytics";
 import { onLight } from "@/lib/color";
 import { driverCode, driverName, fmtDate, fmtPoints } from "@/lib/format";
 import { webMutationsEnabled } from "@/lib/mutations";
 import { getRaceResults, resolveSeason } from "@/services/data";
 import { seasonOverview } from "@/services/views";
+import { seasonCoverage } from "@/services/extended";
+import { CoveragePanel } from "@/components/analysis/coverage";
+import { SeasonInsights } from "@/components/analysis/season-insights";
 import { loadFixtureAction } from "../data/actions";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -36,7 +39,9 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   const { season, all } = await resolveSeason(sp.season);
   if (!season) return <Welcome />;
 
-  const ov = await seasonOverview(season.id);
+  const [ov, coverage] = await Promise.all([seasonOverview(season.id), seasonCoverage(season.id)]);
+  const insights = seasonInsights(ov.results, ov.qualifying);
+  const people = new Map(ov.driverTable.map((d) => [d.key, { id: d.key, name: driverName(d.driver), lastName: d.driver.lastName, color: d.team?.color ?? null }]));
   const latest = ov.completed.at(-1);
   const latestResults = latest ? await getRaceResults(latest.race.id) : undefined;
   const podium = latestResults?.results.filter((r) => r.result.session === "race" && r.result.finishPosition != null && r.result.finishPosition <= 3) ?? [];
@@ -256,6 +261,23 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
             <EmptyState icon={<Flag />} title="No race completed yet" />
           )}
         </Panel>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Panel
+          title="Season insights"
+          subtitle="Findings from this season's results, each with its sample. Open one to see it round by round"
+          className="xl:col-span-2"
+          flush
+          actions={
+            <Link href={`/analysis?season=${season.id}`} className="link text-xs font-medium">
+              Analysis workspace
+            </Link>
+          }
+        >
+          <SeasonInsights insights={insights} people={people} seasonId={season.id} leaderId={leader?.key} />
+        </Panel>
+        <CoveragePanel coverage={coverage} rounds={ov.completed.length} />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RecordVisit } from "@/components/layout/record-visit";
 import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
@@ -93,6 +94,7 @@ async function Driver({ params }: { params: PageProps<"/drivers/[id]">["params"]
 
   return (
     <div className="space-y-4">
+      <RecordVisit kind="driver" label={driverName(row.driver)} detail={row.sourceName} href={`/drivers/${id}`} />
       <ProfileHero
         eyebrow={
           <span className="flex items-center gap-2">

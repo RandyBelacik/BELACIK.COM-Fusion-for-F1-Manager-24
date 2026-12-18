@@ -2,8 +2,18 @@
 
 import { useEffect, useRef } from "react";
 import * as echarts from "echarts/core";
-import { BarChart, LineChart, RadarChart } from "echarts/charts";
-import { DataZoomComponent, GridComponent, LegendComponent, MarkLineComponent, RadarComponent, TooltipComponent } from "echarts/components";
+import { BarChart, BoxplotChart, LineChart, RadarChart, ScatterChart } from "echarts/charts";
+import {
+  AxisPointerComponent,
+  DataZoomComponent,
+  GridComponent,
+  LegendComponent,
+  MarkAreaComponent,
+  MarkLineComponent,
+  RadarComponent,
+  TitleComponent,
+  TooltipComponent,
+} from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
 import type { EChartsCoreOption } from "echarts/core";
 
@@ -11,7 +21,12 @@ echarts.use([
   LineChart,
   BarChart,
   RadarChart,
+  ScatterChart,
+  BoxplotChart,
   RadarComponent,
+  AxisPointerComponent,
+  MarkAreaComponent,
+  TitleComponent,
   GridComponent,
   TooltipComponent,
   LegendComponent,
@@ -87,7 +102,21 @@ export function axisStyle(name?: string) {
   };
 }
 
-export function EChart({ option, height = 300, ariaLabel }: { option: EChartsCoreOption; height?: number; ariaLabel: string }) {
+export type EChartInstance = echarts.ECharts;
+
+export function EChart({
+  option,
+  height = 300,
+  ariaLabel,
+  onInit,
+}: {
+  option: EChartsCoreOption;
+  height?: number;
+  ariaLabel: string;
+  /** Called once with the instance (for event listeners); the instance is disposed on unmount. */
+  onInit?: (chart: echarts.ECharts) => void;
+}) {
+  const initRef = useRef(onInit);
   const ref = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.ECharts | null>(null);
 
@@ -95,6 +124,7 @@ export function EChart({ option, height = 300, ariaLabel }: { option: EChartsCor
     if (!ref.current) return;
     const instance = echarts.init(ref.current, undefined, { renderer: "svg" });
     chart.current = instance;
+    initRef.current?.(instance);
     const ro = new ResizeObserver(() => instance.resize());
     ro.observe(ref.current);
     return () => {

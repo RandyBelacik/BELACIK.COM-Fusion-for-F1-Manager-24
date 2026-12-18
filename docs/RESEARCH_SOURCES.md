@@ -4,6 +4,16 @@ Only sources that were actually consulted are listed, with what was taken from e
 page or file content was retrieved; "Found" means it appeared in search results but was not read.
 Dates are when they were consulted (2026-12-17).
 
+## Professional motorsport and analytics software (2026-12-18)
+
+Read for the analysis workspace release; every source, what was verified and what was only a vendor
+claim is listed in [research/motorsport-software-analysis.md](research/motorsport-software-analysis.md):
+Catapult RaceWatch and Motorsports, ATLAS documentation (McLaren Applied / Motion Applied), Wintax
+(Marelli manual and reseller page), F1 Insights powered by AWS, AWS Kinesis/Redshift/Athena/SageMaker/S3/Lambda
+product pages, the Udemy course "F1 Data Analysis: Insights into Race Simulation & Telemetry", Oracle
+Fusion Applications, KX kdb Insights, Grafana documentation, SciChart, Splunk Search Tutorial and Azure
+Data Explorer.
+
 ## Existing projects
 
 | Source | Status | Used for |

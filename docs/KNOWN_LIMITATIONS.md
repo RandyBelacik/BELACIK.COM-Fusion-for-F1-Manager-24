@@ -12,6 +12,8 @@
 | Performance | Statistics are computed per request from facts; fine for tens of seasons, may need SQL aggregation or materialised views at larger scale | Monitor |
 | Standings | Tie-break uses countback only; the game's own rules may differ | Verify against the game |
 | Data | Only F1 sessions (no F2/F3 results); no lap or telemetry data | By design |
+| Analysis | The workspace's x axis is the championship round: strategy, tyre, braking or lap-pace analyses of professional tools need lap and telemetry data the save does not contain. Championship position per round shares ties instead of applying countback | By design; see docs/research/motorsport-software-analysis.md |
+| Analysis | "Recently viewed" is stored per browser (localStorage) and filtered to records of the current workspace | By design (no accounts) |
 | Data | The game's own per-season record (driver page) can differ from the totals derived from imported results; both appear on the driver page and are not reconciled | Investigate which sessions the game counts |
 | UI | Grid preferences (columns, row density) are stored per browser, not per workspace | By design (no accounts) |
 | Tests | Browser parsing is tested in Node (same code path) and manually in Chromium; no Playwright suite in CI | Planned |

@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import { buildChannels, channelSummary, fiveNumber, seasonInsights, stdDev } from "@/lib/analytics";
+import type { QualifyingFact } from "@/lib/analytics";
+import { quali, res } from "./helpers/facts";
+
+const lap = (driverId: number, round: number, position: number, ms: number | null, teamId?: number): QualifyingFact => ({
+  ...quali(driverId, round, position, teamId),
+  bestLapMs: ms,
+});
+
+// Drivers 1 and 2 are teammates (team 101), 3 and 4 (team 102).
+const results = [
+  res({ driverId: 1, round: 1, pos: 1, points: 25, gridPosition: 1, fastestLap: true }),
+  res({ driverId: 2, round: 1, pos: 3, points: 15, gridPosition: 4 }),
+  res({ driverId: 3, round: 1, pos: 2, points: 18, gridPosition: 2 }),
+  res({ driverId: 4, round: 1, pos: null, gridPosition: 3 }),
+  res({ driverId: 1, round: 2, pos: 2, points: 18, gridPosition: 2 }),
+  res({ driverId: 2, round: 2, pos: 1, points: 25, gridPosition: 3 }),
+  res({ driverId: 2, round: 2, pos: 1, points: 8, session: "sprint" }),
+  res({ driverId: 3, round: 2, pos: 3, points: 15, gridPosition: 1 }),
+  res({ driverId: 4, round: 2, pos: 4, points: 12, gridPosition: 4 }),
+];
+const qualifying = [
+  lap(1, 1, 1, 80000),
+  lap(3, 1, 2, 80100),
+  lap(4, 1, 3, 80200),
+  lap(2, 1, 4, 80400),
+  lap(3, 2, 1, 79000),
+  lap(1, 2, 2, 79079),
+  lap(2, 2, 3, 79158),
+  lap(4, 2, 4, null),
+];
+
+describe("buildChannels", () => {
+  const set = buildChannels(results, qualifying);
+  it("uses main-race rounds as the x axis", () => {
+    expect(set.rounds).toEqual([1, 2]);
+  });
+  it("adds sprint points to round points and accumulates them", () => {
+    expect(set.channels.points_round[2]).toEqual([15, 33]);
+    expect(set.channels.points_cum[2]).toEqual([15, 48]);
+  });
+  it("derives championship position and gap to leader", () => {
+    // After R2: D2 48, D1 43, D3 33, D4 12.
+    expect(set.channels.champ_pos[2]).toEqual([3, 1]);
+    expect(set.channels.champ_pos[1]).toEqual([1, 2]);
+    expect(set.channels.gap_leader[1]).toEqual([0, 5]);
+  });
+  it("leaves unclassified finishes as gaps and records the event", () => {
+    expect(set.channels.finish[4]).toEqual([null, 4]);
+    expect(set.channels.gained[4]).toEqual([null, 0]);
+    expect(set.events).toContainEqual({ round: 1, driverId: 4, type: "dnf" });
+  });
+  it("computes gap to pole and to the teammate from lap times only", () => {
+    expect(set.channels.pole_gap_pct[2][0]).toBeCloseTo(0.5, 10);
+    expect(set.channels.pole_gap_pct[1][1]).toBeCloseTo(0.1, 10);
+    expect(set.channels.teammate_gap_pct[2][0]).toBeCloseTo((400 / 80000) * 100, 10);
+    expect(set.channels.teammate_gap_pct[1][0]).toBeCloseTo((-400 / 80400) * 100, 10);
+    // D4 has no lap in R2: no gap for D4, and D3 has no teammate lap to compare with.
+    expect(set.channels.pole_gap_pct[4][1]).toBeNull();
+    expect(set.channels.teammate_gap_pct[3][1]).toBeNull();
+  });
+  it("records wins, podiums, poles, fastest laps and sprint wins", () => {
+    const types = set.events.filter((e) => e.driverId === 2).map((e) => e.type);
+    expect(types).toEqual(expect.arrayContaining(["podium", "win", "sprint_win"]));
+    expect(set.events).toContainEqual({ round: 1, driverId: 1, type: "fastest_lap" });
+    expect(set.events).toContainEqual({ round: 2, driverId: 3, type: "pole" });
+  });
+  it("averages only classified finishes in the rolling mean", () => {
+    expect(set.channels.finish_avg3[4]).toEqual([null, 4]);
+    expect(set.channels.finish_avg3[2]).toEqual([3, 2]);
+  });
+});
+
+describe("summaries", () => {
+  it("summarises a channel ignoring gaps", () => {
+    expect(channelSummary([3, null, 1, 2])).toEqual({ n: 3, min: 1, max: 3, mean: 2 });
+    expect(channelSummary([null])).toEqual({ n: 0, min: null, max: null, mean: null });
+  });
+  it("computes quartiles by linear interpolation", () => {
+    expect(fiveNumber([1, 2, 3, 4, 5])).toEqual([1, 2, 3, 4, 5]);
+    expect(fiveNumber([1, 2, 3, 4])).toEqual([1, 1.75, 2.5, 3.25, 4]);
+    expect(fiveNumber([])).toBeNull();
+  });
+  it("needs two values for a standard deviation", () => {
+    expect(stdDev([4])).toBeNull();
+    expect(stdDev([2, 4])).toBe(1);
+  });
+});
+
+describe("seasonInsights", () => {
+  it("only reports findings whose minimum sample is met", () => {
+    const ids = seasonInsights(results, qualifying).map((i) => i.id);
+    // Two rounds: too few for pace (3), gainer (3), consistency (4) and teammates (3).
+    expect(ids).toEqual(["form", "reliability"]);
+  });
+  it("names the in-form driver and the most retirements", () => {
+    const ins = seasonInsights(results, qualifying);
+    expect(ins.find((i) => i.id === "form")).toMatchObject({ driverId: 2, value: 48 });
+    expect(ins.find((i) => i.id === "reliability")).toMatchObject({ driverId: 4, value: 1 });
+  });
+  it("finds the fastest qualifier and the closest teammates with enough sessions", () => {
+    const rounds = [1, 2, 3];
+    const r = rounds.flatMap((round) => [1, 2, 3, 4].map((d) => res({ driverId: d, round, pos: d, gridPosition: d })));
+    const q = rounds.flatMap((round) => [lap(1, round, 1, 90000), lap(2, round, 2, 90090), lap(3, round, 3, 90900), lap(4, round, 4, 91800)]);
+    const ins = seasonInsights(r, q);
+    expect(ins.find((i) => i.id === "pace")).toMatchObject({ driverId: 1, value: 0 });
+    const tm = ins.find((i) => i.id === "teammates")!;
+    expect(tm.driverId).toBe(1);
+    expect(tm.otherDriverId).toBe(2);
+    expect(tm.value).toBeCloseTo((90 / 90090) * 100, 10);
+  });
+});

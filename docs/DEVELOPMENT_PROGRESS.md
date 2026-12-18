@@ -2,7 +2,7 @@
 
 Legend: ✅ implemented · 🟡 partial · ⏳ planned · ⛔ blocked
 
-_Last updated: 2026-12-17_
+_Last updated: 2026-12-18_
 
 ## Milestone 1: Research and foundation
 
@@ -62,6 +62,9 @@ _Last updated: 2026-12-17_
 | Driver comparison (metrics, charts, head-to-head) | ✅ |
 | Team comparison | ✅ |
 | Season-vs-season comparison | ⏳ |
+| Analysis workspace: 11 per-round parameters (measured / calculated, documented formulas), synchronised panels, event lane, readout and range summary, distribution, URL state, CSV | ✅ |
+| Season insights with minimum samples, data coverage panel, recently viewed records in search | ✅ |
+| Research of professional motorsport and analytics software, feature opportunity matrix (`docs/research/`) | ✅ |
 
 ## Milestone 6: Testing and deployment
 
@@ -76,6 +79,7 @@ _Last updated: 2026-12-17_
 ## Next steps
 
 1. Playwright test suite in CI (navigation, grid, search, import).
-2. Season-vs-season comparison; reconcile the game's own season records with derived totals.
-3. Optional accounts that can claim a workspace; IP rate limiting.
-4. Thesis chapters 2.6–2.7 (AI/ML, predictive analytics) if kept in scope.
+2. Priority 2 items from the research matrix: team parameters and season overlays in the workspace, pit stop distributions, finance annotations.
+3. Season-vs-season comparison; reconcile the game's own season records with derived totals.
+4. Optional accounts that can claim a workspace; IP rate limiting.
+5. Thesis chapters 2.6–2.7 (AI/ML, predictive analytics) if kept in scope.

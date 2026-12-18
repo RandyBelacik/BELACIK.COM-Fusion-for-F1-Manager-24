@@ -122,6 +122,7 @@ export async function loadFacts(filter: { seasonId?: number; sourceId?: number }
         driverId: qualifyingResults.driverId,
         teamId: qualifyingResults.teamId,
         position: qualifyingResults.position,
+        bestLapMs: qualifyingResults.bestLapMs,
       })
       .from(qualifyingResults)
       .innerJoin(races, eq(races.id, qualifyingResults.raceId))

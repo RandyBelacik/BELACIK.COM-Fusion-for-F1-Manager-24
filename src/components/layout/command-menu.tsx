@@ -2,14 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { CalendarDays, CornerDownLeft, Flag, Keyboard, LayoutGrid, Search, Shield, User } from "lucide-react";
+import { CalendarDays, CornerDownLeft, Flag, History, Keyboard, LayoutGrid, Search, Shield, User } from "lucide-react";
 import clsx from "clsx";
 import type { SearchItem } from "@/services/data";
 import { NAV } from "./nav";
+import { readRecent, type RecentVisit } from "./record-visit";
 
-type Item = { kind: SearchItem["kind"] | "page" | "action"; label: string; detail: string; href?: string; action?: "help"; keywords: string };
+type Item = { kind: SearchItem["kind"] | "page" | "action" | "recent"; label: string; detail: string; href?: string; action?: "help"; keywords: string };
 
 const GROUPS: { kind: Item["kind"]; label: string }[] = [
+  { kind: "recent", label: "Recently viewed" },
   { kind: "page", label: "Pages" },
   { kind: "season", label: "Seasons" },
   { kind: "race", label: "Races" },
@@ -17,7 +19,7 @@ const GROUPS: { kind: Item["kind"]; label: string }[] = [
   { kind: "team", label: "Constructors" },
   { kind: "action", label: "Help" },
 ];
-const ICON = { page: LayoutGrid, season: CalendarDays, race: Flag, driver: User, team: Shield, action: Keyboard } as const;
+const ICON = { recent: History, page: LayoutGrid, season: CalendarDays, race: Flag, driver: User, team: Shield, action: Keyboard } as const;
 
 const PAGES: Item[] = [
   ...NAV.flatMap((n) => (n.children ? n.children.map((c) => ({ label: `${n.label}: ${c.label}`, href: c.href })) : [{ label: n.label, href: n.href }])),
@@ -31,6 +33,7 @@ export const GO_KEYS: Record<string, { href: string; label: string }> = {
   r: { href: "/races", label: "Races" },
   d: { href: "/drivers", label: "Drivers" },
   t: { href: "/teams", label: "Constructors" },
+  a: { href: "/analysis", label: "Analysis workspace" },
   p: { href: "/paddock/market", label: "Paddock" },
   c: { href: "/compare/drivers", label: "Compare" },
   i: { href: "/data/import", label: "Import a save" },
@@ -58,10 +61,12 @@ export function CommandMenu() {
   const [index, setIndex] = useState<SearchItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [active, setActive] = useState(0);
+  const [recent, setRecent] = useState<RecentVisit[]>([]);
 
   const openSearch = useCallback(() => {
     setQuery("");
     setActive(0);
+    setRecent(readRecent());
     dialog.current?.showModal();
     input.current?.focus();
     fetch("/api/search", { cache: "no-store" })
@@ -114,13 +119,19 @@ export function CommandMenu() {
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
     const terms = q.split(/\s+/).filter(Boolean);
+    // Recent visits are kept in this browser; only those that still exist in this workspace are offered.
+    const known = new Set((index ?? []).map((i) => i.href));
+    const recentItems: Item[] = terms.length
+      ? []
+      : recent.filter((r) => known.has(r.href)).map((r) => ({ kind: "recent", label: r.label, detail: r.detail, href: r.href, keywords: r.label }));
     const all: Item[] = [
+      ...recentItems,
       ...PAGES,
       ...(index ?? []),
       { kind: "action", label: "Keyboard shortcuts", detail: "?", keywords: "keyboard shortcuts help", action: "help" },
     ];
     const score = (it: Item) => {
-      if (!terms.length) return it.kind === "page" || it.kind === "action" ? 1 : 0;
+      if (!terms.length) return it.kind === "page" || it.kind === "action" || it.kind === "recent" ? 1 : 0;
       const hay = `${it.label} ${it.keywords}`.toLowerCase();
       if (!terms.every((t) => hay.includes(t))) return 0;
       const words = hay.split(/[\s,]+/);
@@ -136,7 +147,7 @@ export function CommandMenu() {
         .slice(0, terms.length ? PER_GROUP : 20)
         .map((x) => x.it),
     })).filter((g) => g.items.length);
-  }, [query, index]);
+  }, [query, index, recent]);
 
   const flat = groups.flatMap((g) => g.items);
   const offsets = groups.map((_, gi) => groups.slice(0, gi).reduce((sum, g) => sum + g.items.length, 0));

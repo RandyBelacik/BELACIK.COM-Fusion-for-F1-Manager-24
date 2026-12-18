@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RecordVisit } from "@/components/layout/record-visit";
 import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
@@ -100,6 +101,7 @@ async function Race({ params }: { params: PageProps<"/races/[id]">["params"] }) 
 
   return (
     <div className="space-y-4">
+      <RecordVisit kind="race" label={`${race.season.year} ${race.race.name}`} detail={`Round ${race.race.round}`} href={`/races/${id}`} />
       <PageHeader
         icon={<Flag strokeWidth={1.75} />}
         eyebrow={`Round ${race.race.round}, ${race.season.year}`}

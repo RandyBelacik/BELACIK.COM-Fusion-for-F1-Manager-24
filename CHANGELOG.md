@@ -4,6 +4,32 @@ Builds are numbered `0.1.N`, where N is the number of commits on `main` (see
 `scripts/build-number.mjs`); the current build is shown in the site footer. Entries are grouped by
 release; each release lists the build it ends with.
 
+## Motorsport intelligence (Build 0.1.18)
+
+Research
+- Study of professional motorsport and analytics software (ATLAS, Catapult RaceWatch, Wintax, F1
+  Insights powered by AWS, the AWS analytics services, Grafana, SciChart, Splunk, Azure Data Explorer,
+  KX, Oracle) with verified capabilities, vendor claims and a prioritised feature matrix:
+  `docs/research/motorsport-software-analysis.md`.
+
+Added
+- Analysis workspace (`/analysis`, `g a`): up to six drivers and four parameters of a season in
+  stacked panels that share one cursor, one tooltip readout and one zoom range; event lane (wins,
+  podiums, poles, fastest laps, sprint wins, retirements, disqualifications, non-starts); arrow keys,
+  Home and End move the cursor; presets (top 3, top 6, teammates); readout at the cursor or a summary
+  (mean, lowest, highest) over the zoomed range; finishing-position box plot with every finish shown;
+  parameter definitions; data coverage; copy link and CSV export. The view lives in the URL.
+- Eleven round-by-round parameters, each marked measured or calculated with its formula: points in
+  round, cumulative points, championship position, gap to leader, qualifying position, gap to pole,
+  gap to teammate, grid position, finishing position, positions gained, 3-round average finish.
+- Season insights on the overview (fastest over one lap, biggest race-day gainer, most consistent
+  finisher, in form, closest teammate battle, most retirements), each shown only above a minimum
+  sample, naming its sample and opening the workspace on the drivers and parameters behind it.
+- Data coverage on the overview and in the workspace: completed rounds holding results, grid
+  positions, qualifying lap times, pit stops and practice.
+- Recently viewed drivers, constructors, races and seasons in search (kept in this browser only).
+- Methodology page sections for the parameters and the insights; tests for every new calculation.
+
 ## Visual elevation (Build 0.1.17)
 
 Added

@@ -12,6 +12,7 @@ export const NAV: NavItem[] = [
   { href: "/races", label: "Races", match: "/races" },
   { href: "/drivers", label: "Drivers", match: "/drivers" },
   { href: "/teams", label: "Teams", match: "/teams" },
+  { href: "/analysis", label: "Analysis", match: "/analysis" },
   {
     href: "/paddock/market",
     label: "Paddock",
@@ -55,6 +56,7 @@ export const SECTION_COLORS: { match: string; color: string }[] = [
   { match: "/races", color: "#a35a10" },
   { match: "/drivers", color: "#0e7297" },
   { match: "/teams", color: "#317a45" },
+  { match: "/analysis", color: "#3a56a5" },
   { match: "/paddock", color: "#6c3fb5" },
   { match: "/compare", color: "#83401e" },
   { match: "/data", color: "#4e4137" },
