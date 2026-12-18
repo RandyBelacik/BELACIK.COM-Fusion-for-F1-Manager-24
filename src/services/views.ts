@@ -6,6 +6,7 @@ import {
   constructorStandings,
   driverStandings,
   pointsProgression,
+  standingsMovement,
   type QualifyingFact,
   type ResultFact,
 } from "@/lib/analytics";
@@ -25,6 +26,8 @@ export async function seasonOverview(seasonId: number) {
   const [{ results, qualifying }, raceList] = await Promise.all([loadFacts({ seasonId }), listRaces(seasonId)]);
   const dStand = driverStandings(results);
   const cStand = constructorStandings(results);
+  const dMove = standingsMovement(results, driverStandings);
+  const cMove = standingsMovement(results, constructorStandings);
   const driverIds = [...new Set(results.map((r) => r.driverId))];
   const teamIds = [...new Set(results.map((r) => r.teamId))];
   const [driverRows, teamRows] = await Promise.all([getDriversByIds(driverIds), getTeamsByIds(teamIds)]);
@@ -39,10 +42,11 @@ export async function seasonOverview(seasonId: number) {
       driver: driversById.get(s.key)!,
       team: teamsById.get(latestTeamOf(s.key, results) ?? -1),
       teamsCount: teamIdsOfDriver.length,
+      movement: dMove.get(s.key),
       stats,
     };
   });
-  const teamTable = cStand.map((s) => ({ ...s, team: teamsById.get(s.key)!, stats: computeTeamStats(s.key, results) }));
+  const teamTable = cStand.map((s) => ({ ...s, team: teamsById.get(s.key)!, movement: cMove.get(s.key), stats: computeTeamStats(s.key, results) }));
 
   const completed = raceList.filter((r) => r.race.completed);
   const roundNames = new Map(raceList.map((r) => [r.race.round, r.race.name]));

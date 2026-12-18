@@ -1,5 +1,5 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Wordmark } from "@/components/layout/wordmark";
 import { CHANGELOG_URL, INSTAGRAM_URL, REPO_URL, THESIS_URL } from "./links";
 
 const COLUMNS: { title: string; links: { label: string; href: string; external?: boolean }[] }[] = [
@@ -32,15 +32,23 @@ const COLUMNS: { title: string; links: { label: string; href: string; external?:
   },
 ];
 
-/** Footer of the public site: product name, link columns, legal line and build. */
+/** Footer of the public site: BELACIK.COM brand mark, link columns, legal line and build. */
 export function SitePublicFooter() {
   const version = process.env.NEXT_PUBLIC_BUILD_VERSION || "0.1.dev";
   return (
     <footer data-theme="dark" className="mt-auto border-t border-line bg-band text-fg">
       <div className="mx-auto grid max-w-[1200px] gap-8 px-4 py-10 md:grid-cols-[1.3fr_repeat(3,1fr)] md:px-6">
         <div className="space-y-3">
-          <Wordmark compact />
-          <p className="max-w-xs text-[13px] leading-5 text-fg-2">Career analytics for F1 Manager 24 save files.</p>
+          {/* The parent brand. Fusion is the product; BELACIK.COM is the label it is published under. */}
+          <Image
+            src="/brand/belacik-com-light.png"
+            alt="BELACIK.COM"
+            width={1466}
+            height={147}
+            unoptimized
+            className="h-auto w-[176px]"
+          />
+          <p className="max-w-xs text-[13px] leading-5 text-fg-2">Fusion, career analytics for F1 Manager 24 save files, is a BELACIK.COM project.</p>
         </div>
         {COLUMNS.map((c) => (
           <nav key={c.title} aria-label={c.title}>

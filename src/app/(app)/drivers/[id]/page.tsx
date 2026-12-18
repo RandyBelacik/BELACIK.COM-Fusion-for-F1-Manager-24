@@ -12,7 +12,7 @@ import { FixtureBadge, StatusBadge } from "@/components/ui/badge";
 import { Explain, PageSkeleton, PositionCell, TableWrap, TeamSwatch } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { Stat, StatStrip } from "@/components/ui/stat";
-import { computeDriverStats, driverStandings, headToHead, recentForm } from "@/lib/analytics";
+import { computeDriverStats, driverStandings, headToHead, median, recentForm, TEAMMATE_MARGIN_MIN } from "@/lib/analytics";
 import { driverName, fmtDate, fmtNumber, fmtPercent, fmtPoints, fmtSigned } from "@/lib/format";
 import { getDriver, getDriversByIds, getRacesByIds, getTeamsByIds, listSeasons, loadFacts } from "@/services/data";
 import { GitCompareArrows, UserRound } from "lucide-react";
@@ -234,11 +234,13 @@ async function Driver({ params }: { params: PageProps<"/drivers/[id]">["params"]
                     </div>
                     <H2HBar label="Race" a={h.asTeammates.raceAhead[0]} b={h.asTeammates.raceAhead[1]} total={total} />
                     <H2HBar label="Qualifying" a={h.qualifyingAhead[0]} b={h.qualifyingAhead[1]} total={qTotal} />
+                    <FinishMargin margins={h.asTeammates.finishMargins} />
                   </div>
                 );
               })}
               <Explain>
                 Race: ahead at the flag when both started; a classified finish beats a retirement. Races where neither was classified are not counted.
+                Finish margin: median of own finishing position − teammate&apos;s over races both finished, from {TEAMMATE_MARGIN_MIN} such races.
               </Explain>
             </div>
           ) : (
@@ -300,6 +302,28 @@ async function Driver({ params }: { params: PageProps<"/drivers/[id]">["params"]
           </table>
         </TableWrap>
       </Panel>
+    </div>
+  );
+}
+
+/** Median finishing-position margin to the teammate (calculated), only with enough races both finished. */
+function FinishMargin({ margins }: { margins: number[] }) {
+  const m = margins.length >= TEAMMATE_MARGIN_MIN ? median(margins) : null;
+  return (
+    <div className="mt-1 flex justify-between text-[11px] text-fg-3">
+      <span>Finish margin, median</span>
+      <span className="num" title={`${margins.length} race${margins.length === 1 ? "" : "s"} both finished; negative = ahead`}>
+        {m == null ? (
+          `— (${margins.length} of ${TEAMMATE_MARGIN_MIN} races)`
+        ) : (
+          <>
+            <span className="text-fg">
+              {m === 0 ? "level" : `${fmtNumber(Math.abs(m), Number.isInteger(m) ? 0 : 1)} ${Math.abs(m) === 1 ? "place" : "places"} ${m < 0 ? "ahead" : "behind"}`}
+            </span>{" "}
+            · {margins.length} races
+          </>
+        )}
+      </span>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import {
   computeTeamStats,
   constructorStandings,
   driverStandings,
+  standingsMovement,
   headToHead,
   pointsProgression,
   placesChanged,
@@ -137,6 +138,29 @@ describe("progression", () => {
   });
 });
 
+describe("standingsMovement", () => {
+  it("compares the table before and after the latest round, with countback", () => {
+    const results = [
+      res({ driverId: 1, round: 1, pos: 1, points: 25 }),
+      res({ driverId: 2, round: 1, pos: 2, points: 18 }),
+      res({ driverId: 3, round: 1, pos: 3, points: 15 }),
+      res({ driverId: 3, round: 2, pos: 1, points: 25 }),
+      res({ driverId: 2, round: 2, pos: 2, points: 18 }),
+      res({ driverId: 1, round: 2, pos: null, points: 0 }),
+      res({ driverId: 4, round: 2, pos: 3, points: 15 }),
+    ];
+    // After round 2: 2 → 36, 3 → 40, 1 → 25, 4 → 15.
+    const m = standingsMovement(results, driverStandings);
+    expect(m.get(3)).toBe(2); // P3 → P1
+    expect(m.get(2)).toBe(0); // P2 → P2
+    expect(m.get(1)).toBe(-2); // P1 → P3
+    expect(m.get(4)).toBe("new");
+  });
+  it("has nothing to compare after one round", () => {
+    expect(standingsMovement([res({ driverId: 1, round: 1, pos: 1, points: 25 })], driverStandings).size).toBe(0);
+  });
+});
+
 describe("headToHead", () => {
   it("awards classified over DNF, ignores double retirements and DNS", () => {
     const results = [
@@ -155,7 +179,7 @@ describe("headToHead", () => {
     expect(h.sharedRaces).toBe(4);
     expect(h.raceAhead).toEqual([2, 1]);
     expect(h.neitherClassified).toBe(1);
-    expect(h.asTeammates).toEqual({ races: 3, raceAhead: [1, 1] });
+    expect(h.asTeammates).toEqual({ races: 3, raceAhead: [1, 1], finishMargins: [-3] });
     expect(h.qualifyingAhead).toEqual([1, 1]);
   });
 });

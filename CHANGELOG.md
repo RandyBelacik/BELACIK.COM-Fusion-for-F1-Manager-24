@@ -4,6 +4,36 @@ Builds are numbered `0.1.N`, where N is the number of commits on `main` (see
 `scripts/build-number.mjs`); the current build is shown in the site footer. Entries are grouped by
 release; each release lists the build it ends with.
 
+## Presentation, brand and analysis (Build 0.1.22)
+
+Added
+- Brand assets: the README shows the Fusion for F1 Manager 24 lockup in the variant that matches the
+  visitor's GitHub theme (`docs/assets/brand/`); the landing page opens on a graphite band with the
+  BELACIK.COM Fusion lockup as its headline, and the site footer carries the BELACIK.COM mark
+  (`public/brand/`).
+- Analysis workspace: the readout's Range mode can show the mean (min to max), the standard deviation,
+  the change over the range and the least-squares trend per round, after the summary statistics of ATLAS.
+- Standings: a +/− column with the change of position since the previous round (overview and season pages,
+  drivers and constructors).
+- Driver page: median finish margin to the teammate, from three races both finished.
+- `docs/research/atlas-and-btg-evaluation.md`: ATLAS interaction patterns and the BTG indicator evaluation
+  with the decision for each idea.
+- `docs/README.md` (documentation index) and `docs/DEVELOPMENT.md` (running, configuration, checks,
+  deployment, troubleshooting, moved out of the README).
+
+Changed
+- README rewritten as a product page: theme-aware lockup, one hero screenshot, capabilities by area, a
+  data-flow diagram, short usage and development sections; developer detail moved to `docs/`.
+- `MATURITNA_PRACA.md` revised as an academic text: abstract (Slovak and English), table of contents,
+  numbered tables and figures (Mermaid diagrams of the architecture, the extraction steps and the data
+  model), formulas of every key metric, evaluation of the goals, project limitations and future
+  development, three new sources (ATLAS documentation, BTG_Site, NIST/SEMATECH e-Handbook).
+- README screenshots retaken at 2× from the current build (demo career).
+
+Removed
+- Superseded design-process files: the three intermediate critic rounds (`docs/design/critic/`, summarised in
+  `docs/design/CRITIC_REVIEW.md`), `docs/design/SKILLS.md`, and six screenshots no longer referenced.
+
 ## Thesis outline and documentation (Build 0.1.21)
 
 Changed

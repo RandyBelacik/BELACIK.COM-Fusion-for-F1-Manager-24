@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { ProgressionChart } from "@/components/charts/progression-chart";
 import { SERIES_COLORS } from "@/components/charts/palette";
 import { PositionCell, TeamSwatch } from "@/components/ui/misc";
+import { MovementCell } from "@/components/ui/movement";
 import { resolveSeriesColors } from "@/lib/color";
 import { fmtNumber, fmtPoints } from "@/lib/format";
 
@@ -22,6 +23,8 @@ export type LinkedRow = {
   podiums: number;
   avgFinish: number | null;
   points: number;
+  /** Change of position since the previous round (standingsMovement). */
+  movement?: number | "new";
   /** Cumulative points after each round. */
   cumulative: number[];
 };
@@ -89,6 +92,7 @@ export function LinkedStandings({ rows, rounds }: { rows: LinkedRow[]; rounds: n
                 <span className="sr-only">In chart</span>
               </th>
               <th className="w-16 r">Pos</th>
+              <th className="w-10 r" title="Change since the previous round">+/−</th>
               <th>Driver</th>
               <th className="hidden md:table-cell xl:hidden 2xl:table-cell">Team</th>
               <th className="r">Wins</th>
@@ -125,6 +129,9 @@ export function LinkedStandings({ rows, rounds }: { rows: LinkedRow[]; rounds: n
                       <span aria-hidden className="h-0.5 w-3 rounded-full" style={{ background: colorOf.get(r.key) ?? "transparent" }} title="Line colour in the chart" />
                       <PositionCell position={r.position} />
                     </span>
+                  </td>
+                  <td className="r">
+                    <MovementCell value={r.movement} />
                   </td>
                   <td>
                     <Link href={`/drivers/${r.key}`} className="flex items-center gap-2 hover:text-accent">

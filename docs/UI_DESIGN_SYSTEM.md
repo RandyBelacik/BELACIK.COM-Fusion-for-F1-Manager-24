@@ -4,14 +4,22 @@ Direction since Build 0.1.20: **timing screen and classification sheet**. The tw
 weekend produces give the product its two surfaces. The application is the pit-wall timing screen: a dark
 graphite workspace, dense, where team colours carry the data and purple marks the best value. The public
 site (landing, documentation, project page) is the printed classification sheet: white paper, black type,
-tables, nothing decorative, with one dark band where the product itself is shown. The reasoning, the
+tables, nothing decorative, opening with a graphite band (brand lockup, then the product itself). The reasoning, the
 audit of the previous build and the five specialist reports are in `docs/design/` (`VISUAL_AUDIT.md`,
 `team/`), the independent reviews in `docs/design/CRITIC_REVIEW.md`.
 
-Brand: **BELACIK.COM Fusion**, subtitle "for F1 Manager 24". There is **no logo symbol**: the brand is
-the product name set in type (`layout/Wordmark`); on the landing page the name itself is the headline,
-set in condensed Archivo at up to 96 px. The dot in brand red is the only brand accent. The favicon
-(`src/app/icon.svg`) is a plain "F", a typographic placeholder rather than a mark.
+Brand: **BELACIK.COM Fusion**, subtitle "for F1 Manager 24". Fusion is the product; BELACIK.COM is the parent
+brand. Since Build 0.1.22 the supplied lockups are used where they read well:
+
+| Asset | Where | Rule |
+|---|---|---|
+| `public/brand/belacik-com-fusion-light.png` (1466 × 326, white BELACIK.COM, gradient FUSION) | Landing hero headline, max 560 px wide, `alt="BELACIK.COM Fusion"` | Dark surfaces only; served unoptimised to keep its edges |
+| `public/brand/belacik-com-light.png` (1466 × 147, white) | Site footer, 176 px wide, "a BELACIK.COM project" | Dark surfaces only |
+| `docs/assets/brand/fusion-for-f1-manager-24-{dark,light}.png` (1875 × 625) | README, switched by GitHub's colour scheme through `<picture>` | Not used on the site |
+
+Inside the application the brand stays the name set in type (`layout/Wordmark`): at the rail's 44 px height
+the two-line lockup would be unreadable. The lockups are never recoloured, cropped, stretched or placed on
+paper. The favicon (`src/app/icon.svg`) is a plain "F", a typographic placeholder rather than a mark.
 
 ## Surfaces
 
@@ -19,7 +27,7 @@ set in condensed Archivo at up to 96 px. The dot in brand red is the only brand 
 |---|---|---|
 | Application | `app/(app)/layout.tsx` sets `data-theme="dark"` | Canvas #171B21, panes #1C2128, table headers and controls #232932, rail and top bar #12161B |
 | Public site | `app/(site)` (default tokens) | Canvas #F2F4F6, paper #FFFFFF, ink #14181D |
-| Showcase band, site footer | `data-theme="dark"` on a section | The application tokens inside the light page |
+| Landing hero and showcase band, site footer | `data-theme="dark"` on a section | The application tokens inside the light page |
 | Analysis console | `.console` | One step deeper than the panes (#13171C) |
 
 The dark tokens are re-declared under `[data-theme="dark"]` inside `@media screen`, so printouts use the

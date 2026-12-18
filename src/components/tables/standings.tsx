@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formText, formTone, type FormResult } from "@/components/layout/profile-hero";
 import { PositionCell, TableWrap, TeamSwatch } from "@/components/ui/misc";
+import { MovementCell } from "@/components/ui/movement";
 import { driverName, fmtNumber, fmtPoints } from "@/lib/format";
 import type { SeasonOverview } from "@/services/views";
 
@@ -24,6 +25,7 @@ export function DriverStandingsTable({
         <thead>
           <tr>
             <th className="w-10 r">Pos</th>
+            <th className="w-10 r" title="Change since the previous round">+/−</th>
             <th>Driver</th>
             {!compact && <th>Team</th>}
             <th className="r">Wins</th>
@@ -39,6 +41,9 @@ export function DriverStandingsTable({
             <tr key={r.key}>
               <td className="r">
                 <PositionCell position={r.position} />
+              </td>
+              <td className="r">
+                <MovementCell value={r.movement} />
               </td>
               <td>
                 <Link href={`/drivers/${r.key}`} className="flex items-center gap-2 hover:text-accent">
@@ -75,6 +80,7 @@ export function ConstructorStandingsTable({ rows, limit, compact }: { rows: Seas
         <thead>
           <tr>
             <th className="w-10 r">Pos</th>
+            <th className="w-10 r" title="Change since the previous round">+/−</th>
             <th>Constructor</th>
             <th className="r">Wins</th>
             {!compact && <th className="r">Podiums</th>}
@@ -87,6 +93,9 @@ export function ConstructorStandingsTable({ rows, limit, compact }: { rows: Seas
             <tr key={r.key}>
               <td className="r">
                 <PositionCell position={r.position} />
+              </td>
+              <td className="r">
+                <MovementCell value={r.movement} />
               </td>
               <td>
                 <Link href={`/teams/${r.key}`} className="flex items-center gap-2 font-medium hover:text-accent">

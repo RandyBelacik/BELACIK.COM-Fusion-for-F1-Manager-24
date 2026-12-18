@@ -26,6 +26,6 @@ for processing motorsport data; working title of the app in the outline: *Motors
 | 2.5 Data analytics | `src/lib/analytics`, `docs/ANALYTICS_METHODOLOGY.md` | Implemented: standings, comparisons, extended paddock metrics |
 | 2.6 AI/ML module | `MATURITNA_PRACA.md` (design) | Planned: clustering of driver ratings, Bradley–Terry strength, fixed question set answered from computed data |
 | 2.7 Predictive analytics | `MATURITNA_PRACA.md` (design) | Planned: what-if standings from entered results, Monte Carlo championship odds, rolling evaluation with the Brier score |
-| 2.8 Testing and evaluation | `tests/`, `docs/TESTING.md` | Implemented: 95 automated tests, scripted browser checks |
+| 2.8 Testing and evaluation | `tests/`, `docs/TESTING.md` | Implemented: 99 automated tests, scripted browser checks |
 
 See `docs/DEVELOPMENT_PROGRESS.md` for the current state and `docs/KNOWN_LIMITATIONS.md` for what does not work yet.

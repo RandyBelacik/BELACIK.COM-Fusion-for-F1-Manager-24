@@ -29,6 +29,7 @@ _Last updated: 2026-12-18_
 | Paddock section: driver market, finances, car development, facilities, pit stops; extended driver, team and race sections | ✅ |
 | Data grid (search, filters, column chooser, density, CSV export), global search (Ctrl+K), keyboard shortcuts, season results grid | ✅ |
 | Repository documents: README with screenshots, CHANGELOG, SECURITY, LICENSE, issue and PR templates | ✅ |
+| Presentation overhaul (0.1.22): theme-aware README lockup, product README, documentation index and development guide, brand lockups on the landing page and footer | ✅ |
 | Product design overhaul (0.1.19): logo removed (name in type), public landing page, documentation and project page separate from the app (route groups), navigation regrouped into Championship / Drivers / Constructors / Analysis / Operations with menus and tabs, flat quieter visual language, seasons and insights as tables, linked standings and points chart | ✅ |
 | Design revision (0.1.20): visual audit, five design-team reports, dark engineering workspace with left rail and breadcrumbs, Archivo + JetBrains Mono, best-value rule, medal chips, colour checks for charts (ΔE incl. colour-vision deficiency), rebuilt landing page; independent review 6.35 → 7.95 of 10, target 9 not reached (docs/design/CRITIC_REVIEW.md) | ⚠️ partial |
 | Data inventory of every table and field (`docs/DATA_INVENTORY.md`); new parameters (qualifying to finish, race distance completed); pit stop spread and incident rate | ✅ |
@@ -68,12 +69,13 @@ _Last updated: 2026-12-18_
 | Analysis workspace: 11 per-round parameters (measured / calculated, documented formulas), synchronised panels, event lane, readout and range summary, distribution, URL state, CSV | ✅ |
 | Season insights with minimum samples, data coverage panel, recently viewed records in search | ✅ |
 | Research of professional motorsport and analytics software, feature opportunity matrix (`docs/research/`) | ✅ |
+| Range statistics in the analysis readout (std dev, change, trend), standings movement, teammate finish margin; ATLAS and BTG evaluation (`docs/research/atlas-and-btg-evaluation.md`) | ✅ |
 
 ## Milestone 6: Testing and deployment
 
 | Item | Status |
 |---|---|
-| Unit + integration tests (62 with the real-save test) | ✅ |
+| Unit + integration tests (99, plus the real-save test when a save is provided) | ✅ |
 | Browser smoke check (manual Playwright run) | ✅ |
 | Automated browser tests | ⏳ |
 | Production build | ✅ |

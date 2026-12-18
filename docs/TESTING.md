@@ -29,6 +29,10 @@
 - Visual check of 0.1.20 (Playwright against `next start`, development fixture): all 24 routes at 1440×900
   (viewport and full page) and four iPhone 13 views captured each design round, no console errors; an
   independent design review scored every round (`docs/design/CRITIC_REVIEW.md`).
+- Build 0.1.22: `npm test` 99 passed, 1 skipped (the real-save test, no save in the environment);
+  `npm run typecheck`, `npm run lint` and `npm run build` without errors. Browser check against `next start`
+  with the development fixture (1440 px and 390 px): landing hero and footer lockups, standings +/− column,
+  readout range statistics, teammate finish margin; README rendered on GitHub in light and dark themes.
 - With `F1M24_SAMPLE_SAV` pointing at the author's save: 62 of 62 passed in Build 0.1.16. Not re-run for
   0.1.17–0.1.19 (the save was not available in the development environment); these releases do not change ingestion.
 - Browser check of 0.1.19 (Playwright script against `next start`, development fixture, 1440 px and 390 px):

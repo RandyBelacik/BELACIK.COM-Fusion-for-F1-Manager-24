@@ -316,6 +316,30 @@ export function channelSummary(values: (number | null)[]) {
   return { n: xs.length, min: Math.min(...xs), max: Math.max(...xs), mean: xs.reduce((a, b) => a + b, 0) / xs.length };
 }
 
+/**
+ * Statistics of one channel over a range of rounds, after the "summary" statistics of engineering telemetry tools
+ * (min, max, mean, standard deviation, change and slope over a selected window). `values[k]` belongs to the k-th
+ * round of the range; null is a gap and is left out, never read as zero.
+ * - change: last value − first value present in the range (needs two values).
+ * - slope: least-squares slope of value against round index, in units per round (needs three values, because a
+ *   line through two points always fits exactly and says nothing about a trend).
+ */
+export function rangeStatistics(values: (number | null)[]) {
+  const pts = values.flatMap((v, k) => (v == null ? [] : [[k, v] as const]));
+  const xs = pts.map(([, v]) => v);
+  const base = channelSummary(values);
+  const sd = stdDev(xs);
+  const change = pts.length >= 2 ? pts[pts.length - 1][1] - pts[0][1] : null;
+  let slope: number | null = null;
+  if (pts.length >= 3) {
+    const mk = pts.reduce((a, [k]) => a + k, 0) / pts.length;
+    const mv = base.mean!;
+    const sxx = pts.reduce((a, [k]) => a + (k - mk) ** 2, 0);
+    slope = pts.reduce((a, [k, v]) => a + (k - mk) * (v - mv), 0) / sxx;
+  }
+  return { ...base, sd, change, slope };
+}
+
 /** Five-number summary for a box plot: min, lower quartile, median, upper quartile, max (linear interpolation, type 7). */
 export function fiveNumber(values: number[]): [number, number, number, number, number] | null {
   if (!values.length) return null;

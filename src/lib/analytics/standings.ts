@@ -50,3 +50,25 @@ function build(results: ResultFact[], keyOf: (r: ResultFact) => number): Standin
 
 export const driverStandings = (results: ResultFact[]) => build(results, (r) => r.driverId);
 export const constructorStandings = (results: ResultFact[]) => build(results, (r) => r.teamId);
+
+/**
+ * Movement in the standings since the previous round with results: position before the latest round − position
+ * after it (positive = climbed). Both tables use the full standings rules above (points, then countback), so the
+ * arrows always agree with the table. "new" = no result before the latest round. Empty map with fewer than two
+ * rounds, because there is nothing to compare with.
+ */
+export function standingsMovement(
+  results: ResultFact[],
+  standings: (results: ResultFact[]) => StandingRow[],
+): Map<number, number | "new"> {
+  const rounds = [...new Set(results.map((r) => r.round))].sort((a, b) => a - b);
+  const out = new Map<number, number | "new">();
+  if (rounds.length < 2) return out;
+  const latest = rounds[rounds.length - 1];
+  const before = new Map(standings(results.filter((r) => r.round < latest)).map((s) => [s.key, s.position]));
+  for (const s of standings(results)) {
+    const prev = before.get(s.key);
+    out.set(s.key, prev === undefined ? "new" : prev - s.position);
+  }
+  return out;
+}

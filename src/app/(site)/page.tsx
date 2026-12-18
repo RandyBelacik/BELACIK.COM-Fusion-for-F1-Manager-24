@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 };
 
 /*
- * Landing page, "classification sheet": white paper and tables, with one dark band where the product itself is
- * shown at 1:1 scale. Every screenshot is an unedited capture of the current build using the fictional demo career.
+ * Landing page, "classification sheet": a graphite opening (brand lockup, then the product itself at 1:1 scale) followed
+ * by white paper and tables. Every screenshot is an unedited capture of the current build using the fictional demo career.
  */
 
 /** What the workspace screenshot shows, in the order it reads from left to right. */
@@ -104,11 +104,20 @@ export default function LandingPage() {
   const version = process.env.NEXT_PUBLIC_BUILD_VERSION || "0.1.dev";
   return (
     <>
-      {/* Hero: the product name is the headline. */}
-      <section className="bg-panel">
-        <div className="mx-auto max-w-[1200px] px-4 pb-14 pt-16 md:px-6 md:pb-20 md:pt-24">
-          <h1 className="display text-[52px] font-bold leading-[0.95] tracking-[-0.02em] sm:text-[72px] lg:text-[96px]">
-            BELACIK<span className="text-brand">.</span>COM Fusion
+      {/* Hero: the supplied brand lockup is the headline, on the same graphite as the application. */}
+      <section data-theme="dark" className="border-b border-line bg-bg text-fg">
+        <div className="mx-auto max-w-[1200px] px-4 pb-14 pt-16 md:px-6 md:pb-20 md:pt-20">
+          <h1>
+            <Image
+              src="/brand/belacik-com-fusion-light.png"
+              alt="BELACIK.COM Fusion"
+              width={1466}
+              height={326}
+              priority
+              unoptimized
+              className="h-auto w-full max-w-[560px]"
+            />
+            <span className="mt-5 block text-[15px] font-normal text-fg-2">for F1 Manager 24</span>
           </h1>
           <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
             <div>
@@ -120,7 +129,7 @@ export default function LandingPage() {
                 <Link href="/dashboard" className={`${buttonClass("primary")} h-10 px-5 text-sm`}>
                   Open the app
                 </Link>
-                <Link href="/docs" className={`${buttonClass("secondary")} h-10 border-fg/25 bg-panel px-5 text-sm`}>
+                <Link href="/docs" className={`${buttonClass("secondary")} h-10 px-5 text-sm`}>
                   Read the documentation
                 </Link>
                 <a href={REPO_URL} className="link h-10 content-center px-2 text-sm max-sm:basis-full max-sm:px-0" target="_blank" rel="noopener noreferrer">
@@ -143,7 +152,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* The one dark band: the analysis workspace at full size, annotated like a drawing. */}
+      {/* The dark band continues: the analysis workspace at full size, annotated like a drawing. */}
       <section data-theme="dark" className="bg-bg text-fg">
         <div className="mx-auto max-w-[1200px] px-4 py-14 md:px-6 md:py-20">
           <div className="flex flex-wrap items-end justify-between gap-4">

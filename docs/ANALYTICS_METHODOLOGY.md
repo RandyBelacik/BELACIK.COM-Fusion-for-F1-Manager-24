@@ -57,6 +57,14 @@ Total points descending; ties broken by countback over main-race finishing posit
 most P2, …). Entrants still level share the position. This follows the FIA tie-break principle; a game
 may use additional criteria, which would then be documented here once verified.
 
+## Standings movement (`standingsMovement`, tested in `tests/analytics.test.ts`)
+
+Shown as **+/−** next to every standings table: Δ = P(before the latest round with results) − P(after it),
+positive = climbed. Both positions come from the full standings rules above (points, then countback), so the
+arrows always agree with the table. An entrant without a result before the latest round is marked "new";
+with fewer than two rounds nothing is shown. Idea evaluated from the BTG league site (standings movement);
+implemented independently.
+
 ## Progression
 
 Cumulative points after each round that has results; an entrant without a result in a round carries its
@@ -78,6 +86,12 @@ Over main races both drivers started: a classified finish beats a non-classified
 classified the race is reported as "neither classified" and awarded to nobody. Qualifying head-to-head
 uses races where both have a qualifying position. "As teammates" restricts to races in the same team,
 which is the fairer driver comparison because the car is equal.
+
+**Teammate finish margin** (calculated, driver page): m = median(finish_driver − finish_teammate) over main
+races in the same team that both finished; negative = ahead. Retirements are excluded (a position is never
+imputed), and the margin is shown only from three such races (`TEAMMATE_MARGIN_MIN`, the same minimum as the
+season insights). The count of races is shown next to it. A head-to-head count says *how often* a driver beat
+the teammate; the margin says *by how much*.
 
 ## Extended data metrics (`src/lib/analytics/extended.ts`, tested in `tests/extended.test.ts`)
 
@@ -127,7 +141,17 @@ parameter is labelled with its provenance:
 Events (win, podium, pole, fastest lap, sprint win, retired, disqualified, did not start) come straight
 from the stored results and qualifying.
 
-Range summaries use `channelSummary` (count, min, max, mean over rounds with a value). The finishing
+Range summaries use `rangeStatistics` (the readout's "Range" mode, modelled on the summary statistics of
+telemetry tools such as ATLAS), over the rounds in view that have a value:
+
+| Statistic | Definition | Minimum |
+|---|---|---|
+| Mean (min to max) | x̄ = (1/n) Σ xᵢ, with the smallest and largest value | 1 value |
+| Standard deviation | σ = √((1/n) Σ (xᵢ − x̄)²), population form | 2 values |
+| Change | last value − first value in the range | 2 values |
+| Trend per round | least-squares slope b = Σ (kᵢ − k̄)(xᵢ − x̄) / Σ (kᵢ − k̄)², kᵢ = round index | 3 values |
+
+The trend describes the rounds in view; it is not extrapolated. The finishing
 position distribution uses the five-number summary with linear interpolation (`fiveNumber`, quantile
 type 7) and the population standard deviation (`stdDev`, null below two values); every individual
 finish is drawn as a dot so a small sample stays visible.

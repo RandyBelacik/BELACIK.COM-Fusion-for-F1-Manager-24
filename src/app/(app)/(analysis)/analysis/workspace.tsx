@@ -13,7 +13,7 @@ import {
   EVENT_LABELS,
   PARAMETERS,
   PARAMETER_BY_ID,
-  channelSummary,
+  rangeStatistics,
   fiveNumber,
   stdDev,
   type ChannelSet,
@@ -786,6 +786,15 @@ function EventLegend() {
   );
 }
 
+/** Range statistics of the readout, after the summary statistics of telemetry tools. Definitions: rangeStatistics(). */
+type RangeStat = "mean" | "sd" | "change" | "slope";
+const RANGE_STATS: Record<RangeStat, { label: string; subtitle: string; note: string }> = {
+  mean: { label: "Mean (min to max)", subtitle: "Mean, with the lowest and highest value in brackets", note: "Positions show the mean to two decimals." },
+  sd: { label: "Standard deviation", subtitle: "Population standard deviation: how far values spread around the mean", note: "Needs two values; lower means steadier." },
+  change: { label: "Change", subtitle: "Last value in the range minus the first", note: "Needs two values. For positions, a negative change is an improvement." },
+  slope: { label: "Trend per round", subtitle: "Least-squares slope of the value against the round", note: "Needs three values. A description of the range, not a forecast." },
+};
+
 function Readout({
   data,
   drivers,
@@ -806,13 +815,29 @@ function Readout({
   zoomed: boolean;
 }) {
   const [mode, setMode] = useState<"cursor" | "range">("cursor");
+  const [stat, setStat] = useState<RangeStat>("mean");
   const i = Math.min(Math.max(cursor, 0), data.rounds.length - 1);
   return (
     <Panel
       title={mode === "cursor" ? `Values at R${data.rounds[i]}` : `Summary, ${rangeLabel}`}
-      subtitle={mode === "cursor" ? data.roundNames[i] : `Mean, with the lowest and highest value in brackets${zoomed ? " (zoomed range)" : ""}`}
+      subtitle={mode === "cursor" ? data.roundNames[i] : `${RANGE_STATS[stat].subtitle}${zoomed ? " (zoomed range)" : ""}`}
       flush
       actions={
+        <div className="flex flex-wrap items-center gap-2">
+        {mode === "range" && (
+          <select
+            aria-label="Range statistic"
+            value={stat}
+            onChange={(e) => setStat(e.target.value as RangeStat)}
+            className="field h-7 py-0 text-xs"
+          >
+            {(Object.keys(RANGE_STATS) as RangeStat[]).map((k) => (
+              <option key={k} value={k}>
+                {RANGE_STATS[k].label}
+              </option>
+            ))}
+          </select>
+        )}
         <div className="inline-flex rounded-md bg-elevated p-0.5 text-xs font-medium" role="group" aria-label="Readout mode">
           {(["cursor", "range"] as const).map((m) => (
             <button
@@ -825,6 +850,7 @@ function Readout({
               {m === "cursor" ? "At cursor" : "Range"}
             </button>
           ))}
+        </div>
         </div>
       }
     >
@@ -859,9 +885,21 @@ function Readout({
                         {fmtParam(def, data.channels[def.id][d.id]?.[i])}
                       </td>
                     );
-                  const s = channelSummary((data.channels[def.id][d.id] ?? []).slice(range[0], range[1] + 1));
+                  const s = rangeStatistics((data.channels[def.id][d.id] ?? []).slice(range[0], range[1] + 1));
+                  const sample = `${s.n} round${s.n === 1 ? "" : "s"} with a value`;
+                  if (stat !== "mean") {
+                    const v = s[stat];
+                    const digits = stat === "change" ? def.decimals : Math.max(def.decimals, 2);
+                    const text = v == null ? "—" : `${stat !== "sd" && v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(digits)}`;
+                    return (
+                      <td key={def.id} className="r num" title={sample}>
+                        {text}
+                        {v != null && stat === "slope" && <span className="ml-1 text-[11px] text-fg-3">/ round</span>}
+                      </td>
+                    );
+                  }
                   return (
-                    <td key={def.id} className="r num" title={`${s.n} round${s.n === 1 ? "" : "s"} with a value`}>
+                    <td key={def.id} className="r num" title={sample}>
                       {fmtParam({ ...def, decimals: def.unit === "pos" ? 2 : def.decimals }, s.mean)}
                       {s.n > 1 && (
                         <span className="ml-1 text-[11px] text-fg-3">
@@ -886,7 +924,7 @@ function Readout({
       </TableWrap>
       {mode === "range" && (
         <p className="border-t border-line px-4 py-2 text-[11px] text-fg-3">
-          Averages use only rounds where the value exists; a retirement is never averaged as a position. Positions show the mean to two decimals.
+          {RANGE_STATS[stat].note} Only rounds where the value exists are used; a retirement is never counted as a position.
         </p>
       )}
     </Panel>

@@ -68,6 +68,14 @@ here. Read them before quoting page numbers. Used in [MATURITNA_PRACA.md](../MAT
 | IUrreta, DatabaseEditor README, https://github.com/IUrreta/DatabaseEditor (GPL-3.0; README read 2026-12-17, no code used) | Which save data players care about: season review table, career records, contracts, car performance; inspiration for the season results grid |
 | Anthropic `frontend-design`, Vercel `web-design-guidelines`, AccessLint skills (agent skills used while redesigning) | Review checklists; nothing copied into the code |
 
+## Analysis and standings (Build 0.1.22, read 2026-12-18)
+
+| Source | Used for |
+|---|---|
+| Motion Applied, ATLAS documentation: Displays, Waveform, Numeric and Summary displays, display essentials, Session Properties. https://atlas.motionapplied.com/key-functionality/analyse/viewer/displays/ (stored copies) | Range statistics (std dev, change, slope) in the readout; ▲/▼ movement indicators. See `research/atlas-and-btg-evaluation.md` |
+| ThatEd, BTG_Site, https://github.com/ThatEd/BTG_Site (source read at 644b3ae; no licence, no code used) | Standings movement and teammate finish margin (implemented independently); other indicators evaluated and rejected |
+| NIST/SEMATECH e-Handbook of Statistical Methods, https://www.itl.nist.gov/div898/handbook/ | Reference for mean, standard deviation, quartiles and least-squares slope in the thesis |
+
 ## Still to research
 
 Normal forms (a database textbook), sports statistics literature beyond the above.

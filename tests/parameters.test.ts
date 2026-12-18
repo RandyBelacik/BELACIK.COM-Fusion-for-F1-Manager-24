@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildChannels, channelSummary, fiveNumber, seasonInsights, stdDev } from "@/lib/analytics";
+import { buildChannels, channelSummary, fiveNumber, rangeStatistics, seasonInsights, stdDev } from "@/lib/analytics";
 import type { QualifyingFact } from "@/lib/analytics";
 import { quali, res } from "./helpers/facts";
 
@@ -81,6 +81,18 @@ describe("summaries", () => {
     expect(fiveNumber([1, 2, 3, 4, 5])).toEqual([1, 2, 3, 4, 5]);
     expect(fiveNumber([1, 2, 3, 4])).toEqual([1, 1.75, 2.5, 3.25, 4]);
     expect(fiveNumber([])).toBeNull();
+  });
+  it("adds spread, change and a least-squares trend over the range", () => {
+    // Rounds 0..4, round 2 missing: points 10, 12, —, 16, 18 lie on a line rising 2 per round.
+    const r = rangeStatistics([10, 12, null, 16, 18]);
+    expect(r).toMatchObject({ n: 4, min: 10, max: 18, mean: 14, change: 8 });
+    expect(r.slope).toBeCloseTo(2, 10);
+    expect(r.sd).toBeCloseTo(Math.sqrt(10), 10);
+  });
+  it("leaves change and trend empty when the sample is too small", () => {
+    expect(rangeStatistics([5])).toMatchObject({ n: 1, sd: null, change: null, slope: null });
+    expect(rangeStatistics([5, null, 7])).toMatchObject({ n: 2, change: 2, slope: null });
+    expect(rangeStatistics([null, null])).toMatchObject({ n: 0, mean: null, change: null, slope: null });
   });
   it("needs two values for a standard deviation", () => {
     expect(stdDev([4])).toBeNull();

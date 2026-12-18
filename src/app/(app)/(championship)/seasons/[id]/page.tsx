@@ -75,12 +75,13 @@ async function Season({ params }: { params: PageProps<"/seasons/[id]">["params"]
             podiums: d.podiums,
             avgFinish: d.stats.avgFinish,
             points: d.points,
+            movement: d.movement,
             cumulative: ov.prog.series.find((s) => s.key === d.key)?.cumulative ?? [],
           }))}
         />
         <div className="border-t border-line px-4 pb-3">
           <Explain>
-            Points include sprint races. Ties are broken by countback (most wins, then most 2nd places, …). Average finish counts classified main-race finishes
+            +/− is the change of position since the previous round. Points include sprint races. Ties are broken by countback (most wins, then most 2nd places, …). Average finish counts classified main-race finishes
             only. Team shown is the most recent one; ×2 marks drivers who raced for two teams.
           </Explain>
         </div>

@@ -90,10 +90,14 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
   use `F1M24_SAMPLE_SAV=path npm test` for the real-save test.
 - Extended save data (`adapters/f1m24/extras.ts`, `ingestion/persist-extras.ts`) is replaced, not upserted, on
   every import of a source. Unverified game codes are shown as stored and marked "unverified".
-- Visual identity: no logo symbol, the brand is the name in type (`layout/Wordmark`). Dark graphite application
+- Visual identity: Fusion is the product, BELACIK.COM the parent brand. Supplied lockups (white text and gradient,
+  for dark surfaces only): `public/brand/belacik-com-fusion-light.png` (landing hero headline) and
+  `public/brand/belacik-com-light.png` (site footer); README uses the theme pair in `docs/assets/brand/` via
+  `<picture>`. Never recolour, crop or redraw them, and never place the white lockups on paper. Inside the app the
+  brand stays the name in type (`layout/Wordmark`), because the lockup is unreadable at rail size. Dark graphite application
   (`app/(app)/layout.tsx` sets `data-theme="dark"`), light paper site; tokens in `globals.css` (dark values re-declare
   derived variables such as `--section`, `--matrix-base`). Archivo (condensed `.display` for titles and figures) and
-  JetBrains Mono only for identifiers. 1 px borders, no gradients/glass/glows/shadows on panels, one teal accent,
+  JetBrains Mono only for identifiers. 1 px borders, no gradients/glass/glows/shadows on panels (the brand lockup's own gradient is artwork, not a UI style), one teal accent,
   brand red only for the wordmark dot and the active nav marker. Purple (`.best`, `lib/analytics/best.ts`) only for
   the best value of a comparable set; P1–P3 use medal chips (`podiumChip()`). Icons: lucide, 16 px, stroke 1.75, never decorative.
   Motion only for menus and dialogs; off under reduced motion. Inputs/selects use `.field`. See docs/UI_DESIGN_SYSTEM.md

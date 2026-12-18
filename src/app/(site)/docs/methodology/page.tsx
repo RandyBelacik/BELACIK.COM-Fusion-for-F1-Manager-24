@@ -19,6 +19,10 @@ const DRIVER_METRICS: [string, string][] = [
   ["DNF rate", "Main-race DNFs ÷ starts. Disqualifications are counted separately."],
   ["Positions gained", "Mean of (grid − finish) over classified finishes with a recorded grid."],
   ["Head-to-head", "Over main races both drivers started; a classified finish beats a retirement; races where neither was classified are not awarded."],
+  [
+    "Teammate finish margin",
+    "Calculated. Median of (own finishing position − teammate's) over main races in the same team that both finished; negative means ahead. Retirements are left out, and nothing is shown below three such races.",
+  ],
 ];
 
 const TEAM_METRICS: [string, string][] = [
@@ -37,6 +41,14 @@ const SEASON_METRICS: [string, string][] = [
   ["Won from pole", "Main races in which the qualifying P1 also won, out of the races that have both a pole and a winner."],
   ["Form guide", "A driver's last five main-race results in round order; retirements are marked, not ranked."],
   ["Places changed", "Sum of |grid − finish| over classified finishers of one race: a rough measure of how much the order moved."],
+  [
+    "Standings movement (+/−)",
+    "Position before the latest round with results − position after it, both from the full standings rules (points, then countback). \"new\" marks an entrant without a result before that round.",
+  ],
+  [
+    "Range statistics",
+    "In the analysis workspace, for the rounds in view: mean with minimum and maximum, population standard deviation, change (last value − first) and the least-squares trend per round (from three values). They describe the range; none is a forecast.",
+  ],
 ];
 
 const PADDOCK_METRICS: [string, string][] = [

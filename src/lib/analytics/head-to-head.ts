@@ -7,14 +7,20 @@
  */
 import type { QualifyingFact, ResultFact } from "./types";
 
+/** Fewest races both teammates finished before a median finish margin is shown (as for season insights). */
+export const TEAMMATE_MARGIN_MIN = 3;
+
 export type HeadToHead = {
   sharedRaces: number;
   raceAhead: [number, number];
   neitherClassified: number;
   sharedQualifying: number;
   qualifyingAhead: [number, number];
-  /** Only races where they drove for the same team. */
-  asTeammates: { races: number; raceAhead: [number, number] };
+  /**
+   * Only races where they drove for the same team. finishMargins: first driver's finishing position − second's, for
+   * each of those races where both were classified (negative = first driver ahead). Retirements are left out.
+   */
+  asTeammates: { races: number; raceAhead: [number, number]; finishMargins: number[] };
 };
 
 export function headToHead(a: number, b: number, results: ResultFact[], qualifying: QualifyingFact[]): HeadToHead {
@@ -28,7 +34,7 @@ export function headToHead(a: number, b: number, results: ResultFact[], qualifyi
     neitherClassified: 0,
     sharedQualifying: 0,
     qualifyingAhead: [0, 0],
-    asTeammates: { races: 0, raceAhead: [0, 0] },
+    asTeammates: { races: 0, raceAhead: [0, 0], finishMargins: [] },
   };
   for (const [raceId, x] of ra) {
     const y = rb.get(raceId);
@@ -36,6 +42,7 @@ export function headToHead(a: number, b: number, results: ResultFact[], qualifyi
     out.sharedRaces++;
     const teammates = x.teamId === y.teamId;
     if (teammates) out.asTeammates.races++;
+    if (teammates && x.finishPosition != null && y.finishPosition != null) out.asTeammates.finishMargins.push(x.finishPosition - y.finishPosition);
     const winner = compare(x.finishPosition, y.finishPosition);
     if (winner === null) {
       out.neitherClassified++;
