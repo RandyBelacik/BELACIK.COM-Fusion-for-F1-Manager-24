@@ -1,10 +1,7 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/fusion-for-f1-manager-24-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/brand/fusion-for-f1-manager-24-light.png">
-  <img alt="BELACIK.COM Fusion for F1 Manager 24" src="docs/assets/brand/fusion-for-f1-manager-24-light.png" width="520">
-</picture>
+<img alt="BELACIK.COM Fusion for F1 Manager 24" src="docs/assets/brand/fusion-for-f1-manager-24-light.png#gh-light-mode-only" width="520">
+<img alt="BELACIK.COM Fusion for F1 Manager 24" src="docs/assets/brand/fusion-for-f1-manager-24-dark.png#gh-dark-mode-only" width="520">
 
 <br><br>
 

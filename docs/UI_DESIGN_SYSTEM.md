@@ -15,7 +15,7 @@ brand. Since Build 0.1.22 the supplied lockups are used where they read well:
 |---|---|---|
 | `public/brand/belacik-com-fusion-light.png` (1466 × 326, white BELACIK.COM, gradient FUSION) | Landing hero headline, max 560 px wide, `alt="BELACIK.COM Fusion"` | Dark surfaces only; served unoptimised to keep its edges |
 | `public/brand/belacik-com-light.png` (1466 × 147, white) | Site footer, 176 px wide, "a BELACIK.COM project" | Dark surfaces only |
-| `docs/assets/brand/fusion-for-f1-manager-24-{dark,light}.png` (1875 × 625) | README, switched by GitHub's colour scheme through `<picture>` | Not used on the site |
+| `docs/assets/brand/fusion-for-f1-manager-24-{dark,light}.png` (1875 × 625) | README, switched by the GitHub theme through the `#gh-light-mode-only` / `#gh-dark-mode-only` fragments | Not used on the site |
 
 Inside the application the brand stays the name set in type (`layout/Wordmark`): at the rail's 44 px height
 the two-line lockup would be unreadable. The lockups are never recoloured, cropped, stretched or placed on

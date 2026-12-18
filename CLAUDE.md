@@ -92,8 +92,9 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
   every import of a source. Unverified game codes are shown as stored and marked "unverified".
 - Visual identity: Fusion is the product, BELACIK.COM the parent brand. Supplied lockups (white text and gradient,
   for dark surfaces only): `public/brand/belacik-com-fusion-light.png` (landing hero headline) and
-  `public/brand/belacik-com-light.png` (site footer); README uses the theme pair in `docs/assets/brand/` via
-  `<picture>`. Never recolour, crop or redraw them, and never place the white lockups on paper. Inside the app the
+  `public/brand/belacik-com-light.png` (site footer); README uses the theme pair in `docs/assets/brand/` with the
+  `#gh-light-mode-only` / `#gh-dark-mode-only` URL fragments (they follow the GitHub theme setting; `<picture>` with
+  `prefers-color-scheme` showed the wrong variant for a light GitHub theme). Never recolour, crop or redraw them, and never place the white lockups on paper. Inside the app the
   brand stays the name in type (`layout/Wordmark`), because the lockup is unreadable at rail size. Dark graphite application
   (`app/(app)/layout.tsx` sets `data-theme="dark"`), light paper site; tokens in `globals.css` (dark values re-declare
   derived variables such as `--section`, `--matrix-base`). Archivo (condensed `.display` for titles and figures) and
