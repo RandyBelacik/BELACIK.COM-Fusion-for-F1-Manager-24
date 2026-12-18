@@ -4,14 +4,14 @@ Builds are numbered `0.1.N`, where N is the number of commits on `main` (see
 `scripts/build-number.mjs`); the current build is shown in the site footer. Entries are grouped by
 release; each release lists the build it ends with.
 
-## README theme switch and project tooling (Build 0.1.27)
+## README theme switch and project tooling (Build 0.1.28)
 
 Fixed
 - README: the brand lockup now follows the GitHub theme setting (`#gh-light-mode-only` /
   `#gh-dark-mode-only`); `<picture>` with `prefers-color-scheme` showed the white variant on a light theme.
 
 Added
-- CI workflow (`.github/workflows/ci.yml`): typecheck, lint and tests on pushes to `main` and pull requests.
+- CI workflow (`.github/workflows/ci.yml`): route types (`next typegen`), typecheck, lint and tests on pushes to `main` and pull requests.
 - `.nvmrc` (Node 22) and `.editorconfig`; homepage, repository, issues and author fields in `package.json`.
 
 ## Presentation, brand and analysis (Build 0.1.22)
