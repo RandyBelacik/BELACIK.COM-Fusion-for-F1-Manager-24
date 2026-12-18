@@ -18,11 +18,17 @@
 | `tests/parameters.test.ts` | Analysis parameters on hand-built facts: round axis, sprint points in round points, cumulative points, championship position and gap to leader, gaps for unclassified finishes, gap to pole and to teammate only from lap times, events, rolling average skipping retirements, qualifying to finish, race distance as a share of the winner's laps; range summary, quartiles, standard deviation; season insights only above their minimum samples |
 | `tests/analysis-workspace.test.ts` | Coverage counts and parameters on the database path (PGlite): lap times loaded, cumulative points equal the standings, workspace isolation |
 | `tests/search.test.ts` | Global search index: lists only the current workspace's seasons, races, drivers and constructors, with correct links; nothing without a workspace |
+| `tests/best.test.ts` | "Best value" rule: direction, ties, missing values never best, no highlight with fewer than two values or all equal |
+| `tests/color.test.ts` | Colour checks: readable team colours on the dark surface, OKLab ΔE with protan/deutan simulation (a real clash in the demo is caught), palette switch for clashing teams and for compared teammates, lighter teammate only in crowded charts |
 | `tests/import-pipeline.test.ts` | Real PostgreSQL engine (PGlite in memory): migrations, insert/update/unchanged counts, duplicate detection, rollback on invalid data, unknown references, DB CHECK and FK enforcement, historical affiliation, source deletion and re-import, workspace isolation, untrusted browser datasets, per-workspace limits, retention purge |
 
-## Results (2026-12-18, Build 0.1.19)
+## Results (2026-12-18, Build 0.1.20)
 
-- `npm test`: 8 files, 85 tests passed, 1 skipped (the real-save test, which needs `F1M24_SAMPLE_SAV`).
+- `npm test`: 10 files, 95 tests passed, 1 skipped (the real-save test, which needs `F1M24_SAMPLE_SAV`).
+  `npm run typecheck`, `npm run lint` and `npm run build` clean.
+- Visual check of 0.1.20 (Playwright against `next start`, development fixture): all 24 routes at 1440×900
+  (viewport and full page) and four iPhone 13 views captured each design round, no console errors; an
+  independent design review scored every round (`docs/design/CRITIC_REVIEW.md`).
 - With `F1M24_SAMPLE_SAV` pointing at the author's save: 62 of 62 passed in Build 0.1.16. Not re-run for
   0.1.17–0.1.19 (the save was not available in the development environment); these releases do not change ingestion.
 - Browser check of 0.1.19 (Playwright script against `next start`, development fixture, 1440 px and 390 px):

@@ -2,23 +2,23 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
-import clsx from "clsx";
 
 export type SeasonOption = { id: number; label: string };
 
 /** Changes the ?season= parameter of the current page. */
-export function SeasonSelect({ options, value, tone = "light" }: { options: SeasonOption[]; value?: number; tone?: "light" | "dark" }) {
+export function SeasonSelect({ options, value }: { options: SeasonOption[]; value?: number; tone?: "light" | "dark" }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const [pending, start] = useTransition();
   return (
-    <label className={clsx("flex items-center gap-2 text-xs", tone === "dark" ? "text-white/70" : "text-fg-3")}>
-      <span className={clsx("font-medium", tone === "dark" ? "text-white/70" : "text-fg-2")}>Season</span>
+    <label className="flex items-center gap-2 text-xs text-fg-3">
+      <span>Season</span>
       <select
-        className={clsx("field", tone === "dark" && "field-dark")}
+        className="field field-sm max-w-[18rem]"
         value={value ?? ""}
         disabled={pending}
+        aria-busy={pending || undefined}
         onChange={(e) => {
           const next = new URLSearchParams(params);
           next.set("season", e.target.value);

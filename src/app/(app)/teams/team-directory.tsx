@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { TeamSwatch } from "@/components/ui/misc";
 import { DataGrid, type GridColumn } from "@/components/tables/data-grid";
@@ -9,7 +10,8 @@ import type { TeamDirectoryRow } from "@/services/views";
 
 type R = TeamDirectoryRow;
 
-const COLUMNS: GridColumn<R>[] = [
+/** `markFixture`: badge fixture rows only when the list mixes fixture and real data (the banner covers an all-fixture list). */
+const columns = (markFixture: boolean): GridColumn<R>[] => [
   {
     key: "name",
     label: "Constructor",
@@ -19,7 +21,7 @@ const COLUMNS: GridColumn<R>[] = [
       <Link href={`/teams/${r.id}`} className="flex items-center gap-2 font-medium hover:text-accent">
         <TeamSwatch color={r.color} />
         {r.name}
-        {r.sourceKind === "dev_fixture" && <Badge tone="warn">Fixture</Badge>}
+        {markFixture && r.sourceKind === "dev_fixture" && <Badge tone="warn">Fixture</Badge>}
       </Link>
     ),
   },
@@ -43,12 +45,14 @@ const COLUMNS: GridColumn<R>[] = [
 const SEARCH = { label: "Search constructors", placeholder: "Search constructors", text: (r: R) => `${r.name} ${r.lineup.join(" ")}` };
 
 export function TeamDirectory({ rows }: { rows: R[] }) {
+  const mixed = new Set(rows.map((r) => r.sourceKind === "dev_fixture")).size > 1;
+  const cols = useMemo(() => columns(mixed), [mixed]);
   return (
     <DataGrid
       id="teams"
       exportName="constructors"
       rows={rows}
-      columns={COLUMNS}
+      columns={cols}
       rowKey={(r) => r.id}
       initialSort={{ key: "points", dir: "desc" }}
       tiebreak={(a, b) => a.name.localeCompare(b.name)}

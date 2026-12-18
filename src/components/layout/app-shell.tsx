@@ -1,0 +1,204 @@
+"use client";
+
+import Link, { useLinkStatus } from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { BookOpen, Home, Menu, X } from "lucide-react";
+import clsx from "clsx";
+import { CommandMenu, ShortcutsButton } from "./command-menu";
+import { APP_NAV, DATA_NAV, type NavGroup, type NavLink, groupFor, isActive } from "./nav";
+import { Wordmark } from "./wordmark";
+import { useEntityCrumb } from "./entity-crumb";
+
+/*
+ * Application chrome: a persistent left rail listing every page (one level per group, like Grafana or
+ * DataGrip) and a 44 px top bar with breadcrumbs and search. Route-aware parts read usePathname, so render
+ * them inside <Suspense>; the *View variants take the pathname and serve as prerendered fallbacks.
+ */
+
+function PendingHint() {
+  const { pending } = useLinkStatus();
+  return <span aria-hidden className={clsx("pending-line", pending && "is-pending")} />;
+}
+
+function RailItem({ link, pathname, onNavigate, muted }: { link: NavLink; pathname: string; onNavigate?: () => void; muted?: boolean }) {
+  const here = isActive(pathname, link.href);
+  const Icon = link.icon;
+  return (
+    <li>
+      <Link
+        href={link.href}
+        onClick={onNavigate}
+        aria-current={here ? "page" : undefined}
+        title={link.description}
+        className={clsx(
+          "relative flex h-8 items-center gap-2.5 rounded-sm px-2.5 text-[13px] transition-colors duration-100",
+          here ? "bg-elevated font-medium text-fg" : muted ? "text-fg-3 opacity-60 hover:bg-elevated/60 hover:text-fg-2 hover:opacity-100" : "text-fg-2 hover:bg-elevated/60 hover:text-fg",
+        )}
+      >
+        {here && <span aria-hidden className="absolute inset-y-1.5 left-0 w-[2px] rounded-full bg-brand" />}
+        <Icon aria-hidden className={clsx("size-4 shrink-0", here ? "text-fg" : "text-fg-3")} strokeWidth={1.75} />
+        <span className="truncate">{link.label}</span>
+        <PendingHint />
+      </Link>
+    </li>
+  );
+}
+
+function RailGroup({ group, pathname, onNavigate, muted }: { group: NavGroup; pathname: string; onNavigate?: () => void; muted?: boolean }) {
+  if (!group.children) {
+    return (
+      <ul className="mt-1">
+        <RailItem link={{ href: group.href!, label: group.label, icon: group.icon ?? BookOpen }} pathname={pathname} onNavigate={onNavigate} />
+      </ul>
+    );
+  }
+  return (
+    <div className="mt-4 first:mt-0">
+      <div className="flex items-baseline justify-between gap-2 px-2.5 pb-1 text-xs font-medium text-fg-3">
+        {group.label}
+        {muted && <span className="font-normal">Needs a real save</span>}
+      </div>
+      <ul>
+        {group.children.map((c) => (
+          <RailItem key={c.href} link={c} pathname={pathname} onNavigate={onNavigate} muted={muted} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** `ops`: whether any career in the workspace holds operations data; without it that group is shown muted. */
+function RailNav({ pathname, onNavigate, ops = true }: { pathname: string; onNavigate?: () => void; ops?: boolean }) {
+  const version = process.env.NEXT_PUBLIC_BUILD_VERSION || "0.1.dev";
+  return (
+    <>
+      <nav aria-label="Application" className="flex-1 overflow-y-auto px-2 py-3">
+        {APP_NAV.map((g) => (
+          <RailGroup key={g.id} group={g} pathname={pathname} onNavigate={onNavigate} muted={g.id === "operations" && !ops} />
+        ))}
+        <div className="mx-2.5 my-4 border-t border-line" />
+        <RailGroup group={DATA_NAV} pathname={pathname} onNavigate={onNavigate} />
+      </nav>
+      <div className="border-t border-line px-2 py-2">
+        <ul>
+          <RailItem link={{ href: "/docs", label: "Documentation", icon: BookOpen }} pathname={pathname} onNavigate={onNavigate} />
+          <RailItem link={{ href: "/", label: "Product home", icon: Home }} pathname={pathname} onNavigate={onNavigate} />
+        </ul>
+        <div className="flex items-center justify-between px-2.5 pb-1 pt-2 text-xs text-fg-3">
+          <span className="num">Build {version}</span>
+          <ShortcutsButton className="hover:text-fg" />
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** Desktop rail (lg and wider). */
+export function AppRail({ ops }: { ops?: boolean }) {
+  return <AppRailView pathname={usePathname()} ops={ops} />;
+}
+
+export function AppRailView({ pathname, ops }: { pathname: string; ops?: boolean }) {
+  return (
+    <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-line bg-band lg:flex">
+      <div className="flex h-11 shrink-0 items-center border-b border-line px-4">
+        <Link href="/dashboard" aria-label="BELACIK.COM Fusion, overview">
+          <Wordmark compact />
+        </Link>
+      </div>
+      <RailNav pathname={pathname} ops={ops} />
+    </aside>
+  );
+}
+
+/** Breadcrumbs derived from the navigation model: group, then page; detail routes link back to their list. */
+function Crumbs({ pathname }: { pathname: string }) {
+  const group = groupFor(pathname);
+  const page = group?.children?.find((c) => isActive(pathname, c.href));
+  const entity = useEntityCrumb(pathname);
+  const crumbs: { label: string; href?: string }[] = [];
+  if (group) {
+    if (page) {
+      crumbs.push({ label: group.label });
+      crumbs.push({ label: page.label, href: pathname === page.href ? undefined : page.href });
+    } else if (group.href) {
+      crumbs.push({ label: group.label, href: pathname === group.href ? undefined : group.href });
+    }
+  }
+  if (entity && crumbs.length) crumbs.push({ label: entity });
+  if (!crumbs.length) return null;
+  return (
+    <nav aria-label="Breadcrumb" className="min-w-0">
+      <ol className="flex min-w-0 items-center text-[13px]">
+        {crumbs.map((c, i) => {
+          const last = i === crumbs.length - 1;
+          return (
+            <li key={`${c.label}-${i}`} className="flex min-w-0 items-center">
+              {i > 0 && (
+                <span aria-hidden className="px-2 text-fg-3">
+                  /
+                </span>
+              )}
+              {c.href ? (
+                <Link href={c.href} className="truncate text-fg-2 hover:text-fg hover:underline">
+                  {c.label}
+                </Link>
+              ) : (
+                <span aria-current={last ? "page" : undefined} className={clsx("truncate", last ? "text-fg" : "text-fg-3")}>
+                  {c.label}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+/** Top bar: breadcrumbs, search and (below lg) the navigation sheet. */
+export function AppTopBar({ ops }: { ops?: boolean }) {
+  return <AppTopBarView pathname={usePathname()} ops={ops} />;
+}
+
+export function AppTopBarView({ pathname, ops }: { pathname: string; ops?: boolean }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-line bg-band">
+      <div className="flex h-11 items-center gap-3 px-3 lg:px-6">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls="mobile-nav"
+          aria-label={open ? "Close navigation" : "Open navigation"}
+          className="rounded-sm p-1.5 text-fg-2 hover:bg-elevated hover:text-fg lg:hidden"
+        >
+          {open ? <X className="size-5" /> : <Menu className="size-5" />}
+        </button>
+        <Link href="/dashboard" className="shrink-0 lg:hidden" aria-label="BELACIK.COM Fusion, overview">
+          <Wordmark compact />
+        </Link>
+        <div className="hidden min-w-0 flex-1 md:block">
+          <Crumbs pathname={pathname} />
+        </div>
+        <div className="ml-auto shrink-0">
+          <CommandMenu />
+        </div>
+      </div>
+      {open && (
+        <div id="mobile-nav" className="flex max-h-[calc(100dvh-44px)] flex-col overflow-y-auto overscroll-contain border-t border-line bg-band lg:hidden [&>nav]:flex-none [&>nav]:overflow-visible">
+          <RailNav pathname={pathname} onNavigate={() => setOpen(false)} ops={ops} />
+        </div>
+      )}
+    </header>
+  );
+}

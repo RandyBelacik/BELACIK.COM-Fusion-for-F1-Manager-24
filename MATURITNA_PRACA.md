@@ -401,22 +401,32 @@ celková kariéra, tréningy, zastávky), tímy (štatistiky, financie, personá
 porovnania a správa dát (import, história, zdroje). Mimo aplikácie je verejná úvodná stránka (`/`),
 dokumentácia (`/docs`: začíname, súkromie, metodika, prehľad dát) a stránka o projekte (`/about`).
 
-**Informačná architektúra.** Navigácia bola po audite usporiadaná podľa úloh používateľa do piatich
-skupín: *Championship* (prehľad, sezóny, kalendár a výsledky), *Drivers*, *Constructors*, *Analysis*
-(pracovný priestor a porovnania) a *Operations* (údaje o chode tímov, ktoré sú len v uloženej hre).
-Import dát a dokumentácia sú ako pomocné položky vpravo. Skupina otvorí ponuku s popisom každej
-stránky a na stránkach skupiny sú záložky; navigácia má najviac dve úrovne a je definovaná na jednom
-mieste (`components/layout/nav.ts`), z ktorého sa tvorí hlavička, mobilná ponuka, záložky aj
+**Informačná architektúra.** Navigácia je usporiadaná podľa úloh používateľa do skupín
+*Championship* (prehľad, sezóny, kalendár a výsledky), *Drivers*, *Constructors*, *Analysis*
+(pracovný priestor a porovnania), *Operations* (údaje o chode tímov, ktoré sú len v uloženej hre) a
+*Data* (import, história, zdroje). V aplikácii je to stály ľavý panel so všetkými stránkami, podobne
+ako v nástrojoch Grafana [18] alebo v databázových klientoch; horná lišta ukazuje cestu (skupina,
+stránka, pri detaile meno jazdca či názov pretekov) a vyhľadávanie. Nadpisy stránok používajú rovnaké
+slová ako navigácia. Ak žiadna kariéra v pracovnom priestore nemá prevádzkové údaje, skupina
+*Operations* je stlmená s poznámkou, že potrebuje skutočnú uloženú hru. Navigácia je definovaná na
+jednom mieste (`components/layout/nav.ts`), z ktorého sa tvorí panel, mobilná ponuka, cesta aj
 vyhľadávanie. Adresy stránok sa nezmenili (skupiny trás v Next.js).
 
-**Vizuálny štýl.** Rozhranie je svetlé, v štýle podnikových aplikácií. Farebná paleta vychádza z
-dizajnového systému Redwood spoločnosti Oracle: hodnoty boli prevzaté zo súboru CSS premenných
-balíka Oracle JET 21.1.1 [13] (teplé sivé tóny, biele panely, tmavý pás hlavičky, modrozelená farba
-pre odkazy a interakciu, dvanásť farieb pre grafy). Písmo Oracle Sans je licencované, preto aplikácia
-používa voľne dostupné písmo Geist. Kontrast každej farby textu voči pozadiu bol vypočítaný podľa
-vzorca relatívneho jasu z WCAG 2.2 [14] a spĺňa minimum 4,5 : 1 pre bežný text (napr. tlmený text
-5,41 : 1, odkazy 5,42 : 1, biely text na hlavičke 13,64 : 1). Svetlé farby tímov (napr. biela) sa pred
-zobrazením stmavia, aby boli na bielom pozadí viditeľné.
+**Vizuálny štýl.** Verejná stránka a dokumentácia sú svetlé („papier“), samotná aplikácia je tmavá
+grafitová pracovná plocha, aby husté tabuľky a grafy pôsobili ako inžiniersky nástroj a nie ako
+webová stránka. Verzie 0.1.16 – 0.1.19 boli celé svetlé s paletou prevzatou z témy Redwood (Oracle
+JET 21.1.1 [13]); verzia 0.1.20 ju po vizuálnom audite (`docs/design/VISUAL_AUDIT.md`) nahradila.
+Písmo je Archivo s osou šírky: zúžený rez pre nadpisy a čísla, bežný pre text, čísla s rovnakou
+šírkou číslic; JetBrains Mono len pre identifikátory. Kontrast každej farby textu voči každej
+tmavej ploche bol vypočítaný podľa WCAG 2.2 [14]; najnižší je 4,99 : 1 (tlmený text na vybranom
+riadku). Farba má pevné významy: modrozelená len interakcia, fialová len najlepšia hodnota v
+porovnávanej skupine (zvyk z časomiery F1), zlatá, strieborná a bronzová len 1. – 3. miesto, červená
+len bodka značky a aktívna položka navigácie.
+
+**Farby v grafoch.** Farby tímov sa v grafe použijú, len ak sa dajú rozlíšiť: pre každú dvojicu sa
+počíta vzdialenosť v percepčnom farebnom priestore OKLab [19] (najmenej 15) a aj po simulácii
+protanopie a deuteranopie podľa modelu Machado a kol. [20] (najmenej 8). Inak sa celý graf prepne na
+overenú kategorickú paletu a povie to. Porovnávaní kolegovia z jedného tímu dostanú vždy rôzne farby.
 
 **Práca s dátami.** Dlhé zoznamy (jazdci, tímy, trh jazdcov) majú panel nástrojov podľa vzoru
 podnikových dátových mriežok, napr. Interactive Grid v Oracle APEX [15]: vyhľadávanie, filtre, výber
@@ -429,21 +439,18 @@ klávesnicou; klávesové skratky zobrazí kláves „?“. Funkcie, ktoré by p
 (úpravy v tabuľke, hromadné akcie), aplikácia zámerne nemá, lebo uloženú hru len číta.
 
 **Vizuálna identita.** Aplikácia nemá logo: značkou je názov produktu vysádzaný písmom („BELACIK.COM“
-polotučne, „Fusion“ bežným rezom, bodka v značkovej červenej). Po audite, ktorého cieľom bolo, aby
-rozhranie pôsobilo ako profesionálny softvér a nie ako šablóna, boli odstránené dekoratívne prvky
-(prechody farieb, rozmazané „sklenené“ karty, žiary, vodoznaky, dekoratívny vzor, tiene panelov,
-animované vysúvanie obsahu, desať farieb sekcií). Plochy sú ploché s tenkými okrajmi, rozhranie má
-jednu farbu pre interakciu (modrozelenú) a farba inak nesie len údaje: farby tímov, série v grafoch,
-stav a pódium. Ikony (lucide) majú jednotnú veľkosť a hrúbku čiary a používajú sa len v ponukách a
-tlačidlách. Stránka pretekov má súhrn s pódiom a časovú os sezóny podľa víťazov; ukazovatele boja o
-titul, premeny pole position a formy sú definované v kapitole 2.5 a v dokumentácii (Methodology).
+polotučne, „Fusion“ bežným rezom, bodka v značkovej červenej). Plochy sú ploché s tenkými okrajmi,
+bez prechodov farieb, „sklenených“ kariet, žiar a tieňov panelov. Ikony (lucide) majú jednotnú
+veľkosť a hrúbku čiary a používajú sa len v navigácii a tlačidlách. Návrh posudzoval nezávislý
+kritik podľa váženej hodnotiacej tabuľky v niekoľkých kolách; výsledky aj nedostatky, ktoré zostali,
+sú v `docs/design/CRITIC_REVIEW.md`.
 
 **Prepojené zobrazenia.** Na stránke sezóny je tabuľka poradia jazdcov prepojená s grafom bodov:
 zaškrtnutím riadku sa jazdec pridá do grafu, ukázaním na riadok sa jeho krivka zvýrazní.
 
-**Pohyb.** Animácie zostali len tam, kde niečo vysvetľujú (otvorenie ponuky a dialógu, rast stĺpcov,
-priebeh načítania pod odkazom); používajú dĺžky 100 – 500 ms a krivky zrýchlenia z témy Redwood [13].
-Ak má používateľ v systéme zapnuté obmedzenie pohybu (`prefers-reduced-motion`), vypnú sa.
+**Pohyb.** Animácie zostali len pri otvorení ponuky a dialógu (100 ms) a pri načítaní stránky
+(čiara pod položkou navigácie); grafy sa animujú 300 ms. Ak má používateľ v systéme zapnuté
+obmedzenie pohybu (`prefers-reduced-motion`), všetko sa vypne.
 
 **Analytický pracovný priestor.** Pred jeho návrhom bol preskúmaný profesionálny softvér na analýzu
 dát v motoršporte a dátovú analytiku: ATLAS (McLaren Applied) [16], RaceWatch (Catapult) [17],
@@ -458,8 +465,7 @@ v adrese URL, z RaceWatch spojenie rôznych údajov (poradie, kvalifikácia, vý
 *vypočítaný* (so vzorcom v kapitole 2.5 a v dokumentácii, stránka Methodology); nič sa neodhaduje ani nepredpovedá
 a chýbajúca hodnota je v grafe medzera. Na prehľade sezóny sú krátke zistenia (napr. najrýchlejší
 jazdec na jedno kolo, najvyrovnanejšie výsledky, najtesnejší súboj kolegov), ktoré sa zobrazia, len
-ak majú minimálnu vzorku, a odkazujú do pracovného priestoru. Pracovný priestor je jediná tmavá
-pracovná plocha aplikácie, lebo husté grafy s viacerými sériami sú na nej čitateľnejšie.
+ak majú minimálnu vzorku, a odkazujú do pracovného priestoru.
 
 **Stavy:** každá stránka má kostru pri načítaní v tvare stránky, prázdny stav s ďalším krokom (napr.
 „Import the save again“ pri kariére importovanej pred pridaním rozšírených údajov, alebo návrhy
@@ -584,6 +590,11 @@ Pred citovaním v texte práce ich treba prečítať a citovať konkrétne stran
 17. Catapult. *RaceWatch*. https://www.catapult.com/solutions/racewatch (prečítané 18. 12. 2026).
 18. Grafana Labs. *Grafana documentation: Dashboards, Variables, Time series*.
     https://grafana.com/docs/grafana/latest/dashboards/ (prečítané 18. 12. 2026).
+19. OTTOSSON, B. *A perceptual color space for image processing* [blog], 2020.
+    https://bottosson.github.io/posts/oklab/
+20. MACHADO, G. M., OLIVEIRA, M. M., FERNANDES, L. A. F. A Physiologically-based Model for Simulation
+    of Color Vision Deficiency. *IEEE Transactions on Visualization and Computer Graphics*, 2009,
+    15(6), s. 1291 – 1298.
 
 Zoznam konzultovaných technických zdrojov s poznámkou, čo sa z nich prevzalo:
 [`docs/RESEARCH_SOURCES.md`](docs/RESEARCH_SOURCES.md).

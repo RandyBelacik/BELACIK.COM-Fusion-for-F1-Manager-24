@@ -1,9 +1,21 @@
 import Link from "next/link";
+import { formText, formTone, type FormResult } from "@/components/layout/profile-hero";
 import { PositionCell, TableWrap, TeamSwatch } from "@/components/ui/misc";
-import { driverCode, driverName, fmtNumber, fmtPoints } from "@/lib/format";
+import { driverName, fmtNumber, fmtPoints } from "@/lib/format";
 import type { SeasonOverview } from "@/services/views";
 
-export function DriverStandingsTable({ rows, limit, compact }: { rows: SeasonOverview["driverTable"]; limit?: number; compact?: boolean }) {
+export function DriverStandingsTable({
+  rows,
+  limit,
+  compact,
+  form,
+}: {
+  rows: SeasonOverview["driverTable"];
+  limit?: number;
+  compact?: boolean;
+  /** Last main-race results per driver (oldest first): adds a "Last 5" column. */
+  form?: (driverId: number) => FormResult[];
+}) {
   const shown = limit ? rows.slice(0, limit) : rows;
   const leader = rows[0]?.points ?? 0;
   return (
@@ -17,6 +29,7 @@ export function DriverStandingsTable({ rows, limit, compact }: { rows: SeasonOve
             <th className="r">Wins</th>
             {!compact && <th className="r">Podiums</th>}
             {!compact && <th className="r">Avg fin.</th>}
+            {form && <th className="hidden sm:table-cell">Last 5</th>}
             <th className="r">Gap</th>
             <th className="r">Pts</th>
           </tr>
@@ -30,7 +43,6 @@ export function DriverStandingsTable({ rows, limit, compact }: { rows: SeasonOve
               <td>
                 <Link href={`/drivers/${r.key}`} className="flex items-center gap-2 hover:text-accent">
                   <TeamSwatch color={r.team?.color ?? null} />
-                  <span className="font-mono text-[11px] text-fg-3">{driverCode(r.driver)}</span>
                   <span className="font-medium">{driverName(r.driver)}</span>
                   {r.teamsCount > 1 && <span className="text-[10px] text-fg-3" title="Drove for more than one team this season">×{r.teamsCount}</span>}
                 </Link>
@@ -39,6 +51,11 @@ export function DriverStandingsTable({ rows, limit, compact }: { rows: SeasonOve
               <td className="r num">{r.wins}</td>
               {!compact && <td className="r num">{r.podiums}</td>}
               {!compact && <td className="r num text-fg-2">{fmtNumber(r.stats.avgFinish, 1)}</td>}
+              {form && (
+                <td className="hidden sm:table-cell">
+                  <FormCells results={form(r.key)} />
+                </td>
+              )}
               <td className="r num text-fg-3">{r.position === 1 ? "—" : `−${fmtPoints(Math.round((leader - r.points) * 10) / 10)}`}</td>
               <td className="r num font-semibold">{fmtPoints(r.points)}</td>
             </tr>
@@ -93,5 +110,17 @@ export function ConstructorStandingsTable({ rows, limit, compact }: { rows: Seas
         </tbody>
       </table>
     </TableWrap>
+  );
+}
+
+function FormCells({ results }: { results: FormResult[] }) {
+  return (
+    <span className="flex gap-1.5" aria-label={`Last results: ${results.map((r) => (r.finishPosition ? `P${r.finishPosition}` : "retired")).join(", ") || "none"}`}>
+      {results.map((r) => (
+        <span key={r.raceId} aria-hidden title={`Round ${r.round}`} className={`num inline-flex w-9 justify-center text-[13px] ${formTone(r)}`}>
+          {formText(r)}
+        </span>
+      ))}
+    </span>
   );
 }

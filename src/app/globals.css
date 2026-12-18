@@ -2,59 +2,116 @@
 
 /*
  * BELACIK.COM Fusion design tokens. See docs/UI_DESIGN_SYSTEM.md.
- * Light enterprise theme modelled on the warm neutrals of Oracle's Redwood palette (values taken
- * from the Oracle JET 21 Redwood CSS variables): warm grey canvas, white surfaces, near-black warm
- * text, a dark warm header band, teal for interaction and one brand red used sparingly.
- * Team colours carry the data; status colours only signal status.
+ * Two surfaces, one system ("timing screen and classification sheet"):
+ *  - the application (route group "(app)", [data-theme="dark"]) is a dark graphite workspace;
+ *  - the public site ("(site)") is light paper. The @theme values below are the light (paper) tokens;
+ *    the dark block further down re-declares the same names, so every utility follows the surface.
+ * Colour carries data (team colours, chart series, status). One cyan accent is for interaction only;
+ * purple marks the single best value in a comparable column (src/lib/analytics/best.ts).
+ * Contrast ratios for every text token on every surface: docs/design/team/03-design-system.md.
  */
-@theme {
-  --color-bg: #f5f4f2;
+@theme static {
+  --color-bg: #f2f4f6;
   --color-bg-2: #ffffff;
   --color-panel: #ffffff;
-  --color-elevated: #f1efed;
-  --color-line: #e4e1dd;
-  --color-line-strong: #cfcac4;
-  --color-fg: #161513;
-  --color-fg-2: #514c47;
-  --color-fg-3: #6f6964;
-  --color-accent: #0e7297;
-  --color-accent-dim: #e4f1f7;
+  --color-elevated: #eef0f3;
+  --color-selected: #e3f0f5;
+  --color-line: #dde1e6;
+  --color-line-strong: #c5cbd3;
+  --color-control: #7f8894;
+  --color-fg: #14181d;
+  --color-fg-2: #4a5360;
+  --color-fg-3: #5f6875;
+  --color-fg-disabled: #a2a9b2;
+  --color-accent: #0f7a93;
+  --color-accent-fill: #0f7a93;
+  --color-accent-fill-hover: #0c667b;
+  --color-accent-dim: #e3f0f5;
+  --color-best: #6a3fc8;
   --color-brand: #c74634;
-  --color-band: #312d2a;
-  --color-band-2: #3a3632;
+  --color-band: #12161b;
+  --color-band-2: #232932;
   --color-cyan: #245d63;
-  --color-pos: #3f6e1b;
-  --color-warn: #965509;
+  --color-pos: #2f7a3a;
+  --color-warn: #8f5a00;
   --color-neg: #c2341f;
-  --color-gold: #9a7400;
-  --color-silver: #66707b;
-  --color-bronze: #94562a;
+  --color-gold: #8a6a00;
+  --color-silver: #5d6874;
+  --color-bronze: #8e5326;
 
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, "SFMono-Regular", monospace;
 
   --radius-sm: 2px;
   --radius: 4px;
-  --radius-md: 6px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
 
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
 
-  /* Motion, from the Redwood animation tokens (Oracle JET 21.1.1). */
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* Surfaces are separated by borders, not shadows; only floating layers (menus, dialogs) cast one. */
+  /* Surfaces are separated by 1 px rules, not shadows; only floating layers (menus, dialogs) cast one. */
   --shadow-panel: none;
-  --shadow-raised: 0 8px 24px -8px rgb(22 21 19 / 0.25);
+  --shadow-raised: 0 12px 32px -8px rgb(20 24 29 / 0.28);
+}
+
+/* Interaction accent alias used by components; row hover, matrix base and select chevron per surface. */
+:root {
+  --section: var(--color-accent);
+  --row-hover: color-mix(in oklab, var(--color-fg) 3.5%, var(--color-panel));
+  --matrix-base: var(--color-panel);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235f6875' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
 }
 
 /*
- * One interaction accent for the whole app (teal). Colour otherwise carries data only: team colours,
- * chart series, status and podium. `--section` is kept as the name the components use for that accent.
+ * Application surface: dark graphite. Values verified for WCAG AA (text >= 4.5:1 on canvas, panel,
+ * elevated and selected; controls >= 3:1 with the elevated fill as second cue). Screen only, so
+ * printouts fall back to the light tokens.
  */
-:root {
-  --section: var(--color-accent);
+@media screen {
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --color-bg: #171b21;
+    --color-bg-2: #13171c;
+    --color-panel: #1c2128;
+    --color-elevated: #232932;
+    --color-selected: #22333c;
+    --color-line: #2b323c;
+    --color-line-strong: #3c4552;
+    --color-control: #606a7a;
+    --color-fg: #e6e9ed;
+    --color-fg-2: #b4bcc7;
+    --color-fg-3: #97a1ae;
+    --color-fg-disabled: #6b7584;
+    --color-accent: #4fb6d2;
+    --color-accent-fill: #1a7a96;
+    --color-accent-fill-hover: #17738e;
+    --color-accent-dim: #233640;
+    --color-best: #b9a3ff;
+    --color-brand: #e25a45;
+    --color-band: #12161b;
+    --color-band-2: #232932;
+    --color-cyan: #6fc7c0;
+    --color-pos: #7cc47f;
+    --color-warn: #e2a54a;
+    --color-neg: #f2836f;
+    --color-gold: #e3b341;
+    --color-silver: #c8d4e4;
+    --color-bronze: #d6925f;
+    --shadow-raised: 0 12px 32px -8px rgb(0 0 0 / 0.6);
+    /* Variables built from other variables resolve where declared, so they are re-declared per surface. */
+    --section: #4fb6d2;
+    --row-hover: #242930;
+    --matrix-base: #1c2128;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2397a1ae' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+  }
+  html:has([data-shell="app"]) {
+    background: #171b21;
+    color-scheme: dark;
+  }
 }
 
 @layer base {
@@ -66,17 +123,15 @@
     background: var(--color-bg);
     color: var(--color-fg);
     font-family: var(--font-sans);
-    font-feature-settings: "ss01", "cv11";
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
   }
   ::selection {
-    background: color-mix(in oklab, var(--color-accent) 40%, transparent);
+    background: color-mix(in oklab, var(--color-accent) 30%, transparent);
   }
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
-    border-radius: var(--radius-sm);
   }
   * {
     scrollbar-color: var(--color-line-strong) transparent;
@@ -89,6 +144,11 @@
   .num {
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum";
+  }
+  /* Condensed Archivo for titles and headline figures (width axis 78). */
+  .display {
+    font-stretch: 78%;
+    letter-spacing: -0.005em;
   }
   /* Small muted label above a value or a page title. Sentence case, no letter-spacing. */
   .eyebrow {
@@ -119,13 +179,12 @@
   /* Form controls: one look for inputs and selects (custom chevron, accent focus ring). */
   .field {
     height: 2rem;
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--radius-md);
-    background-color: var(--color-panel);
+    border: 1px solid var(--color-control);
+    border-radius: var(--radius);
+    background-color: var(--color-elevated);
     padding-inline: 0.625rem;
     font-size: 0.8125rem;
     color: var(--color-fg);
-    box-shadow: 0 1px 1px rgb(22 21 19 / 0.04);
     transition:
       border-color 0.15s var(--ease-out),
       box-shadow 0.15s var(--ease-out),
@@ -137,11 +196,17 @@
   .field:focus-visible {
     outline: none;
     border-color: var(--color-accent);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 22%, transparent);
+    box-shadow: 0 0 0 1px var(--color-accent);
   }
   .field:disabled {
-    opacity: 0.6;
+    background-color: var(--color-bg);
+    border-color: var(--color-line-strong);
+    color: var(--color-fg-disabled);
     cursor: not-allowed;
+  }
+  .field-sm {
+    height: 1.75rem;
+    font-size: 0.75rem;
   }
   .field::placeholder {
     color: var(--color-fg-3);
@@ -149,27 +214,11 @@
   select.field {
     appearance: none;
     padding-right: 1.9rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236f6964' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+    background-image: var(--chevron);
     background-repeat: no-repeat;
     background-position: right 0.5rem center;
     background-size: 1rem;
     cursor: pointer;
-  }
-  .field-dark {
-    border-color: rgb(255 255 255 / 0.2);
-    background-color: rgb(255 255 255 / 0.1);
-    color: #fff;
-    box-shadow: none;
-  }
-  .field-dark:hover:not(:disabled) {
-    border-color: rgb(255 255 255 / 0.4);
-    background-color: rgb(255 255 255 / 0.15);
-  }
-  select.field-dark {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-opacity='.75' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
-  }
-  .field-dark option {
-    color: var(--color-fg);
   }
   .table-data {
     width: 100%;
@@ -181,23 +230,26 @@
     position: sticky;
     top: 0;
     z-index: 1;
+    height: 2rem;
     background: var(--color-elevated);
     color: var(--color-fg-2);
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 500;
     text-align: left;
-    padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid var(--color-line);
+    padding: 0 0.75rem;
+    border-bottom: 1px solid var(--color-line-strong);
     white-space: nowrap;
   }
   .table-data tbody td {
-    padding: 0.5rem 0.75rem;
+    height: 2.25rem;
+    padding: 0.25rem 0.75rem;
     border-bottom: 1px solid var(--color-line);
     white-space: nowrap;
   }
   .table-data.compact tbody td {
-    padding-top: 0.3125rem;
-    padding-bottom: 0.3125rem;
+    height: 2rem;
+    padding-top: 0.125rem;
+    padding-bottom: 0.125rem;
   }
   .table-data tbody tr:last-child td {
     border-bottom: 0;
@@ -206,10 +258,18 @@
     transition: background-color 0.15s var(--ease-out);
   }
   .table-data tbody tr:hover {
-    background: color-mix(in oklab, var(--color-accent-dim) 55%, white);
+    background: var(--row-hover);
   }
-  .table-data tbody tr:hover > :first-child {
-    box-shadow: inset 3px 0 0 var(--color-accent);
+  .table-data tbody tr[aria-selected="true"] {
+    background: var(--color-selected);
+  }
+  .table-data tbody tr[aria-selected="true"] > :first-child {
+    box-shadow: inset 2px 0 0 var(--color-accent);
+  }
+  /* Best value in a comparable column (timing-screen purple); rule in src/lib/analytics/best.ts. */
+  .best {
+    color: var(--color-best);
+    font-weight: 600;
   }
   .table-data .r {
     text-align: right;
@@ -255,28 +315,27 @@
     border-bottom: 0;
   }
   .m-p1 {
-    background: color-mix(in oklab, #e9c46a 55%, white);
+    background: color-mix(in oklab, #e9c46a 22%, var(--matrix-base));
   }
   .m-p2 {
-    background: color-mix(in oklab, #b8c0c8 55%, white);
+    background: color-mix(in oklab, #b8c0c8 24%, var(--matrix-base));
   }
   .m-p3 {
-    background: color-mix(in oklab, #d9a37a 50%, white);
+    background: color-mix(in oklab, #d9a37a 26%, var(--matrix-base));
   }
   .m-pts {
-    background: color-mix(in oklab, #9fcf8a 45%, white);
+    background: color-mix(in oklab, #9fcf8a 20%, var(--matrix-base));
   }
   .m-cls {
-    background: color-mix(in oklab, #a9c7de 40%, white);
+    background: color-mix(in oklab, #a9c7de 14%, var(--matrix-base));
   }
   .m-ret {
-    background: color-mix(in oklab, #e3a092 40%, white);
+    background: color-mix(in oklab, #e3a092 22%, var(--matrix-base));
   }
+  /* Static placeholder blocks at the final size; no looping shimmer. */
   .skeleton {
-    background: linear-gradient(90deg, var(--color-panel) 0%, var(--color-elevated) 50%, var(--color-panel) 100%);
-    background-size: 200% 100%;
-    animation: shimmer 1.4s ease-in-out infinite;
-    border-radius: var(--radius);
+    background: var(--color-elevated);
+    border-radius: var(--radius-sm);
   }
 }
 
@@ -323,21 +382,11 @@
   }
 }
 
-/* Dialogs and menus open with a short fade and lift. */
-dialog[open] {
-  animation: pop 0.2s var(--ease-out);
-}
-dialog[open]::backdrop {
-  animation: fade 0.2s var(--ease-out);
-}
+/* Dialogs and menus fade in (100 ms); nothing scales or slides. */
+dialog[open],
+dialog[open]::backdrop,
 .menu-pop {
-  animation: pop 0.15s var(--ease-out);
-  transform-origin: top right;
-}
-/* Bars in meters and rankings grow in once. */
-.bar-grow {
-  transform-origin: left;
-  animation: grow 0.6s var(--ease-out) both;
+  animation: fade 0.1s var(--ease-out);
 }
 .pending-line {
   position: absolute;
@@ -351,7 +400,7 @@ dialog[open]::backdrop {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, #fff, transparent);
+  background: linear-gradient(90deg, transparent, var(--color-accent), transparent);
   animation: pending 0.9s var(--ease-in-out) infinite;
 }
 .pending-line.is-pending {
@@ -368,8 +417,6 @@ dialog[open]::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton,
-  .bar-grow,
   .menu-pop,
   dialog[open],
   dialog[open]::backdrop,
@@ -384,25 +431,25 @@ dialog[open]::backdrop {
 /* Analysis console: the one deliberately dark working surface (charts read better on it), in the warm
    charcoal of the header band rather than a generic black. */
 @layer components {
+  /* The analysis console sits one step deeper than the panes around it. */
   .console {
     position: relative;
-    color: #fff;
-    border-radius: var(--radius-sm);
-    background: #211f1d;
-    border: 1px solid #3a3632;
-    border-top: 2px solid var(--section);
+    color: var(--color-fg);
+    border-radius: var(--radius);
+    background: var(--color-bg-2);
+    border: 1px solid var(--color-line-strong);
   }
   .kbd-dark {
     display: inline-block;
     min-width: 1.1rem;
     padding: 0 0.25rem;
-    border: 1px solid rgb(255 255 255 / 0.2);
+    border: 1px solid var(--color-line-strong);
     border-radius: 3px;
     font-family: var(--font-sans);
     font-size: 10px;
     line-height: 1rem;
     text-align: center;
-    color: rgb(255 255 255 / 0.75);
+    color: var(--color-fg-2);
   }
 }
 

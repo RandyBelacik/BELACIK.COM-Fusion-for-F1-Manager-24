@@ -4,6 +4,36 @@ Builds are numbered `0.1.N`, where N is the number of commits on `main` (see
 `scripts/build-number.mjs`); the current build is shown in the site footer. Entries are grouped by
 release; each release lists the build it ends with.
 
+## Design revision (Build 0.1.20)
+
+Process
+- Visual audit of every page against the baseline (`docs/design/VISUAL_AUDIT.md`), five design-team reports
+  (art direction, UI/UX, design system, frontend, data visualisation; `docs/design/team/`), the design skills
+  that were evaluated and used (`docs/design/SKILLS.md`), and an independent critic who scored each round on
+  a weighted scorecard (`docs/design/CRITIC_REVIEW.md`).
+
+Changed
+- The application is a dark graphite engineering workspace with a left rail (every page under its group,
+  operations muted when no career holds operations data), a breadcrumb top bar that ends in the entity on
+  detail pages, compact page headers and no footer. The public site stays light paper.
+- Type: Archivo (condensed for titles and figures, tabular numbers) and JetBrains Mono for identifiers;
+  Geist removed.
+- One colour language: teal for interaction, purple only for the best value of a comparable set (ties judged
+  at the shown precision), gold/silver/bronze for P1–P3 everywhere, brand red only for the wordmark dot and
+  the active rail marker.
+- Charts: validated categorical palette; team colours checked for contrast including colour-vision
+  deficiency, with compared teammates drawn in different colours; end labels instead of legends, never
+  clipped; thin labelled points bars; distinct event shapes in the analysis lane.
+- Overview: one lead figure with the lead-over-rounds sparkline, standings with the last five races in one
+  table, constructors beside it; no retirements figure, no separate form panel.
+- Driver, team, race, season and comparison pages: content-sized panels, sticky chart beside long tables,
+  analysis parameter list sticky beside the console.
+- Page titles match the navigation; fixture labelling is a banner, a header badge, and row badges only in
+  lists that mix demo and real data.
+- Landing page rebuilt: name as the headline, one annotated capture of the analysis workspace, a sheet of what
+  a save contains (including what it does not), current captures of the results grid, classification and
+  comparison, GitHub and Instagram links.
+
 ## Product design overhaul (Build 0.1.19)
 
 Research

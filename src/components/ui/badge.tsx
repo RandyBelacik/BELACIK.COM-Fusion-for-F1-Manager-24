@@ -7,7 +7,7 @@ export function Badge({ children, tone = "neutral", className }: { children: Rea
   return (
     <span
       className={clsx(
-        "inline-flex items-center gap-1 rounded-sm border px-1.5 py-px text-[11px] font-medium leading-4",
+        "inline-flex items-center gap-1 rounded-sm border px-1.5 py-px font-sans text-[11px] font-medium leading-4 tracking-normal [font-stretch:100%]",
         tone === "neutral" && "border-line-strong text-fg-2",
         tone === "accent" && "border-accent/40 bg-accent/10 text-accent",
         tone === "cyan" && "border-cyan/40 bg-cyan/10 text-cyan",
@@ -39,7 +39,8 @@ export function StatusBadge({ status }: { status: string }) {
     in_progress: { tone: "accent", label: "In progress" },
     unknown: { tone: "neutral", label: "Unknown" },
   };
-  if (status === "finished") return <span className="text-xs text-fg-3">Finished</span>;
+  // Only exceptions are shown; a normal finish stays readable to screen readers.
+  if (status === "finished") return <span className="sr-only">Finished</span>;
   const m = map[status] ?? { tone: "neutral" as Tone, label: status };
   return <Badge tone={m.tone}>{m.label}</Badge>;
 }

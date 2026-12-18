@@ -1,5 +1,7 @@
 import clsx from "clsx";
+import { Info } from "lucide-react";
 import { TableWrap, TeamSwatch } from "@/components/ui/misc";
+import { bestValue } from "@/lib/analytics/best";
 
 export type MetricDef = {
   label: string;
@@ -11,7 +13,7 @@ export type MetricDef = {
   hint?: string;
 };
 
-/** Metrics as rows, entrants as columns. The best value per row is highlighted; ties all highlight. */
+/** Metrics as rows, entrants as columns. The best value per row is set in purple (rule: lib/analytics/best.ts). */
 export function MetricMatrix({ entrants, metrics }: { entrants: { id: number; name: string; color: string | null }[]; metrics: MetricDef[] }) {
   return (
     <TableWrap>
@@ -31,17 +33,20 @@ export function MetricMatrix({ entrants, metrics }: { entrants: { id: number; na
         </thead>
         <tbody>
           {metrics.map((m) => {
-            const present = m.values.filter((v): v is number => v != null);
-            const best = m.better && present.length > 1 ? (m.better === "high" ? Math.max(...present) : Math.min(...present)) : null;
-            const allEqual = present.length > 1 && present.every((v) => v === present[0]);
+            // Ties are judged at the shown precision: 2.6 and 2.625 both read "2.6", so both or neither are best.
+            const shown = m.values.map((v) => (v == null ? null : m.format(v)));
+            const b = m.better ? bestValue(m.values, m.better) : null;
+            const bestText = b == null ? null : m.format(b);
+            const present = shown.filter((t) => t != null);
+            const best = bestText != null && present.some((t) => t !== bestText) ? shown.map((t) => t === bestText) : [];
             return (
               <tr key={m.label}>
                 <td className="text-fg-2" title={m.hint}>
                   {m.label}
-                  {m.hint && <span className="ml-1 text-fg-3">ⓘ</span>}
+                  {m.hint && <Info aria-hidden className="ml-1 inline size-3 text-fg-3" strokeWidth={1.75} />}
                 </td>
                 {m.values.map((v, i) => (
-                  <td key={i} className={clsx("r num", best != null && !allEqual && v === best ? "font-semibold text-cyan" : v == null ? "text-fg-3" : "")}>
+                  <td key={i} className={clsx("r num", best[i] ? "best" : v == null ? "text-fg-3" : "")}>
                     {m.format(v)}
                   </td>
                 ))}

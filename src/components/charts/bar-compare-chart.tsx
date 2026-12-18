@@ -1,8 +1,8 @@
 "use client";
 
-import { onLight } from "@/lib/color";
+import { resolveSeriesColors } from "@/lib/color";
 import { useMemo } from "react";
-import { axisStyle, baseOption, EChart, SERIES_COLORS } from "./echart";
+import { axisStyle, baseOption, chartTheme, EChart, SERIES_COLORS } from "./echart";
 
 /**
  * Grouped horizontal bars: one group per metric, one bar per entrant. Metrics with different units
@@ -25,6 +25,7 @@ export function BarCompareChart({
   height?: number;
   ariaLabel: string;
 }) {
+  const colors = useMemo(() => resolveSeriesColors(entrants.map((e) => ({ color: e.color, team: e.color ?? e.name })), SERIES_COLORS).colors, [entrants]);
   const option = useMemo(
     () => ({
       ...baseOption(),
@@ -33,7 +34,7 @@ export function BarCompareChart({
         trigger: "axis",
         axisPointer: {
           type: "shadow",
-          shadowStyle: { color: "rgba(22,21,19,0.04)" },
+          shadowStyle: { color: "rgba(255,255,255,0.04)" },
         },
         valueFormatter: (v: number | null) => (v == null ? "n/a" : `${Number.isInteger(v) ? v : v.toFixed(2)}${unit ? ` ${unit}` : ""}`),
       },
@@ -56,17 +57,17 @@ export function BarCompareChart({
         barMaxWidth: 14,
         barGap: "20%",
         itemStyle: { borderRadius: [0, 2, 2, 0] },
-        color: e.color ? onLight(e.color) : SERIES_COLORS[i % SERIES_COLORS.length],
+        color: colors[i],
         label: {
           show: entrants.length <= 4,
           position: "right",
-          color: "#514c47",
+          color: chartTheme.ink,
           fontSize: 10,
           formatter: (p: { value: number | null }) => (p.value == null ? "n/a" : Number.isInteger(p.value) ? String(p.value) : p.value.toFixed(1)),
         },
       })),
     }),
-    [metrics, entrants, unit],
+    [metrics, entrants, unit, colors],
   );
   const h = height ?? Math.max(160, 48 + metrics.length * (18 + entrants.length * 14));
   return <EChart option={option} height={h} ariaLabel={ariaLabel} />;

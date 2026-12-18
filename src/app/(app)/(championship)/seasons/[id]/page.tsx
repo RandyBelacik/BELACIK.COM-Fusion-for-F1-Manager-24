@@ -49,7 +49,7 @@ async function Season({ params }: { params: PageProps<"/seasons/[id]">["params"]
             {season.year} <FixtureBadge kind={season.sourceKind} /> <StatusBadge status={season.status} />
           </span>
         }
-        meta={[{ label: "Career", value: season.sourceName }]}
+        meta={[{ label: "Career", value: season.sourceKind === "dev_fixture" ? null : season.sourceName }]}
       />
       <StatStrip cols={5}>
         <Stat label="Rounds completed" value={`${season.completedRaces}/${season.totalRaces}`} />
@@ -93,6 +93,7 @@ async function Season({ params }: { params: PageProps<"/seasons/[id]">["params"]
         <Panel title="Constructors' points progression">
           {ov.teamProg.rounds.length ? (
             <ProgressionChart
+              height={400}
               ariaLabel="Constructors' cumulative points by round"
               rounds={ov.teamProg.rounds}
               series={ov.teamTable.map((t) => ({
@@ -162,7 +163,7 @@ async function Season({ params }: { params: PageProps<"/seasons/[id]">["params"]
                         <span className="text-fg-3">—</span>
                       )}
                     </td>
-                    <td>{race.completed ? <StatusBadge status="completed" /> : <Badge>Scheduled</Badge>}</td>
+                    <td className="text-fg-2">{race.completed ? <span className="sr-only">Completed</span> : "Scheduled"}</td>
                   </tr>
                 );
               })}

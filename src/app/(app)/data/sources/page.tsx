@@ -16,13 +16,13 @@ import { ConfirmSubmit } from "./confirm-submit";
 import { CopyLink } from "./copy-link";
 import { Database } from "lucide-react";
 
-export const metadata: Metadata = { title: "Data sources" };
+export const metadata: Metadata = { title: "Workspace and sources" };
 
 export default function SourcesPage({ searchParams }: PageProps<"/data/sources">) {
   return (
     <div className="space-y-4">
       <PageHeader icon={<Database strokeWidth={1.75} />}
-        title="Data sources"
+        title="Workspace and sources"
         description="Each career is kept separate. Only you can see the sources in your workspace."
       />
       <Suspense fallback={<PageSkeleton />}>
@@ -53,7 +53,7 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
             </p>
             <CopyLink href={`${origin}/open/${ws.publicId}`} />
             <form action={deleteWorkspaceAction}>
-              <ConfirmSubmit message="Delete this workspace and every career in it? This cannot be undone." className={buttonClass("secondary")}>
+              <ConfirmSubmit message="Delete this workspace and every career in it? This cannot be undone." className={buttonClass("danger")}>
                 Delete workspace and all data
               </ConfirmSubmit>
             </form>
@@ -97,7 +97,7 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
                     <td className="r">
                       <form action={deleteSourceAction}>
                         <input type="hidden" name="slug" value={s.slug} />
-                        <ConfirmSubmit message={`Delete "${s.name}" and all of its seasons and results?`} className="text-xs text-fg-3 hover:text-neg">
+                        <ConfirmSubmit message={`Delete "${s.name}" and all of its seasons and results?`} className={buttonClass("danger", "sm")}>
                           Delete
                         </ConfirmSubmit>
                       </form>
@@ -118,7 +118,7 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
         <div className="mt-3 flex gap-2">
           {hasFixture ? (
             <form action={removeFixtureAction}>
-              <ConfirmSubmit disabled={!enabled} message="Remove the development fixture and all of its fictional records?" className={buttonClass("secondary")}>
+              <ConfirmSubmit disabled={!enabled} message="Remove the development fixture and all of its fictional records?" className={buttonClass("danger")}>
                 Remove fixture
               </ConfirmSubmit>
             </form>

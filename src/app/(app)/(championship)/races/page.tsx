@@ -5,15 +5,15 @@ import { Suspense } from "react";
 import clsx from "clsx";
 import { Flag } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge, FixtureBadge, StatusBadge } from "@/components/ui/badge";
+import { Badge, FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, PageSkeleton, TableWrap, TeamSwatch } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { SeasonSelect } from "@/components/ui/season-select";
-import { onLight } from "@/lib/color";
-import { driverName, fmtDate } from "@/lib/format";
+import { teamColor } from "@/lib/color";
+import { driverName, fmtDate, seasonOptions } from "@/lib/format";
 import { getDriversByIds, getTeamsByIds, listRaces, loadFacts, resolveSeason } from "@/services/data";
 
-export const metadata: Metadata = { title: "Races" };
+export const metadata: Metadata = { title: "Calendar and results" };
 
 export default function RacesPage(props: PageProps<"/races">) {
   return (
@@ -29,7 +29,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
   if (!season) {
     return (
       <div className="space-y-4">
-        <PageHeader icon={<Flag strokeWidth={1.75} />} title="Races" />
+        <PageHeader icon={<Flag strokeWidth={1.75} />} title="Calendar and results" />
         <Panel>
           <EmptyState
             icon={<Flag className="size-8" strokeWidth={1.25} />}
@@ -66,11 +66,11 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
         icon={<Flag strokeWidth={1.75} />}
         title={
           <span className="flex items-center gap-2">
-            {season.year} calendar <FixtureBadge kind={season.sourceKind} />
+            {season.year} calendar and results <FixtureBadge kind={season.sourceKind} />
           </span>
         }
-        description={season.sourceName}
-        actions={<SeasonSelect value={season.id} options={all.map((s) => ({ id: s.id, label: `${s.year}, ${s.sourceName}` }))} />}
+        description={season.sourceKind === "dev_fixture" ? undefined : season.sourceName}
+        actions={<SeasonSelect value={season.id} options={seasonOptions(all)} />}
       />
       <Panel
         title="Season timeline"
@@ -79,7 +79,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
         <ol className="grid gap-1 [grid-template-columns:repeat(auto-fill,minmax(3.25rem,1fr))]" aria-label="Rounds">
           {races.map(({ race }) => {
             const w = winners.get(race.id);
-            const color = w ? onLight(teamsById.get(w.teamId)?.color ?? null) : undefined;
+            const color = w ? teamColor(teamsById.get(w.teamId)?.color ?? null) : undefined;
             const d = w && driversById.get(w.driverId);
             return (
               <li key={race.id}>
@@ -141,7 +141,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
                   <td className="text-fg-2">{who(poles.get(race.id))}</td>
                   <td>{who(winners.get(race.id))}</td>
                   <td>
-                    {race.completed ? <StatusBadge status="completed" /> : race.id === nextId ? <Badge tone="accent">Next</Badge> : <Badge>Scheduled</Badge>}
+                    {race.completed ? <span className="sr-only">Completed</span> : race.id === nextId ? <Badge tone="accent">Next</Badge> : <span className="text-fg-3">Scheduled</span>}
                   </td>
                 </tr>
               ))}

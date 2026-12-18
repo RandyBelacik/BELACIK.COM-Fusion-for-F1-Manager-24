@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { EntityCrumb } from "./entity-crumb";
 
 export type RecentVisit = { kind: "season" | "race" | "driver" | "team"; label: string; detail: string; href: string; at: number };
 
@@ -29,5 +30,6 @@ export function RecordVisit({ kind, label, detail, href }: Omit<RecentVisit, "at
       // Storage unavailable (private mode, quota): the feature simply stays empty.
     }
   }, [kind, label, detail, href]);
-  return null;
+  // The same name is the last breadcrumb of the page.
+  return <EntityCrumb label={kind === "race" ? label.replace(/^\d{4} /, "") : label} />;
 }

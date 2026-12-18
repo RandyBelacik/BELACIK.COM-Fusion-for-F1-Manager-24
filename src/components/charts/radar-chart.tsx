@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { onLight } from "@/lib/color";
+import { resolveSeriesColors } from "@/lib/color";
 import { baseOption, chartTheme, EChart, SERIES_COLORS } from "./echart";
 
 /** Attribute profile of one or more people on a 0–max scale. */
@@ -16,6 +16,7 @@ export function RatingsRadar({
   ariaLabel: string;
   height?: number;
 }) {
+  const colors = useMemo(() => resolveSeriesColors(series.map((s) => ({ color: s.color, team: s.color ?? s.name })), SERIES_COLORS).colors, [series]);
   const option = useMemo(
     () => ({
       ...baseOption(),
@@ -45,7 +46,7 @@ export function RatingsRadar({
           type: "radar",
           symbolSize: 3,
           data: series.map((s, i) => {
-            const color = s.color ? onLight(s.color) : SERIES_COLORS[i % SERIES_COLORS.length];
+            const color = colors[i];
             return {
               name: s.name,
               value: s.values,
@@ -57,7 +58,7 @@ export function RatingsRadar({
         },
       ],
     }),
-    [indicators, series],
+    [indicators, series, colors],
   );
   return <EChart option={option} height={height} ariaLabel={ariaLabel} />;
 }

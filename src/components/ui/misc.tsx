@@ -1,17 +1,26 @@
 import clsx from "clsx";
 import Link from "next/link";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
-import { onLight } from "@/lib/color";
+import { teamColor } from "@/lib/color";
 
 export function TeamSwatch({ color, className }: { color: string | null; className?: string }) {
-  return <span aria-hidden className={clsx("inline-block h-3.5 w-1 shrink-0 rounded-full", className)} style={{ background: onLight(color) }} />;
+  return <span aria-hidden className={clsx("inline-block h-3.5 w-1 shrink-0 rounded-full", className)} style={{ background: teamColor(color) }} />;
 }
 
-/** P1–P3 get medal tints; everything else neutral. */
+/** Filled medal chip for P1–P3 (timing-screen convention); the fill also tells P2 apart from plain text. */
+export function podiumChip(position: number | null | undefined): string | null {
+  if (position == null || position > 3) return null;
+  return clsx(
+    "num inline-grid h-5 min-w-5 place-items-center rounded-sm px-1 font-semibold leading-none text-bg",
+    position === 1 ? "bg-gold" : position === 2 ? "bg-silver" : "bg-bronze",
+  );
+}
+
+/** P1–P3 as medal chips; other positions recede, so the podium reads at a glance. */
 export function PositionCell({ position }: { position: number | null }) {
   if (position == null) return <span className="text-fg-3">—</span>;
-  const tone = position === 1 ? "text-gold" : position === 2 ? "text-silver" : position === 3 ? "text-bronze" : "text-fg";
-  return <span className={clsx("num font-medium", tone)}>{position}</span>;
+  const chip = podiumChip(position);
+  return chip ? <span className={chip}>{position}</span> : <span className="num font-medium text-fg-3">{position}</span>;
 }
 
 export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
@@ -30,17 +39,24 @@ export function ButtonLink({
   className,
   ...props
 }: ComponentProps<typeof Link> & {
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "danger";
 }) {
   return <Link {...props} className={clsx(buttonClass(variant), className)} />;
 }
 
-export function buttonClass(variant: "primary" | "secondary" | "ghost" = "secondary") {
+/**
+ * Buttons: 32 px, 4 px radius, no motion. Disabled is a neutral fill (never a faded accent); danger is for
+ * destructive actions only.
+ */
+export function buttonClass(variant: "primary" | "secondary" | "ghost" | "danger" = "secondary", size: "sm" | "md" = "md") {
   return clsx(
-    "inline-flex h-8 items-center justify-center gap-1.5 rounded px-3 text-[13px] font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
-    variant === "primary" && "bg-accent text-white hover:bg-[#0b6283]",
-    variant === "secondary" && "border border-line-strong bg-panel text-fg hover:border-fg-3 hover:bg-[#fbfaf9]",
+    "inline-flex shrink-0 items-center justify-center gap-1.5 rounded font-medium transition-colors duration-100",
+    "disabled:cursor-not-allowed disabled:border-transparent disabled:bg-elevated disabled:text-fg-disabled",
+    size === "md" ? "h-8 px-3 text-[13px]" : "h-7 px-2.5 text-xs",
+    variant === "primary" && "bg-accent-fill text-white hover:bg-accent-fill-hover",
+    variant === "secondary" && "border border-line-strong bg-elevated text-fg hover:border-control",
     variant === "ghost" && "text-fg-2 hover:bg-elevated hover:text-fg",
+    variant === "danger" && "border border-neg/50 text-neg hover:bg-neg/10",
   );
 }
 
@@ -48,7 +64,7 @@ export function Skeleton({ className, style }: { className?: string; style?: CSS
   return <div className={clsx("skeleton", className)} style={style} aria-hidden />;
 }
 
-/** Loading state shaped like a page: title band, KPI row and two panels with table rows. */
+/** Loading state shaped like a page: header, figures row and two panes with table rows. */
 export function PageSkeleton() {
   const rows = (n: number) =>
     Array.from({ length: n }, (_, i) => (
@@ -67,13 +83,11 @@ export function PageSkeleton() {
           <Skeleton className="h-7 w-72 max-w-full" />
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="panel grid grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="panel flex gap-3 p-4">
-            <div className="flex-1 space-y-2">
-              <Skeleton className="h-3 w-20" />
-              <Skeleton className="h-6 w-16" />
-            </div>
+          <div key={i} className="space-y-2 border-line px-4 py-3 [&+&]:border-l">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-6 w-16" />
           </div>
         ))}
       </div>

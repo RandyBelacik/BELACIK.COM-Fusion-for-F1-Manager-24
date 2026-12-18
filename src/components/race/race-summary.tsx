@@ -1,48 +1,46 @@
 import Link from "next/link";
 import clsx from "clsx";
 import { TeamSwatch } from "@/components/ui/misc";
+import { Stat, StatStrip } from "@/components/ui/stat";
 import { placesChanged } from "@/lib/analytics";
-import { onLight } from "@/lib/color";
-import { driverCode, driverName, fmtPoints } from "@/lib/format";
+import { teamColor } from "@/lib/color";
+import { driverName, fmtPoints } from "@/lib/format";
 import type { getRaceResults } from "@/services/data";
 
 /** Podium steps and key facts of one race; shared by the overview and the race page. */
 
 type PodiumRow = NonNullable<Awaited<ReturnType<typeof getRaceResults>>>["results"][number];
 
+/** The top three of a race as a short classification: position, team rule, driver, points and grid slot. */
 export function Podium({ rows }: { rows: PodiumRow[] }) {
   const byPos = (p: number) => rows.find((r) => r.result.finishPosition === p);
-  const steps = [
-    { pos: 1, row: byPos(1), h: "h-24", tint: "m-p1" },
-    { pos: 2, row: byPos(2), h: "h-16", tint: "m-p2" },
-    { pos: 3, row: byPos(3), h: "h-12", tint: "m-p3" },
-  ];
   return (
-    <ol className="grid grid-cols-3 items-end gap-2 pt-2" aria-label="Podium">
-      {steps.map(({ pos, row, h, tint }) => (
-        <li key={pos} className="flex min-w-0 flex-col items-center text-center" style={{ order: pos === 1 ? 2 : pos === 2 ? 1 : 3 }}>
-          {row ? (
-            <>
-              <span className="font-mono text-[11px] text-fg-3">{driverCode(row.driver)}</span>
-              <Link href={`/drivers/${row.driver.id}`} className="mt-0.5 block max-w-full truncate text-sm font-bold hover:text-accent">
-                {row.driver.lastName}
-              </Link>
-              <span className="block max-w-full truncate text-[11px] text-fg-3">{row.team.name}</span>
-              <span className="num mt-1 text-xs text-fg-2">
-                {fmtPoints(row.result.points)} pts{row.result.gridPosition ? `, from P${row.result.gridPosition}` : ""}
-              </span>
-            </>
-          ) : (
-            <span className="text-fg-3">—</span>
-          )}
-          <div
-            className={clsx("mt-2 flex w-full items-start justify-center rounded-t-md border-t-4 pt-1.5", h, tint)}
-            style={{ borderTopColor: onLight(row?.team.color ?? null) }}
-          >
-            <span className="num text-lg font-extrabold text-fg/80">{pos}</span>
-          </div>
-        </li>
-      ))}
+    <ol className="divide-y divide-line" aria-label="Podium">
+      {[1, 2, 3].map((pos) => {
+        const row = byPos(pos);
+        return (
+          <li key={pos} className="flex items-center gap-3 py-2.5">
+            <span className={clsx("display num grid size-8 shrink-0 place-items-center rounded-sm text-[20px] font-semibold leading-none text-bg", pos === 1 ? "bg-gold" : pos === 2 ? "bg-silver" : "bg-bronze")}>{pos}</span>
+            {row ? (
+              <>
+                <span aria-hidden className="h-8 w-[3px] shrink-0 rounded-full" style={{ background: teamColor(row.team.color) }} />
+                <span className="min-w-0 flex-1">
+                  <Link href={`/drivers/${row.driver.id}`} className="block truncate text-sm font-semibold hover:text-accent">
+                    {row.driver.lastName}
+                  </Link>
+                  <span className="block truncate text-xs text-fg-3">{row.team.name}</span>
+                </span>
+                <span className="text-right">
+                  <span className="num block text-[13px] font-medium">{fmtPoints(row.result.points)} pts</span>
+                  <span className="num block text-xs text-fg-3">{row.result.gridPosition ? `from P${row.result.gridPosition}` : "\u00a0"}</span>
+                </span>
+              </>
+            ) : (
+              <span className="text-fg-3">—</span>
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -66,7 +64,7 @@ export function RaceFacts({ results }: { results: Awaited<ReturnType<typeof getR
     },
   ];
   return (
-    <dl className="mt-5 divide-y divide-line border-t border-line">
+    <dl className="mt-3 divide-y divide-line border-t border-line">
       {facts.map((f) => (
         <div key={f.label} className="flex items-center justify-between gap-3 py-2 text-[13px]">
           <dt className="text-fg-3">{f.label}</dt>
@@ -105,13 +103,10 @@ export function RaceNumbers({ rows }: { rows: PodiumRow[] }) {
     { label: "Places changed", value: moved != null ? String(moved) : "—", title: "Sum of |grid − finish| over classified finishers" },
   ];
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-5 lg:grid-cols-1">
+    <StatStrip cols={5}>
       {items.map((i) => (
-        <div key={i.label} className="flex items-baseline justify-between gap-3 bg-panel px-3.5 py-2.5 sm:block lg:flex" title={i.title}>
-          <dt className="text-xs text-fg-3">{i.label}</dt>
-          <dd className="num text-lg font-bold tracking-[-0.02em]">{i.value}</dd>
-        </div>
+        <Stat key={i.label} label={i.label} value={<span title={i.title}>{i.value}</span>} />
       ))}
-    </dl>
+    </StatStrip>
   );
 }

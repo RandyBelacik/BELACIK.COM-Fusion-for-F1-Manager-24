@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import { RecordVisit } from "@/components/layout/record-visit";
+import { bestFlags } from "@/lib/analytics/best";
 import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ChevronLeft, ChevronRight, Flag, Timer } from "lucide-react";
+import { ChevronLeft, ChevronRight, Timer } from "lucide-react";
 import { RaceExtended } from "@/components/extended/race-extended";
 import { Podium, RaceFacts, RaceNumbers } from "@/components/race/race-summary";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge, FixtureBadge, StatusBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, Explain, PageSkeleton, PositionCell, TableWrap, TeamSwatch } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
-import { driverCode, driverName, fmtDate, fmtLapTime, fmtPoints, fmtSigned } from "@/lib/format";
+import { driverName, fmtDate, fmtLapTime, fmtPoints, fmtSigned } from "@/lib/format";
 import { getRace, getRaceNeighbours, getRaceResults } from "@/services/data";
 
 export const metadata: Metadata = { title: "Race result" };
@@ -55,11 +56,11 @@ function ResultTable({ rows }: { rows: Rows }) {
                 <td>
                   <Link href={`/drivers/${driver.id}`} className="flex items-center gap-2 hover:text-accent">
                     <TeamSwatch color={team.color} />
-                    <span className="font-mono text-[11px] text-fg-3">{driverCode(driver)}</span>
                     <span className="font-medium">{driverName(driver)}</span>
                     {result.fastestLap && (
-                      <span title="Fastest lap" className="text-cyan">
-                        <Timer className="size-3.5" aria-label="Fastest lap" />
+                      <span title="Fastest lap" className="best inline-flex items-center gap-1 text-xs">
+                        <Timer className="size-3.5" aria-hidden strokeWidth={1.75} />
+                        Fastest lap
                       </span>
                     )}
                   </Link>
@@ -97,13 +98,16 @@ async function Race({ params }: { params: PageProps<"/races/[id]">["params"] }) 
   const main = results.filter((r) => r.result.session === "race");
   const sprint = results.filter((r) => r.result.session === "sprint");
   const poleMs = qualifying[0]?.q.bestLapMs ?? null;
+  const bestLap = bestFlags(
+    qualifying.map(({ q }) => q.bestLapMs),
+    "low",
+  );
   const winner = main.find((r) => r.result.finishPosition === 1);
 
   return (
     <div className="space-y-4">
       <RecordVisit kind="race" label={`${race.season.year} ${race.race.name}`} detail={`Round ${race.race.round}`} href={`/races/${id}`} />
       <PageHeader
-        icon={<Flag strokeWidth={1.75} />}
         eyebrow={`Round ${race.race.round}, ${race.season.year}`}
         title={
           <span className="flex items-center gap-2">
@@ -114,7 +118,7 @@ async function Race({ params }: { params: PageProps<"/races/[id]">["params"] }) 
           { label: "Circuit", value: race.circuitName },
           { label: "Country", value: race.race.country },
           { label: "Date", value: fmtDate(race.race.raceDate) },
-          { label: "Career", value: race.sourceName },
+          { label: "Career", value: race.sourceKind === "dev_fixture" ? null : race.sourceName },
         ]}
         actions={
           <>
@@ -139,14 +143,11 @@ async function Race({ params }: { params: PageProps<"/races/[id]">["params"] }) 
         </Panel>
       ) : (
         <>
-          <Panel
-            title="Race summary"
-            subtitle={winner ? `${driverName(winner.driver)} won the ${race.race.name}` : undefined}
-          >
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,14rem)] lg:items-center">
+          <RaceNumbers rows={results} />
+          <Panel title="Race summary" subtitle={winner ? `${driverName(winner.driver)} won the ${race.race.name}` : undefined}>
+            <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
               <Podium rows={main} />
               <RaceFacts results={{ results, qualifying }} />
-              <RaceNumbers rows={results} />
             </div>
           </Panel>
           <div className="grid gap-4 xl:grid-cols-3">
@@ -173,7 +174,7 @@ async function Race({ params }: { params: PageProps<"/races/[id]">["params"] }) 
                       </tr>
                     </thead>
                     <tbody>
-                      {qualifying.map(({ q, driver, team }) => (
+                      {qualifying.map(({ q, driver, team }, qi) => (
                         <tr key={q.id}>
                           <td className="r">
                             <PositionCell position={q.position} />
@@ -181,12 +182,11 @@ async function Race({ params }: { params: PageProps<"/races/[id]">["params"] }) 
                           <td>
                             <span className="flex items-center gap-2">
                               <TeamSwatch color={team.color} />
-                              <span className="font-mono text-[11px] text-fg-3">{driverCode(driver)}</span>
                               {driver.lastName}
                             </span>
                           </td>
-                          <td className="r num text-xs">{fmtLapTime(q.bestLapMs)}</td>
-                          <td className="r num text-xs text-fg-3">
+                          <td className={`r num ${bestLap[qi] ? "best" : ""}`}>{fmtLapTime(q.bestLapMs)}</td>
+                          <td className="r num text-fg-3">
                             {poleMs != null && q.bestLapMs != null && q.position > 1 ? `+${((q.bestLapMs - poleMs) / 1000).toFixed(3)}` : "—"}
                           </td>
                         </tr>

@@ -39,6 +39,13 @@ export async function getSnapshot(sourceId: number) {
   return row;
 }
 
+/** True when any career in the workspace holds operations data (contracts, finances, parts, facilities, pit stops). */
+export async function hasOperationsData(): Promise<boolean> {
+  const { db, sourceIds } = await scoped();
+  const [row] = await db.select({ id: sourceSnapshots.sourceId }).from(sourceSnapshots).where(inArray(sourceSnapshots.sourceId, sourceIds)).limit(1);
+  return Boolean(row);
+}
+
 // --- Drivers -------------------------------------------------------------------------------------
 
 export async function getDriverExtended(driverId: number) {

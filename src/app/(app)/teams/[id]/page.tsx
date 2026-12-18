@@ -13,7 +13,7 @@ import { Explain, PageSkeleton, PositionCell, TableWrap } from "@/components/ui/
 import { Panel } from "@/components/ui/panel";
 import { Stat, StatStrip } from "@/components/ui/stat";
 import { computeTeamStats, constructorStandings } from "@/lib/analytics";
-import { onLight } from "@/lib/color";
+import { teamColor } from "@/lib/color";
 import { driverName, fmtNumber, fmtPercent, fmtPoints } from "@/lib/format";
 import { getDriversByIds, getTeam, listSeasons, loadFacts } from "@/services/data";
 import { GitCompareArrows, Shield } from "lucide-react";
@@ -78,13 +78,10 @@ async function Team({ params }: { params: PageProps<"/teams/[id]">["params"] }) 
             label: latest?.season.status === "completed" ? `${latest.season.year} result` : `${latest?.season.year ?? ""} standing`,
             value: latest?.pos ? `P${latest.pos}` : null,
           },
-          { label: "Career", value: row.sourceName },
+          { label: "Career", value: row.sourceKind === "dev_fixture" ? null : row.sourceName },
         ]}
         actions={
-          <Link
-            href={`/compare/teams?ids=${id}`}
-            className={buttonClass("secondary")}
-          >
+          <Link href={`/compare/teams?ids=${id}`} className={buttonClass("secondary")}>
             <GitCompareArrows className="size-4" aria-hidden /> Compare
           </Link>
         }
@@ -119,50 +116,57 @@ async function Team({ params }: { params: PageProps<"/teams/[id]">["params"] }) 
         <Stat label="DNFs" value={career.dnfs} hint={`of ${career.entries} entries`} />
       </StatStrip>
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Panel title="Season by season" className="xl:col-span-2" flush>
-          <TableWrap>
-            <table className="table-data">
-              <thead>
-                <tr>
-                  <th>Season</th>
-                  <th>Drivers (points share)</th>
-                  <th className="r">Champ.</th>
-                  <th className="r">Wins</th>
-                  <th className="r">Podiums</th>
-                  <th className="r">Pts / race</th>
-                  <th className="r">Pts</th>
+      <Panel title="Season by season" flush>
+        <TableWrap>
+          <table className="table-data">
+            <thead>
+              <tr>
+                <th>Season</th>
+                <th>Drivers (points share)</th>
+                <th className="r">Champ.</th>
+                <th className="r">Wins</th>
+                <th className="r">Podiums</th>
+                <th className="r">Pts / race</th>
+                <th className="r">Pts</th>
+              </tr>
+            </thead>
+            <tbody>
+              {perSeason.map((s) => (
+                <tr key={s.season.id}>
+                  <td>
+                    <Link href={`/seasons/${s.season.id}`} className="num font-semibold hover:text-accent">
+                      {s.season.year}
+                    </Link>{" "}
+                    {s.season.status === "in_progress" && <StatusBadge status="in_progress" />}
+                  </td>
+                  <td className="text-fg-2">
+                    {s.stats.driverContribution.map((c) => (
+                      <Link key={c.driverId} href={`/drivers/${c.driverId}`} className="mr-3 hover:text-accent">
+                        {drivers.get(c.driverId)?.lastName} <span className="num text-xs text-fg-3">{fmtPercent(c.share, 0)}</span>
+                      </Link>
+                    ))}
+                  </td>
+                  <td className="r">
+                    <PositionCell position={s.pos} />
+                  </td>
+                  <td className="r num">{s.stats.wins}</td>
+                  <td className="r num">{s.stats.podiums}</td>
+                  <td className="r num text-fg-2">{fmtNumber(s.stats.pointsPerRace, 2)}</td>
+                  <td className="r num font-semibold">{fmtPoints(s.stats.points)}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {perSeason.map((s) => (
-                  <tr key={s.season.id}>
-                    <td>
-                      <Link href={`/seasons/${s.season.id}`} className="num font-semibold hover:text-accent">
-                        {s.season.year}
-                      </Link>{" "}
-                      {s.season.status === "in_progress" && <StatusBadge status="in_progress" />}
-                    </td>
-                    <td className="text-fg-2">
-                      {s.stats.driverContribution.map((c) => (
-                        <Link key={c.driverId} href={`/drivers/${c.driverId}`} className="mr-3 hover:text-accent">
-                          {drivers.get(c.driverId)?.lastName} <span className="num text-xs text-fg-3">{fmtPercent(c.share, 0)}</span>
-                        </Link>
-                      ))}
-                    </td>
-                    <td className="r">
-                      <PositionCell position={s.pos} />
-                    </td>
-                    <td className="r num">{s.stats.wins}</td>
-                    <td className="r num">{s.stats.podiums}</td>
-                    <td className="r num text-fg-2">{fmtNumber(s.stats.pointsPerRace, 2)}</td>
-                    <td className="r num font-semibold">{fmtPoints(s.stats.points)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableWrap>
-        </Panel>
+              ))}
+            </tbody>
+          </table>
+        </TableWrap>
+      </Panel>
+      <div className="grid gap-4 xl:grid-cols-3">
+        <div className="min-w-0 xl:col-span-2">
+          {latest && (
+            <Panel className="h-full" title={`Points per round, ${latest.season.year}`} subtitle="Both cars, race + sprint">
+              <PointsPerRoundChart ariaLabel="Team points per round" labels={latestRounds.map((r) => `R${r}`)} values={perRound} color={t.color} />
+            </Panel>
+          )}
+        </div>
         <Panel title="Driver contribution" subtitle="All seasons, share of team points">
           <ul className="space-y-3">
             {career.driverContribution.map((c) => {
@@ -178,7 +182,7 @@ async function Team({ params }: { params: PageProps<"/teams/[id]">["params"] }) 
                     </span>
                   </div>
                   <div className="mt-1 h-1 overflow-hidden rounded-full bg-elevated">
-                    <div className="h-full" style={{ width: `${(c.share ?? 0) * 100}%`, background: onLight(t.color, "#0e7297") }} />
+                    <div className="h-full" style={{ width: `${(c.share ?? 0) * 100}%`, background: teamColor(t.color) }} />
                   </div>
                 </li>
               );
@@ -187,12 +191,6 @@ async function Team({ params }: { params: PageProps<"/teams/[id]">["params"] }) 
           <Explain>Contribution uses the results each driver scored while representing this team only.</Explain>
         </Panel>
       </div>
-
-      {latest && (
-        <Panel title={`Points per round, ${latest.season.year}`} subtitle="Both cars, race + sprint">
-          <PointsPerRoundChart ariaLabel="Team points per round" labels={latestRounds.map((r) => `R${r}`)} values={perRound} color={t.color} />
-        </Panel>
-      )}
 
       <Suspense fallback={null}>
         <TeamExtended teamId={id} sourceId={t.sourceId} teamName={t.name} teamColor={t.color} />

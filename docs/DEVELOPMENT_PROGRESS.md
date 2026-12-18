@@ -30,6 +30,7 @@ _Last updated: 2026-12-18_
 | Data grid (search, filters, column chooser, density, CSV export), global search (Ctrl+K), keyboard shortcuts, season results grid | ✅ |
 | Repository documents: README with screenshots, CHANGELOG, SECURITY, LICENSE, issue and PR templates | ✅ |
 | Product design overhaul (0.1.19): logo removed (name in type), public landing page, documentation and project page separate from the app (route groups), navigation regrouped into Championship / Drivers / Constructors / Analysis / Operations with menus and tabs, flat quieter visual language, seasons and insights as tables, linked standings and points chart | ✅ |
+| Design revision (0.1.20): visual audit, five design-team reports, dark engineering workspace with left rail and breadcrumbs, Archivo + JetBrains Mono, best-value rule, medal chips, colour checks for charts (ΔE incl. colour-vision deficiency), rebuilt landing page; independent review 6.35 → 7.95 of 10, target 9 not reached (docs/design/CRITIC_REVIEW.md) | ⚠️ partial |
 | Data inventory of every table and field (`docs/DATA_INVENTORY.md`); new parameters (qualifying to finish, race distance completed); pit stop spread and incident rate | ✅ |
 
 ## Milestone 3: Database

@@ -5,10 +5,10 @@ import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from "reac
 import clsx from "clsx";
 import Link from "next/link";
 import { Check, Download, Info, Link2, Plus, RotateCcw, Search, X } from "lucide-react";
-import { EChart, type EChartInstance } from "@/components/charts/echart";
+import { chartTheme, EChart, type EChartInstance } from "@/components/charts/echart";
 import { SERIES_COLORS } from "@/components/charts/palette";
 import { Panel } from "@/components/ui/panel";
-import { TableWrap, TeamSwatch } from "@/components/ui/misc";
+import { TableWrap } from "@/components/ui/misc";
 import {
   EVENT_LABELS,
   PARAMETERS,
@@ -22,7 +22,7 @@ import {
   type ParameterId,
   type RoundEvent,
 } from "@/lib/analytics";
-import { onDark, onLight } from "@/lib/color";
+import { resolveSeriesColors, teamColor } from "@/lib/color";
 import type { SeasonCoverage } from "@/services/extended";
 import { BoxPlot } from "./box-plot";
 import { CoveragePanel } from "@/components/analysis/coverage";
@@ -53,25 +53,36 @@ export const MAX_DRIVERS = 6;
 export const MAX_PARAMS = 4;
 const DEFAULT_PARAMS: ParameterId[] = ["champ_pos", "finish", "gained"];
 
-const EVENT_STYLE: Record<EventType, { color: string; symbol: string; size: number }> = {
-  win: { color: "#e9c46a", symbol: "circle", size: 11 },
-  podium: { color: "#cfb59a", symbol: "emptyCircle", size: 9 },
-  pole: { color: "#b18cff", symbol: "diamond", size: 11 },
-  fastest_lap: { color: "#7fd4a0", symbol: "triangle", size: 9 },
-  sprint_win: { color: "#e9c46a", symbol: "emptyDiamond", size: 10 },
-  dnf: { color: "#ff7a66", symbol: "path://M2,0 L5,3 L8,0 L10,2 L7,5 L10,8 L8,10 L5,7 L2,10 L0,8 L3,5 L0,2 Z", size: 10 },
-  dsq: { color: "#ff7a66", symbol: "rect", size: 8 },
-  dns: { color: "#a39c95", symbol: "emptyRect", size: 8 },
+/* Shape carries the meaning; colour only separates results (ink) from non-finishes (red) and absences (grey). */
+// Shapes carry the meaning (colour is a second cue: a win is gold like P1 in the tables). `dx` places each kind at its own
+// slot inside the round, so a win, pole and fastest lap in one round sit side by side instead of on top of each other.
+const EVENT_STYLE: Record<EventType, { color: string; symbol: string; size: number; dx: number }> = {
+  win: { color: "#e3b341", symbol: "circle", size: 10, dx: 0 },
+  podium: { color: "#e6e9ed", symbol: "emptyCircle", size: 9, dx: 0 },
+  pole: { color: "#e6e9ed", symbol: "diamond", size: 10, dx: -14 },
+  fastest_lap: { color: "#b9a3ff", symbol: "triangle", size: 9, dx: 14 },
+  sprint_win: { color: "#e3b341", symbol: "emptyDiamond", size: 10, dx: 28 },
+  dnf: { color: "#f2836f", symbol: "path://M2,0 L5,3 L8,0 L10,2 L7,5 L10,8 L8,10 L5,7 L2,10 L0,8 L3,5 L0,2 Z", size: 10, dx: 0 },
+  dsq: { color: "#f2836f", symbol: "rect", size: 9, dx: 0 },
+  dns: { color: "#97a1ae", symbol: "emptyRect", size: 9, dx: 0 },
 };
+/** Fill of hollow markers: the console surface, so "empty" shapes really read as outlines. */
+const HOLLOW_FILL = "#13171c";
 const EVENT_ORDER: EventType[] = ["win", "podium", "pole", "fastest_lap", "sprint_win", "dnf", "dsq", "dns"];
 
 const C = {
-  text: "rgba(255,255,255,0.78)",
-  muted: "rgba(255,255,255,0.5)",
-  grid: "rgba(255,255,255,0.08)",
-  axis: "rgba(255,255,255,0.18)",
-  font: "var(--font-geist-sans), system-ui, sans-serif",
+  text: chartTheme.text,
+  muted: chartTheme.muted,
+  ink: chartTheme.ink,
+  grid: chartTheme.line,
+  axis: chartTheme.axis,
+  font: chartTheme.font,
 };
+
+/** True when a series has a value at i and no value on either side (it would be invisible without a marker). */
+function isolated(values: (number | null)[], i: number): boolean {
+  return values[i] != null && values[i - 1] == null && values[i + 1] == null;
+}
 
 /** Formats one parameter value for readouts. Positions read "P3", gaps carry a sign. */
 export function fmtParam(def: ParameterDef, v: number | null | undefined, opts: { unit?: boolean } = {}): string {
@@ -104,7 +115,11 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
   const driverById = useMemo(() => new Map(data.drivers.map((d) => [d.id, d])), [data.drivers]);
   const hasData = useMemo(() => {
     const m = new Map<ParameterId, boolean>();
-    for (const p of PARAMETERS) m.set(p.id, Object.values(data.channels[p.id]).some((vs) => vs.some((v) => v != null)));
+    for (const p of PARAMETERS)
+      m.set(
+        p.id,
+        Object.values(data.channels[p.id]).some((vs) => vs.some((v) => v != null)),
+      );
     return m;
   }, [data.channels]);
 
@@ -114,7 +129,9 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
     return (ids.length ? ids : data.drivers.slice(0, 3).map((d) => d.id)).slice(0, MAX_DRIVERS);
   }, [params, driverById, data.drivers]);
   const paramIds = useMemo(() => {
-    const ids = (params.get("p") ?? "").split(",").filter((p): p is ParameterId => PARAMETER_BY_ID.has(p as ParameterId) && hasData.get(p as ParameterId) === true);
+    const ids = (params.get("p") ?? "")
+      .split(",")
+      .filter((p): p is ParameterId => PARAMETER_BY_ID.has(p as ParameterId) && hasData.get(p as ParameterId) === true);
     const fallback = DEFAULT_PARAMS.filter((p) => hasData.get(p));
     return [...new Set(ids.length ? ids : fallback)].slice(0, MAX_PARAMS);
   }, [params, hasData]);
@@ -136,15 +153,14 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
 
   const drivers = useMemo(() => selected.map((id) => driverById.get(id)!), [selected, driverById]);
   const defs = useMemo(() => paramIds.map((id) => PARAMETER_BY_ID.get(id)!), [paramIds]);
+  // One colour per driver for every chart, table key and the box plot (resolveSeriesColors: team colours, or the palette).
   const colors = useMemo(() => {
-    const used: string[] = [];
-    return selected.map((id, i) => {
-      const d = driverById.get(id)!;
-      const c = d.color ? onDark(d.color) : SERIES_COLORS[i % SERIES_COLORS.length];
-      const dashed = used.includes(c);
-      used.push(c);
-      return { color: c, dashed };
-    });
+    const ds = selected.map((id) => driverById.get(id)!);
+    const { colors: cs } = resolveSeriesColors(
+      ds.map((d) => ({ color: d.color, team: d.team ?? d.id })),
+      SERIES_COLORS,
+    );
+    return cs.map((color) => ({ color, dashed: false }));
   }, [selected, driverById]);
 
   const option = useMemo(() => buildOption(data, drivers, defs, colors), [data, drivers, defs, colors]);
@@ -225,14 +241,13 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
 
   return (
     <div className="grid gap-4 xl:grid-cols-[17.5rem_minmax(0,1fr)]">
-      <aside className="order-2 space-y-4 xl:order-1">
+      <aside className="order-2 space-y-4 xl:sticky xl:top-14 xl:order-1 xl:self-start">
         <ParameterBrowser selected={paramIds} hasData={hasData} onChange={(p) => update({ p })} />
-        <CoveragePanel coverage={data.coverage} rounds={n} />
       </aside>
 
       <div className="order-1 min-w-0 space-y-4 xl:order-2">
         <section className="console" aria-label="Analysis console">
-          <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-3 py-2.5">
+          <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
             <DriverBar data={data} selected={selected} colors={colors} onChange={(d) => update({ d })} />
             <div className="ml-auto flex items-center gap-1">
               <ConsoleButton label="Reset zoom" onClick={resetZoom} disabled={!zoomed}>
@@ -260,42 +275,46 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
                 ariaLabel={`${defs.map((d) => d.label).join(", ")} by round for ${drivers.map((d) => d.lastName).join(", ")}`}
               />
             ) : (
-              <div className="flex h-64 items-center justify-center text-sm text-white/60">Choose at least one driver and one parameter.</div>
+              <div className="flex h-64 items-center justify-center text-sm text-fg-3">Choose at least one driver and one parameter.</div>
             )}
           </div>
-          <div id="console-help" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-white/10 px-4 py-2 text-[11px] text-white/55">
+          <div id="console-help" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-4 py-2 text-[11px] text-fg-3">
             <EventLegend />
             <span className="ml-auto hidden md:inline">
-              Shift+scroll or the slider to zoom, drag to pan · <kbd className="kbd-dark">←</kbd> <kbd className="kbd-dark">→</kbd> move the cursor · legend toggles a driver
+              Shift+scroll or the slider zooms, drag pans. <kbd className="kbd-dark">←</kbd> <kbd className="kbd-dark">→</kbd> move the cursor. Click a driver
+              code above the panels to hide it.
             </span>
           </div>
         </section>
 
         <div className="grid gap-4 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <Readout data={data} drivers={drivers} defs={defs} cursor={cursor} range={range} rangeLabel={rangeLabel} zoomed={zoomed} />
+          <Readout data={data} drivers={drivers} colors={colors} defs={defs} cursor={cursor} range={range} rangeLabel={rangeLabel} zoomed={zoomed} />
           <Panel title="Finishing positions" subtitle={`Distribution of classified finishes, ${rangeLabel}`}>
-            <Distribution data={data} drivers={drivers} range={range} />
+            <Distribution data={data} drivers={drivers} colors={colors} range={range} />
           </Panel>
         </div>
 
-        <Panel title="Parameter definitions" subtitle="Measured values come from the save; calculated ones use these formulas">
-          <dl className="grid gap-x-8 gap-y-3 md:grid-cols-2">
-            {defs.map((d) => (
-              <div key={d.id} className="min-w-0">
-                <dt className="flex items-center gap-2 text-[13px] font-semibold">
-                  {d.label} <ProvenanceBadge p={d.provenance} />
-                </dt>
-                <dd className="mt-0.5 text-xs leading-5 text-fg-2">{d.formula}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-4 border-t border-line pt-3 text-xs leading-5 text-fg-3">
-            Not in an F1 Manager 24 save, so not shown here: lap-by-lap times, sector times, tyre wear, car telemetry and positions on track.{" "}
-            <Link href="/docs/methodology#parameters" className="link">
-              Methodology
-            </Link>
-          </p>
-        </Panel>
+        <div className="grid items-start gap-4 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Panel title="Parameter definitions" subtitle="Measured values come from the save; calculated ones use these formulas">
+            <dl className="grid gap-x-8 gap-y-3 md:grid-cols-2">
+              {defs.map((d) => (
+                <div key={d.id} className="min-w-0">
+                  <dt className="flex items-center gap-2 text-[13px] font-semibold">
+                    {d.label} <ProvenanceBadge p={d.provenance} />
+                  </dt>
+                  <dd className="mt-0.5 text-xs leading-5 text-fg-2">{d.formula}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-4 border-t border-line pt-3 text-xs leading-5 text-fg-3">
+              Not in an F1 Manager 24 save, so not shown here: lap-by-lap times, sector times, tyre wear, car telemetry and positions on track.{" "}
+              <Link href="/docs/methodology#parameters" className="link">
+                Methodology
+              </Link>
+            </p>
+          </Panel>
+          <CoveragePanel coverage={data.coverage} rounds={n} />
+        </div>
       </div>
     </div>
   );
@@ -335,23 +354,33 @@ function buildOption(data: WorkspaceData, drivers: WorkspaceDriver[], defs: Para
     axisTick: { show: false },
     axisLabel: { show: i === grids.length - 1, color: C.muted, fontSize: 10, fontFamily: C.font },
     splitLine: { show: true, lineStyle: { color: C.grid } },
-    axisPointer: { show: true, type: "line", lineStyle: { color: "rgba(255,255,255,0.55)", width: 1 }, label: { show: false } },
+    axisPointer: { show: true, type: "line", lineStyle: { color: chartTheme.pointer, width: 1 }, label: { show: false } },
   }));
+  // Position axes get the ticks a results sheet uses (P1, then every 5th; every place on short ranges) instead of
+  // ECharts' multiples of 3, which put P1 next to P3.
+  const posTicks = (def: ParameterDef) => {
+    const vals = drivers.flatMap((dr) => (data.channels[def.id][dr.id] ?? []).filter((v): v is number => v != null));
+    const max = Math.max(1, ...vals);
+    if (max <= 8) return Array.from({ length: Math.ceil(max) }, (_, k) => k + 1);
+    return [1, ...Array.from({ length: Math.floor(max / 5) }, (_, k) => (k + 1) * 5)];
+  };
   const yAxis = [
     ...defs.map((d, i) => ({
       type: "value",
       gridIndex: i,
       inverse: d.unit === "pos",
       min: d.unit === "pos" ? 1 : undefined,
+      max: d.unit === "pos" && !d.decimals ? (v: { max: number }) => Math.max(v.max, posTicks(d).at(-1) ?? 1) : undefined,
       minInterval: d.decimals === 0 ? 1 : undefined,
       scale: d.unit === "%",
       splitNumber: 4,
       axisLine: { show: false },
-      axisTick: { show: false },
+      axisTick: { show: false, ...(d.unit === "pos" && !d.decimals ? { customValues: posTicks(d) } : {}) },
       axisLabel: {
         color: C.muted,
         fontSize: 10,
         fontFamily: C.font,
+        ...(d.unit === "pos" && !d.decimals ? { customValues: posTicks(d) } : {}),
         formatter: (v: number) => (d.unit === "pos" && !d.decimals ? `P${v}` : d.unit === "%" ? `${+v.toFixed(2)}%` : String(+v.toFixed(2))),
       },
       splitLine: { lineStyle: { color: C.grid } },
@@ -363,25 +392,25 @@ function buildOption(data: WorkspaceData, drivers: WorkspaceDriver[], defs: Para
       inverse: true,
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: C.text, fontSize: 10, fontFamily: "var(--font-geist-mono), monospace" },
+      axisLabel: { color: C.text, fontSize: 10, fontFamily: "var(--font-mono)" },
       splitLine: { show: true, lineStyle: { color: C.grid } },
     },
   ];
   const title = [
     ...defs.map((d, i) => ({
       text: d.label,
-      subtext: `${d.provenance === "measured" ? "Measured" : "Calculated"} · ${d.unit === "pos" ? "position" : d.unit}`,
+      subtext: `${d.provenance === "measured" ? "Measured" : "Calculated"}, ${d.unit === "pos" ? "position" : d.unit}`,
       left: 58,
       top: L.tops[i] - 42,
       itemGap: 2,
-      textStyle: { color: "#fff", fontSize: 12, fontWeight: 600, fontFamily: C.font },
+      textStyle: { color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: C.font },
       subtextStyle: { color: C.muted, fontSize: 10, fontFamily: C.font },
     })),
     {
       text: "Events",
       left: 58,
       top: L.laneTop - 24,
-      textStyle: { color: "#fff", fontSize: 12, fontWeight: 600, fontFamily: C.font },
+      textStyle: { color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: C.font },
     },
   ];
 
@@ -395,14 +424,16 @@ function buildOption(data: WorkspaceData, drivers: WorkspaceDriver[], defs: Para
         yAxisIndex: gi,
         data: data.channels[def.id][d.id] ?? [],
         connectNulls: false,
-        showSymbol: data.rounds.length <= 30,
-        symbolSize: 5,
-        lineStyle: { width: 1.75, type: colors[di].dashed ? "dashed" : "solid" },
+        // No markers at rest; a value with gaps on both sides gets a dot so it cannot disappear.
+        showSymbol: true,
+        symbol: "circle",
+        symbolSize: (_: unknown, p: { dataIndex: number }) => (isolated(data.channels[def.id][d.id] ?? [], p.dataIndex) ? 6 : 0),
+        lineStyle: { width: 2, type: "solid" },
         color: colors[di].color,
         emphasis: { focus: "series" },
         animation: false,
         ...(def.id === "gained" || def.id === "teammate_gap_pct"
-          ? { markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: "rgba(255,255,255,0.3)", type: "solid" }, data: [{ yAxis: 0 }] } }
+          ? { markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: chartTheme.zero, type: "solid" }, data: [{ yAxis: 0 }] } }
           : {}),
       });
     });
@@ -421,9 +452,10 @@ function buildOption(data: WorkspaceData, drivers: WorkspaceDriver[], defs: Para
       xAxisIndex: defs.length,
       yAxisIndex: defs.length,
       data: pts,
-      symbol: s.symbol,
+      symbol: s.symbol.replace(/^empty(\w)/, (_, c: string) => c.toLowerCase()),
       symbolSize: s.size,
-      itemStyle: { color: s.color, borderColor: s.color },
+      symbolOffset: [s.dx, 0],
+      itemStyle: s.symbol.startsWith("empty") ? { color: HOLLOW_FILL, borderColor: s.color, borderWidth: 1.5 } : { color: s.color, borderColor: s.color },
       animation: false,
       z: 5,
     });
@@ -446,8 +478,8 @@ function buildOption(data: WorkspaceData, drivers: WorkspaceDriver[], defs: Para
       icon: "roundRect",
       itemWidth: 12,
       itemHeight: 3,
-      textStyle: { color: C.text, fontSize: 11, fontFamily: "var(--font-geist-mono), monospace" },
-      inactiveColor: "rgba(255,255,255,0.25)",
+      textStyle: { color: C.text, fontSize: 11, fontFamily: "var(--font-mono)" },
+      inactiveColor: chartTheme.dimmed,
     },
     dataZoom: [
       { type: "inside", xAxisIndex: all, zoomOnMouseWheel: "shift", moveOnMouseWheel: false, moveOnMouseMove: true },
@@ -473,11 +505,11 @@ function buildOption(data: WorkspaceData, drivers: WorkspaceDriver[], defs: Para
     tooltip: {
       trigger: "axis",
       confine: true,
-      backgroundColor: "rgba(28,26,24,0.96)",
-      borderColor: "rgba(255,255,255,0.16)",
+      backgroundColor: chartTheme.tooltipBg,
+      borderColor: chartTheme.tooltipBorder,
       padding: [8, 10],
-      textStyle: { color: "#fff", fontSize: 11, fontFamily: C.font },
-      extraCssText: "border-radius:6px;box-shadow:0 12px 28px -10px rgba(0,0,0,.6);",
+      textStyle: { color: C.ink, fontSize: 11, fontFamily: C.font },
+      extraCssText: "border-radius:4px;box-shadow:0 12px 28px -10px rgba(0,0,0,.6);",
       formatter: (items: { axisValue?: string }[]) => tooltipHtml(data, drivers, defs, colors, labels.indexOf(items[0]?.axisValue ?? "")),
     },
   };
@@ -490,8 +522,8 @@ function esc(s: string) {
 /** Cursor readout: every plotted parameter for every selected driver at one round. */
 function tooltipHtml(data: WorkspaceData, drivers: WorkspaceDriver[], defs: ParameterDef[], colors: { color: string }[], i: number) {
   if (i < 0) return "";
-  const head = `<div style="font-weight:600;margin-bottom:4px">R${data.rounds[i]} · ${esc(data.roundNames[i])}</div>`;
-  const th = defs.map((d) => `<th style="text-align:right;padding:0 0 3px 10px;color:rgba(255,255,255,.55);font-weight:500">${esc(d.short)}</th>`).join("");
+  const head = `<div style="font-weight:600;margin-bottom:4px">R${data.rounds[i]} ${esc(data.roundNames[i])}</div>`;
+  const th = defs.map((d) => `<th style="text-align:right;padding:0 0 3px 10px;color:#97a1ae;font-weight:500">${esc(d.short)}</th>`).join("");
   const rows = drivers
     .map((d, di) => {
       const ev = data.events
@@ -499,9 +531,12 @@ function tooltipHtml(data: WorkspaceData, drivers: WorkspaceDriver[], defs: Para
         .map((e) => EVENT_LABELS[e.type])
         .join(", ");
       const tds = defs
-        .map((def) => `<td style="text-align:right;padding:1px 0 1px 10px;font-variant-numeric:tabular-nums">${esc(fmtParam(def, data.channels[def.id][d.id]?.[i], { unit: false }))}</td>`)
+        .map(
+          (def) =>
+            `<td style="text-align:right;padding:1px 0 1px 10px;font-variant-numeric:tabular-nums">${esc(fmtParam(def, data.channels[def.id][d.id]?.[i], { unit: false }))}</td>`,
+        )
         .join("");
-      return `<tr><td style="padding:1px 0"><span style="display:inline-block;width:8px;height:2px;margin-right:6px;vertical-align:middle;background:${colors[di].color}"></span>${esc(d.code)}</td>${tds}<td style="padding-left:10px;color:rgba(255,255,255,.6)">${esc(ev)}</td></tr>`;
+      return `<tr><td style="padding:1px 0"><span style="display:inline-block;width:8px;height:2px;margin-right:6px;vertical-align:middle;background:${colors[di].color}"></span>${esc(d.code)}</td>${tds}<td style="padding-left:10px;color:#97a1ae">${esc(ev)}</td></tr>`;
     })
     .join("");
   return `${head}<table style="border-collapse:collapse"><thead><tr><th></th>${th}<th></th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -515,8 +550,9 @@ function ProvenanceBadge({ p }: { p: ParameterDef["provenance"] }) {
   return (
     <span
       className={clsx(
-        "inline-flex h-4 items-center rounded-sm px-1 text-[10px] font-medium leading-none",
-        p === "measured" ? "bg-elevated text-fg-2 ring-1 ring-line-strong" : "bg-[color-mix(in_oklab,#6c3fb5_10%,white)] text-cyan ring-1 ring-[#6c3fb5]/30",
+        // Told apart by fill as well as wording: filled = measured, outlined = calculated.
+        "inline-flex h-4 items-center rounded-sm border px-1 text-[10px] font-medium leading-none",
+        p === "measured" ? "border-line-strong bg-line-strong text-fg" : "border-line-strong text-fg-3",
       )}
       title={p === "measured" ? "Recorded by the game in the save" : "Calculated by Fusion from recorded values"}
     >
@@ -525,7 +561,15 @@ function ProvenanceBadge({ p }: { p: ParameterDef["provenance"] }) {
   );
 }
 
-function ParameterBrowser({ selected, hasData, onChange }: { selected: ParameterId[]; hasData: Map<ParameterId, boolean>; onChange: (p: ParameterId[]) => void }) {
+function ParameterBrowser({
+  selected,
+  hasData,
+  onChange,
+}: {
+  selected: ParameterId[];
+  hasData: Map<ParameterId, boolean>;
+  onChange: (p: ParameterId[]) => void;
+}) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<ParameterId | null>(null);
   const terms = q.trim().toLowerCase();
@@ -571,7 +615,7 @@ function ParameterBrowser({ selected, hasData, onChange }: { selected: Parameter
                       checked={on}
                       disabled={disabled}
                       onChange={() => toggle(p.id)}
-                      className="size-3.5 accent-[#0e7297]"
+                      className="size-3.5 accent-[var(--color-accent)]"
                     />
                     <label htmlFor={`param-${p.id}`} className={clsx("min-w-0 flex-1 truncate text-[13px]", disabled ? "text-fg-3" : "cursor-pointer")}>
                       {p.label}
@@ -606,7 +650,7 @@ function ConsoleButton({ label, onClick, disabled, children }: { label: string; 
       disabled={disabled}
       title={label}
       aria-label={label}
-      className="inline-flex size-7 items-center justify-center rounded-md text-white/70 ring-1 ring-white/10 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+      className="inline-flex size-7 items-center justify-center rounded-md text-fg-2 ring-1 ring-line-strong transition-colors hover:bg-elevated hover:text-fg disabled:cursor-not-allowed disabled:opacity-35"
     >
       {children}
     </button>
@@ -632,11 +676,24 @@ function DriverBar({
       {selected.map((id, i) => {
         const d = byId.get(id)!;
         return (
-          <span key={id} className="inline-flex h-7 items-center gap-1.5 rounded-md bg-white/[0.07] pl-2 pr-1 text-xs text-white ring-1 ring-white/12" title={`${d.name}, ${d.team ?? "no team"}`}>
-            <span aria-hidden className="h-0.5 w-3 rounded-full" style={{ background: colors[i]?.dashed ? `repeating-linear-gradient(90deg,${colors[i].color} 0 3px,transparent 3px 5px)` : colors[i]?.color }} />
+          <span
+            key={id}
+            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-elevated pl-2 pr-1 text-xs text-fg ring-1 ring-line-strong"
+            title={`${d.name}, ${d.team ?? "no team"}`}
+          >
+            <span
+              aria-hidden
+              className="h-0.5 w-3 rounded-full"
+              style={{ background: colors[i]?.dashed ? `repeating-linear-gradient(90deg,${colors[i].color} 0 3px,transparent 3px 5px)` : colors[i]?.color }}
+            />
             <span className="font-mono text-[11px] font-semibold">{d.code}</span>
-            <span className="hidden text-white/60 sm:inline">P{d.position}</span>
-            <button type="button" aria-label={`Remove ${d.name}`} onClick={() => onChange(selected.filter((x) => x !== id))} className="rounded p-0.5 text-white/50 hover:bg-white/10 hover:text-white">
+            <span className="hidden text-fg-3 sm:inline">P{d.position}</span>
+            <button
+              type="button"
+              aria-label={`Remove ${d.name}`}
+              onClick={() => onChange(selected.filter((x) => x !== id))}
+              className="rounded p-0.5 text-fg-3 hover:bg-elevated hover:text-fg"
+            >
               <X className="size-3" />
             </button>
           </span>
@@ -645,8 +702,12 @@ function DriverBar({
       {selected.length < MAX_DRIVERS && rest.length > 0 && (
         <label className="relative inline-flex">
           <span className="sr-only">Add a driver</span>
-          <Plus className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-white/60" aria-hidden />
-          <select className="field field-dark h-7 w-[8.5rem] pl-7 text-xs" value="" onChange={(e) => e.target.value && onChange([...selected, Number(e.target.value)])}>
+          <Plus className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
+          <select
+            className="field field-dark h-7 w-[8.5rem] pl-7 text-xs"
+            value=""
+            onChange={(e) => e.target.value && onChange([...selected, Number(e.target.value)])}
+          >
             <option value="">Add driver</option>
             {rest.map((d) => (
               <option key={d.id} value={d.id}>
@@ -665,7 +726,13 @@ function DriverBar({
             const v = e.target.value;
             if (v === "top3") onChange(data.drivers.slice(0, 3).map((d) => d.id));
             else if (v === "top6") onChange(data.drivers.slice(0, 6).map((d) => d.id));
-            else if (v.startsWith("team:")) onChange(data.drivers.filter((d) => d.teamId === Number(v.slice(5))).map((d) => d.id).slice(0, MAX_DRIVERS));
+            else if (v.startsWith("team:"))
+              onChange(
+                data.drivers
+                  .filter((d) => d.teamId === Number(v.slice(5)))
+                  .map((d) => d.id)
+                  .slice(0, MAX_DRIVERS),
+              );
           }}
         >
           <option value="">Presets</option>
@@ -705,7 +772,11 @@ function EventLegend() {
             ) : s.symbol === "triangle" ? (
               <span aria-hidden className="size-0 border-x-[5px] border-b-[8px] border-x-transparent" style={{ borderBottomColor: s.color }} />
             ) : (
-              <span aria-hidden className={clsx("inline-block size-2", shapes[s.symbol])} style={{ background: s.color, color: s.color, ["--tw-ring-color" as string]: s.color }} />
+              <span
+                aria-hidden
+                className={clsx("inline-block size-2", shapes[s.symbol])}
+                style={{ background: s.symbol.startsWith("empty") ? "transparent" : s.color, color: s.color, ["--tw-ring-color" as string]: s.color }}
+              />
             )}
             {EVENT_LABELS[t]}
           </li>
@@ -718,6 +789,7 @@ function EventLegend() {
 function Readout({
   data,
   drivers,
+  colors,
   defs,
   cursor,
   range,
@@ -726,6 +798,7 @@ function Readout({
 }: {
   data: WorkspaceData;
   drivers: WorkspaceDriver[];
+  colors: { color: string }[];
   defs: ParameterDef[];
   cursor: number;
   range: [number, number];
@@ -769,18 +842,23 @@ function Readout({
             </tr>
           </thead>
           <tbody>
-            {drivers.map((d) => (
+            {drivers.map((d, di) => (
               <tr key={d.id}>
                 <td>
                   <span className="inline-flex items-center gap-2">
-                    <TeamSwatch color={d.color} />
+                    <span aria-hidden className="h-0.5 w-3 shrink-0 rounded-full" style={{ background: colors[di]?.color }} />
                     <Link href={`/drivers/${d.id}`} className="font-medium hover:text-accent">
                       {d.lastName}
                     </Link>
                   </span>
                 </td>
                 {defs.map((def) => {
-                  if (mode === "cursor") return <td key={def.id} className="r num">{fmtParam(def, data.channels[def.id][d.id]?.[i])}</td>;
+                  if (mode === "cursor")
+                    return (
+                      <td key={def.id} className="r num">
+                        {fmtParam(def, data.channels[def.id][d.id]?.[i])}
+                      </td>
+                    );
                   const s = channelSummary((data.channels[def.id][d.id] ?? []).slice(range[0], range[1] + 1));
                   return (
                     <td key={def.id} className="r num" title={`${s.n} round${s.n === 1 ? "" : "s"} with a value`}>
@@ -815,7 +893,17 @@ function Readout({
   );
 }
 
-function Distribution({ data, drivers, range }: { data: WorkspaceData; drivers: WorkspaceDriver[]; range: [number, number] }) {
+function Distribution({
+  data,
+  drivers,
+  colors,
+  range,
+}: {
+  data: WorkspaceData;
+  drivers: WorkspaceDriver[];
+  colors: { color: string }[];
+  range: [number, number];
+}) {
   const rows = drivers.map((d) => {
     const xs = (data.channels.finish[d.id] ?? []).slice(range[0], range[1] + 1).filter((v): v is number => v != null);
     return { d, xs, box: fiveNumber(xs), sd: stdDev(xs) };
@@ -823,7 +911,7 @@ function Distribution({ data, drivers, range }: { data: WorkspaceData; drivers: 
   if (!rows.some((r) => r.xs.length)) return <p className="py-10 text-center text-sm text-fg-3">No classified finishes in this range.</p>;
   return (
     <>
-      <BoxPlot rows={rows.map((r) => ({ name: r.d.code, color: onLight(r.d.color), box: r.box, values: r.xs }))} />
+      <BoxPlot rows={rows.map((r, i) => ({ name: r.d.code, color: colors[i]?.color ?? teamColor(r.d.color), box: r.box, values: r.xs }))} />
       <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3">
         {rows.map((r) => (
           <li key={r.d.id} className="flex items-center justify-between gap-2 border-b border-line py-1">

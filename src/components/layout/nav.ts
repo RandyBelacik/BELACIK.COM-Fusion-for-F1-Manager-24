@@ -8,10 +8,13 @@ import {
   FileClock,
   Flag,
   GitCompare,
+  GitCompareArrows,
   LayoutDashboard,
   type LucideIcon,
   Timer,
   Upload,
+  Shield,
+  UserRound,
   Users,
   Wrench,
 } from "lucide-react";
@@ -24,11 +27,13 @@ export type NavGroup = {
   match: string[];
   /** Direct link (groups without children). */
   href?: string;
+  /** Icon for groups that are a single page (shown in the rail). */
+  icon?: LucideIcon;
   children?: NavLink[];
 };
 
 /**
- * Application navigation: the single source for the header, the mobile sheet, section tabs and the
+ * Application navigation: the single source for the left rail, the mobile sheet, the breadcrumb bar and the
  * command menu. Only routes that exist are listed. Two levels at most: group, then page.
  */
 export const APP_NAV: NavGroup[] = [
@@ -42,8 +47,8 @@ export const APP_NAV: NavGroup[] = [
       { href: "/races", label: "Calendar and results", icon: Flag, description: "Rounds of a season and each race classification" },
     ],
   },
-  { id: "drivers", label: "Drivers", match: ["/drivers"], href: "/drivers" },
-  { id: "constructors", label: "Constructors", match: ["/teams"], href: "/teams" },
+  { id: "drivers", label: "Drivers", match: ["/drivers"], href: "/drivers", icon: UserRound },
+  { id: "constructors", label: "Constructors", match: ["/teams"], href: "/teams", icon: Shield },
   {
     id: "analysis",
     label: "Analysis",
@@ -51,7 +56,7 @@ export const APP_NAV: NavGroup[] = [
     children: [
       { href: "/analysis", label: "Analysis workspace", icon: Activity, description: "Per-round parameters on one synchronised cursor" },
       { href: "/compare/drivers", label: "Compare drivers", icon: GitCompare, description: "Totals, averages and head-to-head across a scope" },
-      { href: "/compare/teams", label: "Compare constructors", icon: GitCompare, description: "Constructor totals and driver contribution" },
+      { href: "/compare/teams", label: "Compare constructors", icon: GitCompareArrows, description: "Constructor totals and driver contribution" },
     ],
   },
   {

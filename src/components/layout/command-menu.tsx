@@ -184,12 +184,12 @@ export function CommandMenu() {
       <button
         type="button"
         onClick={openSearch}
-        className="flex h-8 items-center gap-2 rounded border border-white/15 bg-white/5 px-2.5 text-[13px] text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+        className="flex h-7 items-center gap-2 sm:w-56 rounded border border-line-strong bg-panel px-2.5 text-[13px] text-fg-3 transition-colors hover:border-control hover:text-fg-2"
         aria-label="Search (Ctrl+K)"
       >
         <Search className="size-3.5" aria-hidden />
-        <span className="hidden lg:inline">Search</span>
-        <kbd className="hidden rounded border border-white/20 px-1 font-sans text-[10px] text-white/60 lg:inline">Ctrl K</kbd>
+        <span className="hidden flex-1 text-left sm:inline">Search</span>
+        <kbd className="hidden rounded border border-line-strong px-1 font-sans text-[10px] text-fg-3 sm:inline">Ctrl K</kbd>
       </button>
 
       <dialog

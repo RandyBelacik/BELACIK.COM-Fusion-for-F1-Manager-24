@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, GitCompareArrows } from "lucide-react";
 import { BarCompareChart } from "@/components/charts/bar-compare-chart";
 import { ProgressionChart } from "@/components/charts/progression-chart";
+import { SERIES_COLORS } from "@/components/charts/palette";
 import { PageHeader } from "@/components/layout/page-header";
 import { MetricMatrix, type MetricDef } from "@/components/tables/metric-matrix";
 import { EntityPicker, ScopeSelect, SourceSelect } from "@/components/ui/entity-picker";
@@ -12,11 +13,12 @@ import { ButtonLink, EmptyState, Explain, PageSkeleton, TableWrap } from "@/comp
 import { Panel } from "@/components/ui/panel";
 import { computeDriverStats, driverStandings, headToHead, pointsProgression } from "@/lib/analytics";
 import { driverName, fmtNumber, fmtPercent, fmtPoints, fmtSigned } from "@/lib/format";
+import { resolveSeriesColors } from "@/lib/color";
 import { getTeamsByIds, listDriversOfSource, loadFacts } from "@/services/data";
 import { resolveCompareScope } from "@/services/compare";
 import { filterFacts, latestTeamOf } from "@/services/views";
 
-export const metadata: Metadata = { title: "Driver comparison" };
+export const metadata: Metadata = { title: "Compare drivers" };
 
 export default function CompareDriversPage(props: PageProps<"/compare/drivers">) {
   return (
@@ -32,11 +34,12 @@ const dec2 = (v: number | null) => fmtNumber(v, 2);
 
 async function Compare({ searchParams }: { searchParams: PageProps<"/compare/drivers">["searchParams"] }) {
   await connection();
-  const sc = await resolveCompareScope(await searchParams);
+  const sp = await searchParams;
+  const sc = await resolveCompareScope(sp);
   if (!sc.source) {
     return (
       <div className="space-y-4">
-        <PageHeader icon={<GitCompareArrows strokeWidth={1.75} />} title="Driver comparison" />
+        <PageHeader icon={<GitCompareArrows strokeWidth={1.75} />} title="Compare drivers" />
         <Panel>
           <EmptyState
             icon={<GitCompareArrows className="size-8" strokeWidth={1.25} />}
@@ -62,10 +65,16 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
       sublabel: active.has(d.id) ? teams.get(latestTeamOf(d.id, results) ?? -1)?.name : "no results in scope",
       color: colorOf(d.id),
     }));
-  const ids = sc.ids.filter((id) => options.some((o) => o.id === id));
+  // Opening the page without a selection starts from the top two of the scope's standings (real data, shown
+  // as a normal selection the user can change); an explicitly emptied selection stays empty.
+  const table = driverStandings(results);
+  const requested = "ids" in sp ? sc.ids : table.slice(0, 2).map((r) => r.key);
+  const ids = requested.filter((id) => options.some((o) => o.id === id));
   const selected = ids.map((id) => allDrivers.find((d) => d.id === id)!);
   const stats = selected.map((d) => computeDriverStats(d.id, results, qualifying));
-  const entrants = selected.map((d) => ({ id: d.id, name: d.lastName, color: colorOf(d.id) }));
+  // One colour per driver across the matrix key and every chart; teammates never share a hue.
+  const seriesColors = resolveSeriesColors(selected.map((d) => ({ color: colorOf(d.id) })), SERIES_COLORS).colors;
+  const entrants = selected.map((d, i) => ({ id: d.id, name: d.lastName, color: seriesColors[i] }));
   const scopeLabel = sc.scopeSeasonId ? `${sc.sourceSeasons.find((s) => s.id === sc.scopeSeasonId)?.year} season` : "all seasons";
 
   const metrics: MetricDef[] = [
@@ -100,7 +109,6 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
   const pairs = selected.flatMap((a, i) => selected.slice(i + 1).map((b) => ({ a, b, h: headToHead(a.id, b.id, results, qualifying) })));
 
   // Starting points when nothing is selected: the top of the standings and the leader's teammate battle.
-  const table = driverStandings(results);
   const sourceId = sc.source.id;
   const nameOf = (id: number) => allDrivers.find((d) => d.id === id)?.lastName ?? "?";
   const leader = table[0]?.key;
@@ -118,7 +126,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
     <div className="space-y-4">
       <PageHeader
         icon={<GitCompareArrows strokeWidth={1.75} />}
-        title="Driver comparison"
+        title="Compare drivers"
         description={`${sc.source.name}, ${scopeLabel}. Up to six drivers.`}
         actions={
           <>
@@ -128,7 +136,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
         }
       />
       <Panel>
-        <EntityPicker options={options} selected={ids} noun="driver" />
+        <EntityPicker options={options.map((o) => (ids.includes(o.id) ? { ...o, color: seriesColors[ids.indexOf(o.id)] } : o))} selected={ids} noun="driver" />
       </Panel>
 
       {selected.length === 0 ? (
@@ -266,9 +274,9 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
 function Score({ a, b }: { a: number; b: number }) {
   return (
     <span>
-      <span className={a > b ? "font-semibold text-cyan" : ""}>{a}</span>
+      <span className={a > b ? "best" : ""}>{a}</span>
       <span className="text-fg-3"> – </span>
-      <span className={b > a ? "font-semibold text-cyan" : ""}>{b}</span>
+      <span className={b > a ? "best" : ""}>{b}</span>
     </span>
   );
 }

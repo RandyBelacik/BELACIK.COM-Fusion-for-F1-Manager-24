@@ -5,7 +5,7 @@ export function DocTitle({ eyebrow = "Documentation", title, lead }: { eyebrow?:
   return (
     <header className="border-b border-line pb-5">
       <p className="text-xs font-medium text-fg-3">{eyebrow}</p>
-      <h1 className="mt-1 text-[26px] font-semibold tracking-[-0.01em]">{title}</h1>
+      <h1 className="display mt-1 text-[36px] font-semibold leading-10">{title}</h1>
       {lead && <p className="mt-2 max-w-2xl text-[15px] leading-6 text-fg-2">{lead}</p>}
     </header>
   );

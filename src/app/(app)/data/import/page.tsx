@@ -10,12 +10,12 @@ import { webMutationsEnabled } from "@/lib/mutations";
 import { UploadForm } from "./upload-form";
 import { Upload as UploadIcon } from "lucide-react";
 
-export const metadata: Metadata = { title: "Import data" };
+export const metadata: Metadata = { title: "Import a save" };
 
 export default function ImportPage() {
   return (
     <div className="space-y-4">
-      <PageHeader icon={<UploadIcon strokeWidth={1.75} />} title="Import data" description="Add a career from an F1 Manager 24 save file. The file is read in your browser and never uploaded." />
+      <PageHeader icon={<UploadIcon strokeWidth={1.75} />} title="Import a save" description="Add a career from an F1 Manager 24 save file. The file is read in your browser and never uploaded." />
       <div className="grid gap-4 xl:grid-cols-3">
         <Panel title="Upload" className="xl:col-span-2">
           <Suspense fallback={<Skeleton className="h-56" />}>

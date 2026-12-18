@@ -8,3 +8,4 @@ export * from "./extended";
 export * from "./season-summary";
 export * from "./parameters";
 export * from "./insights";
+export * from "./best";

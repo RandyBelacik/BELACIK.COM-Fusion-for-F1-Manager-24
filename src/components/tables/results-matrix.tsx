@@ -34,7 +34,7 @@ export function ResultsMatrix({ rows, races, results, qualifying }: { rows: Row[
                   <Link href={`/races/${race.id}`} className="hover:text-accent">
                     {race.round}
                   </Link>
-                  {race.hasSprint && <span className="block text-[9px] font-medium text-cyan">S</span>}
+                  {race.hasSprint && <span className="block text-[10px] font-medium text-cyan">S</span>}
                 </th>
               ))}
               <th scope="col" className="text-right">
@@ -80,7 +80,7 @@ export function ResultsMatrix({ rows, races, results, qualifying }: { rows: Row[
                       <span className="sr-only">{describe}</span>
                       <span aria-hidden>
                         {label}
-                        {s?.finishPosition && s.points > 0 ? <sup className="ml-px text-[9px] font-normal not-italic text-fg-2">{s.finishPosition}</sup> : null}
+                        {s?.finishPosition && s.points > 0 ? <sup className="ml-px text-[10px] font-normal not-italic text-fg-2">{s.finishPosition}</sup> : null}
                       </span>
                     </td>
                   );

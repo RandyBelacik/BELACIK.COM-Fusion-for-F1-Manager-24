@@ -121,6 +121,13 @@ export default function MethodologyPage() {
               position.
             </p>
           </Panel>
+          <Panel title="Best value">
+            <p className="text-[13px] leading-6 text-fg-2">
+              In a set of comparable values (a comparison row, a qualifying session) the best value by the metric&apos;s direction is set in purple, as
+              on a timing screen. Ties are all marked, judged at the precision shown; a missing value is never best; nothing is marked when fewer than two
+              values are present or all are equal. Finishing positions use the podium colours instead.
+            </p>
+          </Panel>
           <Panel title="Missing data">
             <p className="text-[13px] leading-6 text-fg-2">
               A value that is not available is shown as —, never as 0. Metrics are calculated only from data present in the selected scope; when a source does
@@ -130,8 +137,9 @@ export default function MethodologyPage() {
           <Panel title="Data provenance">
             <p className="text-[13px] leading-6 text-fg-2">
               Each record belongs to exactly one data source: an F1 Manager 24 career, an external dataset, or the development fixture. Sources never mix. The
-              development fixture is fictional and is always marked <span className="rounded-sm border border-warn/40 px-1 text-[11px] text-warn">Fixture</span>
-              .
+              development fixture is fictional: while it is loaded a banner says so on every application page, page headers carry a{" "}
+              <span className="rounded-sm border border-warn/40 px-1 text-[11px] text-warn">Fixture</span> badge, and lists that mix it with real careers mark
+              each of its rows.
             </p>
           </Panel>
         </div>

@@ -20,6 +20,8 @@
 | AI/ML | Not started (thesis 2.6–2.7) | Planned, intentionally deferred |
 | Data | The F1M24 adapter never produces the statuses DSQ or DNS (the save's result tables do not mark them), so those counts are always 0 for real saves; values the save holds but are not stored (each driver's race fastest-lap time, qualifying stage and Q1/Q2 laps, career start date) are listed in docs/DATA_INVENTORY.md | Extend the adapter |
 | UI | No global season switcher: Overview, Calendar, Analysis and Operations each keep their own `?season=` | Planned |
+| Design | Independent review ended at 7.95/10 (target 9): uniform panel structure, no row actions in tables, overview standings not linked to its chart, breadcrumb depth follows the navigation | See docs/design/CRITIC_REVIEW.md |
+| Design | Not adopted from the design team: a global season control, collapsible rail, j/k and [ ] keys, gap-to-leader toggle, strip plots | Considered, see docs/design/VISUAL_AUDIT.md |
 | Site | Landing page screenshots show the fictional demo career; screenshots from a real save are not used because saves are personal data | By design |
 | Theory | Sources in MATURITNA_PRACA.md are checked bibliographically; the author must read them before quoting pages | Author |
 - Extended data: the meaning of contract positions 6 and 7 and the units of part stat values (`UnitValue`)

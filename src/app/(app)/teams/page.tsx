@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Constructors" };
 export default function TeamsPage() {
   return (
     <div className="space-y-4">
-      <PageHeader icon={<Shield strokeWidth={1.75} />} title="Constructors" description="Totals across every imported season." actions={<ButtonLink href="/compare/teams">Compare teams</ButtonLink>} />
+      <PageHeader icon={<Shield strokeWidth={1.75} />} title="Constructors" description="Totals across every imported season." actions={<ButtonLink href="/compare/teams">Compare constructors</ButtonLink>} />
       <Suspense fallback={<PageSkeleton />}>
         <Directory />
       </Suspense>

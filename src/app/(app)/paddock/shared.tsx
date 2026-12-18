@@ -5,7 +5,7 @@ import { FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { SeasonSelect } from "@/components/ui/season-select";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, seasonOptions } from "@/lib/format";
 import { resolveSeason, type SeasonSummary } from "@/services/data";
 import { getSnapshot } from "@/services/extended";
 
@@ -44,15 +44,25 @@ export async function loadPaddock(title: string, requested: string | string[] | 
         <div className="space-y-4">
           <PaddockHeader title={title} season={season} all={all} />
           <Panel>
-            <EmptyState
-              icon={<RefreshCw className="size-8" strokeWidth={1.25} />}
-              title="No paddock data for this career"
-              action={<ButtonLink href="/data/import">Import the save again</ButtonLink>}
-            >
-              {season.sourceKind === "dev_fixture"
-                ? "The demo championship only contains results."
-                : "This career was imported before contracts, finances, facilities, car parts and pit stops were read from the save. Import the same save again to add them."}
-            </EmptyState>
+            {season.sourceKind === "dev_fixture" ? (
+              <EmptyState
+                icon={<DatabaseZap className="size-8" strokeWidth={1.25} />}
+                title="The demo career has results only"
+                action={<ButtonLink href="/data/import">Import your own save</ButtonLink>}
+              >
+                Contracts, finances, car development, facilities and pit stops come from a real F1 Manager 24 save. The fictional demo does not invent
+                them.
+              </EmptyState>
+            ) : (
+              <EmptyState
+                icon={<RefreshCw className="size-8" strokeWidth={1.25} />}
+                title="No operations data for this career"
+                action={<ButtonLink href="/data/import">Import the save again</ButtonLink>}
+              >
+                This career was imported before contracts, finances, facilities, car parts and pit stops were read from the save. Import the same save
+                again to add them.
+              </EmptyState>
+            )}
           </Panel>
         </div>
       ),
@@ -84,16 +94,13 @@ export function PaddockHeader({
       }
       description={description}
       meta={[
-        { label: "Career", value: season.sourceName },
+        { label: "Career", value: season.sourceKind === "dev_fixture" ? null : season.sourceName },
         { label: "Save date", value: asOf ? fmtDate(asOf) : null },
       ]}
       actions={
         <SeasonSelect
           value={season.id}
-          options={all.map((s) => ({
-            id: s.id,
-            label: `${s.year}, ${s.sourceName}`,
-          }))}
+          options={seasonOptions(all)}
         />
       }
     />

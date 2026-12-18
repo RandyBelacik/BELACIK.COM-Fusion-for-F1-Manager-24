@@ -30,7 +30,7 @@ export function BoxPlot({ rows }: { rows: BoxRow[] }) {
           return `${rows[p.value[0]]?.name}: P${p.value[1]}`;
         },
       },
-      xAxis: { type: "category", data: rows.map((r) => r.name), ...axisStyle(), splitLine: { show: false }, axisLabel: { ...axisStyle().axisLabel, fontFamily: "var(--font-geist-mono), monospace" } },
+      xAxis: { type: "category", data: rows.map((r) => r.name), ...axisStyle(), splitLine: { show: false }, axisLabel: { ...axisStyle().axisLabel, fontFamily: "var(--font-mono)" } },
       yAxis: { type: "value", inverse: true, min: 1, max: Math.ceil(max), minInterval: 1, ...axisStyle("Position"), axisLabel: { ...axisStyle().axisLabel, formatter: "P{value}" } },
       series: [
         {

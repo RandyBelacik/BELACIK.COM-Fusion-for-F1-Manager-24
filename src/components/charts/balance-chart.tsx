@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { onLight } from "@/lib/color";
+import { teamColor } from "@/lib/color";
 import { axisStyle, baseOption, EChart, SERIES_COLORS } from "./echart";
 
 export type BalanceSeriesInput = {
@@ -46,7 +46,7 @@ export function BalanceChart({ series, ariaLabel, height = 260 }: { series: Bala
         },
       },
       series: series.map((s, i) => {
-        const color = s.color ? onLight(s.color) : SERIES_COLORS[i % SERIES_COLORS.length];
+        const color = s.color ? teamColor(s.color) : SERIES_COLORS[i % SERIES_COLORS.length];
         return {
           name: s.name,
           type: "line",

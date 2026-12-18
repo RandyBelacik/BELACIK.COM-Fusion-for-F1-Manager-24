@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import clsx from "clsx";
 import { ProgressionChart } from "@/components/charts/progression-chart";
+import { SERIES_COLORS } from "@/components/charts/palette";
 import { PositionCell, TeamSwatch } from "@/components/ui/misc";
+import { resolveSeriesColors } from "@/lib/color";
 import { fmtNumber, fmtPoints } from "@/lib/format";
 
 export type LinkedRow = {
@@ -35,13 +37,20 @@ export function LinkedStandings({ rows, rounds }: { rows: LinkedRow[]; rounds: n
   const [hover, setHover] = useState<number | null>(null);
   const leader = rows[0]?.points ?? 0;
 
-  const series = useMemo(
-    () =>
-      rows
-        .filter((r) => selected.includes(r.key))
-        .map((r) => ({ name: r.lastName, color: r.teamColor, values: r.cumulative })),
-    [rows, selected],
-  );
+  // Colours are resolved here once, so the line key in the table and the chart always agree.
+  const { series, colorOf } = useMemo(() => {
+    const picked = rows.filter((r) => selected.includes(r.key));
+    const { colors } = resolveSeriesColors(
+      picked.map((r) => ({ color: r.teamColor, team: r.teamName ?? r.key })),
+      SERIES_COLORS,
+    );
+    return {
+      series: picked.map((r, i) => ({ name: r.lastName, color: colors[i], values: r.cumulative })),
+      colorOf: new Map(picked.map((r, i) => [r.key, colors[i]])),
+    };
+  }, [rows, selected]);
+  // The chart runs as tall as the table beside it (about one row per 32 px), within limits.
+  const chartHeight = Math.min(720, Math.max(360, rows.length * 32));
   const hoverName = rows.find((r) => r.key === hover && selected.includes(r.key))?.lastName ?? null;
 
   const toggle = (key: number) =>
@@ -49,7 +58,7 @@ export function LinkedStandings({ rows, rounds }: { rows: LinkedRow[]; rounds: n
 
   return (
     <div className="grid gap-0 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <div className="min-w-0 border-b border-line p-4 xl:border-b-0 xl:border-r">
+      <div className="min-w-0 border-b border-line p-4 xl:sticky xl:top-11 xl:self-start xl:border-b-0">
         <div className="mb-2 flex items-center justify-between text-xs text-fg-3">
           <span>
             Cumulative points, {selected.length} of {rows.length} drivers
@@ -64,24 +73,24 @@ export function LinkedStandings({ rows, rounds }: { rows: LinkedRow[]; rounds: n
           </span>
         </div>
         {rounds.length && series.length ? (
-          <ProgressionChart ariaLabel="Cumulative points of the selected drivers by round" rounds={rounds} series={series} highlight={hoverName} height={360} />
+          <ProgressionChart ariaLabel="Cumulative points of the selected drivers by round" rounds={rounds} series={series} highlight={hoverName} height={chartHeight} fixedColors />
         ) : (
-          <p className="flex h-[360px] items-center justify-center text-[13px] text-fg-3">
+          <p className="flex items-center justify-center text-[13px] text-fg-3" style={{ height: chartHeight }}>
             {rounds.length ? "Tick drivers in the table to draw them." : "No completed rounds yet."}
           </p>
         )}
         <p className="mt-2 text-xs text-fg-3">Tick a row to add or remove a driver (up to {MAX}); point at a row to pick out its line.</p>
       </div>
-      <div className="min-w-0 overflow-x-auto">
+      <div className="min-w-0 overflow-x-auto border-line xl:border-l">
         <table className="table-data compact">
           <thead>
             <tr>
               <th className="w-8">
                 <span className="sr-only">In chart</span>
               </th>
-              <th className="w-10 r">Pos</th>
+              <th className="w-16 r">Pos</th>
               <th>Driver</th>
-              <th className="hidden md:table-cell">Team</th>
+              <th className="hidden md:table-cell xl:hidden 2xl:table-cell">Team</th>
               <th className="r">Wins</th>
               <th className="r">Podiums</th>
               <th className="r">Avg fin.</th>
@@ -97,7 +106,7 @@ export function LinkedStandings({ rows, rounds }: { rows: LinkedRow[]; rounds: n
                   key={r.key}
                   onMouseEnter={() => setHover(r.key)}
                   onMouseLeave={() => setHover(null)}
-                  className={clsx(on && "bg-[#fbfaf9]")}
+                  className={clsx(on && "bg-selected")}
                 >
                   <td>
                     <input
@@ -112,12 +121,15 @@ export function LinkedStandings({ rows, rounds }: { rows: LinkedRow[]; rounds: n
                     />
                   </td>
                   <td className="r">
-                    <PositionCell position={r.position} />
+                    <span className="inline-flex items-center gap-2">
+                      <span aria-hidden className="h-0.5 w-3 rounded-full" style={{ background: colorOf.get(r.key) ?? "transparent" }} title="Line colour in the chart" />
+                      <PositionCell position={r.position} />
+                    </span>
                   </td>
                   <td>
                     <Link href={`/drivers/${r.key}`} className="flex items-center gap-2 hover:text-accent">
-                      <TeamSwatch color={r.teamColor} />
-                      <span className="font-mono text-[11px] text-fg-3">{r.code}</span>
+                      {/* A plotted row is keyed by its line colour (next to the position); the team tick shows otherwise. */}
+                      {!on && <TeamSwatch color={r.teamColor} />}
                       <span className="font-medium">{r.name}</span>
                       {r.teamsCount > 1 && (
                         <span className="text-[10px] text-fg-3" title="Drove for more than one team this season">
@@ -126,7 +138,7 @@ export function LinkedStandings({ rows, rounds }: { rows: LinkedRow[]; rounds: n
                       )}
                     </Link>
                   </td>
-                  <td className="hidden text-fg-2 md:table-cell">{r.teamName ?? "—"}</td>
+                  <td className="hidden text-fg-2 md:table-cell xl:hidden 2xl:table-cell">{r.teamName ?? "—"}</td>
                   <td className="r num">{r.wins}</td>
                   <td className="r num">{r.podiums}</td>
                   <td className="r num text-fg-2">{fmtNumber(r.avgFinish, 1)}</td>

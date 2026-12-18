@@ -36,7 +36,7 @@ const COLUMNS: { title: string; links: { label: string; href: string; external?:
 export function SitePublicFooter() {
   const version = process.env.NEXT_PUBLIC_BUILD_VERSION || "0.1.dev";
   return (
-    <footer className="mt-auto border-t border-line bg-panel">
+    <footer data-theme="dark" className="mt-auto border-t border-line bg-band text-fg">
       <div className="mx-auto grid max-w-[1200px] gap-8 px-4 py-10 md:grid-cols-[1.3fr_repeat(3,1fr)] md:px-6">
         <div className="space-y-3">
           <Wordmark compact />

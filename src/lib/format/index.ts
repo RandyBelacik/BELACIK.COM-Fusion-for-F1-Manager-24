@@ -87,3 +87,9 @@ export function ageAt(dob: string | null | undefined, at: string | null | undefi
   if (d.getUTCMonth() < b.getUTCMonth() || (d.getUTCMonth() === b.getUTCMonth() && d.getUTCDate() < b.getUTCDate())) age--;
   return age;
 }
+
+/** Season picker labels: the year, plus the career name only when the workspace holds more than one career. */
+export function seasonOptions(all: { id: number; year: number; sourceName: string }[]): { id: number; label: string }[] {
+  const many = new Set(all.map((s) => s.sourceName)).size > 1;
+  return all.map((s) => ({ id: s.id, label: many ? `${s.year}, ${s.sourceName}` : String(s.year) }));
+}

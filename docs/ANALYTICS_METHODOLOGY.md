@@ -14,6 +14,11 @@ per season or per source; metrics never mix data sources.
 - Non-classified results (DNF, DSQ, DNS) are **excluded** from position averages, not imputed.
 - Point sums are rounded to one decimal to remove floating point artefacts (half points).
 - Metrics compared side by side are always computed over the same scope (season or all seasons).
+- **Best value** (`src/lib/analytics/best.ts`, tested in `tests/best.test.ts`): in a comparable set, the best
+  present value by the metric's direction (higher or lower is better) is marked in purple. Ties are all
+  best, judged at the precision shown (2.6 and 2.625 both read 2.6); missing values are never best; nothing
+  is marked when fewer than two values are present or all present values are equal. Finishing positions are
+  not "best values": P1–P3 use the podium colours.
 
 ## Driver metrics
 

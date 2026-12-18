@@ -8,7 +8,7 @@ import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { SeasonSelect } from "@/components/ui/season-select";
 import { buildChannels } from "@/lib/analytics";
-import { driverCode, driverName } from "@/lib/format";
+import { driverCode, driverName, seasonOptions } from "@/lib/format";
 import { resolveSeason } from "@/services/data";
 import { seasonCoverage } from "@/services/extended";
 import { seasonOverview } from "@/services/views";
@@ -31,7 +31,7 @@ async function Analysis({ searchParams }: { searchParams: PageProps<"/analysis">
   if (!season) {
     return (
       <div className="space-y-4">
-        <PageHeader icon={<Activity strokeWidth={1.75} />} title="Analysis" />
+        <PageHeader icon={<Activity strokeWidth={1.75} />} title="Analysis workspace" />
         <Panel>
           <EmptyState icon={<Activity />} title="Nothing to analyse yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>}>
             The workspace plots round-by-round parameters of a season once it has results.
@@ -69,12 +69,12 @@ async function Analysis({ searchParams }: { searchParams: PageProps<"/analysis">
         icon={<Activity strokeWidth={1.75} />}
         eyebrow={
           <span className="inline-flex items-center gap-2">
-            {season.sourceName} <FixtureBadge kind={season.sourceKind} />
+            {season.sourceKind === "dev_fixture" ? <FixtureBadge kind={season.sourceKind} /> : season.sourceName}
           </span>
         }
         title={`${season.year} analysis workspace`}
         description="Pick drivers and parameters; every panel shares one cursor and one zoom range."
-        actions={<SeasonSelect value={season.id} options={all.map((s) => ({ id: s.id, label: `${s.year}, ${s.sourceName}` }))} />}
+        actions={<SeasonSelect value={season.id} options={seasonOptions(all)} />}
         meta={[
           { label: "Rounds with results", value: `${set.rounds.length} of ${season.totalRaces}` },
           { label: "Qualifying lap times", value: `${coverage.qualiLaps} of ${coverage.completed} rounds` },

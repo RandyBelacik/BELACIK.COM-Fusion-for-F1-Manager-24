@@ -2,19 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import clsx from "clsx";
 import { DatabaseZap, Flag, Upload } from "lucide-react";
 import { ProgressionChart } from "@/components/charts/progression-chart";
 import { ConstructorStandingsTable, DriverStandingsTable } from "@/components/tables/standings";
-import { formText, formTone } from "@/components/layout/profile-hero";
 import { Podium, RaceFacts } from "@/components/race/race-summary";
-import { FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, buttonClass, EmptyState, PageSkeleton, TeamSwatch } from "@/components/ui/misc";
-import { Stat, StatStrip } from "@/components/ui/stat";
+import { Sparkline, Stat, StatStrip } from "@/components/ui/stat";
 import { Panel } from "@/components/ui/panel";
+import { PageHeader } from "@/components/layout/page-header";
 import { SeasonSelect } from "@/components/ui/season-select";
 import { poleConversion, recentForm, seasonInsights, titleFight } from "@/lib/analytics";
-import { driverCode, driverName, fmtDate, fmtPoints } from "@/lib/format";
+import { driverName, fmtDate, fmtPoints, seasonOptions } from "@/lib/format";
 import { webMutationsEnabled } from "@/lib/mutations";
 import { getRaceResults, resolveSeason } from "@/services/data";
 import { seasonOverview } from "@/services/views";
@@ -57,55 +55,57 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   );
   const winners = [...new Set(ov.results.filter((r) => r.session === "race" && r.finishPosition === 1).map((r) => r.driverId))];
   const conversion = poleConversion(ov.results, ov.qualifying);
-  const mainRaces = ov.results.filter((r) => r.session === "race");
-  const retirements = mainRaces.filter((r) => r.status === "dnf").length;
   const teamLeader = ov.teamTable[0];
   const teamSecond = ov.teamTable[1];
   const progress = season.totalRaces ? season.completedRaces / season.totalRaces : 0;
   const lead = leader && second ? Math.round((leader.points - second.points) * 10) / 10 : null;
+  // The leader's margin over second place after each round (from the cumulative points of every driver).
+  const leadByRound = ov.prog.rounds.map((_, i) => {
+    const [a = 0, b = 0] = ov.prog.series.map((s) => s.cumulative[i]).sort((x, y) => y - x);
+    return Math.round((a - b) * 10) / 10;
+  });
 
   return (
-    <div className="space-y-4">
-      <header className="border-b border-line pb-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs font-medium text-fg-3">
-              <span className="truncate">{season.sourceName}</span>
-              <FixtureBadge kind={season.sourceKind} />
-            </div>
-            <h1 className="mt-1 text-[22px] font-semibold leading-7 tracking-[-0.01em] md:text-2xl">{season.year} championship</h1>
-            <p className="mt-0.5 text-[13px] text-fg-2">
-              {latest
-                ? `After round ${latest.race.round} of ${season.totalRaces}, the ${latest.race.name}`
-                : `${season.totalRaces} rounds scheduled, none completed yet`}
-            </p>
-          </div>
-          <SeasonSelect value={season.id} options={all.map((s) => ({ id: s.id, label: `${s.year}, ${s.sourceName}` }))} />
-        </div>
-        <div className="mt-3 flex items-center gap-3 text-xs text-fg-3">
-          <div className="h-1 w-40 overflow-hidden bg-elevated" aria-hidden>
-            <div className="h-full bg-fg-2" style={{ width: `${Math.round(progress * 100)}%` }} />
-          </div>
-          <span className="num">
-            {season.completedRaces} of {season.totalRaces} rounds run
-          </span>
-          {next && (
-            <Link href={`/races/${next.race.id}`} className="link">
-              Next: round {next.race.round}, {next.race.name}
-              {next.race.hasSprint ? " (sprint)" : ""}
-            </Link>
-          )}
-        </div>
-      </header>
+    <div className="space-y-5">
+      <PageHeader
+        title={`${season.year} championship`}
+        description={
+          latest ? `After round ${latest.race.round} of ${season.totalRaces}, the ${latest.race.name}.` : `${season.totalRaces} rounds scheduled, none completed yet.`
+        }
+        meta={[
+          {
+            label: "Rounds run",
+            value: (
+              <span className="flex items-center gap-2">
+                {season.completedRaces} of {season.totalRaces}
+                <span className="h-1 w-16 overflow-hidden rounded-full bg-elevated" aria-hidden>
+                  <span className="block h-full bg-fg-2" style={{ width: `${Math.round(progress * 100)}%` }} />
+                </span>
+              </span>
+            ),
+          },
+          {
+            label: "Next round",
+            value: next ? (
+              <Link href={`/races/${next.race.id}`} className="link">
+                R{next.race.round} {next.race.name}
+                {next.race.hasSprint ? ", sprint" : ""}
+              </Link>
+            ) : null,
+          },
+        ]}
+        actions={<SeasonSelect value={season.id} options={seasonOptions(all)} />}
+      />
 
-      <StatStrip cols={6}>
+      <StatStrip cols={5}>
         <Stat
+          lead
           label={season.status === "completed" ? "Champion" : "Championship leader"}
           value={
             leader ? (
               <Link href={`/drivers/${leader.key}`} className="flex items-center gap-2 hover:underline">
-                <TeamSwatch color={leader.team?.color ?? null} className="h-5" />
-                <span className="truncate">{leader.driver.lastName}</span>
+                <TeamSwatch color={leader.team?.color ?? null} className="h-6" />
+                <span className="truncate">{driverName(leader.driver)}</span>
               </Link>
             ) : (
               "—"
@@ -115,8 +115,19 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
         />
         <Stat
           label="Lead"
-          value={lead != null && second ? `+${fmtPoints(lead)}` : "—"}
-          unit={lead != null && second ? "pts" : undefined}
+          value={
+            lead != null && second ? (
+              <span className="flex items-end gap-3">
+                <span>
+                  +{fmtPoints(lead)}
+                  <span className="ml-1 font-sans text-xs font-normal text-fg-3 [font-stretch:100%]">pts</span>
+                </span>
+                {leadByRound.length > 1 && <Sparkline width={96} height={28} values={leadByRound} label={`Lead after each round: ${leadByRound.join(", ")} points`} />}
+              </span>
+            ) : (
+              "—"
+            )
+          }
           hint={
             !leader
               ? undefined
@@ -151,24 +162,16 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
           hint={
             winners.length
               ? winners
-                  .slice(0, 6)
-                  .map((id) => {
-                    const d = ov.driversById.get(id);
-                    return d ? driverCode(d) : "";
-                  })
-                  .join(" ")
+                  .slice(0, 4)
+                  .map((id) => ov.driversById.get(id)?.lastName ?? "")
+                  .join(", ") + (winners.length > 4 ? ", …" : "")
               : "No race won yet"
           }
         />
         <Stat
           label="Won from pole"
           value={conversion.races ? `${conversion.converted}/${conversion.races}` : "—"}
-          hint={conversion.races ? `${Math.round((conversion.converted / conversion.races) * 100)}% of races with a known pole` : "Needs qualifying results"}
-        />
-        <Stat
-          label="Retirements"
-          value={mainRaces.length ? retirements : "—"}
-          hint={ov.completed.length ? `${(retirements / ov.completed.length).toFixed(1)} per race` : "No race run yet"}
+          hint={conversion.races ? `${Math.round((conversion.converted / conversion.races) * 100)}% of known poles` : "Needs qualifying results"}
         />
       </StatStrip>
 
@@ -219,6 +222,34 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
         </Panel>
       </div>
 
+      <div className="grid items-start gap-4 xl:grid-cols-3">
+        <Panel
+          title="Drivers' championship"
+          subtitle="Top 10, with the last five main races"
+          className="xl:col-span-2"
+          flush
+          actions={
+            <Link href={`/seasons/${season.id}`} className="link text-xs font-medium">
+              All drivers
+            </Link>
+          }
+        >
+          <DriverStandingsTable rows={ov.driverTable} limit={10} compact form={(id) => recentForm(id, ov.results, 5)} />
+        </Panel>
+        <Panel
+          title="Constructors' championship"
+          subtitle={`${ov.teamTable.length} teams`}
+          flush
+          actions={
+            <Link href={`/seasons/${season.id}#constructors`} className="link text-xs font-medium">
+              Detail
+            </Link>
+          }
+        >
+          <ConstructorStandingsTable rows={ov.teamTable} compact />
+        </Panel>
+      </div>
+
       <div className="grid gap-4 xl:grid-cols-3">
         <Panel
           title="Season insights"
@@ -235,69 +266,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
         </Panel>
         <CoveragePanel coverage={coverage} rounds={ov.completed.length} />
       </div>
-
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Panel title="Form guide" subtitle="Last five main races of the top eight" flush>
-          <FormGuide ov={ov} />
-        </Panel>
-        <Panel
-          title="Drivers' championship"
-          subtitle="Top 10"
-          flush
-          actions={
-            <Link href={`/seasons/${season.id}`} className="link text-xs font-medium">
-              All drivers
-            </Link>
-          }
-        >
-          <DriverStandingsTable rows={ov.driverTable} limit={10} compact />
-        </Panel>
-        <Panel
-          title="Constructors' championship"
-          flush
-          actions={
-            <Link href={`/seasons/${season.id}#constructors`} className="link text-xs font-medium">
-              Detail
-            </Link>
-          }
-        >
-          <ConstructorStandingsTable rows={ov.teamTable} compact />
-        </Panel>
-      </div>
     </div>
-  );
-}
-
-function FormGuide({ ov }: { ov: Awaited<ReturnType<typeof seasonOverview>> }) {
-  const rows = ov.driverTable.slice(0, 8);
-  if (!rows.length) return <EmptyState title="No results yet" />;
-  return (
-    <ul className="divide-y divide-line">
-      {rows.map((d) => {
-        const form = recentForm(d.key, ov.results, 5);
-        return (
-          <li key={d.key} className="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-[#fcfbfa]">
-            <span className="num w-4 text-right text-xs text-fg-3">{d.position}</span>
-            <TeamSwatch color={d.team?.color ?? null} />
-            <Link href={`/drivers/${d.key}`} className="min-w-0 flex-1 truncate text-[13px] font-medium hover:text-accent">
-              {d.driver.lastName}
-            </Link>
-            <span className="flex gap-1" aria-label={`Last results: ${form.map((r) => (r.finishPosition ? `P${r.finishPosition}` : "retired")).join(", ")}`}>
-              {form.map((r) => (
-                <span
-                  key={r.raceId}
-                  aria-hidden
-                  title={`Round ${r.round}`}
-                  className={clsx("num inline-flex h-6 w-7 items-center justify-center rounded-sm text-[11px] font-semibold", formTone(r))}
-                >
-                  {formText(r)}
-                </span>
-              ))}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 

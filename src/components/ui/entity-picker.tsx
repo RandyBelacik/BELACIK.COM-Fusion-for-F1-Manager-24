@@ -27,7 +27,7 @@ export function EntityPicker({ options, selected, max = 6, noun }: { options: Pi
   const push = (ids: number[]) => {
     const next = new URLSearchParams(params);
     if (ids.length) next.set("ids", ids.join(","));
-    else next.delete("ids");
+    else next.set("ids", "");
     start(() => router.push(`${pathname}?${next.toString()}`, { scroll: false }));
   };
 

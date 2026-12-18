@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { onLight } from "@/lib/color";
-import { axisStyle, baseOption, EChart } from "./echart";
+import { teamColor } from "@/lib/color";
+import { axisStyle, baseOption, chartTheme, EChart, SERIES_COLORS } from "./echart";
 
 /** Horizontal bars, one per entrant, in the order given. `unit` is appended to values. */
 export function HBarChart({
@@ -45,14 +45,14 @@ export function HBarChart({
           data: rows.map((r) => ({
             value: r.value,
             itemStyle: {
-              color: onLight(r.color, "#0e7297"),
+              color: teamColor(r.color, SERIES_COLORS[0]),
               borderRadius: [0, 2, 2, 0],
             },
           })),
           label: {
             show: true,
             position: "right",
-            color: "#514c47",
+            color: chartTheme.ink,
             fontSize: 10,
             formatter: (p: { value: number | null }) => fmt(p.value),
           },
