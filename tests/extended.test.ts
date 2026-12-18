@@ -155,3 +155,15 @@ describe("extended data persistence", () => {
     expect(out.status).toBe("failed");
   });
 });
+
+describe("pit stop consistency", () => {
+  it("computes the IQR of clean stops and the incident rate", async () => {
+    const { iqr, pitStopSummary } = await import("@/lib/analytics");
+    expect(iqr([1, 2, 3])).toBeNull();
+    expect(iqr([2000, 2200, 2400, 2600, 2800])).toBe(400);
+    const s = (ms: number, delay = 0) => ({ teamId: 1, driverId: 1, raceId: 1, durationMs: ms, incidentDelayMs: delay });
+    const [t] = pitStopSummary([s(2000), s(2200), s(2400), s(2600), s(2800, 5000)]);
+    expect(t.incidentRate).toBeCloseTo(0.2, 10);
+    expect(t.iqrCleanMs).toBeCloseTo(300, 10);
+  });
+});

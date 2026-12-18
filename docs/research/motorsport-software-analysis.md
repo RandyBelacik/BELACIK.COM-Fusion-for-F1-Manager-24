@@ -355,3 +355,24 @@ benefit · UI impact.
 3. Parameters without data in the current save are disabled in the browser and marked "no data".
 4. Findings appear only above a minimum sample and always state that sample.
 5. The workspace states which data an F1 Manager 24 save does not contain.
+
+## 6. Extended references (Build 0.1.19)
+
+Read in December 2026 as text (WebFetch); rendered pixels were not visible, so layout observations come
+from page structure. Some pages were served as stored copies.
+
+| Reference | What it shows (observed) | What Fusion takes | Not possible with save data |
+|---|---|---|---|
+| ATLAS Workbooks (github.com/thogue95/Atlas-Workbooks, HEAD cebad3b, 2022) | Three files: an ATLAS 9 workbook for iRacing oval data (binary), README, and a saved function `%Rake` = mean rear ride height − mean front ride height, with unit and display format. One page: 3 waveform charts, 7 bar graphs (tyres, ride heights, shocks), track map, info boxes, session details | Calculated parameters with unit and fixed format (already in `parameters.ts`); a session info box | Ride height, rake, tyre temperatures, shock data, track map |
+| Race Engineering Center (rec-telemetry.org, manual at race-engineering-center.github.io/rec-user-manual) | Lap list grouped session → driver → stint → lap with deltas; reference lap; one colour per lap in every widget; solo/pin; lap library tree; workbooks of tabs; stacked graphs with one cursor and zoom synced across tabs; selection statistics (avg, min, max, max−min, start, end, end−start) | Range statistics, a reference entrant, fixed colours per entrant, saved views (next steps) | Lap overlays, delta-time, stint analysis |
+| SciChart motorsport page and docs | Lap comparison, delta-t, linked charts, cursor with one tooltip for all series, draggable vertical slices, annotations in data coordinates | Linked cursor (done), pinned slices with a delta readout (next step) | Distance-based speed traces |
+| DataSparc Oracle client (datasparc.com/oracle-client) | Marketing page only; no UI detail published. DB-tool conventions taken from JetBrains DataGrip's UI tour: object tree, tabs, result grid, status bar | Breadcrumbs and a status line are candidates | — |
+| Oracle Red Bull race intelligence (blogs.oracle.com, "Max vs 100") | Live race-control dashboard from GPS and timing: maps, leaderboards, gap views, chase boards, lap charts; predictions framed as explainable | Leaderboard and position-over-rounds views (have them) | Live gaps, lap charts, predictions (project rule) |
+| Oracle Red Bull Racing simulator experience (community.oracle.com) | Promotional; mentions lap data, braking points, throttle; no concrete analyses | — | All of it (needs telemetry) |
+| Ansys + Red Bull Racing | Campaign page: four engineering headings (aero, cooling, materials, impact) each with one simulation image | Layout idea only: a named heading paired with one real image | CFD, thermal, structural simulation |
+| Oracle SCM (oracle.com/il/scm/) | Header with global and product navigation; hero = product name, one sentence, one main action plus a text link, a video still; category row that jumps down the page; full-width module blocks with links; plain link footer | The landing page structure: name as headline, one factual sentence, two actions, a real product image, ruled capability rows with links, plain footer | — |
+| fusiontipster.com/2020/04/ | WordPress archive of Oracle Cloud HCM posts, dated and tagged | Dated, tagged entries as a model for the changelog | Nothing for visual identity |
+
+Product-site conventions compared (Linear, Grafana, Vercel, MoTeC i2, Motion Applied ATLAS): an explicit
+"Open app" or "Dashboard" link in the header, documentation at `/docs`, feature blocks paired with real
+screenshots, engineering pages written like a specification. Fusion follows these on its landing page.

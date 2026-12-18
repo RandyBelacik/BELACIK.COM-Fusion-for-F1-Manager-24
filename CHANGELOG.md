@@ -4,6 +4,39 @@ Builds are numbered `0.1.N`, where N is the number of commits on `main` (see
 `scripts/build-number.mjs`); the current build is shown in the site footer. Entries are grouped by
 release; each release lists the build it ends with.
 
+## Product design overhaul (Build 0.1.19)
+
+Research
+- Five research and audit reports (UI/UX and landing-page references including Oracle SCM, information
+  architecture, data visualisation, motorsport tools including the ATLAS Workbooks repository and Race
+  Engineering Center, and a full data inventory). Findings are in
+  `docs/research/motorsport-software-analysis.md` (new references section), `docs/DATA_INVENTORY.md` and
+  `docs/UI_DESIGN_SYSTEM.md`.
+
+Changed
+- Logo removed everywhere. The brand is the product name set in type; the favicon is a plain letter.
+- Public site separated from the application (route groups, all URLs kept): new landing page at `/`,
+  documentation at `/docs` (getting started, privacy and workspaces, methodology, data reference) and a
+  project page at `/about`. Methodology moved from `/about` to `/docs/methodology`.
+- Navigation regrouped: Championship (overview, seasons, calendar and results), Drivers, Constructors,
+  Analysis (workspace, compare drivers, compare constructors), Operations (contracts and market,
+  finances, car development, facilities, pit crews); Data and Docs moved to the right as utilities.
+  Group items open a menu with descriptions; one active-state style; tabs on every group.
+- Visual language made quieter: flat surfaces, borders instead of shadows, no gradients, glass, glows,
+  watermarks, decorative pattern or entry animations, one accent colour instead of ten section colours,
+  lighter headings. Overview, driver and team headers are light; seasons and season insights are tables.
+
+Added
+- Season page: standings table linked to the points chart (tick rows to draw drivers, hover to pick out
+  a line).
+- Analysis parameters: qualifying to finish, race distance completed (13 parameters in total).
+- Pit crews: spread (IQR) of clean stops and incident rate per team.
+- Data inventory of every table, field, relationship, calculation and unused field
+  (`docs/DATA_INVENTORY.md`).
+
+Fixed
+- "Designs created" no longer claims to count only the current career.
+
 ## Motorsport intelligence (Build 0.1.18)
 
 Research

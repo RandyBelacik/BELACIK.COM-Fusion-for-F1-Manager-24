@@ -14,6 +14,8 @@ export type ResultFact = {
   status: ResultStatus;
   points: number;
   fastestLap: boolean;
+  /** Laps completed, when the save records it. */
+  lapsCompleted?: number | null;
 };
 
 export type QualifyingFact = {

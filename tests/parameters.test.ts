@@ -111,3 +111,24 @@ describe("seasonInsights", () => {
     expect(tm.value).toBeCloseTo((90 / 90090) * 100, 10);
   });
 });
+
+describe("qualifying-to-finish and race distance", () => {
+  const withLaps = [
+    { ...res({ driverId: 1, round: 1, pos: 1, points: 25, gridPosition: 1 }), lapsCompleted: 50 },
+    { ...res({ driverId: 2, round: 1, pos: 2, points: 18, gridPosition: 3 }), lapsCompleted: 49 },
+    { ...res({ driverId: 3, round: 1, pos: null, gridPosition: 2 }), lapsCompleted: 20 },
+    { ...res({ driverId: 4, round: 1, pos: 3, points: 15, gridPosition: 4 }), lapsCompleted: null },
+  ];
+  const q = [quali(1, 1, 1), quali(2, 1, 2), quali(3, 1, 3), quali(4, 1, 4)];
+  const set = buildChannels(withLaps, q);
+  it("measures qualifying position minus finish, classified finishes only", () => {
+    expect(set.channels.quali_to_finish[1]).toEqual([0]);
+    expect(set.channels.quali_to_finish[4]).toEqual([1]);
+    expect(set.channels.quali_to_finish[3]).toEqual([null]);
+  });
+  it("expresses laps completed as a share of the winner's laps and leaves unknown laps empty", () => {
+    expect(set.channels.laps_share[2][0]).toBeCloseTo(98, 10);
+    expect(set.channels.laps_share[3][0]).toBeCloseTo(40, 10);
+    expect(set.channels.laps_share[4][0]).toBeNull();
+  });
+});

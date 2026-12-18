@@ -1,19 +1,10 @@
 import Link from "next/link";
-import { ArrowUpRight, Gauge, HeartPulse, Repeat2, Timer, TrendingUp, Users } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
 import type { Insight } from "@/lib/analytics";
 import { EmptyState, TeamSwatch } from "@/components/ui/misc";
 
 type Person = { id: number; name: string; lastName: string; color: string | null };
 
-const ICON: Record<Insight["id"], ReactNode> = {
-  pace: <Timer />,
-  gainer: <TrendingUp />,
-  consistent: <Repeat2 />,
-  form: <Gauge />,
-  teammates: <Users />,
-  reliability: <HeartPulse />,
-};
 
 function valueText(i: Insight): string {
   switch (i.unit) {
@@ -53,36 +44,48 @@ export function SeasonInsights({
       </EmptyState>
     );
   return (
-    <ul className="grid gap-px overflow-hidden bg-line sm:grid-cols-2 xl:grid-cols-3">
-      {insights.map((i) => {
-        const a = people.get(i.driverId);
-        const b = i.otherDriverId != null ? people.get(i.otherDriverId) : undefined;
-        const ref = i.otherDriverId ?? (leaderId !== i.driverId ? leaderId : undefined);
-        const href = `/analysis?season=${seasonId}&d=${[i.driverId, ref].filter((x) => x != null).join(",")}&p=${i.params.join(",")}`;
-        return (
-          <li key={i.id} className="group relative flex flex-col bg-panel p-4 transition-colors hover:bg-[#fcfbfa]">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-xs font-medium text-fg-2">
-                <span className="icon-chip size-7 [&>svg]:size-3.5">{ICON[i.id]}</span>
-                {i.title}
-              </span>
-              <ArrowUpRight className="size-3.5 text-fg-3 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden />
-            </div>
-            <div className="mt-3 flex min-w-0 items-center gap-2">
-              <TeamSwatch color={a?.color ?? null} className="h-5" />
-              <span className="truncate text-[15px] font-bold tracking-[-0.01em]">
-                {a?.lastName ?? "—"}
-                {b && <span className="font-medium text-fg-3"> vs {b.lastName}</span>}
-              </span>
-              <span className="num ml-auto text-lg font-bold tracking-[-0.02em]">{valueText(i)}</span>
-            </div>
-            <p className="mt-1 text-xs text-fg-3" title={i.formula}>
-              {i.basis}
-            </p>
-            <Link href={href} className="absolute inset-0" aria-label={`${i.title}: ${a?.name ?? ""}. Open in the analysis workspace`} />
-          </li>
-        );
-      })}
-    </ul>
+    <table className="table-data compact">
+      <thead>
+        <tr>
+          <th>Finding</th>
+          <th>Driver</th>
+          <th className="r">Value</th>
+          <th className="hidden md:table-cell">Basis</th>
+          <th aria-label="Open" />
+        </tr>
+      </thead>
+      <tbody>
+        {insights.map((i) => {
+          const a = people.get(i.driverId);
+          const b = i.otherDriverId != null ? people.get(i.otherDriverId) : undefined;
+          const ref = i.otherDriverId ?? (leaderId !== i.driverId ? leaderId : undefined);
+          const href = `/analysis?season=${seasonId}&d=${[i.driverId, ref].filter((x) => x != null).join(",")}&p=${i.params.join(",")}`;
+          return (
+            <tr key={i.id}>
+              <td className="text-fg-2">{i.title}</td>
+              <td>
+                <span className="flex min-w-0 items-center gap-2">
+                  <TeamSwatch color={a?.color ?? null} />
+                  <span className="truncate font-medium">
+                    {a?.lastName ?? "—"}
+                    {b && <span className="font-normal text-fg-3"> vs {b.lastName}</span>}
+                  </span>
+                </span>
+              </td>
+              <td className="r num font-semibold">{valueText(i)}</td>
+              <td className="hidden whitespace-normal! text-xs text-fg-3 md:table-cell" title={i.formula}>
+                {i.basis}
+              </td>
+              <td className="r">
+                <Link href={href} className="link inline-flex items-center gap-0.5 text-xs" aria-label={`${i.title}: ${a?.name ?? ""}. Open in the analysis workspace`}>
+                  Analyse
+                  <ArrowUpRight className="size-3.5" strokeWidth={1.75} aria-hidden />
+                </Link>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }

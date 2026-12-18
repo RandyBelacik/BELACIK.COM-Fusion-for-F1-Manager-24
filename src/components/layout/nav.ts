@@ -1,70 +1,98 @@
-export type NavLink = { href: string; label: string };
-export type NavItem = NavLink & {
-  /** Paths that also mark this item active (sections with their own sub-navigation). */
-  match: string;
+import {
+  Activity,
+  BookOpen,
+  Building2,
+  CalendarRange,
+  Coins,
+  Database,
+  FileClock,
+  Flag,
+  GitCompare,
+  LayoutDashboard,
+  type LucideIcon,
+  Timer,
+  Upload,
+  Users,
+  Wrench,
+} from "lucide-react";
+
+export type NavLink = { href: string; label: string; icon: LucideIcon; description?: string };
+export type NavGroup = {
+  id: string;
+  label: string;
+  /** Path prefixes that mark this group active. */
+  match: string[];
+  /** Direct link (groups without children). */
+  href?: string;
   children?: NavLink[];
 };
 
-/** Only routes that exist are listed: no placeholder navigation. */
-export const NAV: NavItem[] = [
-  { href: "/dashboard", label: "Overview", match: "/dashboard" },
-  { href: "/seasons", label: "Seasons", match: "/seasons" },
-  { href: "/races", label: "Races", match: "/races" },
-  { href: "/drivers", label: "Drivers", match: "/drivers" },
-  { href: "/teams", label: "Teams", match: "/teams" },
-  { href: "/analysis", label: "Analysis", match: "/analysis" },
-  {
-    href: "/paddock/market",
-    label: "Paddock",
-    match: "/paddock",
-    children: [
-      { href: "/paddock/market", label: "Driver market" },
-      { href: "/paddock/finances", label: "Finances" },
-      { href: "/paddock/development", label: "Car development" },
-      { href: "/paddock/facilities", label: "Facilities" },
-      { href: "/paddock/pit-stops", label: "Pit stops" },
-    ],
-  },
-  {
-    href: "/compare/drivers",
-    label: "Compare",
-    match: "/compare",
-    children: [
-      { href: "/compare/drivers", label: "Drivers" },
-      { href: "/compare/teams", label: "Teams" },
-    ],
-  },
-  {
-    href: "/data/import",
-    label: "Data",
-    match: "/data",
-    children: [
-      { href: "/data/import", label: "Import" },
-      { href: "/data/history", label: "History" },
-      { href: "/data/sources", label: "Sources & workspace" },
-    ],
-  },
-];
-
 /**
- * Section colours (Redwood data-visualisation hues, darkened where needed to reach 4.5:1 on white).
- * The header publishes the current one as the CSS variable --section.
+ * Application navigation: the single source for the header, the mobile sheet, section tabs and the
+ * command menu. Only routes that exist are listed. Two levels at most: group, then page.
  */
-export const SECTION_COLORS: { match: string; color: string }[] = [
-  { match: "/dashboard", color: "#c74634" },
-  { match: "/seasons", color: "#245d63" },
-  { match: "/races", color: "#a35a10" },
-  { match: "/drivers", color: "#0e7297" },
-  { match: "/teams", color: "#317a45" },
-  { match: "/analysis", color: "#3a56a5" },
-  { match: "/paddock", color: "#6c3fb5" },
-  { match: "/compare", color: "#83401e" },
-  { match: "/data", color: "#4e4137" },
-  { match: "/about", color: "#514c47" },
+export const APP_NAV: NavGroup[] = [
+  {
+    id: "championship",
+    label: "Championship",
+    match: ["/dashboard", "/seasons", "/races"],
+    children: [
+      { href: "/dashboard", label: "Overview", icon: LayoutDashboard, description: "Standings, last result and next round of a season" },
+      { href: "/seasons", label: "Seasons", icon: CalendarRange, description: "Every season with full standings and the results grid" },
+      { href: "/races", label: "Calendar and results", icon: Flag, description: "Rounds of a season and each race classification" },
+    ],
+  },
+  { id: "drivers", label: "Drivers", match: ["/drivers"], href: "/drivers" },
+  { id: "constructors", label: "Constructors", match: ["/teams"], href: "/teams" },
+  {
+    id: "analysis",
+    label: "Analysis",
+    match: ["/analysis", "/compare"],
+    children: [
+      { href: "/analysis", label: "Analysis workspace", icon: Activity, description: "Per-round parameters on one synchronised cursor" },
+      { href: "/compare/drivers", label: "Compare drivers", icon: GitCompare, description: "Totals, averages and head-to-head across a scope" },
+      { href: "/compare/teams", label: "Compare constructors", icon: GitCompare, description: "Constructor totals and driver contribution" },
+    ],
+  },
+  {
+    id: "operations",
+    label: "Operations",
+    match: ["/paddock"],
+    children: [
+      { href: "/paddock/market", label: "Contracts and market", icon: Users, description: "Driver contracts, salaries and the market" },
+      { href: "/paddock/finances", label: "Finances", icon: Coins, description: "Balances, income and spend of every team" },
+      { href: "/paddock/development", label: "Car development", icon: Wrench, description: "Part designs, spend and stored part values" },
+      { href: "/paddock/facilities", label: "Facilities", icon: Building2, description: "Headquarters building levels by team" },
+      { href: "/paddock/pit-stops", label: "Pit crews", icon: Timer, description: "Pit stop times, stages and the pit crew award" },
+    ],
+  },
 ];
 
-export function sectionColor(pathname: string) {
-  return SECTION_COLORS.find((s) => isActive(pathname, s.match))?.color ?? "#c74634";
+/** Utilities on the right of the header: data management and documentation. */
+export const DATA_NAV: NavGroup = {
+  id: "data",
+  label: "Data",
+  match: ["/data"],
+  children: [
+    { href: "/data/import", label: "Import a save", icon: Upload, description: "Read a .sav file in your browser" },
+    { href: "/data/history", label: "Import history", icon: FileClock, description: "Every import with counts and warnings" },
+    { href: "/data/sources", label: "Workspace and sources", icon: Database, description: "Your private link, loaded careers, demo data" },
+  ],
+};
+
+export const DOCS_LINK: NavLink = { href: "/docs", label: "Docs", icon: BookOpen };
+
+/** Public site navigation (landing, docs, about). */
+export const SITE_NAV: { href: string; label: string }[] = [
+  { href: "/#capabilities", label: "Product" },
+  { href: "/docs", label: "Documentation" },
+  { href: "/about", label: "About" },
+];
+
+export const ALL_GROUPS: NavGroup[] = [...APP_NAV, DATA_NAV];
+
+export function groupFor(pathname: string) {
+  return ALL_GROUPS.find((g) => g.match.some((m) => isActive(pathname, m)));
 }
 
 export function isActive(pathname: string, prefix: string) {

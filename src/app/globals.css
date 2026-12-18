@@ -22,7 +22,7 @@
   --color-brand: #c74634;
   --color-band: #312d2a;
   --color-band-2: #3a3632;
-  --color-cyan: #6c3fb5;
+  --color-cyan: #245d63;
   --color-pos: #3f6e1b;
   --color-warn: #965509;
   --color-neg: #c2341f;
@@ -44,17 +44,17 @@
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 
-  --shadow-panel: 0 1px 2px rgb(22 21 19 / 0.05), 0 6px 20px -12px rgb(22 21 19 / 0.12);
-  --shadow-raised: 0 2px 4px rgb(22 21 19 / 0.06), 0 18px 36px -14px rgb(22 21 19 / 0.22);
+  /* Surfaces are separated by borders, not shadows; only floating layers (menus, dialogs) cast one. */
+  --shadow-panel: none;
+  --shadow-raised: 0 8px 24px -8px rgb(22 21 19 / 0.25);
 }
 
 /*
- * Section identity: every top-level section has its own colour (set on :root by the site header from
- * the current route). It tints the title band, its pattern and eyebrow, and the section icon. All
- * values are 4.5:1 or more on white.
+ * One interaction accent for the whole app (teal). Colour otherwise carries data only: team colours,
+ * chart series, status and podium. `--section` is kept as the name the components use for that accent.
  */
 :root {
-  --section: #c74634;
+  --section: var(--color-accent);
 }
 
 @layer base {
@@ -63,11 +63,7 @@
     background: var(--color-bg);
   }
   body {
-    background:
-      radial-gradient(1100px 380px at 12% -140px, color-mix(in oklab, var(--section) 9%, transparent), transparent 70%),
-      radial-gradient(900px 340px at 92% -160px, rgb(14 114 151 / 0.06), transparent 70%),
-      var(--color-bg);
-    background-repeat: no-repeat;
+    background: var(--color-bg);
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "cv11";
@@ -112,90 +108,13 @@
     background: var(--color-panel);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow-panel);
-    animation: rise 0.3s var(--ease-out) both;
   }
-  /* Cards that link somewhere lift slightly on hover. */
+  /* Cards that link somewhere: the border darkens on hover, nothing moves. */
   .panel-link {
-    transition:
-      box-shadow 0.2s var(--ease-out),
-      transform 0.2s var(--ease-out),
-      border-color 0.2s var(--ease-out);
+    transition: border-color 0.15s var(--ease-out);
   }
   .panel-link:hover {
-    box-shadow: var(--shadow-raised);
-    border-color: var(--color-line-strong);
-    transform: translateY(-1px);
-  }
-  /* Page title band: white surface with a section-coloured top rule and contour pattern of racing lines. */
-  .title-band {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    background: linear-gradient(100deg, var(--color-panel) 45%, color-mix(in oklab, var(--section) 5%, var(--color-panel)));
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-panel);
-    animation: rise 0.3s var(--ease-out) both;
-  }
-  .title-band::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: 3px;
-    background: linear-gradient(90deg, var(--section), color-mix(in oklab, var(--section) 30%, #d7790f) 70%, transparent);
-  }
-  .title-band::after,
-  .hero::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--section);
-    mask: url("/pattern-lines.svg") no-repeat right -40px center / auto 240%;
-    opacity: 0.32;
-    pointer-events: none;
-  }
-  /* Dark hero (overview): the product's signature surface. */
-  .hero {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    color: #fff;
-    border-radius: var(--radius-md);
-    background:
-      radial-gradient(700px 320px at 88% -10%, color-mix(in srgb, var(--hero-glow, #c74634) 42%, transparent), transparent 62%),
-      radial-gradient(620px 300px at -5% 115%, rgb(14 114 151 / 0.32), transparent 60%),
-      linear-gradient(135deg, #2a2623 0%, #36312d 55%, #2c2825 100%);
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, var(--shadow-raised);
-    animation: rise 0.35s var(--ease-out) both;
-  }
-  .hero::after {
-    background: #fff;
-    opacity: 0.14;
-    mask-size: auto 200%;
-  }
-  /* Profile hero: oversized racing number or initials in the background. */
-  .hero-watermark {
-    position: absolute;
-    right: 1.5rem;
-    bottom: -2.2rem;
-    z-index: -1;
-    font-size: clamp(7rem, 16vw, 12.5rem);
-    font-weight: 900;
-    line-height: 1;
-    letter-spacing: -0.06em;
-    font-style: italic;
-    color: transparent;
-    -webkit-text-stroke: 1.5px rgb(255 255 255 / 0.16);
-    pointer-events: none;
-    user-select: none;
-  }
-  .glass {
-    background: rgb(255 255 255 / 0.06);
-    border: 1px solid rgb(255 255 255 / 0.12);
-    border-radius: var(--radius-md);
-    backdrop-filter: blur(6px);
+    border-color: var(--color-fg-3);
   }
   /* Form controls: one look for inputs and selects (custom chevron, accent focus ring). */
   .field {
@@ -252,18 +171,6 @@
   .field-dark option {
     color: var(--color-fg);
   }
-  /* Small rounded square with a section icon. */
-  .icon-chip {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: var(--radius-md);
-    color: var(--section);
-    background: color-mix(in oklab, var(--section) 10%, white);
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--section) 22%, white);
-  }
   .table-data {
     width: 100%;
     border-collapse: separate;
@@ -274,7 +181,7 @@
     position: sticky;
     top: 0;
     z-index: 1;
-    background: linear-gradient(var(--color-elevated), color-mix(in oklab, var(--color-elevated) 70%, var(--color-line)));
+    background: var(--color-elevated);
     color: var(--color-fg-2);
     font-size: 0.75rem;
     font-weight: 600;
@@ -422,7 +329,6 @@ dialog[open] {
 }
 dialog[open]::backdrop {
   animation: fade 0.2s var(--ease-out);
-  backdrop-filter: blur(2px);
 }
 .menu-pop {
   animation: pop 0.15s var(--ease-out);
@@ -463,9 +369,6 @@ dialog[open]::backdrop {
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton,
-  .panel,
-  .title-band,
-  .hero,
   .bar-grow,
   .menu-pop,
   dialog[open],
@@ -484,21 +387,10 @@ dialog[open]::backdrop {
   .console {
     position: relative;
     color: #fff;
-    border-radius: var(--radius-md);
-    background:
-      radial-gradient(900px 240px at 100% 0%, rgb(14 114 151 / 0.16), transparent 65%),
-      linear-gradient(180deg, #262321 0%, #1f1d1b 100%);
+    border-radius: var(--radius-sm);
+    background: #211f1d;
     border: 1px solid #3a3632;
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset, var(--shadow-raised);
-    animation: rise 0.3s var(--ease-out) both;
-  }
-  .console::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: 2px;
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
-    background: linear-gradient(90deg, var(--section), #7fc4dd 60%, transparent);
+    border-top: 2px solid var(--section);
   }
   .kbd-dark {
     display: inline-block;
@@ -513,8 +405,4 @@ dialog[open]::backdrop {
     color: rgb(255 255 255 / 0.75);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .console {
-    animation: none;
-  }
-}
+

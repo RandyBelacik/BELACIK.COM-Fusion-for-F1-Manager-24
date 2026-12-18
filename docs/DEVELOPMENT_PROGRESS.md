@@ -29,6 +29,8 @@ _Last updated: 2026-12-18_
 | Paddock section: driver market, finances, car development, facilities, pit stops; extended driver, team and race sections | ✅ |
 | Data grid (search, filters, column chooser, density, CSV export), global search (Ctrl+K), keyboard shortcuts, season results grid | ✅ |
 | Repository documents: README with screenshots, CHANGELOG, SECURITY, LICENSE, issue and PR templates | ✅ |
+| Product design overhaul (0.1.19): logo removed (name in type), public landing page, documentation and project page separate from the app (route groups), navigation regrouped into Championship / Drivers / Constructors / Analysis / Operations with menus and tabs, flat quieter visual language, seasons and insights as tables, linked standings and points chart | ✅ |
+| Data inventory of every table and field (`docs/DATA_INVENTORY.md`); new parameters (qualifying to finish, race distance completed); pit stop spread and incident rate | ✅ |
 
 ## Milestone 3: Database
 
@@ -81,5 +83,8 @@ _Last updated: 2026-12-18_
 1. Playwright test suite in CI (navigation, grid, search, import).
 2. Priority 2 items from the research matrix: team parameters and season overlays in the workspace, pit stop distributions, finance annotations.
 3. Season-vs-season comparison; reconcile the game's own season records with derived totals.
-4. Optional accounts that can claim a workspace; IP rate limiting.
-5. Thesis chapters 2.6–2.7 (AI/ML, predictive analytics) if kept in scope.
+4. From the data inventory shortlist: data-quality panel per import, teammate battle over the season,
+   development timeline, monthly cash flow and cost-cap spend, contract expiry timeline; a global season
+   switcher; pinned cursor slices with a delta readout in the workspace.
+5. Optional accounts that can claim a workspace; IP rate limiting.
+6. Thesis chapters 2.6–2.7 (AI/ML, predictive analytics) if kept in scope.

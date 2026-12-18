@@ -1,6 +1,6 @@
 /**
  * Metrics over the extended save data (pit stops, finances, ratings, car parts).
- * Definitions are documented in docs/ANALYTICS_METHODOLOGY.md and on /about.
+ * Definitions are documented in docs/ANALYTICS_METHODOLOGY.md and on /docs/methodology.
  */
 
 /** Median of a list; null when empty. */
@@ -9,6 +9,18 @@ export function median(values: number[]): number | null {
   const s = [...values].sort((a, b) => a - b);
   const m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+/** Interquartile range (Q3 − Q1, linear interpolation); null for fewer than four values. */
+export function iqr(values: number[]): number | null {
+  if (values.length < 4) return null;
+  const s = [...values].sort((a, b) => a - b);
+  const q = (p: number) => {
+    const h = (s.length - 1) * p;
+    const lo = Math.floor(h);
+    return s[lo] + (h - lo) * ((s[Math.ceil(h)] ?? s[lo]) - s[lo]);
+  };
+  return q(0.75) - q(0.25);
 }
 
 export function mean(values: number[]): number | null {
@@ -37,6 +49,10 @@ export function pitStopSummary(stops: PitStopFact[]) {
         meanMs: mean(all),
         withIncident: list.length - clean.length,
         under2_5s: list.filter((s) => s.durationMs < 2500).length,
+        /** Interquartile range of clean stops (spread of the usual stop); null below four clean stops. */
+        iqrCleanMs: iqr(clean),
+        /** Share of stops with an incident delay, 0–1. */
+        incidentRate: list.length ? (list.length - clean.length) / list.length : null,
       };
     })
     .sort((a, b) => (a.medianCleanMs ?? Infinity) - (b.medianCleanMs ?? Infinity));

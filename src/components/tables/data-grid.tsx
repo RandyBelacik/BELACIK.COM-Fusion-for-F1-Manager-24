@@ -126,7 +126,7 @@ export function DataGrid<R>({
   return (
     <div>
       <div
-        className="flex flex-wrap items-center gap-2 border-b border-line bg-[linear-gradient(180deg,#fff,#fbfaf9)] px-3 py-2.5"
+        className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5"
         role="toolbar"
         aria-label={`${noun[1]} table tools`}
       >

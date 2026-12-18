@@ -80,6 +80,8 @@ which is the fairer driver comparison because the car is equal.
 |---|---|
 | Stationary time | Sum of the stage durations of a pit stop (raise car … release car). Verified on a real save: for every awarded stop it equals the game's own fastest-stop time. |
 | Incident delay | Separate delay the game records for a stop (maximum over its stages); not part of stationary time. |
+| Stop spread (IQR) | Q3 − Q1 (linear interpolation) of a team's clean stops; null below four clean stops. Lower = more consistent. |
+| Incident rate | Stops with an incident delay ÷ all stops of the team. |
 | Median clean stop | Median stationary time over a team's stops without an incident delay. The median is used because a few very slow stops would distort a mean. |
 | Mean incl. delays | Mean of stationary time + incident delay over all stops. |
 | Pit crew championship | Sum of the game's fastest-pit-stop award points per team in a season. |
@@ -113,6 +115,8 @@ parameter is labelled with its provenance:
 | Grid position | Measured | Main-race starting position (after penalties). |
 | Finishing position | Measured | Classified main-race position; none for DNF/DSQ/DNS (shown as an event). |
 | Positions gained | Calculated | Grid − finish for classified finishes with a grid. Not an overtake count. |
+| Qualifying to finish | Calculated | Qualifying position − finishing position, classified finishes with a qualifying result. Starts from qualifying, so grid penalties count against the driver (unlike positions gained). |
+| Race distance completed | Calculated | Laps completed ÷ laps completed by the race winner × 100, for every starter with a lap count. Lapped finishers are below 100 too; it is not a reliability rating. |
 | Finish, 3-round average | Calculated | Mean of classified finishes in this round and the two before; missing finishes are left out, not counted. |
 
 Events (win, podium, pole, fastest lap, sprint win, retired, disqualified, did not start) come straight

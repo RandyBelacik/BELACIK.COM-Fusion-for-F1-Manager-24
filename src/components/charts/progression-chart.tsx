@@ -21,6 +21,7 @@ export function ProgressionChart({
   height = 320,
   mode = "points",
   ariaLabel,
+  highlight,
 }: {
   rounds: number[];
   roundLabels?: string[];
@@ -28,6 +29,8 @@ export function ProgressionChart({
   height?: number;
   mode?: "points" | "position";
   ariaLabel: string;
+  /** Name of a series to emphasise (others fade), e.g. the table row under the pointer. */
+  highlight?: string | null;
 }) {
   const option = useMemo(() => {
     const isPos = mode === "position";
@@ -64,32 +67,17 @@ export function ProgressionChart({
         smooth: false,
         // Teammates share a team colour: the second and later series of a colour are dashed.
         lineStyle: {
-          width: 2,
+          width: highlight === s.name ? 3 : 1.5,
+          opacity: highlight && highlight !== s.name ? 0.25 : 1,
           type: s.color && series.slice(0, i).some((p) => p.color === s.color) ? "dashed" : "solid",
         },
         emphasis: { focus: "series" },
         color: s.color ? onLight(s.color) : SERIES_COLORS[i % SERIES_COLORS.length],
-        // The leader's line gets a soft area so the eye finds the reference curve first.
-        ...(i === 0 && !isPos
-          ? {
-              areaStyle: {
-                color: {
-                  type: "linear",
-                  x: 0,
-                  y: 0,
-                  x2: 0,
-                  y2: 1,
-                  colorStops: [
-                    { offset: 0, color: `${(s.color ? onLight(s.color) : SERIES_COLORS[0]).slice(0, 7)}33` },
-                    { offset: 1, color: `${(s.color ? onLight(s.color) : SERIES_COLORS[0]).slice(0, 7)}00` },
-                  ],
-                },
-              },
-            }
-          : {}),
-        endLabel: i < 3 && rounds.length > 1 ? { show: true, formatter: "{a}", color: "#514c47", fontSize: 10, fontWeight: 600, distance: 6 } : undefined,
+        itemStyle: { opacity: highlight && highlight !== s.name ? 0.25 : 1 },
+        z: highlight === s.name ? 5 : 2,
+        endLabel: (highlight ? highlight === s.name : i < 3) && rounds.length > 1 ? { show: true, formatter: "{a}", color: "#514c47", fontSize: 10, fontWeight: 600, distance: 6 } : undefined,
       })),
     };
-  }, [rounds, roundLabels, series, mode]);
+  }, [rounds, roundLabels, series, mode, highlight]);
   return <EChart option={option} height={height} ariaLabel={ariaLabel} />;
 }

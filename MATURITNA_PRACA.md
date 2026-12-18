@@ -55,9 +55,10 @@ hru a uvidí analýzu vlastnej kariéry bez inštalácie a programovania.
 - **Implementované:** čítanie uloženej hry priamo v prehliadači, mapovanie tabuliek hry na vlastný
   dátový model, validácia na serveri, uloženie v jednej transakcii, súkromné pracovné priestory,
   poradie jazdcov a konštruktérov, detail pretekov (vrátane tréningov a zastávok), jazdca (hodnotenia,
-  zmluva, celková kariéra), tímu (financie, personál, budovy, vývoj auta) a sezóny, sekcia *Paddock*
-  (trh jazdcov, financie, vývoj auta, budovy, zastávky v boxoch), porovnania, grafy, analytický
-  pracovný priestor (vypočítané ukazovatele po kolách v synchronizovaných grafoch) a zistenia sezóny.
+  zmluva, celková kariéra), tímu (financie, personál, budovy, vývoj auta) a sezóny, sekcia *Operations*
+  (zmluvy a trh jazdcov, financie, vývoj auta, budovy, posádky v boxoch), porovnania, grafy, analytický
+  pracovný priestor (vypočítané ukazovatele po kolách v synchronizovaných grafoch), zistenia sezóny,
+  verejná úvodná stránka a dokumentácia oddelené od aplikácie.
 - **Overené:** mapovanie bolo overené na reálnej uloženej hre (build hry 1.11.0). Body vypočítané z
   importovaných výsledkov sa zhodujú s tabuľkou šampionátu, ktorú si ukladá samotná hra, pre každého
   jazdca. Túto kontrolu aplikácia opakuje pri každom importe.
@@ -102,7 +103,7 @@ používajú odvodené ukazovatele, napríklad:
 - vývoj zostatku na účte tímu a rozdelenie príjmov a výdavkov.
 
 Definície všetkých ukazovateľov sú na jednom mieste v kóde (`src/lib/analytics`) a opísané v
-[`docs/ANALYTICS_METHODOLOGY.md`](docs/ANALYTICS_METHODOLOGY.md) aj na stránke *Methodology* v aplikácii.
+[`docs/ANALYTICS_METHODOLOGY.md`](docs/ANALYTICS_METHODOLOGY.md) aj v dokumentácii aplikácie (stránka *Methodology*).
 Dôležité pravidlo: chýbajúca hodnota sa nikdy nepočíta ako nula (napr. jazdec bez štartu nemá
 priemernú pozíciu 0, ale „—“).
 
@@ -384,6 +385,10 @@ Výber definícií (úplný zoznam v [`docs/ANALYTICS_METHODOLOGY.md`](docs/ANAL
 | Zostatok v čase | zostatok na konci dňa *d* = zostatok k dátumu uloženia − súčet transakcií po dni *d* |
 | Odstup od pole position | (najlepšie kolo jazdca v kvalifikácii − najrýchlejšie kolo kvalifikácie) ÷ najrýchlejšie kolo × 100 %; len ak sú známe oba časy |
 | Odstup od tímového kolegu | (kolo jazdca − kolo kolegu) ÷ kolo kolegu × 100 %; záporná hodnota = rýchlejší. Porovnanie v rovnakom aute, preto menej závisí od kvality auta |
+| Z kvalifikácie do cieľa | pozícia v kvalifikácii − cieľová pozícia, len dokončené preteky; na rozdiel od získaných pozícií začína od kvalifikácie, takže penalizácia na štarte sa počíta jazdcovi |
+| Odjazdená dĺžka pretekov | odjazdené kolá ÷ kolá víťaza × 100 %, pre každého štartujúceho; ukazuje, ako ďaleko sa dostal jazdec, ktorý nedokončil |
+| Rozptyl zastávok (IQR) | horný kvartil − dolný kvartil času čistých zastávok tímu (od štyroch zastávok); menej = vyrovnanejšia posádka |
+| Podiel zastávok so zdržaním | zastávky so zdržaním ÷ všetky zastávky tímu |
 | Priemer cieľovej pozície za 3 kolá | priemer dokončených pozícií v danom kole a dvoch predchádzajúcich; nedokončené preteky sa vynechávajú |
 | Hodnotenie (náš priemer) | priemer hodnotení prepočítaných na 0–100; nejde o celkové hodnotenie z hry, ktorého váhy v uloženej hre nie sú |
 
@@ -392,8 +397,17 @@ Výber definícií (úplný zoznam v [`docs/ANALYTICS_METHODOLOGY.md`](docs/ANAL
 **Stránky:** prehľad sezóny, sezóny, preteky (výsledky, kvalifikácia, tréningy FP1–FP3, zastávky
 s rozkladom na fázy, ocenenia), jazdci (štatistiky, súboj s kolegom, hodnotenia, zmluva, profil,
 celková kariéra, tréningy, zastávky), tímy (štatistiky, financie, personál, vývoj auta, budovy),
-*Paddock* (trh jazdcov, financie všetkých tímov, vývoj auta, budovy, zastávky v boxoch), porovnania
-a správa dát (import, história, zdroje).
+*Operations* (zmluvy a trh jazdcov, financie všetkých tímov, vývoj auta, budovy, posádky v boxoch),
+porovnania a správa dát (import, história, zdroje). Mimo aplikácie je verejná úvodná stránka (`/`),
+dokumentácia (`/docs`: začíname, súkromie, metodika, prehľad dát) a stránka o projekte (`/about`).
+
+**Informačná architektúra.** Navigácia bola po audite usporiadaná podľa úloh používateľa do piatich
+skupín: *Championship* (prehľad, sezóny, kalendár a výsledky), *Drivers*, *Constructors*, *Analysis*
+(pracovný priestor a porovnania) a *Operations* (údaje o chode tímov, ktoré sú len v uloženej hre).
+Import dát a dokumentácia sú ako pomocné položky vpravo. Skupina otvorí ponuku s popisom každej
+stránky a na stránkach skupiny sú záložky; navigácia má najviac dve úrovne a je definovaná na jednom
+mieste (`components/layout/nav.ts`), z ktorého sa tvorí hlavička, mobilná ponuka, záložky aj
+vyhľadávanie. Adresy stránok sa nezmenili (skupiny trás v Next.js).
 
 **Vizuálny štýl.** Rozhranie je svetlé, v štýle podnikových aplikácií. Farebná paleta vychádza z
 dizajnového systému Redwood spoločnosti Oracle: hodnoty boli prevzaté zo súboru CSS premenných
@@ -414,20 +428,22 @@ Globálne vyhľadávanie (Ctrl+K) nájde jazdca, tím, preteky, sezónu aj strá
 klávesnicou; klávesové skratky zobrazí kláves „?“. Funkcie, ktoré by potrebovali zápis do dát
 (úpravy v tabuľke, hromadné akcie), aplikácia zámerne nemá, lebo uloženú hru len číta.
 
-**Vizuálna identita.** Aby aplikácia nepôsobila ako šablóna, má vlastné prvky: logo (štvorec v
-značkovej červenej so šikmým písmenom F), vzor „pretekárskych stôp“ (sústava kriviek) za nadpismi a
-farbu pre každú sekciu (prehľad, sezóny, preteky, jazdci, tímy, paddock, porovnania, dáta). Farba
-sekcie sa objavuje v nadpisovom páse, ikonách, záložkách a ukazovateľoch, takže používateľ vždy vie,
-kde je; každá z nich má voči bielej kontrast aspoň 4,5 : 1 (vypočítané). Prehľad sezóny, profil
-jazdca a profil tímu majú tmavý úvodný pás: na prehľade je stav boja o titul (koľko bodov ešte
-zostáva a koľko jazdcov môže titul ešte získať), na profiloch farba tímu, číslo jazdca a jeho
-posledné výsledky. Stránka pretekov má súhrn s pódiom a časovú os sezóny podľa víťazov. Ukazovatele
-boja o titul, premeny pole position a formy sú definované v kapitole 2.5 a na stránke Methodology.
+**Vizuálna identita.** Aplikácia nemá logo: značkou je názov produktu vysádzaný písmom („BELACIK.COM“
+polotučne, „Fusion“ bežným rezom, bodka v značkovej červenej). Po audite, ktorého cieľom bolo, aby
+rozhranie pôsobilo ako profesionálny softvér a nie ako šablóna, boli odstránené dekoratívne prvky
+(prechody farieb, rozmazané „sklenené“ karty, žiary, vodoznaky, dekoratívny vzor, tiene panelov,
+animované vysúvanie obsahu, desať farieb sekcií). Plochy sú ploché s tenkými okrajmi, rozhranie má
+jednu farbu pre interakciu (modrozelenú) a farba inak nesie len údaje: farby tímov, série v grafoch,
+stav a pódium. Ikony (lucide) majú jednotnú veľkosť a hrúbku čiary a používajú sa len v ponukách a
+tlačidlách. Stránka pretekov má súhrn s pódiom a časovú os sezóny podľa víťazov; ukazovatele boja o
+titul, premeny pole position a formy sú definované v kapitole 2.5 a v dokumentácii (Methodology).
 
-**Pohyb.** Krátke animácie (panely sa pri načítaní vysunú, ponuky a dialógy sa plynulo otvoria,
-stĺpce grafov narastú, pri prechode na inú stránku sa pod odkazom zobrazí priebeh) používajú
-dĺžky 100 – 500 ms a krivky zrýchlenia z témy Redwood [13]. Ak má používateľ v systéme zapnuté
-obmedzenie pohybu (`prefers-reduced-motion`), všetky animácie sa vypnú.
+**Prepojené zobrazenia.** Na stránke sezóny je tabuľka poradia jazdcov prepojená s grafom bodov:
+zaškrtnutím riadku sa jazdec pridá do grafu, ukázaním na riadok sa jeho krivka zvýrazní.
+
+**Pohyb.** Animácie zostali len tam, kde niečo vysvetľujú (otvorenie ponuky a dialógu, rast stĺpcov,
+priebeh načítania pod odkazom); používajú dĺžky 100 – 500 ms a krivky zrýchlenia z témy Redwood [13].
+Ak má používateľ v systéme zapnuté obmedzenie pohybu (`prefers-reduced-motion`), vypnú sa.
 
 **Analytický pracovný priestor.** Pred jeho návrhom bol preskúmaný profesionálny softvér na analýzu
 dát v motoršporte a dátovú analytiku: ATLAS (McLaren Applied) [16], RaceWatch (Catapult) [17],
@@ -439,7 +455,7 @@ analýzy: z ATLAS vypočítané („virtuálne“) parametre a zobrazenie viacer
 spoločným kurzorom a súhrnom za zvolený úsek, z Grafany zdieľaný kurzor, priblíženie a stav zobrazenia
 v adrese URL, z RaceWatch spojenie rôznych údajov (poradie, kvalifikácia, výsledky, udalosti) na jednej
 časovej osi. Osou je kolo šampionátu. Každý parameter je označený ako *nameraný* (uložený v hre) alebo
-*vypočítaný* (so vzorcom v kapitole 2.5 a na stránke Methodology); nič sa neodhaduje ani nepredpovedá
+*vypočítaný* (so vzorcom v kapitole 2.5 a v dokumentácii, stránka Methodology); nič sa neodhaduje ani nepredpovedá
 a chýbajúca hodnota je v grafe medzera. Na prehľade sezóny sú krátke zistenia (napr. najrýchlejší
 jazdec na jedno kolo, najvyrovnanejšie výsledky, najtesnejší súboj kolegov), ktoré sa zobrazia, len
 ak majú minimálnu vzorku, a odkazujú do pracovného priestoru. Pracovný priestor je jediná tmavá
@@ -471,9 +487,9 @@ Automatické testy (Vitest) bežia na skutočnom SQL (PGlite, PostgreSQL vo WebA
 | Vyhľadávanie | index vyhľadávania obsahuje len záznamy aktuálneho pracovného priestoru |
 | Parametre a zistenia | body v kole so šprintom, poradie po kole, odstupy len z časov kôl, medzery pri nedokončených pretekoch, kvartily, zistenia len nad minimálnou vzorkou |
 
-Stav k 18. 12. 2026 (Build 0.1.18): **82 testov prešlo**; test na reálnej uloženej hre sa spúšťa len
+Stav k 18. 12. 2026 (Build 0.1.19): **85 testov prešlo**; test na reálnej uloženej hre sa spúšťa len
 lokálne cez premennú `F1M24_SAMPLE_SAV`, lebo uložená hra sa do repozitára neukladá (naposledy prešiel
-v Build 0.1.16; táto verzia import nemení). Okrem toho
+v Build 0.1.16; verzie 0.1.17 – 0.1.19 import nemenia). Okrem toho
 kontrola typov (`tsc`), lint a produkčný build bez chýb a vizuálna kontrola stránok v prehliadači
 (Playwright).
 

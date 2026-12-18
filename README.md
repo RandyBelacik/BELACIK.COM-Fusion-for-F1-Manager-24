@@ -10,7 +10,7 @@ a private workspace that only your secret link opens. No account is needed.
 This is the practical part of a Slovak **maturitná práca** (secondary-school thesis) by Randy
 Belacik. The thesis text is in [MATURITNA_PRACA.md](MATURITNA_PRACA.md) (Slovak).
 
-![Season overview: championship leader, title fight, key figures, progression and the latest podium](docs/screenshots/overview.jpg)
+![Championship overview: key figures, progression, latest podium, season insights and standings](docs/screenshots/overview.png)
 
 ## Contents
 
@@ -31,34 +31,38 @@ Belacik. The thesis text is in [MATURITNA_PRACA.md](MATURITNA_PRACA.md) (Slovak)
 
 | Area | What you get |
 |---|---|
-| Overview | Championship leader and lead, title fight (points still available, drivers who can still win), next race, constructors' leader, winners, won from pole, latest podium and race facts, season insights (each with its sample, opening the analysis workspace), data coverage, form guide, progression chart, both standings |
-| Analysis | A workspace for one season: pick up to six drivers and four parameters (measured or calculated, e.g. gap to pole, gap to teammate, positions gained, championship position), plotted in stacked panels with one shared cursor and zoom, an event lane (wins, poles, retirements), readout and range summary, finishing-position distribution, shareable link and CSV export |
-| Seasons | Season cards, standings with countback tie-breaks, points progression, a results grid of every driver in every round, calendar with pole, winner and a season timeline |
+| Public site | Landing page (`/`), documentation (`/docs`: getting started, privacy, methodology, data reference) and the project page (`/about`), separate from the application |
+| Championship: overview | Championship leader and lead, title fight (points still available, drivers who can still win), next race, constructors' leader, winners, won from pole, latest podium and race facts, season insights (each with its sample, opening the analysis workspace), data coverage, form guide, progression chart, both standings |
+| Analysis: workspace | A workspace for one season: pick up to six drivers and four parameters (measured or calculated, e.g. gap to pole, gap to teammate, positions gained, championship position), plotted in stacked panels with one shared cursor and zoom, an event lane (wins, poles, retirements), readout and range summary, finishing-position distribution, shareable link and CSV export |
+| Championship: seasons, calendar | Seasons table, standings with countback tie-breaks linked to the points chart (tick a row to draw it, hover to pick out its line), a results grid of every driver in every round, calendar with pole, winner and a season timeline |
 | Races | Race summary (podium, pole, fastest lap, places gained), classification, sprint, qualifying, practice sessions, pit stops with stage timings |
 | Drivers and constructors | Career totals and per-season records, ratings radar, contract, teammate head-to-head, points per round |
-| Paddock | Driver market, team finances (balance over time, income and spending by category), car part designs, facility levels, pit-crew performance |
-| Compare | Up to six drivers or teams side by side for a season or a whole career |
+| Operations | Contracts and the driver market, team finances (balance over time, income and spending by category), car part designs, facility levels, pit-crew performance (median, spread, incident rate) |
+| Analysis: compare | Up to six drivers or constructors side by side for a season or a whole career |
 | Data | In-browser import with validation report, import history, careers and the private workspace link |
 | Working with data | Global search (Ctrl+K) with recently viewed records, keyboard shortcuts (`?`), sortable and filterable tables with a column chooser, compact rows and CSV export |
 
 Every import recalculates the standings from the race results and compares them with the game's own
 standings, so a wrong mapping is caught instead of shown. Missing values are shown as "—", never as 0.
-How each metric is defined is on the app's [Methodology](docs/ANALYTICS_METHODOLOGY.md) page.
+How each metric is defined is in the documentation (`/docs/methodology`, source: [ANALYTICS_METHODOLOGY.md](docs/ANALYTICS_METHODOLOGY.md)); every table and field is listed in [DATA_INVENTORY.md](docs/DATA_INVENTORY.md).
 
 ## Screenshots
 
-All screenshots come from a real career save (F1 Manager 24 build 1.11.0, seasons 2026 to 2028).
+Screenshots of the current build with the built-in demo career, which is fictional (real saves are
+personal data and are not published).
 
 | | |
 |---|---|
-| ![Season results grid: drivers by round, coloured by outcome](docs/screenshots/season-results.jpg) | ![Drivers list with search, filters, column chooser and CSV export](docs/screenshots/drivers.jpg) |
-| Season results grid | Drivers list |
-| ![Driver page: identity band in the team colour, recent form, career record and teammate head-to-head](docs/screenshots/driver.jpg) | ![Race page: podium, race facts, classification and qualifying](docs/screenshots/race.jpg) |
+| ![Landing page with product name, actions and a screenshot](docs/screenshots/landing.png) | ![Analysis workspace: stacked parameters on one cursor](docs/screenshots/analysis.png) |
+| Landing page | Analysis workspace |
+| ![Season page: standings linked to the points chart](docs/screenshots/season.png) | ![Season results grid: drivers by round, coloured by outcome](docs/screenshots/season-results.png) |
+| Season, linked standings | Season results grid |
+| ![Driver page: header in the team colour, form, totals and teammate head-to-head](docs/screenshots/driver.png) | ![Race page: podium, race facts, classification and qualifying](docs/screenshots/race.png) |
 | Driver | Race |
-| ![Team finances: balances and spending by category](docs/screenshots/finances.jpg) | ![Pit stops: pit-crew championship and stop times](docs/screenshots/pit-stops.jpg) |
-| Finances | Pit stops |
-| ![Global search across drivers, races and pages](docs/screenshots/search.jpg) | ![Import page: the save is read in the browser](docs/screenshots/import.jpg) |
-| Search (Ctrl+K) | Import |
+| ![Drivers list with search, filters, column chooser and CSV export](docs/screenshots/drivers.png) | ![Global search across drivers, races and pages](docs/screenshots/search.png) |
+| Drivers list | Search (Ctrl+K) |
+| ![Import page: the save is read in the browser](docs/screenshots/import.png) | ![Methodology in the documentation](docs/screenshots/docs.png) |
+| Import | Documentation |
 
 ## Using the app
 
@@ -153,7 +157,7 @@ npm run build
 | Script hangs or reports a lock | The embedded DB is open in `npm run dev`. Stop it or use another `PGLITE_DIR` |
 | Import fails with "No embedded database matches the expected F1 Manager 24 tables" or "lacks expected columns" | The file is not an F1 Manager 24 career save, or it comes from an untested game build. Open an issue with the game version (do not attach the save) |
 | Import report shows "Check FAILED: points differ from the game's championship table" | Some results could not be mapped; the message names an example driver. Please report it with the game version |
-| Paddock pages say "no paddock data" | The career was imported before the extended data existed. Import the save again |
+| Operations pages say there is no data | The career was imported before the extended data existed. Import the save again |
 | Another device shows no data | Workspaces are per browser. Open your private link from **Data → Sources & workspace** |
 
 ## Limitations

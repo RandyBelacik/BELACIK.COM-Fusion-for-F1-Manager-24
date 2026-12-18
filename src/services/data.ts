@@ -97,6 +97,7 @@ const factSelect = {
   status: raceResults.status,
   points: raceResults.points,
   fastestLap: raceResults.fastestLap,
+  lapsCompleted: raceResults.lapsCompleted,
 };
 
 /** Result and qualifying facts, filtered by season or by source. */

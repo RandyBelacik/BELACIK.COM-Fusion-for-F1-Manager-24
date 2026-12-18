@@ -1,16 +1,13 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
+import { onLight } from "@/lib/color";
 import type { MetaItem } from "./page-header";
 
-/**
- * Dark identity band for one driver or team: glow and accent rule in the team colour, the racing
- * number (or initials) as an outlined watermark. Missing facts are dropped.
- */
+/** Page header for one driver or team: a team-coloured left rule, name, facts row. Missing facts are dropped. */
 export function ProfileHero({
   eyebrow,
   overline,
   title,
   color,
-  watermark,
   meta,
   actions,
   children,
@@ -19,9 +16,8 @@ export function ProfileHero({
   /** Small line above the name, e.g. the first name. */
   overline?: ReactNode;
   title: ReactNode;
-  /** Team colour as stored (any luminance: it sits on a dark surface). */
+  /** Team colour as stored; adjusted for contrast on white. */
   color: string | null | undefined;
-  watermark?: string | null;
   meta?: MetaItem[];
   actions?: ReactNode;
   /** Right-hand content, e.g. recent form. */
@@ -30,27 +26,22 @@ export function ProfileHero({
   const accent = color ?? "#c74634";
   const facts = meta?.filter((m) => m.value != null && m.value !== "" && m.value !== "—");
   return (
-    <header className="hero px-5 py-6 md:px-8 md:py-7" style={{ "--hero-glow": accent } as CSSProperties}>
-      <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ background: accent }} />
-      {watermark && (
-        <span aria-hidden className="hero-watermark">
-          {watermark}
-        </span>
-      )}
+    <header className="relative border-b border-line pb-5 pl-4">
+      <span aria-hidden className="absolute bottom-5 left-0 top-0 w-1" style={{ background: onLight(accent) }} />
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <div className="text-xs font-medium text-white/60">{eyebrow}</div>
+        <div className="text-xs font-medium text-fg-3">{eyebrow}</div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
       <div className="mt-3 grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="min-w-0">
-          {overline && <div className="text-lg font-medium text-white/75 md:text-xl">{overline}</div>}
-          <h1 className="text-[32px] font-extrabold leading-[1.05] tracking-[-0.03em] md:text-[44px]">{title}</h1>
+          {overline && <div className="text-base font-medium text-fg-2 md:text-lg">{overline}</div>}
+          <h1 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.015em] md:text-[30px]">{title}</h1>
           {facts && facts.length > 0 && (
             <dl className="mt-5 flex flex-wrap gap-x-7 gap-y-3">
               {facts.map((m) => (
                 <div key={m.label} className="min-w-0">
-                  <dt className="text-[11px] font-medium text-white/55">{m.label}</dt>
-                  <dd className="mt-0.5 text-[13px] font-semibold text-white">{m.value}</dd>
+                  <dt className="text-[11px] font-medium text-fg-3">{m.label}</dt>
+                  <dd className="mt-0.5 text-[13px] font-semibold text-fg">{m.value}</dd>
                 </div>
               ))}
             </dl>
@@ -75,11 +66,11 @@ export function formTone(r: Omit<FormResult, "raceId" | "round">): string {
 
 export const formText = (r: FormResult) => (r.finishPosition != null ? String(r.finishPosition) : r.status === "dnf" ? "Ret" : r.status.toUpperCase());
 
-/** Last main-race results as tinted chips on the dark hero. */
+/** Last main-race results as tinted chips. */
 export function FormChips({ results, label }: { results: FormResult[]; label: string }) {
   return (
-    <div className="glass min-w-56 p-3.5">
-      <div className="text-xs font-medium text-white/60">{label}</div>
+    <div className="min-w-56 rounded border border-line bg-panel p-3">
+      <div className="text-xs font-medium text-fg-3">{label}</div>
       {results.length ? (
         <ol className="mt-2 flex gap-1.5" aria-label={`${label}: ${results.map((r) => (r.finishPosition ? `P${r.finishPosition}` : "retired")).join(", ")}`}>
           {results.map((r) => (
@@ -94,7 +85,7 @@ export function FormChips({ results, label }: { results: FormResult[]; label: st
           ))}
         </ol>
       ) : (
-        <div className="mt-2 text-sm text-white/60">No races yet</div>
+        <div className="mt-2 text-sm text-fg-3">No races yet</div>
       )}
     </div>
   );

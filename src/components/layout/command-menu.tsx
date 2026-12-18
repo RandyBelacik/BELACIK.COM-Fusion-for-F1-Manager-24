@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { CalendarDays, CornerDownLeft, Flag, History, Keyboard, LayoutGrid, Search, Shield, User } from "lucide-react";
 import clsx from "clsx";
 import type { SearchItem } from "@/services/data";
-import { NAV } from "./nav";
+import { ALL_GROUPS } from "./nav";
 import { readRecent, type RecentVisit } from "./record-visit";
 
 type Item = { kind: SearchItem["kind"] | "page" | "action" | "recent"; label: string; detail: string; href?: string; action?: "help"; keywords: string };
@@ -22,21 +22,26 @@ const GROUPS: { kind: Item["kind"]; label: string }[] = [
 const ICON = { recent: History, page: LayoutGrid, season: CalendarDays, race: Flag, driver: User, team: Shield, action: Keyboard } as const;
 
 const PAGES: Item[] = [
-  ...NAV.flatMap((n) => (n.children ? n.children.map((c) => ({ label: `${n.label}: ${c.label}`, href: c.href })) : [{ label: n.label, href: n.href }])),
-  { label: "About and methodology", href: "/about" },
+  ...ALL_GROUPS.flatMap((n) => (n.children ? n.children.map((c) => ({ label: `${n.label}: ${c.label}`, href: c.href })) : [{ label: n.label, href: n.href! }])),
+  { label: "Documentation", href: "/docs" },
+  { label: "Documentation: Methodology", href: "/docs/methodology" },
+  { label: "Documentation: Data reference", href: "/docs/data" },
+  { label: "About the project", href: "/about" },
+  { label: "Product home", href: "/" },
 ].map((p) => ({ kind: "page" as const, detail: p.href, keywords: p.label, ...p }));
 
 /** "g" followed by a key jumps to a section (shown in the shortcuts dialog). */
 export const GO_KEYS: Record<string, { href: string; label: string }> = {
   o: { href: "/dashboard", label: "Overview" },
   s: { href: "/seasons", label: "Seasons" },
-  r: { href: "/races", label: "Races" },
+  r: { href: "/races", label: "Calendar and results" },
   d: { href: "/drivers", label: "Drivers" },
   t: { href: "/teams", label: "Constructors" },
   a: { href: "/analysis", label: "Analysis workspace" },
-  p: { href: "/paddock/market", label: "Paddock" },
-  c: { href: "/compare/drivers", label: "Compare" },
+  p: { href: "/paddock/market", label: "Operations" },
+  c: { href: "/compare/drivers", label: "Compare drivers" },
   i: { href: "/data/import", label: "Import a save" },
+  h: { href: "/docs", label: "Documentation" },
 };
 
 const OPEN_SHORTCUTS = "fusion:shortcuts";

@@ -38,7 +38,7 @@ Without `DATABASE_URL`, the app and scripts use PGlite in `./.data/pglite` (sing
 ## Layout
 
 ```
-src/app/            routes (dashboard, seasons, races, drivers, teams, analysis, paddock/*, compare/*, data/*, about, api/search)
+src/app/            (site)/ landing, docs, about; (app)/ dashboard, seasons, races, drivers, teams, analysis, paddock/*, compare/*, data/*; api/search
 src/components/     layout/, ui/, tables/, charts/ (ECharts, client)
 src/services/       server-only data access + view models (UI never queries the DB directly); extended.ts = paddock data
 src/lib/analytics/  pure metric functions (single source of truth for definitions)
@@ -58,7 +58,7 @@ docs/               thesis-grade documentation
   (unique per source). Results store the team of that session (historical affiliation). Standings are
   derived, never stored. Add constraints in the schema, then `npm run db:generate`.
 - Analytics: define a metric once in `src/lib/analytics`, document it in
-  `docs/ANALYTICS_METHODOLOGY.md` and on `/about`, and test it. Never treat missing as zero.
+  `docs/ANALYTICS_METHODOLOGY.md` and on `/docs/methodology`, and test it. Never treat missing as zero.
 - Ingestion: new source = new `DataSourceAdapter` in `src/ingestion/adapters` producing the canonical
   dataset. Report assumptions as `warnings`; fail with `SchemaMismatchError` rather than guessing.
 - Real data only: the dev fixture is fictional and must stay labelled (`kind = 'dev_fixture'`, banner,
@@ -66,7 +66,7 @@ docs/               thesis-grade documentation
 - UI: use the tokens in `globals.css` and components in `src/components/ui`. Long browsable lists use
   `tables/DataGrid` (search, filters, column chooser, density, CSV export); global search and shortcuts live
   in `layout/CommandMenu` and read `/api/search` (workspace-scoped `searchIndex()`). Numbers use `.num`
-  (tabular figures); mono only for identifiers. Sentence-case labels, short copy; explanations go on `/about`.
+  (tabular figures); mono only for identifiers. Sentence-case labels, short copy; explanations go in `/docs`.
 - Versions: `Build 0.1.N`, N = commit count (`scripts/build-number.mjs`), shown in the footer.
 - Thesis context and theory chapters: `MATURITNA_PRACA.md` (Slovak). Keep it in sync with what is implemented.
   Every visible control must work; only real routes in `components/layout/nav.ts`.
@@ -90,11 +90,15 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
   use `F1M24_SAMPLE_SAV=path npm test` for the real-save test.
 - Extended save data (`adapters/f1m24/extras.ts`, `ingestion/persist-extras.ts`) is replaced, not upserted, on
   every import of a source. Unverified game codes are shown as stored and marked "unverified".
-- Visual identity: per-section accent `--section` (`SECTION_COLORS` in `layout/nav.ts`), dark `.hero` for overview,
-  driver/team profiles (`layout/ProfileHero`), 404 and error; `.title-band` elsewhere; motion uses the Redwood easings and
-  must stay off under reduced motion. Inputs/selects use `.field`. See docs/UI_DESIGN_SYSTEM.md.
+- Visual identity: no logo symbol, the brand is the name in type (`layout/Wordmark`). Flat light surfaces, 1 px
+  borders, no gradients/glass/glows/shadows on panels, one teal accent (`--section`), brand red only for the wordmark
+  dot and the active nav marker. Icons: lucide, 16 px, stroke 1.75, never decorative. Motion only for menus, dialogs,
+  bars; off under reduced motion. Inputs/selects use `.field`. See docs/UI_DESIGN_SYSTEM.md.
+- Route groups: `app/(site)` = public landing, `/docs/*`, `/about` (own header/footer, static, no DB); `app/(app)` = the
+  application. Nav lives only in `components/layout/nav.ts` (`APP_NAV`, `DATA_NAV`, `SITE_NAV`): header menus, mobile
+  sheet, tabs and command menu derive from it. Landing screenshots in `public/screens` come from the demo fixture.
 - Analysis workspace (`app/analysis`): parameters are defined once in `lib/analytics/parameters.ts` (label, unit,
-  provenance measured/calculated, formula); the Methodology page renders them from there. Never add an estimated or
+  provenance measured/calculated, formula); /docs/methodology renders them from there. Never add an estimated or
   predicted parameter; the save has no lap/telemetry data (see docs/research/motorsport-software-analysis.md).
   The dark `.console` is the only dark working surface; team colours there go through `onDark()`.
 - UI: light theme with the Oracle Redwood palette (values from Oracle JET 21.1.1 CSS variables, see

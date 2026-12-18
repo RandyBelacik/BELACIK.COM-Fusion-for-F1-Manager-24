@@ -25,6 +25,8 @@ export type ParameterId =
   | "grid"
   | "finish"
   | "gained"
+  | "quali_to_finish"
+  | "laps_share"
   | "finish_avg3";
 
 export type ParameterDef = {
@@ -152,6 +154,30 @@ export const PARAMETERS: ParameterDef[] = [
     formula: "Grid position − finishing position, for classified finishes with a recorded grid. Not an overtake count.",
   },
   {
+    id: "quali_to_finish",
+    label: "Qualifying to finish",
+    short: "Q→F",
+    unit: "places",
+    group: "Race",
+    provenance: "calculated",
+    better: "high",
+    decimals: 0,
+    formula:
+      "Qualifying position − finishing position, for classified finishes with a qualifying result. Unlike positions gained it starts from qualifying, so grid penalties count against the driver.",
+  },
+  {
+    id: "laps_share",
+    label: "Race distance completed",
+    short: "Dist",
+    unit: "%",
+    group: "Race",
+    provenance: "calculated",
+    better: "high",
+    decimals: 1,
+    formula:
+      "Laps completed ÷ laps completed by the race winner × 100, for every starter. Shows how far a retirement got; lapped finishers are below 100 as well.",
+  },
+  {
     id: "finish_avg3",
     label: "Finish, 3-round average",
     short: "Avg3",
@@ -215,6 +241,10 @@ export function buildChannels(results: ResultFact[], qualifying: QualifyingFact[
     channels.grid[r.driverId][i] = r.gridPosition;
     channels.finish[r.driverId][i] = r.finishPosition;
     if (r.finishPosition != null && r.gridPosition != null) channels.gained[r.driverId][i] = r.gridPosition - r.finishPosition;
+    if (r.status !== "dns" && r.lapsCompleted != null) {
+      const winner = results.find((w) => w.raceId === r.raceId && w.session === "race" && w.finishPosition === 1);
+      if (winner?.lapsCompleted) channels.laps_share[r.driverId][i] = (r.lapsCompleted / winner.lapsCompleted) * 100;
+    }
     if (r.finishPosition === 1) events.push({ round: r.round, driverId: r.driverId, type: "win" });
     else if (r.finishPosition != null && r.finishPosition <= 3) events.push({ round: r.round, driverId: r.driverId, type: "podium" });
     if (r.fastestLap) events.push({ round: r.round, driverId: r.driverId, type: "fastest_lap" });
@@ -248,6 +278,8 @@ export function buildChannels(results: ResultFact[], qualifying: QualifyingFact[
     const i = idx.get(q.round);
     if (i === undefined) continue;
     channels.quali_pos[q.driverId][i] = q.position;
+    const fin = channels.finish[q.driverId]?.[i];
+    if (fin != null) channels.quali_to_finish[q.driverId][i] = q.position - fin;
     if (q.position === 1) events.push({ round: q.round, driverId: q.driverId, type: "pole" });
   }
   const byRace = new Map<number, QualifyingFact[]>();

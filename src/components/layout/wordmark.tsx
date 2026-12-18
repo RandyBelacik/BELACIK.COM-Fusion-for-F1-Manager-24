@@ -1,29 +1,39 @@
 import clsx from "clsx";
 
-/** Text wordmark. "Fusion" is the product; BELACIK.COM is the publisher. */
-export function Wordmark({ className, compact, tone = "light" }: { className?: string; compact?: boolean; tone?: "light" | "dark" }) {
+/**
+ * The brand is the product name set in type; there is no logo symbol. "BELACIK.COM" is semibold with
+ * slightly open tracking, "Fusion" regular weight, and the dot in brand red is the only accent.
+ */
+export function Wordmark({
+  className,
+  compact,
+  tone = "light",
+  size = "md",
+}: {
+  className?: string;
+  compact?: boolean;
+  tone?: "light" | "dark";
+  size?: "md" | "lg";
+}) {
   const dark = tone === "dark";
   return (
-    <span className={clsx("inline-flex items-center gap-2 whitespace-nowrap leading-none", className)}>
-      <LogoMark />
-      <span className={clsx("text-[14px] font-extrabold tracking-[-0.01em]", dark ? "text-white" : "text-fg")}>BELACIK.COM</span>
-      <span className={clsx("text-[14px] font-medium tracking-[-0.01em]", dark ? "text-white/80" : "text-fg-2")}>Fusion</span>
+    <span
+      className={clsx(
+        "inline-flex items-baseline gap-[0.32em] whitespace-nowrap leading-none",
+        size === "lg" ? "text-[18px]" : "text-[15px]",
+        dark ? "text-white" : "text-fg",
+        className,
+      )}
+    >
+      <span className="font-semibold tracking-[0.02em]">
+        BELACIK<span className="text-brand">.</span>COM
+      </span>
+      <span className="font-normal">Fusion</span>
       {!compact && (
-        <span className={clsx("hidden border-l pl-2 text-xs lg:inline", dark ? "border-white/20 text-white/55" : "border-line-strong text-fg-3")}>
-          F1 Manager 24
+        <span className={clsx("ml-1.5 hidden border-l pl-2.5 text-xs lg:inline", dark ? "border-white/20 text-white/50" : "border-line-strong text-fg-3")}>
+          for F1 Manager 24
         </span>
       )}
     </span>
-  );
-}
-
-/** Product mark: a slanted "F" on a brand-red tile (same drawing as src/app/icon.svg). */
-export function LogoMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden className={clsx("size-[18px] shrink-0", className)}>
-      <rect width="32" height="32" rx="7" fill="#c74634" />
-      <path d="M32 0v25a7 7 0 0 1-7 7H0z" fill="#000" opacity=".12" />
-      <path d="M12.2 7.5h13.3l-1.4 4H16l-.95 2.8h7.4l-1.4 4h-7.4L11.4 24.5H7z" fill="#fff" />
-    </svg>
   );
 }
