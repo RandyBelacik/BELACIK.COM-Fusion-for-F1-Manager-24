@@ -1,14 +1,24 @@
-# BELACIK.COM Fusion (for F1 Manager 24)
+# BELACIK.COM Fusion
 
-Career analytics for **F1 Manager 24** saves. Import your save and get standings, a season results
-grid, race classifications, head-to-heads, driver ratings and contracts, team finances, car
-development, facilities and pit-stop statistics, all derived from the data in your file.
+**Database and analytics system for motorsport simulation data, starting with F1 Manager 24.**
 
-The save is read in your browser. Only the extracted career data is sent to the server and kept in
-a private workspace that only your secret link opens. No account is needed.
+[Live app](https://belacikcom-fusion-for-f1-manager-24-taupe.vercel.app) ·
+[Documentation](docs/PROJECT_OVERVIEW.md) · [Thesis (Slovak)](MATURITNA_PRACA.md) ·
+[Changelog](CHANGELOG.md)
+
+Import an F1 Manager 24 save and get the standings, a season results grid, race classifications,
+head-to-heads, driver ratings and contracts, team finances, car development, facilities and pit-stop
+statistics. Everything is derived from the data in your file and checked against the game's own
+championship table on every import.
+
+- **Private by design.** The save is parsed in your browser; only the extracted career data reaches
+  the server, in a workspace that only your secret link opens. No account needed.
+- **Honest numbers.** Every value is either stored in the save or calculated by a documented formula.
+  Missing values show as "—", never as 0, and nothing is estimated.
+- **Built to extend.** A new simulator is a new adapter that produces the same canonical dataset.
 
 This is the practical part of a Slovak **maturitná práca** (secondary-school thesis) by Randy
-Belacik. The thesis text is in [MATURITNA_PRACA.md](MATURITNA_PRACA.md) (Slovak).
+Belacik: *Databázový a analytický systém pre spracovanie dát z motoršportu*.
 
 ![Championship overview: key figures, progression, latest podium, season insights and standings](docs/screenshots/overview.png)
 
@@ -23,6 +33,7 @@ Belacik. The thesis text is in [MATURITNA_PRACA.md](MATURITNA_PRACA.md) (Slovak)
 - [Quality checks](#quality-checks)
 - [Troubleshooting](#troubleshooting)
 - [Limitations](#limitations)
+- [Roadmap](#roadmap)
 - [Documentation](#documentation)
 - [Contributing and security](#contributing-and-security)
 - [Licence and credits](#licence-and-credits)
@@ -68,8 +79,8 @@ personal data and are not published).
 
 1. Find your save. On Windows the game keeps its saves under
    `%LOCALAPPDATA%\F1Manager24\Saved\SaveGames\` (files ending in `.sav`).
-2. Open **Data → Import**, choose the file and press **Import**. Parsing takes about a second.
-3. The app opens your workspace. Copy its private link from **Data → Sources & workspace** to open
+2. Open **Data → Import a save**, choose the file and press **Import**. Parsing takes about a second.
+3. The app opens your workspace. Copy its private link from **Data → Workspace and sources** to open
    the same data on another device; anyone with the link can see and delete it.
 4. Import a newer save of the same career under the same name to update it; an identical file is
    skipped.
@@ -158,13 +169,26 @@ npm run build
 | Import fails with "No embedded database matches the expected F1 Manager 24 tables" or "lacks expected columns" | The file is not an F1 Manager 24 career save, or it comes from an untested game build. Open an issue with the game version (do not attach the save) |
 | Import report shows "Check FAILED: points differ from the game's championship table" | Some results could not be mapped; the message names an example driver. Please report it with the game version |
 | Operations pages say there is no data | The career was imported before the extended data existed. Import the save again |
-| Another device shows no data | Workspaces are per browser. Open your private link from **Data → Sources & workspace** |
+| Another device shows no data | Workspaces are per browser. Open your private link from **Data → Workspace and sources** |
 
 ## Limitations
 
 The save mapping is verified on F1 Manager 24 build 1.11.0. Only Formula 1 sessions are imported
 (no F2 or F3 results, no lap-by-lap data). There are no accounts: a workspace is protected only by
 its secret link. The full list is in [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
+
+## Roadmap
+
+| Thesis chapter | Status |
+|---|---|
+| 2.1–2.5 Architecture, data extraction, database, interface, analytics | Done |
+| 2.8 Testing and evaluation | Done (95 automated tests, real-save check) |
+| 2.6 AI/ML module: patterns in ratings and results, answers to fixed questions computed from the data | Planned |
+| 2.7 Predictions and what-if scenarios, with measured accuracy | Planned |
+| More simulators as data sources | Planned |
+
+Experimental AI/ML output will live in its own, clearly labelled section and never mix with measured
+data. The design is in chapters 2.6 and 2.7 of [MATURITNA_PRACA.md](MATURITNA_PRACA.md).
 
 ## Documentation
 
@@ -196,7 +220,7 @@ keep their own licences.
 - The README of [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) (GPL-3.0) was read
   for orientation on the save format and on which data players look at; the format itself was
   verified independently on a real save, and this project contains no code from it.
-- Colour values follow Oracle's Redwood palette from Oracle JET 21.1.1; fonts are Geist by Vercel.
+- Typefaces: Archivo (Omnibus-Type) and JetBrains Mono, both under the SIL Open Font License.
 
 F1 Manager 24 is a product of Frontier Developments. This project is not affiliated with or
 endorsed by Frontier Developments, Formula 1 or the FIA.

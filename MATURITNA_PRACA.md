@@ -1,8 +1,14 @@
 # BELACIK.COM Fusion (for F1 Manager 24) – maturitná práca
 
 Tento repozitár je **praktická časť maturitnej práce** autora Randy Belacik (GitHub
-[RandyBelacik](https://github.com/RandyBelacik)). Pracovný názov práce: *Databázový a analytický systém
-na spracovanie dát z motoršportových simulácií*.
+[RandyBelacik](https://github.com/RandyBelacik)).
+
+**Téma práce:** *Databázový a analytický systém pre spracovanie dát z motoršportu*
+(v osnove pod pracovným názvom aplikácie *Motorsport Lens*, dnes **BELACIK.COM Fusion**).
+
+**Cieľ práce:** vytvoriť systém na získavanie, ukladanie, spracovanie a analýzu dát z pretekárskych
+simulátorov. Prvou podporovanou hrou je F1 Manager 24. Systém sa postupne rozširuje o štatistiky,
+grafy, porovnávanie jazdcov a tímov a experimentálne funkcie strojového učenia.
 
 Výsledkom je webová aplikácia **BELACIK.COM Fusion**. Hráč do nej nahrá uloženú hru (`.sav`) z
 F1 Manager 24 a aplikácia z nej zostaví relačnú databázu jeho kariéry: jazdcov, tímy, kalendár,
@@ -18,13 +24,34 @@ finančnú históriu tímov a grafy vývoja sezóny.
 | Nasadenie | Vercel, každý návštevník má vlastný súkromný pracovný priestor |
 | Verzie | `Build 0.1.N`, kde N je počet commitov v histórii (zobrazené v pätičke stránky) |
 
-## Ako čítať tento dokument
+## Osnova a stav kapitol
 
-Kapitoly zodpovedajú štruktúre písomnej časti práce: úvod a ciele, teoretická časť (1.1–1.5),
-praktická časť (2.1–2.11), záver a zdroje. Text je pripravený tak, aby sa dal prevziať do oficiálnej
-práce a upraviť štylisticky. Všetky čísla v praktickej časti pochádzajú z kódu v tomto repozitári
-alebo z overenia na reálnej uloženej hre; pri tvrdeniach, ktoré overené nie sú, je to výslovne
-uvedené. Technická dokumentácia (v angličtine) je v priečinku [`docs/`](docs/).
+Kapitoly tohto dokumentu presne kopírujú schválenú osnovu práce. Stav hovorí, čo je v aplikácii
+naozaj hotové (overené k Build 0.1.20).
+
+| Kapitola | Obsah | Stav |
+|---|---|---|
+| **1 Teoretická časť** | | |
+| 1.1 Motoršport a význam dátovej analýzy | dáta v motoršporte, hodnotenie výkonu, rozhodovanie | napísané |
+| 1.2 Pretekárske simulátory a F1 Manager 24 | hra ako zdroj dát, štruktúra uloženej hry | napísané |
+| 1.3 Databázy a spracovanie údajov | relačný model, väzby, operácie, čistenie a konzistentnosť | napísané |
+| 1.4 Analýza existujúcich riešení a technologický stack | state of the art vrátane DatabaseEditor, zvolené technológie | napísané |
+| 1.5 Data visualization a športové štatistiky | tabuľky, grafy, porovnávacie ukazovatele | napísané |
+| 1.6 Artificial Intelligence (AI) a Machine Learning (ML) | princípy AI/ML, vzorce, predikčné modely, obmedzenia | napísané (teória) |
+| **2 Praktická časť** | | |
+| 2.1 System architecture | časti aplikácie, tok dát, bezpečnosť, nasadenie | implementované |
+| 2.2 Data extraction | čítanie uloženej hry F1 Manager 24 | implementované, overené na reálnej uloženej hre |
+| 2.3 Database design a implementácia | schéma, import, aktualizácia, kontrola správnosti | implementované |
+| 2.4 User interface (UI) a správa dát | prezeranie, filtrovanie, vyhľadávanie, správa importov | implementované |
+| 2.5 Data analytics | štatistiky, porovnania, vizualizácie, zistenia | implementované |
+| 2.6 AI/ML analytický modul | vzorce v dátach, odpovede na otázky používateľa | **plánované**, zatiaľ neimplementované |
+| 2.7 Predictive analytics a hypotetické scenáre | predikcie a scenáre s vyhodnotením presnosti | **plánované**, zatiaľ neimplementované |
+| 2.8 Testing a vyhodnotenie systému | testy, výsledky, ďalšie rozšírenie | implementované |
+
+Text je pripravený tak, aby sa dal prevziať do oficiálnej práce a upraviť štylisticky. Všetky čísla v
+praktickej časti pochádzajú z kódu v tomto repozitári alebo z overenia na reálnej uloženej hre; pri
+tvrdeniach, ktoré overené nie sú, je to výslovne uvedené. Kapitoly 2.6 a 2.7 opisujú návrh, nie hotovú
+funkciu. Technická dokumentácia (v angličtine) je v priečinku [`docs/`](docs/).
 
 ---
 
@@ -38,7 +65,8 @@ Tie však zostávajú skryté v súbore uloženej hry a samotná hra ich ukazuje
 
 Práca sa zaoberá tým, ako tieto dáta získať, uložiť do relačnej databázy a premeniť na prehľadné
 štatistiky. Praktickým výstupom je verejná webová aplikácia, do ktorej ktokoľvek nahrá svoju uloženú
-hru a uvidí analýzu vlastnej kariéry bez inštalácie a programovania.
+hru a uvidí analýzu vlastnej kariéry bez inštalácie a programovania. S rastom projektu sa má rozšíriť
+o experimentálne metódy strojového učenia a predikcie, ktorých návrh a obmedzenia práca tiež opisuje.
 
 ## Ciele práce
 
@@ -49,6 +77,8 @@ hru a uvidí analýzu vlastnej kariéry bez inštalácie a programovania.
    nula).
 5. Vytvoriť webové rozhranie, ktoré dáta zobrazí prehľadne podľa zásad vizualizácie dát.
 6. Zabezpečiť, aby si každý používateľ videl len svoje dáta, a overiť funkčnosť automatickými testami.
+7. Navrhnúť a experimentálne overiť modul strojového učenia a jednoduché predikcie vrátane
+   vyhodnotenia ich presnosti (rozsah podľa množstva a kvality dát; zatiaľ len návrh).
 
 ## Stav: čo je hotové
 
@@ -65,7 +95,8 @@ hru a uvidí analýzu vlastnej kariéry bez inštalácie a programovania.
 - **Čiastočne:** podporovaný je len F1 Manager 24; iné buildy hry môžu mať inú schému (import vtedy
   skončí chybou so zoznamom nájdených tabuliek, nič sa neodhaduje). Význam niektorých kódov (pozície
   6 a 7 v tíme, jednotky hodnôt súčiastok) nie je overený a aplikácia to pri nich uvádza.
-- **Plánované:** používateľské účty (zatiaľ súkromný odkaz), ďalšie zdroje dát.
+- **Plánované:** AI/ML modul (2.6), predikcie a hypotetické scenáre (2.7), používateľské účty (zatiaľ
+  súkromný odkaz), ďalšie simulátory ako zdroje dát.
 
 Podrobnosti: [`docs/DEVELOPMENT_PROGRESS.md`](docs/DEVELOPMENT_PROGRESS.md),
 [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
@@ -273,11 +304,55 @@ doprava; P1–P3 majú jemné odlíšenie; chýbajúce hodnoty sa zobrazujú ako
 ostatné v grafe „sploštila“ (napr. vlastný tím hráča s mnohonásobne väčším rozpočtom), graf ju
 vynechá a napíše to pod seba; tabuľka ju uvádza vždy.
 
+### 1.6 Artificial Intelligence (AI) a Machine Learning (ML)
+
+**Pojmy.** Russell a Norvig [21] chápu umelú inteligenciu ako návrh *agentov*, ktorí vnímajú
+prostredie a konajú tak, aby dosiahli čo najlepší (pri neistote čo najlepší očakávaný) výsledok.
+Strojové učenie je jej časť: Mitchell [22] hovorí, že program sa učí zo skúsenosti *E* vzhľadom na
+úlohu *T* a mieru výkonu *P*, ak sa jeho výkon na úlohe *T* meraný *P* so skúsenosťou *E* zlepšuje.
+V tejto práci by *E* boli dáta kariéry, *T* napríklad odhad poradia v ďalších pretekoch a *P* presnosť
+tohto odhadu.
+
+**Základné typy úloh:**
+
+| Typ | Čo robí | Príklad na dátach z hry |
+|---|---|---|
+| Učenie s učiteľom: regresia | odhaduje číslo zo známych príkladov | cieľová pozícia podľa kvalifikácie a hodnotení jazdca |
+| Učenie s učiteľom: klasifikácia | priraďuje triedu | dokončí / nedokončí, bodovaná pozícia áno / nie |
+| Učenie bez učiteľa: zhlukovanie | hľadá skupiny podobných záznamov (rozpoznávanie vzorcov) | typy jazdcov podľa profilu hodnotení |
+| Modely párového porovnania | z výsledkov súbojov odhadne „silu“ každého účastníka | Bradley–Terry [24]: pravdepodobnosť, že jazdec A skončí pred jazdcom B |
+
+**Predikčný model a jeho overenie.** Model sa naučí na jednej časti dát a overuje sa na inej, ktorú
+pri učení nevidel; inak nameraná presnosť klame. Hastie, Tibshirani a Friedman [23] opisujú hlavné
+riziko, *preučenie* (overfitting): zložitý model si zapamätá náhodu v trénovacích dátach a na nových
+dátach je horší než jednoduchý. Bežnou ochranou je krížová validácia a porovnanie s jednoduchou
+základnou metódou (baseline), napríklad „poradie bude rovnaké ako v aktuálnom šampionáte“. Keď model
+predpovedá pravdepodobnosti, ich kvalitu meria napr. Brierovo skóre [25]: priemer štvorcov rozdielu
+medzi predpovedanou pravdepodobnosťou a skutočným výsledkom (0 je dokonalé).
+
+**Otázky v prirodzenom jazyku.** Veľké jazykové modely vedia odpovedať na otázky, ale môžu vytvoriť
+vierohodne znejúcu odpoveď, ktorá v dátach nie je. Pri štatistikách je preto bezpečnejšie, aby model
+otázku len priradil k pripravenému dotazu do databázy a odpoveď vznikla výpočtom z dát, s odkazom na
+stránku, kde sa dá overiť.
+
+**Možnosti a obmedzenia pri dátach zo simulátora:**
+
+- *Malá vzorka.* Overená uložená hra obsahuje 7 odohraných pretekov jednej sezóny s 11 tímami.
+  Na spoľahlivý model treba viac sezón alebo viac uložených hier tej istej kariéry.
+- *Model sa učí hru, nie realitu.* Výsledky vytvára simulačný model hry so skrytými pravidlami a
+  hodnoteniami; naučený model teda opisuje správanie hry, nie skutočnú Formulu 1.
+- *Rozhodnutia hráča.* Stratégia a vývoj auta hráčovho tímu menia výsledky, takže dáta nie sú
+  nezávislé pozorovania.
+- *Chýbajú časy kôl a telemetria* (pozri 1.1), teda dáta, na ktorých stojí väčšina analytiky v
+  skutočnom motoršporte.
+- *Oddelenie od meraných údajov.* Predpoveď nie je fakt. Aplikácia doteraz ukazuje len namerané a
+  vypočítané hodnoty; každý odhad musí byť oddelený a označený (pozri 2.6).
+
 ---
 
 ## 2 Praktická časť
 
-### 2.1 Analýza požiadaviek
+### 2.1 System architecture - návrh architektúry systému
 
 **Funkčné požiadavky:**
 
@@ -295,7 +370,7 @@ vynechá a napíše to pod seba; tabuľka ju uvádza vždy.
 chybný alebo neznámy súbor skončí zrozumiteľnou chybou, aplikácia beží na bezplatných službách
 (Vercel Hobby, Neon Free), rozhranie je čitateľné aj na mobile a spĺňa kontrast podľa WCAG 2.2 AA.
 
-### 2.2 Architektúra systému
+**Architektúra a tok dát** od uloženej hry po zobrazenie:
 
 ```
 Prehliadač                                   Server (Vercel)                    Databáza (Neon)
@@ -316,7 +391,49 @@ Stránky (React Server Components) ◀───────────── sl
 - **Analytika** (`src/lib/analytics`) sú čisté funkcie bez prístupu k databáze, preto sa dajú
   jednoducho testovať.
 
-### 2.3 Dátový model
+**Bezpečnosť a ochrana súkromia.**
+
+- Uložená hra je osobný údaj: spracuje sa v prehliadači a na server ide len vybraný obsah.
+- Súbor ani dáta z prehliadača sa nikdy nespúšťajú; server ich považuje za nedôveryhodné a celé overí.
+- Prístup k dátam má len držiteľ tajného odkazu pracovného priestoru (128 náhodných bitov, cookie
+  `httpOnly`). Pracovné priestory neotvorené 90 dní sa zmažú.
+- Prihlasovacie údaje k databáze sú len v premenných prostredia na serveri, nikdy v repozitári ani v
+  kóde pre prehliadač. Pre núdzové situácie existuje vypínač importov (`DISABLE_WEB_IMPORTS=1`).
+
+**Nasadenie a verzovanie.** Kód je na GitHube, každá zmena prechádza pull requestom do vetvy `main`. Vercel po zlúčení
+automaticky zostaví aplikáciu, spustí migrácie databázy a nasadí novú verziu. Číslo verzie
+`Build 0.1.N` sa počíta z počtu commitov a zobrazuje sa v pätičke spolu s identifikátorom commitu,
+takže je vždy jasné, ktorá verzia beží.
+
+### 2.2 Data extraction - získavanie dát z F1 Manager 24
+
+Formát uloženej hry bol preskúmaný na reálnom súbore (pozri 1.2). Projekt DatabaseEditor [4] slúžil
+len ako orientácia, čo uložená hra obsahuje; jeho kód sa nepreberá (licencia GPL-3.0) a každé zistenie
+bolo overené samostatne. Vlastný parser hľadá v súbore hlavičku zlib a databázu SQLite podľa ich
+špecifikácií [8], [9].
+
+Postup v prehliadači (Web Worker, aby sa stránka nezasekla):
+
+1. Overenie, že súbor je GVAS alebo priamo SQLite (podľa obsahu, nie prípony), limit veľkosti.
+2. Vyhľadanie hlavičky zlib (kontrola podľa RFC 1950), dekompresia s limitom na veľkosť výsledku.
+3. Nájdenie databáz SQLite podľa ich hlavičky, výber tej s najviac výsledkami.
+4. Kontrola, že existujú potrebné tabuľky a stĺpce; inak chyba so zoznamom nájdených tabuliek.
+5. Mapovanie na kanonický dataset a lokálne kontroly konzistencie.
+6. Odoslanie komprimovaného JSON na server.
+
+Zistenia o rozšírených údajoch (overené na reálnej uloženej hre):
+
+- Čas zastávky v boxoch je súčet jej fáz (zdvihnutie auta, povolenie kolies, … uvoľnenie). Pre každú
+  ocenenú zastávku prvých pretekov sa tento súčet zhoduje s časom, ktorý hra uvádza v tabuľke
+  ocenení (napr. 2,468 s). Prípadné zdržanie pri chybe mechanikov je uložené zvlášť.
+- Kniha transakcií začína 1. 1. 2024 a obsahuje každý deň pre všetky tímy F1; zostatok na účte je
+  uložený k dátumu uloženej hry. Z toho sa dá spätne vypočítať zostatok v každý deň (pozri 2.5).
+- Pri zmluvách jazdcov znamená pozícia 1 a 2 závodnú sedačku, 3 náhradníka. Hodnoty 6 a 7 sa
+  vyskytujú, ich význam však nie je overený; aplikácia ich zobrazí ako „Position 6 (unverified)“.
+- Pri vlastnostiach súčiastok hra ukladá dve hodnoty (`Value`, `UnitValue`). Jednotky nie sú overené,
+  preto aplikácia porovnáva tímy len v rámci jedného stĺpca.
+
+### 2.3 Database design a implementácia databázy
 
 Databáza má 26 tabuliek: 10 základných (pracovné priestory, zdroje, importy, jazdci, tímy, okruhy,
 sezóny, preteky, výsledky a kvalifikácie) a 16 tabuliek rozšírených údajov:
@@ -343,56 +460,13 @@ Obmedzenia v databáze (výber): body ≥ 0; cieľová pozícia existuje práve 
 úroveň budovy 0–20 a stav 0–1; zmluva patrí práve jednému človeku; v jedných pretekoch je každá
 pozícia ocenenia len raz.
 
-### 2.4 Extrakcia dát z uloženej hry
+**Import, aktualizácia a kontrola správnosti.** Server dataset z prehliadača overí schémou (Zod) a
+relačnými kontrolami (napr. dve autá nemajú rovnakú cieľovú pozíciu) a uloží ho v jednej transakcii:
+pri akejkoľvek chybe sa neuloží nič. Rovnaký súbor (odtlačok SHA-256) sa druhýkrát neimportuje. Po
+uložení sa poradie šampionátu vypočíta z výsledkov a porovná s tabuľkou z hry; nezhoda sa v správe o
+importe vypíše aj s príkladom jazdca.
 
-Postup v prehliadači (Web Worker, aby sa stránka nezasekla):
-
-1. Overenie, že súbor je GVAS alebo priamo SQLite (podľa obsahu, nie prípony), limit veľkosti.
-2. Vyhľadanie hlavičky zlib (kontrola podľa RFC 1950), dekompresia s limitom na veľkosť výsledku.
-3. Nájdenie databáz SQLite podľa ich hlavičky, výber tej s najviac výsledkami.
-4. Kontrola, že existujú potrebné tabuľky a stĺpce; inak chyba so zoznamom nájdených tabuliek.
-5. Mapovanie na kanonický dataset a lokálne kontroly konzistencie.
-6. Odoslanie komprimovaného JSON na server.
-
-Zistenia o rozšírených údajoch (overené na reálnej uloženej hre):
-
-- Čas zastávky v boxoch je súčet jej fáz (zdvihnutie auta, povolenie kolies, … uvoľnenie). Pre každú
-  ocenenú zastávku prvých pretekov sa tento súčet zhoduje s časom, ktorý hra uvádza v tabuľke
-  ocenení (napr. 2,468 s). Prípadné zdržanie pri chybe mechanikov je uložené zvlášť.
-- Kniha transakcií začína 1. 1. 2024 a obsahuje každý deň pre všetky tímy F1; zostatok na účte je
-  uložený k dátumu uloženej hry. Z toho sa dá spätne vypočítať zostatok v každý deň (pozri 2.5).
-- Pri zmluvách jazdcov znamená pozícia 1 a 2 závodnú sedačku, 3 náhradníka. Hodnoty 6 a 7 sa
-  vyskytujú, ich význam však nie je overený; aplikácia ich zobrazí ako „Position 6 (unverified)“.
-- Pri vlastnostiach súčiastok hra ukladá dve hodnoty (`Value`, `UnitValue`). Jednotky nie sú overené,
-  preto aplikácia porovnáva tímy len v rámci jedného stĺpca.
-
-### 2.5 Analytické ukazovatele
-
-Výber definícií (úplný zoznam v [`docs/ANALYTICS_METHODOLOGY.md`](docs/ANALYTICS_METHODOLOGY.md)):
-
-| Ukazovateľ | Definícia |
-|---|---|
-| Štarty | výsledky hlavných pretekov okrem DNS; šprinty nie sú štarty |
-| Priemerná cieľová pozícia | priemer pozícií len z dokončených pretekov (nedokončené sa nedopočítavajú) |
-| Podiel DNF | počet DNF ÷ počet štartov |
-| Súboj s kolegom | v pretekoch, kde štartovali obaja: dokončenie vyhráva nad nedokončením; ak nedokončil ani jeden, bod nedostane nikto |
-| Poradie šampionátu | body zostupne, pri rovnosti viac víťazstiev, potom viac druhých miest atď. |
-| Medián čistej zastávky | medián času zastávok bez zdržania; medián preto, lebo pár veľmi pomalých zastávok by priemer skreslil |
-| Pohár mechanikov | súčet bodov za ocenenie najrýchlejšej zastávky v sezóne |
-| Body, ktoré ešte zostávajú | zostávajúce hlavné preteky × najviac bodov za jedny hlavné preteky v tejto sezóne + zostávajúce šprinty × najviac bodov za šprint; jazdec môže titul ešte získať, ak jeho body + tento súčet dosiahnu body lídra |
-| Víťazstvá z pole position | počet hlavných pretekov, ktoré vyhral jazdec z 1. miesta kvalifikácie, z pretekov so známym pole aj víťazom |
-| Forma | posledných päť výsledkov hlavných pretekov jazdca v poradí kôl |
-| Zostatok v čase | zostatok na konci dňa *d* = zostatok k dátumu uloženia − súčet transakcií po dni *d* |
-| Odstup od pole position | (najlepšie kolo jazdca v kvalifikácii − najrýchlejšie kolo kvalifikácie) ÷ najrýchlejšie kolo × 100 %; len ak sú známe oba časy |
-| Odstup od tímového kolegu | (kolo jazdca − kolo kolegu) ÷ kolo kolegu × 100 %; záporná hodnota = rýchlejší. Porovnanie v rovnakom aute, preto menej závisí od kvality auta |
-| Z kvalifikácie do cieľa | pozícia v kvalifikácii − cieľová pozícia, len dokončené preteky; na rozdiel od získaných pozícií začína od kvalifikácie, takže penalizácia na štarte sa počíta jazdcovi |
-| Odjazdená dĺžka pretekov | odjazdené kolá ÷ kolá víťaza × 100 %, pre každého štartujúceho; ukazuje, ako ďaleko sa dostal jazdec, ktorý nedokončil |
-| Rozptyl zastávok (IQR) | horný kvartil − dolný kvartil času čistých zastávok tímu (od štyroch zastávok); menej = vyrovnanejšia posádka |
-| Podiel zastávok so zdržaním | zastávky so zdržaním ÷ všetky zastávky tímu |
-| Priemer cieľovej pozície za 3 kolá | priemer dokončených pozícií v danom kole a dvoch predchádzajúcich; nedokončené preteky sa vynechávajú |
-| Hodnotenie (náš priemer) | priemer hodnotení prepočítaných na 0–100; nejde o celkové hodnotenie z hry, ktorého váhy v uloženej hre nie sú |
-
-### 2.6 Používateľské rozhranie
+### 2.4 User interface (UI) a správa dát
 
 **Stránky:** prehľad sezóny, sezóny, preteky (výsledky, kvalifikácia, tréningy FP1–FP3, zastávky
 s rozkladom na fázy, ocenenia), jazdci (štatistiky, súboj s kolegom, hodnotenia, zmluva, profil,
@@ -471,16 +545,79 @@ ak majú minimálnu vzorku, a odkazujú do pracovného priestoru.
 „Import the save again“ pri kariére importovanej pred pridaním rozšírených údajov, alebo návrhy
 dvojíc na porovnanie jazdcov) a chybovú stránku s odkazmi späť do aplikácie.
 
-### 2.7 Bezpečnosť a ochrana súkromia
+**Správa dát.** Sekcia *Data* obsahuje import uloženej hry so správou o overení, históriu importov
+(počty vložených, zmenených a nezmenených riadkov) a zoznam kariér v pracovnom priestore, kde sa dá
+kariéra zmazať a skopírovať súkromný odkaz na otvorenie toho istého priestoru na inom zariadení.
+Novšia uložená hra tej istej kariéry sa importuje pod rovnakým názvom a záznamy aktualizuje.
 
-- Uložená hra je osobný údaj: spracuje sa v prehliadači a na server ide len vybraný obsah.
-- Súbor ani dáta z prehliadača sa nikdy nespúšťajú; server ich považuje za nedôveryhodné a celé overí.
-- Prístup k dátam má len držiteľ tajného odkazu pracovného priestoru (128 náhodných bitov, cookie
-  `httpOnly`). Pracovné priestory neotvorené 90 dní sa zmažú.
-- Prihlasovacie údaje k databáze sú len v premenných prostredia na serveri, nikdy v repozitári ani v
-  kóde pre prehliadač. Pre núdzové situácie existuje vypínač importov (`DISABLE_WEB_IMPORTS=1`).
+### 2.5 Data analytics - štatistiky a porovnávanie výkonu
 
-### 2.8 Testovanie
+Výber definícií (úplný zoznam v [`docs/ANALYTICS_METHODOLOGY.md`](docs/ANALYTICS_METHODOLOGY.md)):
+
+| Ukazovateľ | Definícia |
+|---|---|
+| Štarty | výsledky hlavných pretekov okrem DNS; šprinty nie sú štarty |
+| Priemerná cieľová pozícia | priemer pozícií len z dokončených pretekov (nedokončené sa nedopočítavajú) |
+| Podiel DNF | počet DNF ÷ počet štartov |
+| Súboj s kolegom | v pretekoch, kde štartovali obaja: dokončenie vyhráva nad nedokončením; ak nedokončil ani jeden, bod nedostane nikto |
+| Poradie šampionátu | body zostupne, pri rovnosti viac víťazstiev, potom viac druhých miest atď. |
+| Medián čistej zastávky | medián času zastávok bez zdržania; medián preto, lebo pár veľmi pomalých zastávok by priemer skreslil |
+| Pohár mechanikov | súčet bodov za ocenenie najrýchlejšej zastávky v sezóne |
+| Body, ktoré ešte zostávajú | zostávajúce hlavné preteky × najviac bodov za jedny hlavné preteky v tejto sezóne + zostávajúce šprinty × najviac bodov za šprint; jazdec môže titul ešte získať, ak jeho body + tento súčet dosiahnu body lídra |
+| Víťazstvá z pole position | počet hlavných pretekov, ktoré vyhral jazdec z 1. miesta kvalifikácie, z pretekov so známym pole aj víťazom |
+| Forma | posledných päť výsledkov hlavných pretekov jazdca v poradí kôl |
+| Zostatok v čase | zostatok na konci dňa *d* = zostatok k dátumu uloženia − súčet transakcií po dni *d* |
+| Odstup od pole position | (najlepšie kolo jazdca v kvalifikácii − najrýchlejšie kolo kvalifikácie) ÷ najrýchlejšie kolo × 100 %; len ak sú známe oba časy |
+| Odstup od tímového kolegu | (kolo jazdca − kolo kolegu) ÷ kolo kolegu × 100 %; záporná hodnota = rýchlejší. Porovnanie v rovnakom aute, preto menej závisí od kvality auta |
+| Z kvalifikácie do cieľa | pozícia v kvalifikácii − cieľová pozícia, len dokončené preteky; na rozdiel od získaných pozícií začína od kvalifikácie, takže penalizácia na štarte sa počíta jazdcovi |
+| Odjazdená dĺžka pretekov | odjazdené kolá ÷ kolá víťaza × 100 %, pre každého štartujúceho; ukazuje, ako ďaleko sa dostal jazdec, ktorý nedokončil |
+| Rozptyl zastávok (IQR) | horný kvartil − dolný kvartil času čistých zastávok tímu (od štyroch zastávok); menej = vyrovnanejšia posádka |
+| Podiel zastávok so zdržaním | zastávky so zdržaním ÷ všetky zastávky tímu |
+| Priemer cieľovej pozície za 3 kolá | priemer dokončených pozícií v danom kole a dvoch predchádzajúcich; nedokončené preteky sa vynechávajú |
+| Hodnotenie (náš priemer) | priemer hodnotení prepočítaných na 0–100; nejde o celkové hodnotenie z hry, ktorého váhy v uloženej hre nie sú |
+
+**Porovnávanie a súvislosti.** Porovnanie jazdcov aj tímov ukazuje rovnaké ukazovatele vedľa seba
+(do šiestich naraz, za sezónu alebo celú kariéru) a zvýrazní najlepšiu hodnotu. Súvislosti v dátach
+hľadajú zistenia sezóny (napr. najtesnejší súboj kolegov) a analytický pracovný priestor (2.4), kde sa
+dajú ukazovatele zobraziť pod sebou na spoločnej osi kôl. Ide o opis odohranej časti sezóny; korelácia
+sa nevydáva za príčinu.
+
+### 2.6 AI/ML analytický modul
+
+**Stav: plánované, zatiaľ neimplementované.** Aplikácia dnes neobsahuje žiadny model strojového učenia.
+Modul sa doplní, keď bude k dispozícii dosť dát (pozri obmedzenia v 1.6). Navrhovaný postup:
+
+1. **Rozpoznávanie vzorcov bez predpovedí.** Zhlukovanie jazdcov podľa ich deviatich hodnotení
+   (`driver_attributes`) na typy, napríklad „silný v kvalifikácii“ a „silný v pretekoch“, a overenie,
+   či sa typy líšia aj vo výsledkoch.
+2. **Sila jazdcov a tímov.** Model Bradley–Terry [24] z párových súbojov v každých pretekoch (kto
+   skončil pred kým). Výstupom je odhad sily s mierou neistoty; pri malej vzorke bude neistota veľká a
+   aplikácia ju musí ukázať.
+3. **Odpovede na otázky používateľa.** Pevná sada otázok (napr. „kto získal najviac pozícií od
+   kvalifikácie?“), každá priradená k existujúcemu výpočtu v `src/lib/analytics`. Odpoveď je vždy
+   výpočet z dát s odkazom na stránku, kde sa dá overiť; prípadný jazykový model by otázku len
+   priradil k dotazu, nikdy by nevytváral čísla.
+
+Pravidlá: experimentálne výstupy budú v samostatnej, zreteľne označenej časti aplikácie, nikdy medzi
+nameranými údajmi; model sa vyhodnotí na dátach, ktoré pri učení nevidel, a porovná sa so základnou
+metódou. Ak model základnú metódu neprekoná, práca to uvedie ako výsledok.
+
+### 2.7 Predictive analytics a hypotetické scenáre
+
+**Stav: plánované, zatiaľ neimplementované.**
+
+- **Hypotetické scenáre bez predpovede.** Aplikácia už počíta, koľko bodov ešte zostáva a kto môže
+  titul ešte získať (2.5). Na to nadviaže scenár „čo ak“: používateľ zadá výsledky zvyšných pretekov a
+  aplikácia podľa pravidiel bodovania danej sezóny prepočíta poradie. Ide o výpočet, nie odhad.
+- **Predikcia výsledkov.** Z odhadnutej sily (2.6) sa simuláciou mnohých možných priebehov zvyšných
+  pretekov (metóda Monte Carlo) určí pravdepodobnosť umiestnenia v šampionáte.
+- **Vyhodnotenie presnosti.** Model sa naučí na prvých *k* kolách a predpovedá kolo *k + 1*; postupne
+  pre všetky kolá. Presnosť sa meria Brierovým skóre [25] a porovná s jednoduchou predpoveďou podľa
+  aktuálneho poradia. Na to sú vhodné opakované importy tej istej kariéry, ktoré aplikácia už uchováva.
+- **Obmedzenia** sa zobrazia pri každej predpovedi: veľkosť vzorky, neistota a to, že model opisuje
+  simuláciu hry, nie skutočnú Formulu 1.
+
+### 2.8 Testing a vyhodnotenie systému
 
 Automatické testy (Vitest) bežia na skutočnom SQL (PGlite, PostgreSQL vo WebAssembly):
 
@@ -492,23 +629,15 @@ Automatické testy (Vitest) bežia na skutočnom SQL (PGlite, PostgreSQL vo WebA
 | Import | transakčný návrat pri chybe, duplicitný súbor, historický tím jazdca, oddelenie pracovných priestorov, nahradenie rozšírených údajov pri opakovanom importe, zmluva s dvoma vlastníkmi je odmietnutá na úrovni aplikácie aj databázy |
 | Vyhľadávanie | index vyhľadávania obsahuje len záznamy aktuálneho pracovného priestoru |
 | Parametre a zistenia | body v kole so šprintom, poradie po kole, odstupy len z časov kôl, medzery pri nedokončených pretekoch, kvartily, zistenia len nad minimálnou vzorkou |
+| Farby a najlepšia hodnota | rozlíšiteľnosť farieb tímov aj po simulácii porúch farebného videnia, rôzne farby pre kolegov z tímu, určenie najlepšej hodnoty pri zhode na zobrazenú presnosť |
 
-Stav k 18. 12. 2026 (Build 0.1.19): **85 testov prešlo**; test na reálnej uloženej hre sa spúšťa len
+Stav k 18. 12. 2026 (Build 0.1.20): **95 testov prešlo**; test na reálnej uloženej hre sa spúšťa len
 lokálne cez premennú `F1M24_SAMPLE_SAV`, lebo uložená hra sa do repozitára neukladá (naposledy prešiel
-v Build 0.1.16; verzie 0.1.17 – 0.1.19 import nemenia). Okrem toho
+v Build 0.1.16; verzie 0.1.17 – 0.1.20 import nemenia). Okrem toho
 kontrola typov (`tsc`), lint a produkčný build bez chýb a vizuálna kontrola stránok v prehliadači
 (Playwright).
 
-### 2.9 Nasadenie a verzovanie
-
-Kód je na GitHube, každá zmena prechádza pull requestom do vetvy `main`. Vercel po zlúčení
-automaticky zostaví aplikáciu, spustí migrácie databázy a nasadí novú verziu. Číslo verzie
-`Build 0.1.N` sa počíta z počtu commitov a zobrazuje sa v pätičke spolu s identifikátorom commitu,
-takže je vždy jasné, ktorá verzia beží.
-
-### 2.10 Výsledky
-
-Import reálnej uloženej hry (kariéra s vlastným tímom, stav k 20. 5. 2024, odohraných 7 z 24 pretekov):
+**Výsledky na reálnej uloženej hre.** Import reálnej uloženej hry (kariéra s vlastným tímom, stav k 20. 5. 2024, odohraných 7 z 24 pretekov):
 
 | Údaj | Počet |
 |---|---|
@@ -524,13 +653,16 @@ Import reálnej uloženej hry (kariéra s vlastným tímom, stav k 20. 5. 2024, 
 Body vypočítané z výsledkov sa zhodovali s tabuľkou šampionátu z hry pre všetkých jazdcov a import
 nehlásil žiadnu chybu konzistencie.
 
-### 2.11 Obmedzenia a ďalší vývoj
+**Obmedzenia a ďalší vývoj.**
 
 - Podporovaná je len hra F1 Manager 24 (overené na builde 1.11.0).
 - Význam niektorých hodnôt (pozície 6 a 7 v zmluvách, jednotky vlastností súčiastok) nie je overený.
 - Účty používateľov nahrádza súkromný odkaz; pri jeho strate sa k dátam nedá dostať.
 - Možný ďalší vývoj: podpora F1 Manager 23, export do CSV, porovnanie dvoch kariér, vývoj hodnotení
   jazdcov medzi dvoma importmi.
+- Podpora ďalších simulátorov: nový zdroj znamená nový adaptér, ktorý vytvorí rovnaký kanonický
+  dataset (2.1); databáza, analytika ani rozhranie sa nemenia.
+- Kapitoly 2.6 a 2.7 (AI/ML a predikcie) podľa návrhu vyššie.
 
 ---
 
@@ -541,8 +673,10 @@ databázu kariéry a ukáže z nej štatistiky. Analýzou formátu sa zistilo, �
 komprimované databázy SQLite, z ktorých aplikácia číta výsledky, tréningy, zastávky v boxoch, zmluvy,
 financie, budovy aj vývoj súčiastok. Dátový model v PostgreSQL uchováva historickú príslušnosť jazdcov
 k tímom, poradia odvodzuje z výsledkov a integritu vynucuje obmedzeniami priamo v databáze. Správnosť
-importu potvrdila zhoda bodov s tabuľkou šampionátu z hry a 62 automatických testov. Výsledkom je
+importu potvrdila zhoda bodov s tabuľkou šampionátu z hry a 95 automatických testov. Výsledkom je
 verejná webová aplikácia, v ktorej si každý hráč bez inštalácie pozrie analýzu vlastnej kariéry.
+Modul strojového učenia a predikcie (kapitoly 2.6 a 2.7) sú zatiaľ navrhnuté, ale neimplementované;
+ich realizácia a vyhodnotenie presnosti sú hlavným krokom ďalšieho vývoja.
 
 *(Záver je návrh; pred odovzdaním ho treba doplniť o vlastné hodnotenie a prínos práce.)*
 
@@ -550,7 +684,7 @@ verejná webová aplikácia, v ktorej si každý hráč bez inštalácie pozrie 
 
 ## Zdroje
 
-Bibliografické údaje zdrojov [2], [3], [10], [11], [12] boli overené vyhľadaním (december 2026).
+Bibliografické údaje zdrojov [2], [3], [10], [11], [12], [21] – [25] boli overené vyhľadaním (december 2026).
 Pred citovaním v texte práce ich treba prečítať a citovať konkrétne strany.
 
 1. Frontier Developments. *F1 Manager 24*. Videohra, vydaná 23. 7. 2024. Dátum vydania napr.
@@ -595,6 +729,15 @@ Pred citovaním v texte práce ich treba prečítať a citovať konkrétne stran
 20. MACHADO, G. M., OLIVEIRA, M. M., FERNANDES, L. A. F. A Physiologically-based Model for Simulation
     of Color Vision Deficiency. *IEEE Transactions on Visualization and Computer Graphics*, 2009,
     15(6), s. 1291 – 1298.
+21. RUSSELL, S., NORVIG, P. *Artificial Intelligence: A Modern Approach*. 4. vyd. Hoboken: Pearson,
+    2020. ISBN 978-0-13-461099-3.
+22. MITCHELL, T. M. *Machine Learning*. New York: McGraw-Hill, 1997.
+23. HASTIE, T., TIBSHIRANI, R., FRIEDMAN, J. *The Elements of Statistical Learning: Data Mining,
+    Inference, and Prediction*. 2. vyd. New York: Springer, 2009. DOI 10.1007/978-0-387-84858-7.
+24. BRADLEY, R. A., TERRY, M. E. Rank Analysis of Incomplete Block Designs: I. The Method of Paired
+    Comparisons. *Biometrika*, 1952, roč. 39, č. 3/4, s. 324–345.
+25. BRIER, G. W. Verification of Forecasts Expressed in Terms of Probability. *Monthly Weather
+    Review*, 1950, roč. 78, č. 1, s. 1–3.
 
 Zoznam konzultovaných technických zdrojov s poznámkou, čo sa z nich prevzalo:
 [`docs/RESEARCH_SOURCES.md`](docs/RESEARCH_SOURCES.md).

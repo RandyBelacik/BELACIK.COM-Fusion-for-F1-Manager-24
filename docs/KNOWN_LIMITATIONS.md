@@ -17,7 +17,7 @@
 | Data | The game's own per-season record (driver page) can differ from the totals derived from imported results; both appear on the driver page and are not reconciled | Investigate which sessions the game counts |
 | UI | Grid preferences (columns, row density) are stored per browser, not per workspace | By design (no accounts) |
 | Tests | Browser parsing is tested in Node (same code path) and manually in Chromium; no Playwright suite in CI | Planned |
-| AI/ML | Not started (thesis 2.6–2.7) | Planned, intentionally deferred |
+| AI/ML, predictions | Not implemented; theory (1.6) and design (2.6–2.7) written | Planned; outputs will be separate from measured data and labelled |
 | Data | The F1M24 adapter never produces the statuses DSQ or DNS (the save's result tables do not mark them), so those counts are always 0 for real saves; values the save holds but are not stored (each driver's race fastest-lap time, qualifying stage and Q1/Q2 laps, career start date) are listed in docs/DATA_INVENTORY.md | Extend the adapter |
 | UI | No global season switcher: Overview, Calendar, Analysis and Operations each keep their own `?season=` | Planned |
 | Design | Independent review ended at 7.95/10 (target 9): uniform panel structure, no row actions in tables, overview standings not linked to its chart, breadcrumb depth follows the navigation | See docs/design/CRITIC_REVIEW.md |

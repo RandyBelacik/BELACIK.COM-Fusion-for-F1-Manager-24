@@ -4,6 +4,17 @@ Builds are numbered `0.1.N`, where N is the number of commits on `main` (see
 `scripts/build-number.mjs`); the current build is shown in the site footer. Entries are grouped by
 release; each release lists the build it ends with.
 
+## Thesis outline and documentation (Build 0.1.21)
+
+Changed
+- `MATURITNA_PRACA.md` follows the approved thesis outline: new theory chapter 1.6 (AI and machine
+  learning: concepts, model evaluation, limits of simulator data), practical chapters renumbered 2.1–2.8,
+  and chapters 2.6 (AI/ML module) and 2.7 (predictions and what-if scenarios) written as designs, clearly
+  marked as not implemented. Five sources added (Russell and Norvig, Mitchell, Hastie et al., Bradley and
+  Terry, Brier).
+- README: shorter introduction with links, roadmap, corrected navigation labels and font credits.
+- Project overview, development progress and known limitations aligned with the outline.
+
 ## Design revision (Build 0.1.20)
 
 Process

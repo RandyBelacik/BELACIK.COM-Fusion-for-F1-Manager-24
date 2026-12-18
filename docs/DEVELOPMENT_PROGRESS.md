@@ -88,4 +88,6 @@ _Last updated: 2026-12-18_
    development timeline, monthly cash flow and cost-cap spend, contract expiry timeline; a global season
    switcher; pinned cursor slices with a delta readout in the workspace.
 5. Optional accounts that can claim a workspace; IP rate limiting.
-6. Thesis chapters 2.6–2.7 (AI/ML, predictive analytics) if kept in scope.
+6. Thesis chapters 2.6–2.7 (AI/ML, predictive analytics): in scope per the approved outline; design in
+   `MATURITNA_PRACA.md` (clustering of ratings, Bradley–Terry strength, what-if standings, Monte Carlo odds
+   evaluated with the Brier score), to be built in a separate, labelled section as data allows.
