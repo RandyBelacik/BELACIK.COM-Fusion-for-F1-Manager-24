@@ -5,6 +5,15 @@
   "license": "UNLICENSED",
   "type": "module",
   "description": "BELACIK.COM Fusion (for F1 Manager 24): database and analytics system for motorsport simulation data (F1 Manager 24 first).",
+  "homepage": "https://github.com/RandyBelacik/BELACIK.COM-Fusion-for-F1-Manager-24#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RandyBelacik/BELACIK.COM-Fusion-for-F1-Manager-24.git"
+  },
+  "bugs": {
+    "url": "https://github.com/RandyBelacik/BELACIK.COM-Fusion-for-F1-Manager-24/issues"
+  },
+  "author": "Randy Belacik",
   "engines": {
     "node": ">=22"
   },
