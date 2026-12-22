@@ -146,9 +146,8 @@ was kept until Build 0.1.28 and then gave way to the magenta of the supplied loc
 
 ## Versioning
 
-`Build 0.1.N`, where N is the commit count of the built commit (`scripts/build-number.mjs`, exposed by
-`next.config.ts` as `NEXT_PUBLIC_BUILD_VERSION`/`NEXT_PUBLIC_BUILD_SHA`). On Vercel's shallow clone the
-script unshallows from the public repository, then falls back to the GitHub API, then to `0.1.dev`.
+`Build 0.1.N`, where N is the number of changes listed in `CHANGELOG.md` (`scripts/build-number.mjs`, exposed by
+`next.config.ts` as `NEXT_PUBLIC_BUILD_VERSION`/`NEXT_PUBLIC_BUILD_SHA`). Without a changelog it is `0.1.dev`.
 Shown at the bottom of the application rail and in the site footer.
 
 ## Components (`src/components`)

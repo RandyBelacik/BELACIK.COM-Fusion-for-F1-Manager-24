@@ -23,15 +23,16 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 | `registry` | Every field the adapter reads is described, every named column and page exists, the data dictionary is current |
 | `raw-explorer` | Profiles hold no text, paging, filters, search by readable name, names checked before SQL, read-only SQL, comparison of two states |
 | `analytics`, `metrics`, `parameters`, `best`, `definitions` | Every metric on hand-built results: retirements, non-starts, sprints, ties, missing data, small samples; the documented definitions match the code |
+| `build-number` | The build number equals the number of changes in the changelog |
 | `analysis-workspace`, `context`, `search`, `color` | Analysis data equal the standings, season carried between pages, search and page links limited to the workspace, distinguishable team colours |
 
 ## Latest results
 
-22 December 2026, before Build 0.1.30 was published:
+22 December 2026, Build 0.1.30; the tests were run again for Build 0.1.98:
 
 | Check | Result |
 |---|---|
-| Tests with a real save | 189 of 189 passed in 18 files |
+| Tests with a real save | 191 of 191 passed in 19 files |
 | Typecheck, ESLint, production build | No errors |
 | Upgrade from Build 0.1.28 on PostgreSQL 16 | Results, points and qualifying of an existing career unchanged; a real save then imported into the same workspace |
 | Import of two real careers | Points agree with the game's championship table |

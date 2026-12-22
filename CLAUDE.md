@@ -76,7 +76,8 @@ docs/               thesis-grade documentation
   `tables/DataGrid` (search, filters, column chooser, density, CSV export); global search and shortcuts live
   in `layout/CommandMenu` and read `/api/search` (workspace-scoped `searchIndex()`). Numbers use `.num`
   (tabular figures); mono only for identifiers. Sentence-case labels, short copy; explanations go in `/docs`.
-- Versions: `Build 0.1.N`, N = commit count (`scripts/build-number.mjs`), shown in the footer.
+- Versions: `Build 0.1.N`, N = number of changelog entries (`scripts/build-number.mjs`), shown in the footer. One entry per
+  change, and the newest `CHANGELOG.md` heading names the resulting build (a test compares them).
 - Thesis context and theory chapters: `MATURITNA_PRACA.md` (Slovak). Keep it in sync with what is implemented.
   Every visible control must work; only real routes in `components/layout/nav.ts`.
 - Security: never commit `.env*`, saves (`*.sav`, `*.db`), or credentials. Uploaded files and

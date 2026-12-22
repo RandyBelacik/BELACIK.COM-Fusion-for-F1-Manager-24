@@ -72,8 +72,8 @@ The first three are guarded by tests or the migration check, so a forgotten run 
 
 The production site runs on Vercel with a Neon PostgreSQL database. `vercel.json` runs the migrations
 during the build when `DATABASE_URL` is set. Saves are parsed in the browser because Vercel functions
-accept at most 4.5 MB per request. The footer shows `Build 0.1.N`, where N is the number of commits
-(`scripts/build-number.mjs`).
+accept at most 4.5 MB per request. The footer shows `Build 0.1.N`, where N is the number of changes
+listed in `CHANGELOG.md` (`scripts/build-number.mjs`). Work that reaches `main` without an entry keeps the number.
 
 Preview deployments should have their own database (a Neon branch): with the production `DATABASE_URL` a preview
 build would migrate the production database.

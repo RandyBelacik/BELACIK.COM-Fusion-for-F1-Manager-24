@@ -457,7 +457,7 @@ flowchart LR
 
 **Nasadenie a verzovanie.** Zdrojový kód je na GitHube vo vetve `main`; pri každej zmene sa
 automaticky kontrolujú typy, štýl kódu, testy a zostavenie (GitHub Actions). Vercel potom spustí migrácie databázy, zostaví aplikáciu a nasadí novú verziu.
-Označenie verzie `Build 0.1.N` sa odvodzuje z počtu commitov a zobrazuje sa v pätičke verejnej stránky
+Označenie verzie `Build 0.1.N` sa odvodzuje z počtu zmien zapísaných v súbore `CHANGELOG.md` a zobrazuje sa v pätičke verejnej stránky
 a v dolnej časti ľavého panela aplikácie, takže je vždy jasné, ktorá verzia beží.
 
 ### 2.2 Data extraction – získavanie dát z F1 Manager 24
@@ -910,7 +910,7 @@ takže overujú aj obmedzenia a transakcie databázy (tabuľka 12).
 | Parametre a zistenia | body v kole so šprintom, poradie po kole, odstupy len z časov kôl, medzery pri nedokončených pretekoch, kvartily, štatistiky za úsek (smerodajná odchýlka, zmena, trend), zistenia len nad minimálnou vzorkou |
 | Farby a najlepšia hodnota | rozlíšiteľnosť farieb tímov aj po simulácii porúch farebného videnia, rôzne farby pre kolegov z tímu, určenie najlepšej hodnoty pri zhode |
 
-Stav k 22. 12. 2026: **189 automatických testov prešlo**, z toho jeden na reálnej uloženej hre. Tento test sa spúšťa
+Stav k 22. 12. 2026: **191 automatických testov prešlo**, z toho jeden na reálnej uloženej hre. Tento test sa spúšťa
 len lokálne cez premennú prostredia `F1M24_SAMPLE_SAV`, pretože uložená hra sa považuje za súkromné údaje používateľa
 a do repozitára sa neukladá. Pri každej verzii sa okrem toho kontrolujú typy (`tsc`), štýl kódu (ESLint) a produkčné
 zostavenie a pred vydaním sa stránky skontrolujú v prehliadači skriptom Playwright (mimo repozitára).
@@ -979,7 +979,7 @@ kariéry a zobrazí z nej overiteľné štatistiky. Tabuľka 14 sumarizuje splne
 | 3. Transakčný import s overením | splnený: schéma Zod, relačné kontroly, jedna transakcia, kontrola voči tabuľke šampionátu z hry |
 | 4. Štatistické ukazovatele | splnený: zdokumentované vzorce, rozlíšenie nameraných a vypočítaných hodnôt, chýbajúca hodnota nie je nula |
 | 5. Webové rozhranie | splnený: verejná aplikácia s analytickým pracovným priestorom, porovnaniami a prevádzkovými údajmi tímov |
-| 6. Oddelenie dát a testovanie | splnený: súkromné pracovné priestory, 189 automatických testov |
+| 6. Oddelenie dát a testovanie | splnený: súkromné pracovné priestory, 191 automatických testov |
 | 7. Strojové učenie a predikcie | čiastočne splnený: teória a návrh (1.6, 2.6, 2.7), implementácia zostáva na ďalší vývoj |
 
 Analýzou formátu sa zistilo, že uložená hra obsahuje komprimované databázy SQLite, z ktorých aplikácia číta
