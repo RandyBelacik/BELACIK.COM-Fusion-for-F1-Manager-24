@@ -5,44 +5,53 @@
 
 **Reads an F1 Manager 24 save and turns your career into a database you can explore.**
 
+Opens the save in your browser, checks it against the game's own championship table and keeps every
+season, race, contract and car part in PostgreSQL.
+
+![Next.js](docs/assets/badges/next.svg)
+![React](docs/assets/badges/react.svg)
+![TypeScript](docs/assets/badges/typescript.svg)
+![Tailwind CSS](docs/assets/badges/tailwind.svg)<br>
+![PostgreSQL](docs/assets/badges/postgresql.svg)
+![SQLite](docs/assets/badges/sqlite.svg)
+![Apache ECharts](docs/assets/badges/echarts.svg)
+![Vercel](docs/assets/badges/vercel.svg)
+
 [**Open the app**](https://belacikcom-fusion-for-f1-manager-24-taupe.vercel.app) ·
 [Documentation](docs/README.md) ·
 [Methodology](docs/ANALYTICS_METHODOLOGY.md) ·
 [Thesis (Slovak)](MATURITNA_PRACA.md) ·
 [Changelog](CHANGELOG.md)
 
-</div>
-
 ![Analysis workspace: three drivers compared over a season on one round axis](docs/screenshots/analysis.png)
 
 <sub>Screenshots show the built-in demo career, which is fictional.</sub>
 
-F1 Manager 24 keeps a career in SQLite databases compressed inside the save file. Fusion opens the file
-in your browser, maps those tables onto its own model, checks the result against the game's championship
-table and stores the career in PostgreSQL.
+</div>
 
-## What it does
+---
 
-- **Follows a championship:** standings, the title fight, a results grid, race pages with gaps, grid to finish,
-  pit stops and weather, and a printable season report.
-- **Explains a driver or a car:** qualifying and race pace, teammate comparison, form, ratings, contract,
-  reliability, results by circuit type.
-- **Analyses:** up to five drivers and four measures on one shared cursor, with range statistics and CSV export.
-- **Shows the team behind it:** the driver market, finances, car parts, facilities and pit crews.
+## Features
 
-**It keeps the history the game deletes.** When a season ends, the game removes its qualifying, practice, pit stop
-stages and transactions. Fusion keeps the state of every save you import and compares any two dates.
-
-**It opens the raw data.** The Data explorer reads every table of a save in your browser, with the known meaning of
-each field, linked records, filters and read-only SQL. A coverage page shows how far each field is understood and used.
-
-**It says where a value comes from.** Each figure is either stored by the game or calculated with a
-[published formula](docs/ANALYTICS_METHODOLOGY.md). A missing value is "—", never 0.
-
-| | |
+| Feature | What you get |
 |---|---|
-| ![Constructor page: the points gap to the next constructor in parts, and the rounds that made it](docs/screenshots/gap.png) | A standings table says how far a constructor is behind. Fusion splits the gap into the better car of each race, the other car and sprints, and lists the rounds that made most of it. |
-| ![Data explorer: tables by area, records with resolved names and the inspector of one record](docs/screenshots/explorer.png) | ![Race page: classification with gaps, places gained and overtakes](docs/screenshots/race.png) |
+| <img src="docs/assets/icons/trophy.svg" width="20" align="absmiddle" alt=""> **Championship** | Standings after every round, the title fight, a results grid and a printable season report |
+| <img src="docs/assets/icons/flag.svg" width="20" align="absmiddle" alt=""> **Race weekends** | Gaps, grid to finish, overtakes, pit stops, weather and safety cars |
+| <img src="docs/assets/icons/user-round.svg" width="20" align="absmiddle" alt=""> **Drivers** | Qualifying and race pace, teammate comparison, form, ratings and contract |
+| <img src="docs/assets/icons/shield.svg" width="20" align="absmiddle" alt=""> **Constructors** | Both cars against the field, and the points gap to the rival split into its parts |
+| <img src="docs/assets/icons/activity.svg" width="20" align="absmiddle" alt=""> **Analysis** | Up to five drivers and four measures on one shared cursor, range statistics, CSV export |
+| <img src="docs/assets/icons/coins.svg" width="20" align="absmiddle" alt=""> **Operations** | Driver market, finances, car development, facilities and pit crews |
+| <img src="docs/assets/icons/history.svg" width="20" align="absmiddle" alt=""> **Career history** | Keeps the qualifying, practice, pit stops and transactions the game deletes, and compares any two dates |
+| <img src="docs/assets/icons/table-properties.svg" width="20" align="absmiddle" alt=""> **Data explorer** | Every raw table of a save in your browser, with field meanings, linked records and read-only SQL |
+| <img src="docs/assets/icons/calculator.svg" width="20" align="absmiddle" alt=""> **Traceability** | Each figure is stored by the game or calculated with a [published formula](docs/ANALYTICS_METHODOLOGY.md); a missing value is "—", never 0 |
+| <img src="docs/assets/icons/lock.svg" width="20" align="absmiddle" alt=""> **Privacy** | No account; the save file stays on your device and only the extracted career is stored |
+
+## Screenshots
+
+| Race weekend | Data explorer |
+|---|---|
+| ![Race page: classification with gaps, places gained and overtakes](docs/screenshots/race.png) | ![Data explorer: tables by area, records with resolved names and the inspector of one record](docs/screenshots/explorer.png) |
+| **Where the points went**<br>A standings table says how far a constructor is behind. Fusion splits the gap into the better car of each race, the other car and sprints, and lists the rounds that made most of it. | ![Constructor page: the points gap to the next constructor in parts, and the rounds that made it](docs/screenshots/gap.png) |
 
 ## What it cannot show
 
@@ -72,9 +81,17 @@ flowchart LR
   D --> E["Metrics and pages"]
 ```
 
-Next.js, React, TypeScript, PostgreSQL with Drizzle, sql.js and Apache ECharts. Standings and statistics are
-calculated from the stored results on every request, so they always agree with the data. Read more:
-[architecture](docs/SYSTEM_ARCHITECTURE.md) · [save format](docs/SAVE_FORMAT.md) ·
+| Technology | What it does here |
+|---|---|
+| Next.js, React, TypeScript | Pages, server components and the import endpoint |
+| Tailwind CSS | Interface, with its own [design system](docs/UI_DESIGN_SYSTEM.md) |
+| PostgreSQL, Drizzle ORM | Relational model, constraints and migrations |
+| SQLite (sql.js) | Opens the databases inside the save, in the browser |
+| Apache ECharts | Interactive charts |
+| Vercel, Neon | Hosting and the production database |
+
+Standings and statistics are calculated from the stored results on every request, so they always agree with the
+data. Read more: [architecture](docs/SYSTEM_ARCHITECTURE.md) · [save format](docs/SAVE_FORMAT.md) ·
 [data dictionary](docs/DATA_DICTIONARY.md) · [career history](docs/SNAPSHOTS.md) ·
 [database](docs/DATABASE_DESIGN.md)
 
@@ -108,7 +125,16 @@ their own licences.
 
 [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) (GPL-3.0) was read for orientation on the
 save format; no code from it is used. Typefaces: Archivo and JetBrains Mono, SIL Open Font License.
+Icons: [Lucide](https://lucide.dev) (ISC) and [Simple Icons](https://simpleicons.org) (CC0); the logos belong to their owners.
 
 F1 Manager 24 is a product of Frontier Developments. F1 and related marks are trademarks of Formula One
 Licensing B.V. This project is not affiliated with or endorsed by Frontier Developments, Formula 1 or
 the FIA.
+
+---
+
+<div align="center">
+
+Made by [**Randy Belacik**](https://github.com/RandyBelacik) · practical part of a maturitná práca
+
+</div>

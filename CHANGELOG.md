@@ -4,6 +4,12 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## README (Build 0.1.99)
+
+Changed
+- README: technology badges, a feature table with the icons of the application, a technology table and one
+  place for the screenshots. Badges and icons are files of the repository, so no outside service has to answer.
+
 ## Build numbers (Build 0.1.98)
 
 Changed
