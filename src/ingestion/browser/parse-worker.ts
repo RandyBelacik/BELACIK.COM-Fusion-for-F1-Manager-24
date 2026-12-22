@@ -13,6 +13,7 @@ import type { ParseMessage, ParseRequest } from "./protocol";
 const post = (m: ParseMessage) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(m);
 
 self.onmessage = async (e: MessageEvent<ParseRequest>) => {
+  const started = performance.now();
   try {
     const { file, careerName } = e.data;
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -26,6 +27,7 @@ self.onmessage = async (e: MessageEvent<ParseRequest>) => {
     const dataset = await extractF1m24(bytes, file.name, { careerName }, { inflate: inflateWeb, openSqlite: openSqliteWeb }, (step, fraction) =>
       post({ type: "progress", step, fraction }),
     );
+    if (dataset.report) dataset.report.durationMs = Math.round(performance.now() - started);
     post({ type: "done", dataset, sha256 });
   } catch (err) {
     const details = err instanceof SchemaMismatchError ? err.details : [];

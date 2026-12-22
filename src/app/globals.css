@@ -6,9 +6,9 @@
  *  - the application (route group "(app)", [data-theme="dark"]) is a dark graphite workspace;
  *  - the public site ("(site)") is light paper. The @theme values below are the light (paper) tokens;
  *    the dark block further down re-declares the same names, so every utility follows the surface.
- * Colour carries data (team colours, chart series, status). One cyan accent is for interaction only;
+ * Colour carries data (team colours, chart series, status). One teal accent is for interaction only;
  * purple marks the single best value in a comparable column (src/lib/analytics/best.ts).
- * Contrast ratios for every text token on every surface: docs/design/team/03-design-system.md.
+ * Contrast ratios for every text token on every surface: docs/archive/design/team/03-design-system.md.
  */
 @theme static {
   --color-bg: #f2f4f6;
@@ -28,24 +28,36 @@
   --color-accent-fill-hover: #0c667b;
   --color-accent-dim: #e3f0f5;
   --color-best: #6a3fc8;
-  --color-brand: #c74634;
+  --color-brand: #b5179e;
   --color-band: #12161b;
   --color-band-2: #232932;
-  --color-cyan: #245d63;
   --color-pos: #2f7a3a;
   --color-warn: #8f5a00;
   --color-neg: #c2341f;
   --color-gold: #8a6a00;
   --color-silver: #5d6874;
   --color-bronze: #8e5326;
+  /* Data marks without an identity, unselected context lines, sequential and diverging table fills. */
+  --color-data: #5d6874;
+  --color-context: #b3bac4;
+  --color-heat-1: #e3f0f5;
+  --color-heat-2: #c3e0ea;
+  --color-heat-3: #9ccddd;
+  --color-heat-4: #6fb4c9;
+  --color-heat-5: #4b9db6;
+  --color-div-neg2: #e9a99d;
+  --color-div-neg1: #f3d3cc;
+  --color-div-mid: #eef0f3;
+  --color-div-pos1: #cfe5d2;
+  --color-div-pos2: #a0cda8;
 
   --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-code), ui-monospace, "SFMono-Regular", monospace;
 
   --radius-sm: 2px;
-  --radius: 4px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
+  --radius: 3px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
 
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
@@ -54,7 +66,6 @@
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 
   /* Surfaces are separated by 1 px rules, not shadows; only floating layers (menus, dialogs) cast one. */
-  --shadow-panel: none;
   --shadow-raised: 0 12px 32px -8px rgb(20 24 29 / 0.28);
 }
 
@@ -74,14 +85,14 @@
 @media screen {
   [data-theme="dark"] {
     color-scheme: dark;
-    --color-bg: #171b21;
-    --color-bg-2: #13171c;
-    --color-panel: #1c2128;
-    --color-elevated: #232932;
-    --color-selected: #22333c;
-    --color-line: #2b323c;
-    --color-line-strong: #3c4552;
-    --color-control: #606a7a;
+    --color-bg: #13171c;
+    --color-bg-2: #0f1317;
+    --color-panel: #1b2027;
+    --color-elevated: #242b34;
+    --color-selected: #20343e;
+    --color-line: #2a313b;
+    --color-line-strong: #3f4956;
+    --color-control: #6c7787;
     --color-fg: #e6e9ed;
     --color-fg-2: #b4bcc7;
     --color-fg-3: #97a1ae;
@@ -91,25 +102,36 @@
     --color-accent-fill-hover: #17738e;
     --color-accent-dim: #233640;
     --color-best: #b9a3ff;
-    --color-brand: #e25a45;
-    --color-band: #12161b;
+    --color-brand: #f04cc0;
+    --color-band: #0f1317;
     --color-band-2: #232932;
-    --color-cyan: #6fc7c0;
     --color-pos: #7cc47f;
     --color-warn: #e2a54a;
     --color-neg: #f2836f;
     --color-gold: #e3b341;
     --color-silver: #c8d4e4;
     --color-bronze: #d6925f;
+    --color-data: #8b97a6;
+    --color-context: #56606d;
+    --color-heat-1: #1f2f37;
+    --color-heat-2: #21454f;
+    --color-heat-3: #235c6b;
+    --color-heat-4: #22687a;
+    --color-heat-5: #22768d;
+    --color-div-neg2: #a8503f;
+    --color-div-neg1: #6e3f38;
+    --color-div-mid: #2a313b;
+    --color-div-pos1: #2f5a47;
+    --color-div-pos2: #357a52;
     --shadow-raised: 0 12px 32px -8px rgb(0 0 0 / 0.6);
     /* Variables built from other variables resolve where declared, so they are re-declared per surface. */
     --section: #4fb6d2;
-    --row-hover: #242930;
-    --matrix-base: #1c2128;
+    --row-hover: #20262e;
+    --matrix-base: #13171c;
     --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2397a1ae' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
   }
   html:has([data-shell="app"]) {
-    background: #171b21;
+    background: #13171c;
     color-scheme: dark;
   }
 }
@@ -150,6 +172,15 @@
     font-stretch: 78%;
     letter-spacing: -0.005em;
   }
+  /* Titles take the heavy italic cut of the BELACIK.COM lockup; figures stay upright. */
+  :is(h1, h2).display,
+  .brand-cut {
+    letter-spacing: 0;
+    word-spacing: 0.08em;
+    font-family: var(--font-cut), var(--font-ui), sans-serif;
+    font-style: italic;
+    font-weight: 800;
+  }
   /* Small muted label above a value or a page title. Sentence case, no letter-spacing. */
   .eyebrow {
     font-size: 0.75rem;
@@ -161,20 +192,28 @@
     color: var(--color-accent);
     text-underline-offset: 3px;
   }
-  .link:hover {
+  .link:hover,
+  :is(p, dd) .link {
     text-decoration: underline;
   }
+  /*
+   * Panel levels. Primary: the answer to the page's question (lighter fill, 2 px top rule), one per page.
+   * Secondary: a 1 px rule above the title, no box. Well: plot areas and raw data.
+   */
   .panel {
     background: var(--color-panel);
-    border: 1px solid var(--color-line);
     border-radius: var(--radius-md);
   }
-  /* Cards that link somewhere: the border darkens on hover, nothing moves. */
-  .panel-link {
-    transition: border-color 0.15s var(--ease-out);
+  .panel-primary {
+    background: var(--color-panel);
+    border-top: 2px solid var(--color-line-strong);
   }
-  .panel-link:hover {
-    border-color: var(--color-fg-3);
+  .panel-secondary {
+    border-top: 1px solid var(--color-line-strong);
+  }
+  .panel-well {
+    background: var(--color-bg-2);
+    border: 1px solid var(--color-line);
   }
   /* Form controls: one look for inputs and selects (custom chevron, accent focus ring). */
   .field {
@@ -225,46 +264,184 @@
     border-collapse: separate;
     border-spacing: 0;
     font-size: 0.8125rem;
+    line-height: 1.25rem;
   }
   .table-data thead th {
     position: sticky;
     top: 0;
     z-index: 1;
-    height: 2rem;
+    height: 1.75rem;
     background: var(--color-elevated);
     color: var(--color-fg-2);
     font-size: 0.75rem;
+    line-height: 1rem;
     font-weight: 500;
     text-align: left;
+    vertical-align: middle;
     padding: 0 0.75rem;
-    border-bottom: 1px solid var(--color-line-strong);
     white-space: nowrap;
   }
-  .table-data tbody td {
-    height: 2.25rem;
-    padding: 0.25rem 0.75rem;
+  .table-data tbody td,
+  .table-data tbody th {
+    height: 1.75rem;
+    padding: 0 0.75rem;
     border-bottom: 1px solid var(--color-line);
+    vertical-align: middle;
+    text-align: left;
+    font-weight: 400;
     white-space: nowrap;
   }
-  .table-data.compact tbody td {
-    height: 2rem;
-    padding-top: 0.125rem;
-    padding-bottom: 0.125rem;
+  .table-data.comfortable tbody :is(td, th) {
+    height: 2.25rem;
   }
-  .table-data tbody tr:last-child td {
+  .table-data.compact tbody :is(td, th) {
+    height: 1.5rem;
+  }
+  @media (pointer: coarse) {
+    .table-data tbody :is(td, th) {
+      height: 2.5rem;
+    }
+  }
+  .table-data tbody tr:last-child > * {
     border-bottom: 0;
-  }
-  .table-data tbody tr {
-    transition: background-color 0.15s var(--ease-out);
   }
   .table-data tbody tr:hover {
     background: var(--row-hover);
   }
+  /* The next round of a calendar. */
+  .table-data tbody tr.row-next > * {
+    border-top: 1px solid var(--color-control);
+    border-bottom: 1px solid var(--color-control);
+  }
+  .table-data tbody tr.group-row > * {
+    height: 28px;
+    padding-top: 0.5rem;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-fg-3);
+  }
+  .table-data tbody tr.group-row:hover {
+    background: none;
+  }
   .table-data tbody tr[aria-selected="true"] {
     background: var(--color-selected);
   }
-  .table-data tbody tr[aria-selected="true"] > :first-child {
+  .table-data tbody tr[aria-selected="true"] > :first-child,
+  .table-data tbody tr[data-active="true"] > :first-child {
     box-shadow: inset 2px 0 0 var(--color-accent);
+  }
+  /* A row whose first link opens it: the link covers the row, other links stay on top. */
+  .row-link {
+    position: relative;
+  }
+  .row-link a.row-main::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .row-link a:not(.row-main),
+  .row-link input,
+  .row-link button {
+    position: relative;
+    z-index: 1;
+  }
+  /* The first column stays in view while a wide table scrolls sideways. */
+  .pin-first :is(th, td):first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--pin-bg, var(--color-bg));
+  }
+  .pin-first thead th:first-child {
+    z-index: 2;
+    background: var(--color-elevated);
+  }
+  .panel-primary .pin-first {
+    --pin-bg: var(--color-panel);
+  }
+  .pin-first tbody tr:hover > :first-child {
+    background: var(--row-hover);
+  }
+  /* Column priority: in a narrow pane the least important columns go first. Identity and value always stay. */
+  .cq {
+    container-type: inline-size;
+  }
+  @container (max-width: 720px) {
+    .p3 {
+      display: none;
+    }
+  }
+  @container (max-width: 520px) {
+    .p2 {
+      display: none;
+    }
+  }
+  .resizer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 9px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .resizer::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    right: 0;
+    width: 1px;
+    background: transparent;
+  }
+  thead:hover .resizer::after {
+    background: var(--color-line-strong);
+  }
+  .resizer:hover::after,
+  .resizer:focus-visible::after {
+    background: var(--color-accent);
+    width: 2px;
+  }
+  .heat-1 { background: var(--color-heat-1); }
+  .heat-2 { background: var(--color-heat-2); }
+  .heat-3 { background: var(--color-heat-3); }
+  .heat-4 { background: var(--color-heat-4); }
+  .heat-5 { background: var(--color-heat-5); }
+  .div-neg2 { background: var(--color-div-neg2); }
+  .div-neg1 { background: var(--color-div-neg1); }
+  .div-mid { background: var(--color-div-mid); }
+  .div-pos1 { background: var(--color-div-pos1); }
+  .div-pos2 { background: var(--color-div-pos2); }
+  @media screen {
+    [data-theme="dark"] :is(.heat-4, .heat-5, .div-neg2, .div-pos2) {
+      color: #fff !important;
+    }
+  }
+  /* Supporting text on a filled cell takes the cell's own colour; grey would sink into the fill. */
+  :is([class*="heat-"], [class*="div-"]) .text-fg-3 {
+    color: inherit !important;
+  }
+  /* Raw save tables: wide and dense, so cells hold one line and headers stay readable while scrolling. */
+  .raw-table {
+    width: auto;
+    min-width: 100%;
+  }
+  .icon-btn {
+    display: inline-flex;
+    width: 1.75rem;
+    height: 1.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius);
+    color: var(--color-fg-2);
+  }
+  .icon-btn:hover:not(:disabled) {
+    background: var(--color-elevated);
+    color: var(--color-fg);
+  }
+  .icon-btn:disabled {
+    color: var(--color-fg-disabled);
   }
   /* Best value in a comparable column (timing-screen purple); rule in src/lib/analytics/best.ts. */
   .best {
@@ -274,7 +451,7 @@
   .table-data .r {
     text-align: right;
   }
-  /* Season results grid (drivers x rounds). Outcome tints: body text 12.5:1 or more, small sprint numbers (fg-2) 5.8:1 or more. */
+  /* Season results grid (drivers x rounds). The result is always printed, so the tint is the second cue. */
   .matrix {
     border-collapse: separate;
     border-spacing: 0;
@@ -315,49 +492,41 @@
     border-bottom: 0;
   }
   .m-p1 {
-    background: color-mix(in oklab, #e9c46a 22%, var(--matrix-base));
+    background: #ecd9a0;
   }
   .m-p2 {
-    background: color-mix(in oklab, #b8c0c8 24%, var(--matrix-base));
+    background: #d5dae0;
   }
   .m-p3 {
-    background: color-mix(in oklab, #d9a37a 26%, var(--matrix-base));
+    background: #e6c9b3;
   }
   .m-pts {
-    background: color-mix(in oklab, #9fcf8a 20%, var(--matrix-base));
-  }
-  .m-cls {
-    background: color-mix(in oklab, #a9c7de 14%, var(--matrix-base));
+    background: #dcebe0;
   }
   .m-ret {
-    background: color-mix(in oklab, #e3a092 22%, var(--matrix-base));
+    color: var(--color-neg);
+  }
+  @media screen {
+    [data-theme="dark"] :is(.m-p1, .m-p2, .m-p3) {
+      color: #fff;
+    }
+    [data-theme="dark"] .m-p1 {
+      background: #77653d;
+    }
+    [data-theme="dark"] .m-p2 {
+      background: #5d6570;
+    }
+    [data-theme="dark"] .m-p3 {
+      background: #644535;
+    }
+    [data-theme="dark"] .m-pts {
+      background: #2c4139;
+    }
   }
   /* Static placeholder blocks at the final size; no looping shimmer. */
   .skeleton {
     background: var(--color-elevated);
     border-radius: var(--radius-sm);
-  }
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes pop {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 
@@ -373,12 +542,6 @@
   }
   100% {
     transform: translateX(100%);
-  }
-}
-
-@keyframes grow {
-  from {
-    transform: scaleX(0);
   }
 }
 
@@ -407,15 +570,6 @@ dialog[open]::backdrop,
   opacity: 0.8;
 }
 
-@keyframes shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .menu-pop,
   dialog[open],
@@ -428,8 +582,6 @@ dialog[open]::backdrop,
   }
 }
 
-/* Analysis console: the one deliberately dark working surface (charts read better on it), in the warm
-   charcoal of the header band rather than a generic black. */
 @layer components {
   /* The analysis console sits one step deeper than the panes around it. */
   .console {
@@ -446,10 +598,121 @@ dialog[open]::backdrop,
     border: 1px solid var(--color-line-strong);
     border-radius: 3px;
     font-family: var(--font-sans);
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1rem;
     text-align: center;
     color: var(--color-fg-2);
   }
 }
 
+
+/*
+ * Print: the thesis and season reports are printed from the browser. The dark tokens are screen-only, so paper
+ * gets the light ones; navigation, tools and backgrounds go, tables may break between rows only.
+ */
+@media print {
+  [data-shell="app"] :is(aside, header.app-bar),
+  .no-print,
+  [role="toolbar"],
+  .resizer {
+    display: none !important;
+  }
+  html,
+  body,
+  [data-shell="app"],
+  main {
+    background: #fff !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  .panel,
+  .panel-primary {
+    background: none;
+  }
+  .table-data thead th {
+    position: static;
+    background: none;
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+  .table-data thead {
+    display: table-header-group;
+  }
+  tr,
+  figure,
+  .keep {
+    break-inside: avoid;
+  }
+  [data-scroll] {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  a {
+    color: inherit !important;
+    text-decoration: none;
+  }
+  .m-p1,
+  .m-p2,
+  .m-p3,
+  .m-pts,
+  [class*="heat-"],
+  [class*="div-"],
+  .swatch,
+  .chip {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  @page {
+    margin: 10mm 14mm;
+  }
+}
+@layer components {
+  /* Printed season report: tighter than the application so that a season fits on a few A4 pages. */
+  /* A white team colour needs an edge on paper. */
+  body:not(:has([data-shell="app"])) .swatch {
+    outline: 1px solid var(--color-line-strong);
+  }
+  .report-table :is(td, th) {
+    padding-inline: 0.375rem !important;
+  }
+  @media print {
+    .report-table {
+      font-size: 10.5px;
+    }
+    .report-table tbody :is(td, th) {
+      height: 1.0625rem !important;
+      padding-block: 0 !important;
+      line-height: 1rem;
+    }
+    .report-table thead th {
+      font-size: 10px;
+    }
+    /* 24 rounds have to fit the width of an A4 page. */
+    .matrix {
+      width: 100%;
+      table-layout: fixed;
+      font-size: 9px !important;
+    }
+    .matrix :is(th, td) {
+      min-width: 0 !important;
+      padding: 1.5px 1px !important;
+    }
+    .matrix tr > :first-child {
+      width: 8rem;
+    }
+    .matrix tr > :last-child {
+      width: 2.25rem;
+    }
+    /* Browsers print relative offsets of small text differently, so the sprint number stays inside its own line. */
+    .matrix sup {
+      position: static;
+      vertical-align: super;
+      font-size: 6.5px !important;
+      line-height: 0;
+    }
+  }
+  /* Cut between qualifying stages. */
+  .table-data tbody tr.cut > * {
+    border-bottom: 2px solid var(--color-control);
+  }
+}

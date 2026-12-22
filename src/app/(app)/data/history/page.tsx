@@ -1,84 +1,68 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { History } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
-import { StatusBadge } from "@/components/ui/badge";
-import { ButtonLink, EmptyState, PageSkeleton, TableWrap } from "@/components/ui/misc";
-import { Panel } from "@/components/ui/panel";
-import { fmtBytes, fmtDateTime } from "@/lib/format";
+import { StatTable } from "@/components/tables/stat-table";
+import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { fmtBytes, fmtDate, fmtDateTime } from "@/lib/format";
 import { listImports } from "@/services/data";
 
 export const metadata: Metadata = { title: "Import history" };
 
+const STATUS = { succeeded: "Imported", failed: "Failed", duplicate: "Nothing new", running: "Running" } as const;
+
 export default function HistoryPage() {
   return (
-    <div className="space-y-4">
-      <PageHeader icon={<History strokeWidth={1.75} />} title="Import history" description="Every import attempt, including failed and duplicate ones." actions={<ButtonLink href="/data/import" variant="primary">New import</ButtonLink>} />
+    <>
+      <PageHeader title="Import history" actions={<ButtonLink href="/data/import" variant="primary">Import a save</ButtonLink>} />
       <Suspense fallback={<PageSkeleton />}>
         <HistoryTable />
       </Suspense>
-    </div>
+    </>
   );
 }
 
 async function HistoryTable() {
   await connection();
   const rows = await listImports(200);
-  if (!rows.length) {
-    return (
-      <Panel>
-        <EmptyState icon={<History className="size-8" strokeWidth={1.25} />} title="No imports yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
-      </Panel>
-    );
-  }
+  if (!rows.length) return <EmptyState title="No imports yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />;
   return (
-    <Panel flush>
-      <TableWrap>
-        <table className="table-data">
-          <thead>
-            <tr>
-              <th className="r">#</th>
-              <th>File</th>
-              <th>Adapter</th>
-              <th>Source</th>
-              <th>Status</th>
-              <th className="r">Size</th>
-              <th className="r">Extracted</th>
-              <th className="r">Inserted</th>
-              <th className="r">Updated</th>
-              <th className="r">Unchanged</th>
-              <th>Started</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ imp, sourceName }) => (
-              <tr key={imp.id}>
-                <td className="r num">
-                  <Link href={`/data/history/${imp.id}`} className="text-accent hover:underline">
-                    {imp.id}
-                  </Link>
-                </td>
-                <td className="max-w-72 truncate font-mono text-xs" title={imp.filename}>
-                  {imp.filename}
-                </td>
-                <td className="font-mono text-xs text-fg-2">{imp.adapter}</td>
-                <td className="text-fg-2">{sourceName ?? "—"}</td>
-                <td>
-                  <StatusBadge status={imp.status} />
-                </td>
-                <td className="r num text-fg-3">{fmtBytes(imp.fileBytes)}</td>
-                <td className="r num">{imp.recordsExtracted}</td>
-                <td className="r num">{imp.recordsInserted}</td>
-                <td className="r num">{imp.recordsUpdated}</td>
-                <td className="r num text-fg-3">{imp.recordsSkipped}</td>
-                <td className="text-fg-3">{fmtDateTime(imp.startedAt)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </TableWrap>
-    </Panel>
+    <StatTable
+      id="imports"
+      level="primary"
+      noun={["import", "imports"]}
+      search="Find an import"
+      columns={[
+        { key: "file", label: "File" },
+        { key: "status", label: "Result", filter: "Result" },
+        { key: "career", label: "Career", mute: true, priority: 2 },
+        { key: "state", label: "State of", format: "date", align: "right", title: "In-game date of the save" },
+        { key: "read", label: "Records read", format: "int" },
+        { key: "added", label: "Added", format: "int", priority: 2 },
+        { key: "updated", label: "Updated", format: "int", priority: 2 },
+        { key: "size", label: "Size", align: "right", mute: true, priority: 3 },
+        { key: "at", label: "Imported", align: "right", mute: true },
+      ]}
+      rows={rows.map(({ imp, sourceName }) => {
+        const report = imp.summary?.report;
+        const notes = report?.checks.some((c) => !c.passed);
+        const state = report?.states.find((s) => s.primary)?.asOfDate;
+        return {
+          id: imp.id,
+          href: `/data/history/${imp.id}`,
+          cells: {
+            file: imp.filename,
+            status: { v: notes && imp.status === "succeeded" ? "Imported with warnings" : STATUS[imp.status as keyof typeof STATUS], tone: imp.status === "failed" ? "neg" : notes ? "warn" : imp.status === "succeeded" ? "pos" : "mute" },
+            career: sourceName?.replace(/^F1 Manager 24 · /, ""),
+            state: state ? { v: state, t: fmtDate(state) } : null,
+            read: imp.status === "succeeded" ? imp.recordsExtracted : null,
+            added: imp.status === "succeeded" ? imp.recordsInserted : null,
+            updated: imp.status === "succeeded" ? imp.recordsUpdated : null,
+            size: { v: imp.fileBytes, t: fmtBytes(imp.fileBytes) },
+            at: { v: imp.startedAt.toISOString(), t: fmtDateTime(imp.startedAt) },
+          },
+        };
+      })}
+    />
   );
 }

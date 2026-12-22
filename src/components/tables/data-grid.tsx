@@ -1,9 +1,14 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Columns3, Download, Rows3, Rows4, Search, X } from "lucide-react";
 import clsx from "clsx";
-import { compareValues, SortHeader, type SortDir } from "./sortable";
+import { PanelHeading, type PanelLevel } from "@/components/ui/panel";
+import { downloadCsv } from "@/lib/csv";
+import { useStored } from "@/lib/use-stored";
+import { compareValues, SortHeader, type Sort, type SortDir } from "./sortable";
 
 type Primitive = string | number | boolean | null | undefined;
 
@@ -20,67 +25,107 @@ export type GridColumn<R> = {
   /** Value written to the CSV export; defaults to `sort`. */
   csv?: (r: R) => Primitive;
   render: (r: R) => ReactNode;
-  className?: string;
+  className?: string | ((r: R) => string | undefined);
   /** The identifying column cannot be hidden. */
   locked?: boolean;
   defaultHidden?: boolean;
+  /** 1 always visible, 2 and 3 go first when the table gets narrow. */
+  priority?: 1 | 2 | 3;
 };
 
 export type GridFilter<R> = { key: string; label: string; allLabel: string; value: (r: R) => string | null };
 export type GridToggle<R> = { key: string; label: string; test: (r: R) => boolean; defaultOn?: boolean };
+/** Rows can be ticked and sent on: `href` receives the ticked ids joined by commas. */
+export type GridAction = { label: string; href: string; min?: number; max?: number };
 
-type Density = "comfortable" | "compact";
-type Prefs = { hidden: string[]; density: Density };
+type Density = "default" | "comfortable" | "compact";
+type Prefs = { hidden: string[]; widths: Record<string, number> };
+
+const parsePrefs = (raw: unknown, base: Prefs): Prefs => {
+  const p = (raw ?? {}) as Partial<Prefs>;
+  return {
+    hidden: Array.isArray(p.hidden) ? p.hidden.filter((k): k is string => typeof k === "string") : base.hidden,
+    widths: p.widths && typeof p.widths === "object" ? Object.fromEntries(Object.entries(p.widths).filter(([, v]) => typeof v === "number" && v >= 40 && v <= 900)) : {},
+  };
+};
+const DENSITIES: Density[] = ["default", "comfortable", "compact"];
+const parseDensity = (raw: unknown): Density => DENSITIES.find((d) => d === raw) ?? "default";
 
 /**
- * Data grid used for the long, browsable lists (drivers, constructors, driver market).
- * Toolbar: search, select filters, toggles, row count, column chooser, row density and CSV export of
- * exactly the rows and columns on screen. Column and density choices are remembered per grid in
- * localStorage. The body scrolls inside the panel so the header stays visible.
+ * Every table with tools: sorting (third click restores the original order), search, filters, column chooser and
+ * widths, row density, row selection with actions, and CSV export of exactly the rows and columns on screen.
+ * Column choices are remembered per table, density for all tables. Keyboard on the focused table: arrows move,
+ * Enter opens, x ticks.
  */
 export function DataGrid<R>({
   id,
   rows,
   columns,
   rowKey,
-  initialSort,
+  rowHref,
+  rowClass,
+  initialSort = null,
   tiebreak,
   search,
   filters = [],
   toggles = [],
+  actions = [],
   noun,
   exportName,
   empty = "No rows match these filters.",
-  maxHeight = "min(72vh, 960px)",
+  maxHeight,
+  heading,
+  level = "secondary",
+  source,
+  pinFirst,
+  label,
 }: {
   /** Stable id: storage key for preferences and file name stem. */
   id: string;
   rows: R[];
   columns: GridColumn<R>[];
   rowKey: (r: R) => string | number;
-  initialSort: { key: string; dir: SortDir };
+  /** Where a row leads; the link itself is rendered by the identifying column with class `row-main`. */
+  rowHref?: (r: R) => string | undefined;
+  rowClass?: (r: R) => string | undefined;
+  initialSort?: Sort;
   tiebreak?: (a: R, b: R) => number;
   search?: { label: string; placeholder: string; text: (r: R) => string };
   filters?: GridFilter<R>[];
   toggles?: GridToggle<R>[];
+  actions?: GridAction[];
   noun: [singular: string, plural: string];
   exportName?: string;
   empty?: string;
+  /** Scrolls inside the panel so the header stays visible; only for long lists. */
   maxHeight?: string;
+  heading?: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode };
+  level?: PanelLevel;
+  source?: ReactNode;
+  /** Keep the first column in view while the table scrolls sideways. */
+  pinFirst?: boolean;
+  /** Accessible name when there is no heading. */
+  label?: string;
 }) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [toggleValues, setToggleValues] = useState<Record<string, boolean>>(() => Object.fromEntries(toggles.map((t) => [t.key, t.defaultOn ?? false])));
-  const [sort, setSort] = useState(initialSort);
-  const [prefs, setPrefs] = usePrefs(`grid:${id}`, { hidden: columns.filter((c) => c.defaultHidden).map((c) => c.key), density: "comfortable" });
+  const [sort, setSort] = useState<Sort>(initialSort);
+  const [picked, setPicked] = useState<(string | number)[]>([]);
+  const [active, setActive] = useState<number | null>(null);
+  const [drag, setDrag] = useState<{ key: string; width: number } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [prefs, setPrefs] = useStored<Prefs>(`grid:${id}`, { hidden: columns.filter((c) => c.defaultHidden).map((c) => c.key), widths: {} }, parsePrefs);
+  const [density, setDensity] = useStored<Density>("grid:density", "default", parseDensity);
 
   const options = useMemo(
     () => Object.fromEntries(filters.map((f) => [f.key, [...new Set(rows.map(f.value).filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b))])),
     [filters, rows],
   );
-
   const visible = columns.filter((c) => c.locked || !prefs.hidden.includes(c.key));
-  const sortCol = columns.find((c) => c.key === sort.key);
+  const sortCol = columns.find((c) => c.key === sort?.key);
+  const sortDir = sort?.dir;
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -90,18 +135,19 @@ export function DataGrid<R>({
         filters.every((f) => !filterValues[f.key] || f.value(r) === filterValues[f.key]) &&
         toggles.every((t) => !toggleValues[t.key] || t.test(r)),
     );
-    if (sortCol?.sort) {
+    if (sortCol?.sort && sortDir) {
       const get = sortCol.sort;
-      out.sort((a, b) => compareValues(get(a), get(b), sort.dir) || (tiebreak ? tiebreak(a, b) : 0));
+      out.sort((a, b) => compareValues(get(a), get(b), sortDir) || (tiebreak ? tiebreak(a, b) : 0));
     }
     return out;
-  }, [rows, query, search, filters, filterValues, toggles, toggleValues, sortCol, sort.dir, tiebreak]);
+  }, [rows, query, search, filters, filterValues, toggles, toggleValues, sortCol, sortDir, tiebreak]);
 
   const onSort = (key: string) =>
     setSort((s) => {
-      if (s.key === key) return { key, dir: s.dir === "asc" ? "desc" : "asc" };
       const col = columns.find((c) => c.key === key);
-      return { key, dir: col?.firstDir ?? (col?.align === "right" ? "desc" : "asc") };
+      const first = col?.firstDir ?? (col?.align === "right" ? "desc" : "asc");
+      if (s?.key !== key) return { key, dir: first };
+      return s.dir === first ? { key, dir: first === "asc" ? "desc" : "asc" } : initialSort?.key === key ? { key, dir: first } : initialSort;
     });
 
   const activeFilters = (query.trim() ? 1 : 0) + Object.values(filterValues).filter(Boolean).length;
@@ -109,119 +155,246 @@ export function DataGrid<R>({
     setQuery("");
     setFilterValues({});
   };
+  const toggle = (key: string | number) => setPicked((p) => (p.includes(key) ? p.filter((k) => k !== key) : [...p, key]));
 
-  const exportCsv = () => {
+  const table = () => {
     const cols = visible.filter((c) => c.csv || c.sort);
-    const lines = [cols.map((c) => csvCell(c.label)), ...shown.map((r) => cols.map((c) => csvCell((c.csv ?? c.sort)!(r))))].map((l) => l.join(","));
-    const blob = new Blob([`\ufeff${lines.join("\r\n")}\r\n`], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${exportName ?? id}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const chosen = picked.length ? shown.filter((r) => picked.includes(rowKey(r))) : shown;
+    return { header: cols.map((c) => c.label), body: chosen.map((r) => cols.map((c) => (c.csv ?? c.sort)!(r))) };
+  };
+  const exportCsv = () => {
+    const t = table();
+    downloadCsv(exportName ?? id, t.header, t.body);
+  };
+  const copy = async () => {
+    const t = table();
+    await navigator.clipboard.writeText([t.header, ...t.body].map((r) => r.map((v) => (v == null ? "" : String(v))).join("\t")).join("\n"));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
   };
 
-  const control = "field";
+  const widthStyle = (key: string): CSSProperties | undefined => {
+    const w = drag?.key === key ? drag.width : prefs.widths[key];
+    return w ? { width: w, minWidth: w, maxWidth: w, overflow: "hidden", textOverflow: "ellipsis" } : undefined;
+  };
+  const setWidth = (key: string, width: number | null) => {
+    const widths = { ...prefs.widths };
+    if (width == null) delete widths[key];
+    else widths[key] = Math.max(40, Math.min(900, Math.round(width)));
+    setPrefs({ ...prefs, widths });
+  };
+  const resizer = (c: GridColumn<R>) => (
+    <span
+      className="resizer"
+      aria-hidden
+      title="Drag to change the width, double-click to reset"
+      onDoubleClick={() => setWidth(c.key, null)}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        const el = e.currentTarget;
+        const start = el.parentElement!.getBoundingClientRect().width;
+        const x = e.clientX;
+        el.setPointerCapture(e.pointerId);
+        const at = (ev: PointerEvent) => Math.max(40, Math.min(900, start + ev.clientX - x));
+        const move = (ev: PointerEvent) => setDrag({ key: c.key, width: at(ev) });
+        const up = (ev: PointerEvent) => {
+          el.removeEventListener("pointermove", move);
+          if (Math.abs(ev.clientX - x) > 2) setWidth(c.key, at(ev));
+          setDrag(null);
+        };
+        el.addEventListener("pointermove", move);
+        el.addEventListener("pointerup", up, { once: true });
+      }}
+    />
+  );
+  const cellClass = (c: GridColumn<R>, r?: R) =>
+    clsx(c.align === "right" && "r", c.priority === 2 && "p2", c.priority === 3 && "p3", r !== undefined && (typeof c.className === "function" ? c.className(r) : c.className));
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget || !shown.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = active == null ? 0 : Math.max(0, Math.min(shown.length - 1, active + (e.key === "ArrowDown" ? 1 : -1)));
+      setActive(next);
+      e.currentTarget.querySelectorAll("tbody tr")[next]?.scrollIntoView({ block: "nearest" });
+    } else if (active != null && shown[active]) {
+      const href = rowHref?.(shown[active]);
+      if (e.key === "Enter" && href) router.push(href);
+      if (e.key === "x" && actions.length) toggle(rowKey(shown[active]));
+    }
+  };
+
+  const hasFilters = Boolean(search || filters.length || toggles.length);
+  const count = shown.length === rows.length ? `${rows.length} ${rows.length === 1 ? noun[0] : noun[1]}` : `${shown.length} of ${rows.length} ${noun[1]}`;
+  const tools = (
+    <div className="no-print flex items-center gap-0.5">
+      {columns.length > 3 && (
+        <ColumnMenu
+          columns={columns}
+          hidden={prefs.hidden}
+          onChange={(hidden) => setPrefs({ ...prefs, hidden })}
+          onReset={() => setPrefs({ hidden: columns.filter((c) => c.defaultHidden).map((c) => c.key), widths: {} })}
+        />
+      )}
+      {hasFilters && (
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => setDensity(DENSITIES[(DENSITIES.indexOf(density) + 1) % DENSITIES.length])}
+          title={`Row height: ${density}`}
+          aria-label={`Row height: ${density}. Change`}
+        >
+          {density === "comfortable" ? <Rows3 className="size-4" /> : <Rows4 className="size-4" />}
+        </button>
+      )}
+      <button type="button" className="icon-btn" onClick={exportCsv} disabled={!shown.length} title="Download the rows shown as CSV" aria-label="Download the rows shown as CSV">
+        <Download className="size-4" />
+      </button>
+    </div>
+  );
+
   return (
-    <div>
-      <div
-        className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5"
-        role="toolbar"
-        aria-label={`${noun[1]} table tools`}
-      >
-        {search && (
-          <label className="relative min-w-48 flex-1 sm:max-w-72">
-            <span className="sr-only">{search.label}</span>
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={search.placeholder}
-              className={clsx(control, "w-full pl-8 placeholder:text-fg-3")}
-            />
-          </label>
-        )}
-        {filters.map((f) => (
-          <select
-            key={f.key}
-            aria-label={f.label}
-            value={filterValues[f.key] ?? ""}
-            onChange={(e) => setFilterValues((v) => ({ ...v, [f.key]: e.target.value }))}
-            className={clsx(control, filterValues[f.key] && "border-accent text-accent")}
-          >
-            <option value="">{f.allLabel}</option>
-            {options[f.key].map((o) => (
-              <option key={o}>{o}</option>
-            ))}
-          </select>
-        ))}
-        {toggles.map((t) => (
-          <label key={t.key} className="inline-flex h-8 cursor-pointer items-center gap-2 px-1 text-[13px] text-fg-2">
-            <input
-              type="checkbox"
-              checked={toggleValues[t.key] ?? false}
-              onChange={(e) => setToggleValues((v) => ({ ...v, [t.key]: e.target.checked }))}
-              className="size-3.5 accent-[var(--color-accent)]"
-            />
-            {t.label}
-          </label>
-        ))}
-        {activeFilters > 0 && (
-          <button type="button" onClick={reset} className="inline-flex h-8 items-center gap-1 rounded px-2 text-[13px] text-accent hover:bg-accent-dim">
-            <X className="size-3.5" aria-hidden /> Clear
-          </button>
-        )}
-        <div className="ml-auto flex items-center gap-1">
-          <span className="mr-2 text-xs text-fg-3 num" aria-live="polite">
-            {shown.length === rows.length ? `${rows.length} ${rows.length === 1 ? noun[0] : noun[1]}` : `${shown.length} of ${rows.length} ${noun[1]}`}
-          </span>
-          <ColumnMenu
-            columns={columns}
-            hidden={prefs.hidden}
-            onChange={(hidden) => setPrefs({ ...prefs, hidden })}
-            onReset={() => setPrefs({ ...prefs, hidden: columns.filter((c) => c.defaultHidden).map((c) => c.key) })}
-          />
-          <IconButton
-            label={prefs.density === "compact" ? "Comfortable rows" : "Compact rows"}
-            onClick={() => setPrefs({ ...prefs, density: prefs.density === "compact" ? "comfortable" : "compact" })}
-          >
-            {prefs.density === "compact" ? <Rows3 className="size-4" /> : <Rows4 className="size-4" />}
-          </IconButton>
-          <IconButton label="Download the rows shown as CSV" onClick={exportCsv} disabled={!shown.length}>
-            <Download className="size-4" />
-          </IconButton>
+    <section className={clsx("min-w-0", level === "primary" && "panel-primary", level === "secondary" && heading && "panel-secondary")}>
+      {heading && (
+        <PanelHeading
+          title={heading.title}
+          subtitle={heading.subtitle}
+          level={level}
+          actions={
+            <>
+              {heading.actions}
+              {!hasFilters && tools}
+            </>
+          }
+        />
+      )}
+      {hasFilters && (
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2" role="toolbar" aria-label={`${noun[1]} table tools`}>
+          {search && (
+            <label className="relative min-w-40 flex-1 sm:max-w-64">
+              <span className="sr-only">{search.label}</span>
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={search.placeholder} className="field field-sm w-full pl-8 placeholder:text-fg-3" />
+            </label>
+          )}
+          {filters.map((f) => (
+            <select
+              key={f.key}
+              aria-label={f.label}
+              value={filterValues[f.key] ?? ""}
+              onChange={(e) => setFilterValues((v) => ({ ...v, [f.key]: e.target.value }))}
+              className={clsx("field field-sm max-w-52", filterValues[f.key] && "border-accent text-accent")}
+            >
+              <option value="">{f.allLabel}</option>
+              {options[f.key].map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+          ))}
+          {toggles.map((t) => (
+            <label key={t.key} className="inline-flex h-7 cursor-pointer items-center gap-2 px-1 text-[13px] text-fg-2">
+              <input
+                type="checkbox"
+                checked={toggleValues[t.key] ?? false}
+                onChange={(e) => setToggleValues((v) => ({ ...v, [t.key]: e.target.checked }))}
+                className="size-3.5 accent-[var(--color-accent)]"
+              />
+              {t.label}
+            </label>
+          ))}
+          {activeFilters > 0 && (
+            <button type="button" onClick={reset} className="inline-flex h-7 items-center gap-1 rounded px-2 text-[13px] text-accent hover:bg-accent-dim">
+              <X className="size-3.5" aria-hidden /> Clear
+            </button>
+          )}
+          <div className="ml-auto flex items-center gap-2">
+            <span className="num text-xs text-fg-3" aria-live="polite">
+              {count}
+            </span>
+            {tools}
+          </div>
         </div>
-      </div>
-      <div className="overflow-auto" style={{ maxHeight }}>
-        <table className={clsx("table-data", prefs.density === "compact" && "compact")}>
+      )}
+      {picked.length > 0 && (
+        <div className="no-print flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-line bg-selected px-3 py-1.5 text-[13px]" role="toolbar" aria-label="Selected rows">
+          <span className="num font-medium">{picked.length} selected</span>
+          {actions.map((a) => {
+            const ok = picked.length >= (a.min ?? 1) && picked.length <= (a.max ?? Infinity);
+            return ok ? (
+              <Link key={a.label} href={`${a.href}${picked.join(",")}`} className="link">
+                {a.label}
+              </Link>
+            ) : (
+              <span key={a.label} className="text-fg-3">
+                {a.label} ({picked.length < (a.min ?? 1) ? `tick at least ${a.min}` : `${a.max} at most`})
+              </span>
+            );
+          })}
+          <button type="button" className="link" onClick={copy}>
+            {copied ? "Copied" : "Copy"}
+          </button>
+          <button type="button" className="link" onClick={exportCsv}>
+            CSV
+          </button>
+          <button type="button" className="link ml-auto" onClick={() => setPicked([])}>
+            Clear
+          </button>
+        </div>
+      )}
+      <div
+        data-scroll
+        className="cq relative overflow-auto focus-visible:-outline-offset-2"
+        style={maxHeight ? { maxHeight } : undefined}
+        tabIndex={0}
+        role="region"
+        aria-label={label ?? (typeof heading?.title === "string" ? heading.title : `${noun[1]} table`)}
+        onKeyDown={onKeyDown}
+        onBlur={() => setActive(null)}
+      >
+        <table className={clsx("table-data", density !== "default" && density, pinFirst && "pin-first")}>
           <thead>
             <tr>
+              {actions.length > 0 && (
+                <th scope="col" className="w-8 pr-0!">
+                  <span className="sr-only">Select</span>
+                </th>
+              )}
               {visible.map((c) =>
                 c.sort ? (
-                  <SortHeader key={c.key} label={c.label} k={c.key} sort={sort} onSort={onSort} align={c.align} title={c.title} />
+                  <SortHeader key={c.key} label={c.label} k={c.key} sort={sort} onSort={onSort} align={c.align} title={c.title} className={cellClass(c)} style={widthStyle(c.key)}>
+                    {resizer(c)}
+                  </SortHeader>
                 ) : (
-                  <th key={c.key} className={clsx(c.align === "right" && "r")} title={c.title}>
+                  <th key={c.key} scope="col" className={cellClass(c)} title={c.title} style={widthStyle(c.key)}>
                     {c.label}
+                    {resizer(c)}
                   </th>
                 ),
               )}
             </tr>
           </thead>
           <tbody>
-            {shown.map((r) => (
-              <tr key={rowKey(r)}>
-                {visible.map((c) => (
-                  <td key={c.key} className={clsx(c.align === "right" && "r", c.className)}>
-                    {c.render(r)}
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {shown.map((r, i) => {
+              const key = rowKey(r);
+              const on = picked.includes(key);
+              return (
+                <tr key={key} aria-selected={actions.length ? on : undefined} data-active={i === active || undefined} className={clsx(rowHref?.(r) && "row-link", rowClass?.(r))}>
+                  {actions.length > 0 && (
+                    <td className="w-8 pr-0!">
+                      <input type="checkbox" checked={on} onChange={() => toggle(key)} aria-label="Select row" className="block size-3.5 accent-[var(--color-accent)]" />
+                    </td>
+                  )}
+                  {visible.map((c) => (
+                    <td key={c.key} className={cellClass(c, r)} style={widthStyle(c.key)}>
+                      {c.render(r)}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
             {shown.length === 0 && (
               <tr>
-                <td colSpan={visible.length} className="py-10 text-center text-fg-3">
+                <td colSpan={visible.length + (actions.length ? 1 : 0)} className="py-4 text-fg-3">
                   {empty}{" "}
                   {activeFilters > 0 && (
                     <button type="button" onClick={reset} className="link">
@@ -234,36 +407,12 @@ export function DataGrid<R>({
           </tbody>
         </table>
       </div>
-    </div>
+      {source && <p className="px-3 pb-2 pt-1.5 text-[11px] leading-4 text-fg-3">{source}</p>}
+    </section>
   );
 }
 
-function IconButton({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      title={label}
-      aria-label={label}
-      className="inline-flex size-8 items-center justify-center rounded text-fg-2 hover:bg-elevated hover:text-fg disabled:opacity-40"
-    >
-      {children}
-    </button>
-  );
-}
-
-function ColumnMenu<R>({
-  columns,
-  hidden,
-  onChange,
-  onReset,
-}: {
-  columns: GridColumn<R>[];
-  hidden: string[];
-  onChange: (h: string[]) => void;
-  onReset: () => void;
-}) {
+function ColumnMenu<R>({ columns, hidden, onChange, onReset }: { columns: GridColumn<R>[]; hidden: string[]; onChange: (h: string[]) => void; onReset: () => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -281,104 +430,25 @@ function ColumnMenu<R>({
   const hideable = columns.filter((c) => !c.locked);
   return (
     <div ref={ref} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-controls={menuId}
-        title="Choose columns"
-        aria-label="Choose columns"
-        className={clsx("inline-flex size-8 items-center justify-center rounded text-fg-2 hover:bg-elevated hover:text-fg", open && "bg-elevated text-fg")}
-      >
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={menuId} title="Choose columns" aria-label="Choose columns" className={clsx("icon-btn", open && "bg-elevated text-fg")}>
         <Columns3 className="size-4" />
       </button>
       {open && (
-        <div
-          id={menuId}
-          className="menu-pop absolute right-0 top-9 z-20 w-56 rounded-md border border-line bg-panel p-1 shadow-[var(--shadow-raised)]"
-          role="group"
-          aria-label="Visible columns"
-        >
-          <p className="px-2 pb-1 pt-1.5 text-xs font-semibold text-fg-2">Columns</p>
+        <div id={menuId} className="menu-pop absolute right-0 top-8 z-20 max-h-80 w-56 overflow-y-auto rounded border border-line-strong bg-panel p-1 shadow-[var(--shadow-raised)]" role="group" aria-label="Visible columns">
           {hideable.map((c) => {
             const on = !hidden.includes(c.key);
             return (
-              <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-[13px] hover:bg-elevated">
-                <input
-                  type="checkbox"
-                  checked={on}
-                  onChange={() => onChange(on ? [...hidden, c.key] : hidden.filter((k) => k !== c.key))}
-                  className="size-3.5 accent-[var(--color-accent)]"
-                />
+              <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-[13px] hover:bg-elevated">
+                <input type="checkbox" checked={on} onChange={() => onChange(on ? [...hidden, c.key] : hidden.filter((k) => k !== c.key))} className="size-3.5 accent-[var(--color-accent)]" />
                 {c.label}
               </label>
             );
           })}
-          <div className="mt-1 border-t border-line pt-1">
-            <button type="button" onClick={onReset} className="w-full rounded px-2 py-1.5 text-left text-[13px] text-accent hover:bg-elevated">
-              Reset to default
-            </button>
-          </div>
+          <button type="button" onClick={onReset} className="mt-1 w-full border-t border-line px-2 py-1.5 text-left text-[13px] text-accent hover:bg-elevated">
+            Reset columns and widths
+          </button>
         </div>
       )}
     </div>
   );
-}
-
-function csvCell(v: Primitive): string {
-  if (v == null) return "";
-  const s = String(v);
-  return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
-}
-
-const PREFS_EVENT = "fusion:prefs";
-/** Fallback when localStorage is unavailable (private mode, disabled storage). */
-const memory = new Map<string, string>();
-const subscribe = (cb: () => void) => {
-  window.addEventListener("storage", cb);
-  window.addEventListener(PREFS_EVENT, cb);
-  return () => {
-    window.removeEventListener("storage", cb);
-    window.removeEventListener(PREFS_EVENT, cb);
-  };
-};
-
-/** Preferences in localStorage, read without a hydration mismatch (server snapshot = defaults). */
-function usePrefs(key: string, fallback: Prefs): [Prefs, (p: Prefs) => void] {
-  const raw = useSyncExternalStore(
-    subscribe,
-    () => {
-      try {
-        return localStorage.getItem(key) ?? memory.get(key) ?? null;
-      } catch {
-        return memory.get(key) ?? null;
-      }
-    },
-    () => null,
-  );
-  const fallbackJson = JSON.stringify(fallback);
-  const value = useMemo<Prefs>(() => {
-    const base = JSON.parse(fallbackJson) as Prefs;
-    if (!raw) return base;
-    try {
-      const p = JSON.parse(raw) as Partial<Prefs>;
-      return {
-        hidden: Array.isArray(p.hidden) ? p.hidden.filter((k): k is string => typeof k === "string") : base.hidden,
-        density: p.density === "compact" ? "compact" : "comfortable",
-      };
-    } catch {
-      return base;
-    }
-  }, [raw, fallbackJson]);
-  const set = (p: Prefs) => {
-    const json = JSON.stringify(p);
-    memory.set(key, json);
-    try {
-      localStorage.setItem(key, json);
-    } catch {
-      // storage disabled: the in-memory copy lasts until the page is reloaded
-    }
-    window.dispatchEvent(new Event(PREFS_EVENT));
-  };
-  return [value, set];
 }

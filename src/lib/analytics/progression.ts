@@ -3,7 +3,8 @@
  * Rounds come from the results themselves, so only rounds with results appear. An entrant that did
  * not take part in a round carries its previous total forward (points do not reset).
  */
-import { round1 } from "./driver-stats";
+import { round1 } from "./statistics";
+import type { StandingRow } from "./standings";
 import type { ResultFact } from "./types";
 
 export type ProgressionSeries = { key: number; cumulative: number[] };
@@ -23,15 +24,9 @@ export function pointsProgression(results: ResultFact[], keyOf: (r: ResultFact) 
   return { rounds, series };
 }
 
-/** Championship position after each round (1 = leader), using the same ordering as standings. */
-export function positionProgression(results: ResultFact[], keyOf: (r: ResultFact) => number, keys: number[]): Progression {
-  const p = pointsProgression(results, keyOf);
-  const series = keys.map((key) => ({
-    key,
-    cumulative: p.rounds.map((_, i) => {
-      const own = p.series.find((s) => s.key === key)?.cumulative[i] ?? 0;
-      return 1 + p.series.filter((s) => s.cumulative[i] > own).length;
-    }),
-  }));
-  return { rounds: p.rounds, series };
+/** Championship position after each round (1 = leader) by the full standings rules; null before the first result. */
+export function positionProgression(results: ResultFact[], standings: (results: ResultFact[]) => StandingRow[], keys: number[]): { rounds: number[]; series: { key: number; positions: (number | null)[] }[] } {
+  const rounds = [...new Set(results.map((r) => r.round))].sort((a, b) => a - b);
+  const tables = rounds.map((round) => new Map(standings(results.filter((r) => r.round <= round)).map((s) => [s.key, s.position])));
+  return { rounds, series: keys.map((key) => ({ key, positions: tables.map((t) => t.get(key) ?? null) })) };
 }

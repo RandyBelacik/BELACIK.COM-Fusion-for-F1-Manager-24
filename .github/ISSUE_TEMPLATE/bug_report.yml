@@ -1,26 +1,26 @@
 name: Bug report
-description: Something in the app does not work or shows wrong data.
+description: Something in the app does not work or shows a wrong value.
 labels: [bug]
 body:
   - type: input
     id: build
     attributes:
       label: Build
-      description: Shown in the site footer, e.g. "Build 0.1.16".
+      description: Shown at the bottom of the app's menu and in the site footer, for example "Build 0.1.N".
     validations:
       required: true
   - type: textarea
     id: what
     attributes:
       label: What happened
-      description: What you did, what you expected and what you saw. Screenshots help.
+      description: What you did, what you expected and what you saw. For a wrong value: the page, the value shown and the value in the game. Do not include your private workspace link.
     validations:
       required: true
   - type: input
     id: game
     attributes:
       label: Game build and save
-      description: F1 Manager 24 version and career season, if the problem is about an import. Do not attach the save file here; it is personal data and this repository is public.
+      description: F1 Manager 24 version and career season, if they matter. Never attach a save: it is personal data and this repository is public.
   - type: input
     id: browser
     attributes:

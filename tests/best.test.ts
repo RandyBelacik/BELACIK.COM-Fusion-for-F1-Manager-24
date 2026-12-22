@@ -18,4 +18,9 @@ describe("best in column", () => {
     expect(bestValue([null, 5], "high")).toBeNull();
     expect(bestValue([2, 2, 2], "high")).toBeNull();
   });
+  it("marks nobody when the best value is common", () => {
+    expect(bestValue([0, 0, 0, 0, 1, 2], "low")).toBeNull();
+    expect(bestValue([0, 0, 0, 1, 2, 3], "low")).toBe(0);
+    expect(bestValue([...Array(4).fill(0), ...Array(20).fill(1)], "low")).toBe(0);
+  });
 });

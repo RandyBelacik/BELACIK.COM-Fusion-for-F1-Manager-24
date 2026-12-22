@@ -31,6 +31,9 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed-fixture": "tsx scripts/seed-fixture.ts",
     "db:reset-local": "tsx scripts/reset-local.ts",
+    "docs:dictionary": "tsx scripts/docs-dictionary.ts",
+    "docs:metrics": "tsx scripts/docs-metrics.ts",
+    "docs:screens": "tsx scripts/capture-screens.ts",
     "import:save": "tsx scripts/import-save.ts",
     "inspect:save": "tsx scripts/inspect-save.ts",
     "workspace:list": "tsx scripts/list-workspaces.ts"

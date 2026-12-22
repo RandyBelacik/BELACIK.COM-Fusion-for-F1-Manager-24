@@ -1,10 +1,13 @@
 import clsx from "clsx";
+import { Fragment } from "react";
 import { Info } from "lucide-react";
 import { TableWrap, TeamSwatch } from "@/components/ui/misc";
 import { bestValue } from "@/lib/analytics/best";
 
 export type MetricDef = {
   label: string;
+  /** Starts a group with this heading. */
+  group?: string;
   /** Formatted values, one per entrant. */
   values: (number | null)[];
   format: (v: number | null) => string;
@@ -14,13 +17,13 @@ export type MetricDef = {
 };
 
 /** Metrics as rows, entrants as columns. The best value per row is set in purple (rule: lib/analytics/best.ts). */
-export function MetricMatrix({ entrants, metrics }: { entrants: { id: number; name: string; color: string | null }[]; metrics: MetricDef[] }) {
+export function MetricMatrix({ entrants, metrics, label = "Metric" }: { entrants: { id: number; name: string; color: string | null }[]; metrics: MetricDef[]; label?: string }) {
   return (
     <TableWrap>
       <table className="table-data">
         <thead>
           <tr>
-            <th>Metric</th>
+            <th>{label}</th>
             {entrants.map((e) => (
               <th key={e.id} className="r">
                 <span className="inline-flex items-center gap-1.5 normal-case tracking-normal text-fg-2">
@@ -40,8 +43,16 @@ export function MetricMatrix({ entrants, metrics }: { entrants: { id: number; na
             const present = shown.filter((t) => t != null);
             const best = bestText != null && present.some((t) => t !== bestText) ? shown.map((t) => t === bestText) : [];
             return (
-              <tr key={m.label}>
-                <td className="text-fg-2" title={m.hint}>
+              <Fragment key={m.label}>
+              {m.group && (
+                <tr className="group-row">
+                  <th scope="rowgroup" colSpan={entrants.length + 1} className="text-left">
+                    {m.group}
+                  </th>
+                </tr>
+              )}
+              <tr>
+                <td className="text-fg-2 max-sm:min-w-28 max-sm:whitespace-normal" title={m.hint}>
                   {m.label}
                   {m.hint && <Info aria-hidden className="ml-1 inline size-3 text-fg-3" strokeWidth={1.75} />}
                 </td>
@@ -51,6 +62,7 @@ export function MetricMatrix({ entrants, metrics }: { entrants: { id: number; na
                   </td>
                 ))}
               </tr>
+              </Fragment>
             );
           })}
         </tbody>

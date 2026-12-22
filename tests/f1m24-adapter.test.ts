@@ -54,7 +54,26 @@ describe("F1 Manager 24 adapter (synthetic save)", () => {
     expect(sprint.map((r) => r.driverRef).sort()).toEqual(["1", "2", "3", "4"]);
     expect(season.races[1].hasSprint).toBe(true);
     expect(ds.warnings.some((w) => /before the career start \(2024\)/.test(w))).toBe(true);
-    expect(ds.warnings.some((w) => /Check passed: 2024/.test(w))).toBe(true);
+    expect(ds.report?.checks).toContainEqual(expect.objectContaining({ label: "2024 driver points", passed: true }));
+  });
+
+  it("reads the chosen sponsor target and leaves an ambiguous choice out", async () => {
+    const ds = validateDataset(await f1m24Adapter.extract(wrapAsGvas(await buildSyntheticDb()), "x.sav", {}));
+    const of = (ref: string) => ds.seasons[0].races[0].results.find((r) => r.driverRef === ref)!.target ?? null;
+    expect(of("1")).toEqual({ position: 2, level: "medium", met: true });
+    expect(of("2")).toBeNull();
+    expect(of("3")).toBeNull();
+    expect(of("4")).toEqual({ position: 5, level: "easy", met: false });
+  });
+
+  it("reads the board's confidence and the pit crews, and skips values it cannot place", async () => {
+    const ds = validateDataset(await f1m24Adapter.extract(wrapAsGvas(await buildSyntheticDb()), "x.sav", {}));
+    expect(ds.seasons.map((s) => [s.year, s.boardConfidence])).toEqual([[2024, 64]]);
+    expect(ds.extras!.pitCrews).toEqual([
+      { teamRef: "1", attribute: "fatigue", value: 248.5, monthStart: 250 },
+      { teamRef: "1", attribute: "wheel_gun", value: 81.25, monthStart: 80 },
+      { teamRef: "2", attribute: "wheel_gun", value: 70, monthStart: null },
+    ]);
   });
 
   it("names the career after the player's team when no name is given", async () => {
@@ -64,7 +83,7 @@ describe("F1 Manager 24 adapter (synthetic save)", () => {
 
   it("reports when derived points disagree with the game's championship table", async () => {
     const ds = validateDataset(await f1m24Adapter.extract(await buildSyntheticDb({ wrongStandings: true }), "a.sav", {}));
-    expect(ds.warnings.some((w) => /Check FAILED: 2024 .* 1 of 4 drivers/.test(w))).toBe(true);
+    expect(ds.report?.checks).toContainEqual(expect.objectContaining({ label: "2024 driver points", passed: false, detail: expect.stringMatching(/1 of 4 drivers/) }));
   });
 
   it("produces the same dataset with the browser inflater", async () => {
@@ -102,7 +121,9 @@ describe.skipIf(!sample || !existsSync(sample))("F1 Manager 24 adapter (real sav
   it("imports and its points match the game's own championship table", async () => {
     const ds = validateDataset(await f1m24Adapter.extract(new Uint8Array(readFileSync(sample!)), "sample.sav", {}));
     expect(ds.seasons.length).toBeGreaterThan(0);
-    expect(ds.warnings.some((w) => w.startsWith("Check FAILED"))).toBe(false);
-    expect(ds.warnings.some((w) => w.startsWith("Check passed"))).toBe(true);
+    expect(ds.report!.checks.length).toBeGreaterThan(1);
+    expect(ds.report!.checks.filter((c) => !c.passed)).toEqual([]);
+    expect(ds.source.careerGuid).toMatch(/^[0-9A-F]{32}$/);
+    expect(ds.states[0].primary).toBe(true);
   });
 });

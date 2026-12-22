@@ -163,7 +163,7 @@ describe("workspaces", () => {
     const [src] = await db.select().from(dataSources).where(eq(dataSources.workspaceId, w.id));
     expect(src.kind).toBe("game_save");
     expect(await importParsedDataset(db, w.id, parsedFixture(), { filename: "x", fileSha256: "nothex", fileBytes: 10 })).toMatchObject({ status: "failed" });
-    expect(await importParsedDataset(db, w.id, { nonsense: true }, { filename: "x", fileSha256: sha, fileBytes: 10 })).toMatchObject({ status: "failed" });
+    expect(await importParsedDataset(db, w.id, { nonsense: true }, { filename: "x", fileSha256: "c".repeat(64), fileBytes: 10 })).toMatchObject({ status: "failed" });
   });
 
   it("limits the number of careers per workspace", async () => {

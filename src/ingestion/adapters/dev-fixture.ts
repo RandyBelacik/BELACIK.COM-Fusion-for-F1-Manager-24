@@ -1,12 +1,13 @@
 /**
- * DEVELOPMENT FIXTURE. Generates a deterministic, entirely fictional championship so the UI and
- * analytics can be built and tested before a real F1 Manager 24 save is available.
+ * DEMO CAREER (development fixture). Generates a deterministic, entirely fictional championship, so visitors can try
+ * every page without a save, and tests and public screenshots never need a real one.
  *
  * Every driver and team name here is invented. The data source is stored with kind 'dev_fixture'
- * and the UI shows a persistent "Development fixture" banner whenever such a source exists.
+ * and the UI marks it as fictional wherever it appears.
  * Venue names are real-world Grand Prix locations used only as calendar labels.
  */
 import type { CanonicalDatasetInput } from "../canonical";
+import { addDetails } from "./dev-fixture-details";
 
 export const FIXTURE_SOURCE_SLUG = "dev-fixture";
 
@@ -175,8 +176,8 @@ export function buildDevFixture(): CanonicalDatasetInput {
     seasons.push({ year, status: completedRounds === CALENDAR.length ? "completed" : "in_progress", races });
   }
 
-  return {
-    source: { slug: FIXTURE_SOURCE_SLUG, name: "Development fixture (fictional data)", game: "fixture", kind: "dev_fixture" },
+  return addDetails({
+    source: { slug: FIXTURE_SOURCE_SLUG, name: "Demo career (fictional)", game: "fixture", kind: "dev_fixture" },
     drivers: DRIVERS.map((d) => ({
       ref: d.ref,
       firstName: d.first,
@@ -189,6 +190,6 @@ export function buildDevFixture(): CanonicalDatasetInput {
     teams: TEAMS.map(({ ref, name, nationality, color }) => ({ ref, name, nationality, color })),
     circuits: CALENDAR.map((c) => ({ ref: c.ref, name: c.circuit, country: c.country })),
     seasons,
-    warnings: ["Development fixture: all drivers, teams and results are fictional."],
-  };
+    warnings: ["Demo career: all drivers, teams and results are fictional."],
+  });
 }

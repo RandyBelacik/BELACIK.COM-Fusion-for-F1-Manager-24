@@ -5,7 +5,7 @@
  * 2nd places, and so on (the FIA tie-break principle). Entrants still level after countback share a
  * position and are ordered by id for a stable display.
  */
-import { round1 } from "./driver-stats";
+import { round1 } from "./statistics";
 import type { ResultFact } from "./types";
 
 export type StandingRow = {

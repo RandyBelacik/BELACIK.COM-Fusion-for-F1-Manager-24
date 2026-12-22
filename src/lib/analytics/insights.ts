@@ -4,9 +4,10 @@
  * A finding is only produced when its minimum sample is met, so a thin season shows fewer cards
  * rather than misleading ones. Definitions are mirrored in docs/ANALYTICS_METHODOLOGY.md.
  */
-import { buildChannels, stdDev, type ParameterId } from "./parameters";
-import type { QualifyingFact, ResultFact } from "./types";
-import { median } from "./extended";
+import { formDelta, finishDistribution, gridAdjustedGain, bandGains } from "./driver-metrics";
+import type { ParameterId } from "./parameters";
+import { poleGaps, medianGap, QUALIFYING_MIN, teammateGaps } from "./qualifying";
+import type { QualifyingFact, ResultFact, StageFact } from "./types";
 
 export type Insight = {
   id: "pace" | "gainer" | "consistent" | "form" | "teammates" | "reliability";
@@ -23,138 +24,113 @@ export type Insight = {
   params: ParameterId[];
 };
 
-export const INSIGHT_MIN = { pace: 3, gainer: 3, consistent: 4, teammates: 3 } as const;
+const fixed = (x: number, d = 1) => x.toFixed(d).replace("-", "−");
 
-const nonNull = (xs: (number | null)[]) => xs.filter((v): v is number => v != null);
-
-export function seasonInsights(results: ResultFact[], qualifying: QualifyingFact[]): Insight[] {
-  const set = buildChannels(results, qualifying);
-  if (!set.rounds.length) return [];
-  const drivers = Object.keys(set.channels.finish).map(Number);
+export function seasonInsights(results: ResultFact[], qualifying: QualifyingFact[], stages: StageFact[] = []): Insight[] {
+  const main = results.filter((r) => r.session === "race");
+  const rounds = new Set(main.map((r) => r.round)).size;
+  if (!rounds) return [];
+  const drivers = [...new Set(main.map((r) => r.driverId))].sort((a, b) => a - b);
   const out: Insight[] = [];
+  /** Best driver by a metric; drivers without a value are left out, ties go to the second key, then the lower id. */
+  const first = <T,>(value: (driver: number) => T | null, order: (a: T, b: T) => number) =>
+    drivers.flatMap((d) => { const v = value(d); return v == null ? [] : [{ d, v }]; }).sort((a, b) => order(a.v, b.v) || a.d - b.d)[0];
 
-  // Qualifying pace: lowest median gap to pole.
-  const pace = drivers
-    .map((d) => ({ d, xs: nonNull(set.channels.pole_gap_pct[d]) }))
-    .filter((x) => x.xs.length >= INSIGHT_MIN.pace)
-    .map((x) => ({ ...x, m: median(x.xs)! }))
-    .sort((a, b) => a.m - b.m || a.d - b.d);
-  if (pace[0])
+  const pace = first((d) => { const gaps = poleGaps(d, qualifying); const m = medianGap(gaps); return m == null ? null : { m, n: gaps.length }; }, (a, b) => a.m - b.m);
+  if (pace)
     out.push({
       id: "pace",
       title: "Fastest over one lap",
-      driverId: pace[0].d,
-      value: pace[0].m,
+      driverId: pace.d,
+      value: pace.v.m,
       unit: "%",
-      basis: `median gap to pole over ${pace[0].xs.length} qualifying sessions`,
-      formula: `Median of the per-session gap to pole (%), drivers with at least ${INSIGHT_MIN.pace} sessions with a lap time.`,
+      basis: `median gap to pole over ${pace.v.n} qualifying sessions`,
+      formula: `Median gap to the pole lap, drivers with at least ${QUALIFYING_MIN} timed sessions.`,
       params: ["pole_gap_pct", "quali_pos"],
     });
 
-  // Race-day gainer: highest mean positions gained.
-  const gain = drivers
-    .map((d) => ({ d, xs: nonNull(set.channels.gained[d]) }))
-    .filter((x) => x.xs.length >= INSIGHT_MIN.gainer)
-    .map((x) => ({ ...x, m: x.xs.reduce((a, b) => a + b, 0) / x.xs.length }))
-    .sort((a, b) => b.m - a.m || a.d - b.d);
-  if (gain[0] && gain[0].m > 0)
+  const bands = bandGains(results);
+  const gain = first((d) => gridAdjustedGain(d, results, bands), (a, b) => b.value - a.value);
+  if (gain && gain.v.value > 0)
     out.push({
       id: "gainer",
-      title: "Biggest race-day gainer",
-      driverId: gain[0].d,
-      value: gain[0].m,
+      title: "Gains most for the grid slot",
+      driverId: gain.d,
+      value: gain.v.value,
       unit: "places",
-      basis: `mean places gained over ${gain[0].xs.length} classified finishes`,
-      formula: `Mean of grid − finish over classified finishes with a grid, at least ${INSIGHT_MIN.gainer}.`,
+      basis: `per race above drivers starting nearby, ${gain.v.n} finishes`,
+      formula: "Places gained minus the season's average gain from the same part of the grid (1–3, 4–6, 7–10, 11–15, 16 and lower). At least five finishes.",
       params: ["grid", "finish", "gained"],
     });
 
-  // Consistency: lowest spread of classified finishes.
-  const cons = drivers
-    .map((d) => ({ d, xs: nonNull(set.channels.finish[d]) }))
-    .filter((x) => x.xs.length >= INSIGHT_MIN.consistent)
-    .map((x) => ({ ...x, sd: stdDev(x.xs)!, mean: x.xs.reduce((a, b) => a + b, 0) / x.xs.length }))
-    .sort((a, b) => a.sd - b.sd || a.mean - b.mean || a.d - b.d);
-  if (cons[0])
+  // Rare finishes can look tidy, so a driver must have finished most races and started at least half of them.
+  const steady = first((d) => {
+    const f = finishDistribution(d, results);
+    return f && f.classified / f.starts >= 0.8 && f.starts >= rounds / 2 ? f : null;
+  }, (a, b) => a.iqr - b.iqr || a.median - b.median);
+  if (steady)
     out.push({
       id: "consistent",
       title: "Most consistent finisher",
-      driverId: cons[0].d,
-      value: cons[0].sd,
+      driverId: steady.d,
+      value: steady.v.iqr,
       unit: "pos",
-      basis: `spread of ±${cons[0].sd.toFixed(2)} around an average of P${cons[0].mean.toFixed(1)}, ${cons[0].xs.length} finishes`,
-      formula: `Lowest standard deviation of classified finishing positions, at least ${INSIGHT_MIN.consistent} finishes. Low spread is not the same as good results: read it with the average.`,
+      basis: `middle half of finishes P${fixed(steady.v.q1, 1)} to P${fixed(steady.v.q3, 1)}, classified ${steady.v.classified} of ${steady.v.starts}`,
+      formula: "Smallest interquartile range of classified finishes, then the better median. Drivers classified in at least 80 % of their starts who started at least half of the rounds.",
       params: ["finish", "finish_avg3"],
     });
 
-  // Form: most points over the last three rounds of the season so far.
-  const last = set.rounds.length - Math.min(3, set.rounds.length);
-  const form = drivers
-    .map((d) => ({ d, p: nonNull(set.channels.points_round[d].slice(last)).reduce((a, b) => a + b, 0) }))
-    .sort((a, b) => b.p - a.p || a.d - b.d);
-  if (form[0] && form[0].p > 0)
+  const form = first((d) => formDelta(d, results), (a, b) => b.delta - a.delta);
+  if (form && form.v.delta > 0)
     out.push({
       id: "form",
-      title: "In form",
-      driverId: form[0].d,
-      value: Math.round(form[0].p * 10) / 10,
+      title: "Most improved on the season",
+      driverId: form.d,
+      value: form.v.delta,
       unit: "pts",
-      basis: `points in the last ${set.rounds.length - last} round${set.rounds.length - last === 1 ? "" : "s"} (R${set.rounds[last]}–R${set.rounds.at(-1)})`,
-      formula: "Sum of points in round over the latest three completed rounds.",
+      basis: `per race in the last five starts, ${fixed(form.v.recent)} against ${fixed(form.v.earlier)} before`,
+      formula: "Mean race points of the last five starts minus the mean of all earlier starts of the season (at least three). It compares a driver with their own season and predicts nothing.",
       params: ["points_round", "champ_pos"],
     });
 
-  // Closest teammate battle: smallest absolute median qualifying gap between two teammates.
-  const pairs = new Map<string, { a: number; b: number; gaps: number[] }>();
-  const qByRace = new Map<number, QualifyingFact[]>();
-  for (const q of qualifying) (qByRace.get(q.raceId) ?? qByRace.set(q.raceId, []).get(q.raceId)!).push(q);
-  for (const session of qByRace.values()) {
-    const timed = session.filter((q) => q.bestLapMs != null && q.bestLapMs > 0);
-    const teams = new Map<number, QualifyingFact[]>();
-    for (const q of timed) (teams.get(q.teamId) ?? teams.set(q.teamId, []).get(q.teamId)!).push(q);
-    for (const pair of teams.values()) {
-      if (pair.length !== 2) continue;
-      const [x, y] = [...pair].sort((m, n) => m.driverId - n.driverId);
-      const key = `${x.driverId}|${y.driverId}`;
-      const e = pairs.get(key) ?? pairs.set(key, { a: x.driverId, b: y.driverId, gaps: [] }).get(key)!;
-      e.gaps.push(((x.bestLapMs! - y.bestLapMs!) / y.bestLapMs!) * 100);
-    }
-  }
+  // Teammates by the last common qualifying stage.
+  const mainStages = stages.filter((s) => !s.shootout);
+  const pairs = new Map<string, [number, number]>();
+  for (const x of mainStages) for (const y of mainStages) if (x.raceId === y.raceId && x.teamId === y.teamId && x.driverId < y.driverId) pairs.set(`${x.driverId}|${y.driverId}`, [x.driverId, y.driverId]);
   const mates = [...pairs.values()]
-    .filter((p) => p.gaps.length >= INSIGHT_MIN.teammates)
-    .map((p) => ({ ...p, m: median(p.gaps)! }))
-    .sort((a, b) => Math.abs(a.m) - Math.abs(b.m) || a.a - b.a);
-  if (mates[0]) {
-    const p = mates[0];
-    const faster = p.m <= 0 ? p.a : p.b;
+    .flatMap(([a, b]) => { const gaps = teammateGaps(a, b, stages); const m = medianGap(gaps); return m == null ? [] : [{ a, b, m, n: gaps.length }]; })
+    .sort((x, y) => Math.abs(x.m) - Math.abs(y.m) || x.a - y.a)[0];
+  if (mates) {
+    const [faster, slower] = mates.m <= 0 ? [mates.a, mates.b] : [mates.b, mates.a];
     out.push({
       id: "teammates",
       title: "Closest teammate battle",
       driverId: faster,
-      otherDriverId: faster === p.a ? p.b : p.a,
-      value: Math.abs(p.m),
+      otherDriverId: slower,
+      value: Math.abs(mates.m),
       unit: "%",
-      basis: `median qualifying gap over ${p.gaps.length} shared sessions`,
-      formula: `Pairs of teammates with lap times in the same session, at least ${INSIGHT_MIN.teammates}; the smallest absolute median gap. The named driver is the faster one on that median.`,
+      basis: `median qualifying gap over ${mates.n} shared sessions`,
+      formula: `Smallest median gap between teammates, laps from the last stage both reached, at least ${QUALIFYING_MIN} sessions. The first driver is the faster one.`,
       params: ["teammate_gap_pct", "quali_pos"],
     });
   }
 
-  // Reliability: most retirements (only if anyone retired).
-  const dnf = new Map<number, number>();
-  for (const e of set.events) if (e.type === "dnf") dnf.set(e.driverId, (dnf.get(e.driverId) ?? 0) + 1);
-  const worst = [...dnf.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
-  if (worst)
+  const starts = main.filter((r) => r.status !== "dns");
+  const retired = first((d) => {
+    const own = starts.filter((r) => r.driverId === d);
+    const k = own.filter((r) => r.status === "dnf").length;
+    return k ? { k, n: own.length } : null;
+  }, (a, b) => b.k - a.k || a.n - b.n);
+  if (retired)
     out.push({
       id: "reliability",
       title: "Most retirements",
-      driverId: worst[0],
-      value: worst[1],
+      driverId: retired.d,
+      value: retired.v.k,
       unit: "retirements",
-      basis: `of ${nonNull(set.channels.grid[worst[0]]).length || set.rounds.length} main races`,
-      formula: "Count of main races with status 'retired' (DNF). The save does not record the cause.",
-      params: ["finish", "champ_pos"],
+      basis: `of ${retired.v.n} starts`,
+      formula: "Main races with the status retired. The save does not record the cause.",
+      params: ["finish", "laps_share"],
     });
-
   return out;
 }

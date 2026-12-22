@@ -1,34 +1,44 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import clsx from "clsx";
 
 export type SortDir = "asc" | "desc";
+export type Sort = { key: string; dir: SortDir } | null;
 
-/** Header cell that toggles sort; announces state via aria-sort. */
-export function SortHeader<K extends string>({
+/** Header cell that toggles sorting; only the sorted column shows an arrow. State is announced via aria-sort. */
+export function SortHeader({
   label,
   k,
   sort,
   onSort,
   align = "left",
   title,
+  className,
+  style,
+  children,
 }: {
   label: string;
-  k: K;
-  sort: { key: K; dir: SortDir };
-  onSort: (k: K) => void;
+  k: string;
+  sort: Sort;
+  onSort: (k: string) => void;
   align?: "left" | "right";
   title?: string;
+  className?: string;
+  style?: CSSProperties;
+  /** Extra content of the header cell (the resize handle). */
+  children?: ReactNode;
 }) {
-  const active = sort.key === k;
-  const Icon = !active ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
+  const dir = sort?.key === k ? sort.dir : null;
+  const Icon = dir === "asc" ? ArrowUp : ArrowDown;
   return (
-    <th className={clsx(align === "right" && "r")} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} title={title}>
-      <button type="button" onClick={() => onSort(k)} className={clsx("inline-flex items-center gap-1 hover:text-fg", active && "text-fg", align === "right" && "flex-row-reverse")}>
-        {label}
-        <Icon className={clsx("size-3", !active && "opacity-40")} />
+    <th scope="col" className={clsx(align === "right" && "r", className)} style={style} aria-sort={dir ? (dir === "asc" ? "ascending" : "descending") : "none"} title={title}>
+      <button type="button" onClick={() => onSort(k)} className={clsx("inline-flex h-7 max-w-full items-center gap-1 hover:text-fg", dir && "text-fg", align === "right" && "flex-row-reverse")}>
+        <span className="truncate">{label}</span>
+        {dir && <Icon className="size-3 shrink-0" aria-hidden />}
       </button>
+      {children}
     </th>
   );
 }

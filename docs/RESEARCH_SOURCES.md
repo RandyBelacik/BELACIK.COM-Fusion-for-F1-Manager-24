@@ -7,7 +7,7 @@ Dates are when they were consulted (2026-12-17).
 ## Professional motorsport and analytics software (2026-12-18)
 
 Read for the analysis workspace release; every source, what was verified and what was only a vendor
-claim is listed in [research/motorsport-software-analysis.md](research/motorsport-software-analysis.md):
+claim is listed in [archive/research/motorsport-software-analysis.md](archive/research/motorsport-software-analysis.md):
 Catapult RaceWatch and Motorsports, ATLAS documentation (McLaren Applied / Motion Applied), Wintax
 (Marelli manual and reseller page), F1 Insights powered by AWS, AWS Kinesis/Redshift/Athena/SageMaker/S3/Lambda
 product pages, the Udemy course "F1 Data Analysis: Insights into Race Simulation & Telemetry", Oracle
@@ -21,7 +21,7 @@ Data Explorer.
 | DatabaseEditor, https://github.com/IUrreta/DatabaseEditor (README, LICENSE, package.json on branch `release`) | Read | F1 Manager 23/24 support, JS + sql.js + pako stack, GPL-3.0 LICENSE vs `LGPL-3.0-or-later` in package.json, credit to xAranaktu's repacker. Source directories could not be read (blocked for automated access). |
 | F1-Manager-2022-SaveFile-Repacker, https://github.com/xAranaktu/F1-Manager-2022-SaveFile-Repacker | Found (credited in DatabaseEditor README) | To read next for the exact save layout |
 | Racing League Tools organisation, https://github.com/Racing-League-Tools | Read (org page, RLT-Recorder README) | Three public repos: RLT-Recorder (C#, MIT; records F1 game UDP telemetry to dump files that the separate RLT app imports; results and points are computed in RLT, not in this repo), startup_data (JavaScript, contents not read), Racing-League-Tools-Public (info). No F1 Manager save handling found. Reusable idea: dump-then-import pipeline. |
-| Swofty Launcher installer (uploaded binaries) | Inspected locally (strings, file type) | See DATA_EXTRACTION.md: F1 25 mod launcher installer; not relevant to F1 Manager 24 saves |
+| Swofty Launcher installer (uploaded binaries) | Inspected locally (strings, file type) | See SAVE_FORMAT.md: F1 25 mod launcher installer; not relevant to F1 Manager 24 saves |
 | Database Editor on Overtake, https://overtake.gg/downloads/database-editor.70912 | Found | Community distribution of DatabaseEditor |
 
 ## Formats and standards
@@ -75,6 +75,24 @@ here. Read them before quoting page numbers. Used in [MATURITNA_PRACA.md](../MAT
 | Motion Applied, ATLAS documentation: Displays, Waveform, Numeric and Summary displays, display essentials, Session Properties. https://atlas.motionapplied.com/key-functionality/analyse/viewer/displays/ (stored copies) | Range statistics (std dev, change, slope) in the readout; ▲/▼ movement indicators. See `research/atlas-and-btg-evaluation.md` |
 | ThatEd, BTG_Site, https://github.com/ThatEd/BTG_Site (source read at 644b3ae; no licence, no code used) | Standings movement and teammate finish margin (implemented independently); other indicators evaluated and rejected |
 | NIST/SEMATECH e-Handbook of Statistical Methods, https://www.itl.nist.gov/div898/handbook/ | Reference for mean, standard deviation, quartiles and least-squares slope in the thesis |
+
+## Workspace, explorer and metrics (Build 0.1.30, read 2026-12-22)
+
+| Source | Used for |
+|---|---|
+| ATLAS documentation, pages on sessions, parameter browser, waveform, displays, keyboard (https://docs.atlas.motionapplied.com) | Primary reference: one context for all displays, statistics tied to a window, raw, canonical and calculated data kept apart |
+| MoTeC i2 product page and feature guide 1.1.4 (https://www.motec.com.au/i2/) | Linked cursor and zoom, report tables next to charts |
+| Bosch WinDarab feature page and manual, Cosworth Pi Toolbox manuals, Marelli Wintax manual 2025A | How sessions, runs and channels are organised |
+| Datasette documentation, facets, and Datasette Lite README (https://docs.datasette.io) | SQLite explored in the browser inside a Web Worker; links that follow foreign keys |
+| DBeaver panels and data editor, Snowflake Snowsight query results and lineage (https://dbeaver.com/docs, https://docs.snowflake.com) | Record inspector, column statistics, lineage from raw field to page |
+| Google Dataplex data profiling, dbt documentation site, OpenMetadata profiler | Field profiles and coverage counted in separate stages |
+| Grafana dashboard links, Splunk drilldown, Azure Data Explorer parameters | Context carried in links between pages |
+| W3C, ARIA Authoring Practices Guide, grid pattern (https://www.w3.org/WAI/ARIA/apg/patterns/grid) | Keyboard behaviour of the explorer |
+| FIA, 2025 Formula 1 Sporting Regulations, issue 1, articles 6.4 and 7.2 | Points and countback |
+| Brown, L. D., Cai, T. T., DasGupta, A. (2001). Interval Estimation for a Binomial Proportion. Statistical Science 16(2), 101–133 (repository entry, https://repository.upenn.edu/handle/20.500.14332/47517) | Wilson interval for rates from few races |
+
+Several product pages were read as stored copies. Vendor statements about performance were not checked and are not
+repeated.
 
 ## Still to research
 

@@ -39,7 +39,7 @@ describe("analysis data", () => {
       expect(c.completed).toBe(s.completedRaces);
       expect(c.grid).toBe(s.completedRaces);
       expect(c.qualiLaps).toBeLessThanOrEqual(s.completedRaces);
-      expect(c.pitStops).toBe(0); // the fixture has no pit stops
+      expect(c.pitStops).toBe(s.year === 2025 ? s.completedRaces : 0); // the current season only, as in a save
     }
   });
 

@@ -1,25 +1,35 @@
 /** Formatting helpers. A missing value renders as an em dash, never as 0. */
 export const DASH = "—";
+/** Typographic minus: the same width as the plus sign in tabular figures. */
+const minus = (s: string) => s.replace(/^-/, "−");
 
 export function fmtNumber(v: number | null | undefined, digits = 0): string {
   if (v == null || Number.isNaN(v)) return DASH;
-  return v.toLocaleString("en-GB", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return minus(v.toLocaleString("en-GB", { minimumFractionDigits: digits, maximumFractionDigits: digits }));
 }
 
 export function fmtPoints(v: number | null | undefined): string {
   if (v == null) return DASH;
-  return Number.isInteger(v) ? String(v) : v.toFixed(1);
+  return v.toLocaleString("en-GB", { minimumFractionDigits: Number.isInteger(v) ? 0 : 1, maximumFractionDigits: 1 });
 }
 
 export function fmtPercent(v: number | null | undefined, digits = 1): string {
   if (v == null || Number.isNaN(v)) return DASH;
-  return `${(v * 100).toFixed(digits)}%`;
+  return minus(`${(v * 100).toFixed(digits)}%`);
 }
 
 export function fmtSigned(v: number | null | undefined, digits = 1): string {
   if (v == null || Number.isNaN(v)) return DASH;
   const s = v.toFixed(digits);
-  return v > 0 ? `+${s}` : s;
+  return Number(s) > 0 ? `+${s}` : Number(s) === 0 ? s.replace("-", "") : minus(s);
+}
+
+/** "1 place ahead", "0.12 % behind": a margin as seen by the first of two, below zero = better. */
+export function fmtMargin(v: number, unit: "places" | "%"): string {
+  const n = Math.abs(v);
+  if (n === 0) return "level";
+  const size = unit === "%" ? `${fmtNumber(n, 2)} %` : `${fmtNumber(n, Number.isInteger(n) ? 0 : 1)} ${n === 1 ? "place" : "places"}`;
+  return `${size} ${v < 0 ? "ahead" : "behind"}`;
 }
 
 export function fmtLapTime(ms: number | null | undefined): string {
@@ -72,6 +82,19 @@ export function fmtSeconds(ms: number | null | undefined, digits = 3): string {
   return `${(ms / 1000).toFixed(digits)} s`;
 }
 
+/** Gap in seconds: +0.111. */
+export function fmtGap(ms: number | null | undefined, digits = 3): string {
+  return ms == null ? DASH : fmtSigned(ms / 1000, digits);
+}
+
+/** Race duration: 1:41:01.679. */
+export function fmtRaceTime(ms: number | null | undefined): string {
+  if (ms == null) return DASH;
+  const h = Math.floor(ms / 3600000);
+  const rest = fmtLapTime(ms % 3600000);
+  return h ? `${h}:${rest.padStart(9, "0")}` : rest;
+}
+
 /** "front_wing_and_nose" -> "Front wing and nose"; known acronyms stay upper case. */
 export function humanize(key: string): string {
   const words = key.split("_").map((w) => (["drs", "ers", "cfd", "hq"].includes(w) ? w.toUpperCase() : w));
@@ -88,8 +111,8 @@ export function ageAt(dob: string | null | undefined, at: string | null | undefi
   return age;
 }
 
-/** Season picker labels: the year, plus the career name only when the workspace holds more than one career. */
-export function seasonOptions(all: { id: number; year: number; sourceName: string }[]): { id: number; label: string }[] {
-  const many = new Set(all.map((s) => s.sourceName)).size > 1;
-  return all.map((s) => ({ id: s.id, label: many ? `${s.year}, ${s.sourceName}` : String(s.year) }));
+/** A constructor's name short enough for a column head: its first two words. The full name goes in the title. */
+export function columnName(name: string): string {
+  const words = name.split(/\s+/);
+  return words[0].length > 7 ? words[0] : words.slice(0, 2).join(" ");
 }

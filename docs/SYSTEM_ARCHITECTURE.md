@@ -1,51 +1,70 @@
 # System architecture
 
-BELACIK.COM Fusion is one Next.js application with clearly separated layers. There are no microservices.
+BELACIK.COM Fusion is one Next.js application in front of one PostgreSQL database. Saves are read in the visitor's
+browser; the server validates, stores and analyses what was extracted.
 
 ```mermaid
 flowchart LR
-  subgraph Client[Browser]
-    UI[Pages & client components<br/>tables, charts, pickers]
+  subgraph B[Browser]
+    F[".sav file"] --> W["Import worker<br/>unpack, map, profile"]
+    F -. "copy, only if the user asks" .-> I[("IndexedDB")]
+    I --> X["Explorer worker<br/>raw tables"]
+    UI["Pages, tables, charts"]
   end
-  subgraph Server[Next.js server · Node.js runtime]
-    P[Server Components<br/>src/app/**/page.tsx]
-    A[Server Actions<br/>src/app/data/actions.ts]
-    S[Services<br/>src/services]
-    AN[Analytics engine<br/>src/lib/analytics · pure functions]
-    IN[Ingestion<br/>src/ingestion]
+  subgraph S["Next.js server (Node.js)"]
+    A["Server actions<br/>src/app/(app)/data/actions.ts"] --> P["Import pipeline<br/>src/ingestion"]
+    SV["Services<br/>src/services"] --> AN["Analytics<br/>src/lib/analytics"]
   end
-  CLI[Local import helper<br/>scripts/import-save.ts]
-  DB[(PostgreSQL)]
-  UI --> P
-  UI --> A
-  P --> S --> DB
-  P --> AN
-  A --> IN --> DB
-  CLI --> IN
+  D[("PostgreSQL")]
+  C["Command line<br/>scripts/import-save.ts"] --> P
+  W -- "gzip JSON, max. 4 MB" --> A
+  P -- "one transaction" --> D
+  D --> SV
+  AN --> UI
 ```
 
 ## Layers
 
 | Layer | Location | Responsibility |
 |---|---|---|
-| Presentation | `src/app`, `src/components` | Pages, layout, tables, charts. Server Components by default; client components only for interactivity (sorting, pickers, charts, upload form). |
-| Application / services | `src/services` | All read queries (`data.ts`), page view models (`views.ts`), comparison URL state (`compare.ts`). UI never queries the database directly. |
-| Analytics engine | `src/lib/analytics` | Pure, framework-free functions over flat facts: driver/team stats, standings, progression, head-to-head. Unit tested. |
-| Ingestion | `src/ingestion` | Adapters (`DataSourceAdapter`), canonical model + validation (Zod + relational checks), transactional persistence, import records, duplicate detection. |
-| Database | `src/db`, `drizzle/` | Drizzle schema, SQL migrations, connection handling. |
+| Presentation | `src/app`, `src/components` | Server Components by default; client components for charts, grids, pickers and the explorer. Never queries the database |
+| Services | `src/services` | All reads, scoped to the visitor's workspace, and the view models of the pages |
+| Analytics | `src/lib/analytics` | Pure functions over plain rows, and the definition of every metric and parameter |
+| Ingestion | `src/ingestion` | Adapters, canonical dataset, validation, career identity, persistence |
+| Registry | `src/ingestion/registry` | What each raw field means (`f1m24.json`) and where it goes (`lineage.ts`); source of the data dictionary, the coverage page and the explorer's explanations |
+| Database | `src/db`, `drizzle/` | Schema, migrations, connection |
 
-## Key decisions
+Route groups in `src/app`: `(site)` is the public site (static, no database), `(app)` the application, `(report)` the
+printable season report.
 
-- **Adapter-based ingestion.** Each source (`f1m24`, future games, datasets) converts its format to one
-  canonical dataset. Persistence only knows the canonical shape, so adding a source does not touch the
-  database layer.
-- **Standings are derived, not stored.** They are computed from results on each request; there is no
-  second copy that can drift.
-- **One source = one universe.** Every entity belongs to exactly one data source; two careers never share rows.
-- **Request-time rendering.** With Next.js Cache Components, every data view is wrapped in `<Suspense>`
-  and calls `connection()`, so pages render a static shell plus streamed, always-fresh data.
-- **Portable import.** Save processing is plain Node.js (zlib + sql.js WebAssembly), so the same code runs
-  in a serverless function, in `next dev`, and in the local CLI helper (`npm run import:save`) for files
-  larger than the hosted upload limit.
-- **Embedded database for development.** Without `DATABASE_URL` the app uses PGlite (PostgreSQL compiled to
-  WebAssembly) stored in `.data/pglite`. Production requires a real PostgreSQL URL.
+## Decisions
+
+- **Adapters produce one canonical dataset.** Persistence knows only that shape, so another game means a new adapter,
+  not a new database.
+- **Parsing in the browser.** The save stays on the user's device, and Vercel's Hobby plan accepts at most 4.5 MB per
+  request. The browser is not trusted: the server validates the dataset again.
+- **Standings and statistics are calculated on request.** Nothing derived is stored, so a figure cannot disagree with
+  the results below it. Pages with many figures share one read per request.
+- **History is stored, not overwritten.** See [SNAPSHOTS.md](SNAPSHOTS.md).
+- **Meaning is data.** Field meanings live in one registry instead of comments, and tests fail when the adapter reads a
+  field that is not described there.
+- **Static shell, streamed data.** With Next.js Cache Components a page renders its frame at once and streams the part
+  that needs the database.
+- **No accounts.** A workspace is opened by a secret link. This is a deliberate trade: no personal data to protect, but
+  whoever has the link has the workspace.
+
+## Technologies
+
+| Concern | Choice | Why |
+|---|---|---|
+| Framework | Next.js 16.5 (App Router, Cache Components), React 19 | Database access stays on the server; one deployable unit |
+| Language | TypeScript, strict | One type from the adapter to the chart |
+| Database | PostgreSQL; PGlite locally and in tests | Constraints, partial indexes, transactions. PGlite is PostgreSQL in WebAssembly, so tests run the production SQL |
+| Database access | Drizzle ORM, postgres.js with `prepare: false` | SQL-first, small runtime; works through a connection pooler. Prisma was the alternative: larger generated client |
+| Validation | Zod, relational checks, database constraints | Three independent layers |
+| Save reading | sql.js (SQLite in WebAssembly), `DecompressionStream` or `node:zlib` | Same code in the browser and in Node |
+| Charts | Apache ECharts 6, SVG | Several linked panels with one cursor and zoom |
+| Styling | Tailwind CSS 4 with tokens in `globals.css` | Hand-written components, no component library |
+| Type | Archivo, JetBrains Mono (self-hosted by `next/font`) | Tabular figures and a condensed width; no request to Google at runtime |
+| Tests | Vitest | Unit and integration tests in one runner |
+| Hosting | Vercel (Hobby), Neon PostgreSQL | See [DEVELOPMENT.md](DEVELOPMENT.md#deploying) |

@@ -18,7 +18,7 @@ export const ROLE_LABEL: Record<string, string> = {
 export function seatLabel(pos: number) {
   if (pos === 1 || pos === 2) return `Race seat ${pos}`;
   if (pos === 3) return "Reserve driver";
-  return `Position ${pos} (unverified)`;
+  return `Position ${pos}`;
 }
 
 export const PART_ORDER = ["engine", "ers", "gearbox", "body", "front_wing", "rear_wing", "side_pods", "underfloor", "floor", "suspension"];

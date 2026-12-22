@@ -9,6 +9,10 @@ import { CommandMenu, ShortcutsButton } from "./command-menu";
 import { APP_NAV, DATA_NAV, type NavGroup, type NavLink, groupFor, isActive } from "./nav";
 import { Wordmark } from "./wordmark";
 import { useEntityCrumb } from "./entity-crumb";
+import { useSeasonHref } from "./season-in-view";
+import { ContextBar, type ContextSeason } from "./context-bar";
+
+type SeasonContext = { seasons: ContextSeason[]; current: number | null };
 
 /*
  * Application chrome: a persistent left rail listing every page (one level per group, like Grafana or
@@ -16,52 +20,49 @@ import { useEntityCrumb } from "./entity-crumb";
  * them inside <Suspense>; the *View variants take the pathname and serve as prerendered fallbacks.
  */
 
+/** Adds the season in view to a link; the prerendered fallback has none. */
+type ToHref = (href: string) => string;
+const same: ToHref = (href) => href;
+
 function PendingHint() {
   const { pending } = useLinkStatus();
   return <span aria-hidden className={clsx("pending-line", pending && "is-pending")} />;
 }
 
-function RailItem({ link, pathname, onNavigate, muted }: { link: NavLink; pathname: string; onNavigate?: () => void; muted?: boolean }) {
+function RailItem({ link, pathname, onNavigate, muted, to = same }: { link: NavLink; pathname: string; onNavigate?: () => void; muted?: boolean; to?: ToHref }) {
   const here = isActive(pathname, link.href);
   const Icon = link.icon;
   return (
     <li>
       <Link
-        href={link.href}
+        href={to(link.href)}
         onClick={onNavigate}
         aria-current={here ? "page" : undefined}
-        title={link.description}
+        title={link.description ? `${link.label}: ${link.description}` : link.label}
         className={clsx(
-          "relative flex h-8 items-center gap-2.5 rounded-sm px-2.5 text-[13px] transition-colors duration-100",
+          "relative flex h-9 items-center gap-2.5 lg:h-7 rounded-sm px-2.5 text-[13px] transition-colors duration-100",
           here ? "bg-elevated font-medium text-fg" : muted ? "text-fg-3 opacity-60 hover:bg-elevated/60 hover:text-fg-2 hover:opacity-100" : "text-fg-2 hover:bg-elevated/60 hover:text-fg",
         )}
       >
         {here && <span aria-hidden className="absolute inset-y-1.5 left-0 w-[2px] rounded-full bg-brand" />}
         <Icon aria-hidden className={clsx("size-4 shrink-0", here ? "text-fg" : "text-fg-3")} strokeWidth={1.75} />
-        <span className="truncate">{link.label}</span>
+        <span className="truncate lg:max-xl:sr-only">{link.label}</span>
         <PendingHint />
       </Link>
     </li>
   );
 }
 
-function RailGroup({ group, pathname, onNavigate, muted }: { group: NavGroup; pathname: string; onNavigate?: () => void; muted?: boolean }) {
-  if (!group.children) {
-    return (
-      <ul className="mt-1">
-        <RailItem link={{ href: group.href!, label: group.label, icon: group.icon ?? BookOpen }} pathname={pathname} onNavigate={onNavigate} />
-      </ul>
-    );
-  }
+function RailGroup({ group, pathname, onNavigate, muted, to }: { group: NavGroup; pathname: string; onNavigate?: () => void; muted?: boolean; to?: ToHref }) {
   return (
-    <div className="mt-4 first:mt-0">
-      <div className="flex items-baseline justify-between gap-2 px-2.5 pb-1 text-xs font-medium text-fg-3">
+    <div className="mt-3 first:mt-0 lg:max-xl:border-t lg:max-xl:border-line lg:max-xl:pt-3 lg:max-xl:first:border-0 lg:max-xl:first:pt-0">
+      <div className="flex items-baseline justify-between gap-2 px-2.5 pb-1 text-xs font-medium text-fg-3 lg:max-xl:sr-only">
         {group.label}
         {muted && <span className="font-normal">Needs a real save</span>}
       </div>
       <ul>
         {group.children.map((c) => (
-          <RailItem key={c.href} link={c} pathname={pathname} onNavigate={onNavigate} muted={muted} />
+          <RailItem key={c.href} link={c} pathname={pathname} onNavigate={onNavigate} muted={muted} to={to} />
         ))}
       </ul>
     </div>
@@ -69,15 +70,14 @@ function RailGroup({ group, pathname, onNavigate, muted }: { group: NavGroup; pa
 }
 
 /** `ops`: whether any career in the workspace holds operations data; without it that group is shown muted. */
-function RailNav({ pathname, onNavigate, ops = true }: { pathname: string; onNavigate?: () => void; ops?: boolean }) {
+function RailNav({ pathname, onNavigate, ops = true, to }: { pathname: string; onNavigate?: () => void; ops?: boolean; to?: ToHref }) {
   const version = process.env.NEXT_PUBLIC_BUILD_VERSION || "0.1.dev";
   return (
     <>
       <nav aria-label="Application" className="flex-1 overflow-y-auto px-2 py-3">
         {APP_NAV.map((g) => (
-          <RailGroup key={g.id} group={g} pathname={pathname} onNavigate={onNavigate} muted={g.id === "operations" && !ops} />
+          <RailGroup key={g.id} group={g} pathname={pathname} onNavigate={onNavigate} muted={g.id === "operations" && !ops} to={to} />
         ))}
-        <div className="mx-2.5 my-4 border-t border-line" />
         <RailGroup group={DATA_NAV} pathname={pathname} onNavigate={onNavigate} />
       </nav>
       <div className="border-t border-line px-2 py-2">
@@ -85,7 +85,7 @@ function RailNav({ pathname, onNavigate, ops = true }: { pathname: string; onNav
           <RailItem link={{ href: "/docs", label: "Documentation", icon: BookOpen }} pathname={pathname} onNavigate={onNavigate} />
           <RailItem link={{ href: "/", label: "Product home", icon: Home }} pathname={pathname} onNavigate={onNavigate} />
         </ul>
-        <div className="flex items-center justify-between px-2.5 pb-1 pt-2 text-xs text-fg-3">
+        <div className="flex items-center justify-between px-2.5 pb-1 pt-2 text-xs text-fg-3 lg:max-xl:hidden">
           <span className="num">Build {version}</span>
           <ShortcutsButton className="hover:text-fg" />
         </div>
@@ -94,38 +94,31 @@ function RailNav({ pathname, onNavigate, ops = true }: { pathname: string; onNav
   );
 }
 
-/** Desktop rail (lg and wider). */
+/** Desktop rail: icons with tooltips from lg on, labels from xl on. */
 export function AppRail({ ops }: { ops?: boolean }) {
-  return <AppRailView pathname={usePathname()} ops={ops} />;
+  return <AppRailView pathname={usePathname()} ops={ops} to={useSeasonHref()} />;
 }
 
-export function AppRailView({ pathname, ops }: { pathname: string; ops?: boolean }) {
+export function AppRailView({ pathname, ops, to }: { pathname: string; ops?: boolean; to?: ToHref }) {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-line bg-band lg:flex">
+    <aside aria-label="Menu" className="sticky top-0 hidden h-dvh w-[52px] shrink-0 flex-col xl:w-[232px] border-r border-line bg-band lg:flex">
       <div className="flex h-11 shrink-0 items-center border-b border-line px-4">
-        <Link href="/dashboard" aria-label="BELACIK.COM Fusion, overview">
+        <Link href="/dashboard" className="hidden xl:block">
           <Wordmark compact />
         </Link>
       </div>
-      <RailNav pathname={pathname} ops={ops} />
+      <RailNav pathname={pathname} ops={ops} to={to} />
     </aside>
   );
 }
 
 /** Breadcrumbs derived from the navigation model: group, then page; detail routes link back to their list. */
-function Crumbs({ pathname }: { pathname: string }) {
+function Crumbs({ pathname, to = same }: { pathname: string; to?: ToHref }) {
   const group = groupFor(pathname);
-  const page = group?.children?.find((c) => isActive(pathname, c.href));
+  const page = group?.children.find((c) => isActive(pathname, c.href));
   const entity = useEntityCrumb(pathname);
   const crumbs: { label: string; href?: string }[] = [];
-  if (group) {
-    if (page) {
-      crumbs.push({ label: group.label });
-      crumbs.push({ label: page.label, href: pathname === page.href ? undefined : page.href });
-    } else if (group.href) {
-      crumbs.push({ label: group.label, href: pathname === group.href ? undefined : group.href });
-    }
-  }
+  if (group && page) crumbs.push({ label: group.label }, { label: page.label, href: pathname === page.href ? undefined : page.href });
   if (entity && crumbs.length) crumbs.push({ label: entity });
   if (!crumbs.length) return null;
   return (
@@ -141,7 +134,7 @@ function Crumbs({ pathname }: { pathname: string }) {
                 </span>
               )}
               {c.href ? (
-                <Link href={c.href} className="truncate text-fg-2 hover:text-fg hover:underline">
+                <Link href={to(c.href)} className="truncate text-fg-2 hover:text-fg hover:underline">
                   {c.label}
                 </Link>
               ) : (
@@ -158,11 +151,11 @@ function Crumbs({ pathname }: { pathname: string }) {
 }
 
 /** Top bar: breadcrumbs, search and (below lg) the navigation sheet. */
-export function AppTopBar({ ops }: { ops?: boolean }) {
-  return <AppTopBarView pathname={usePathname()} ops={ops} />;
+export function AppTopBar({ ops, context }: { ops?: boolean; context?: SeasonContext }) {
+  return <AppTopBarView pathname={usePathname()} ops={ops} context={context} to={useSeasonHref()} />;
 }
 
-export function AppTopBarView({ pathname, ops }: { pathname: string; ops?: boolean }) {
+export function AppTopBarView({ pathname, ops, context, to }: { pathname: string; ops?: boolean; context?: SeasonContext; to?: ToHref }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -172,7 +165,7 @@ export function AppTopBarView({ pathname, ops }: { pathname: string; ops?: boole
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-band">
+    <header className="app-bar sticky top-0 z-30 border-b border-line bg-band">
       <div className="flex h-11 items-center gap-3 px-3 lg:px-6">
         <button
           type="button"
@@ -184,19 +177,20 @@ export function AppTopBarView({ pathname, ops }: { pathname: string; ops?: boole
         >
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
-        <Link href="/dashboard" className="shrink-0 lg:hidden" aria-label="BELACIK.COM Fusion, overview">
+        <Link href="/dashboard" className="shrink-0 xl:hidden">
           <Wordmark compact />
         </Link>
         <div className="hidden min-w-0 flex-1 md:block">
-          <Crumbs pathname={pathname} />
+          <Crumbs pathname={pathname} to={to} />
         </div>
-        <div className="ml-auto shrink-0">
-          <CommandMenu />
+        <div className="ml-auto flex min-w-0 shrink-0 items-center gap-3">
+          {context && context.seasons.length > 0 && <ContextBar seasons={context.seasons} current={context.current} />}
+          <CommandMenu to={to} />
         </div>
       </div>
       {open && (
         <div id="mobile-nav" className="flex max-h-[calc(100dvh-44px)] flex-col overflow-y-auto overscroll-contain border-t border-line bg-band lg:hidden [&>nav]:flex-none [&>nav]:overflow-visible">
-          <RailNav pathname={pathname} onNavigate={() => setOpen(false)} ops={ops} />
+          <RailNav pathname={pathname} onNavigate={() => setOpen(false)} ops={ops} to={to} />
         </div>
       )}
     </header>

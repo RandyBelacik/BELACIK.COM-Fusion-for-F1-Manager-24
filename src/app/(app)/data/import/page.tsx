@@ -2,52 +2,42 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { MAX_IMPORT_BYTES } from "@/ingestion/import-service";
 import { webMutationsEnabled } from "@/lib/mutations";
 import { UploadForm } from "./upload-form";
-import { Upload as UploadIcon } from "lucide-react";
 
 export const metadata: Metadata = { title: "Import a save" };
 
+const FACTS: [string, string][] = [
+  ["Which files", "F1 Manager 24 career saves (.sav). Checked with saves of game version 1.11, up to five seasons long."],
+  ["What stays with you", "The save. It is opened in this browser and never uploaded."],
+  ["What is stored", "Drivers, staff, constructors, calendar, results of every session, pit stops, and contracts, ratings, finances, facilities and car parts on the date of the save."],
+  ["What is left out", "The name and logos you typed, in-game mail, and seasons before your career started."],
+  ["Importing again", "A later save of the same career adds its new races and its state on that date. An older one fills gaps and overwrites nothing. Careers are told apart by their own number, not by the constructor's name."],
+];
+
 export default function ImportPage() {
   return (
-    <div className="space-y-4">
-      <PageHeader icon={<UploadIcon strokeWidth={1.75} />} title="Import a save" description="Add a career from an F1 Manager 24 save file. The file is read in your browser and never uploaded." />
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Panel title="Upload" className="xl:col-span-2">
-          <Suspense fallback={<Skeleton className="h-56" />}>
-            <Upload />
-          </Suspense>
-        </Panel>
-        <Panel title="How it works">
-          <dl className="space-y-3 text-[13px]">
-            {[
-              [
-                "Supported",
-                <>
-                  F1 Manager 24 career saves <Badge tone="pos">Tested on build 1.11.0</Badge>
-                </>,
-              ],
-              ["Stays on your device", "The save file itself."],
-              [
-                "Sent to the server",
-                "The extracted career data: drivers, teams, calendar, practice, qualifying and race results, pit stops, plus ratings, contracts, finances, facilities and car parts at the save's date.",
-              ],
-              ["Checked", "Points are recalculated from the results and compared with the game's own standings."],
-              ["Not imported", "Seasons before your career started; the game keeps only partial history for them."],
-            ].map(([k, v]) => (
-              <div key={String(k)}>
+    <>
+      <PageHeader title="Import a save" />
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Suspense fallback={<Skeleton className="h-56" />}>
+          <Upload />
+        </Suspense>
+        <Panel title="What happens with the file">
+          <dl className="space-y-2.5 text-[13px]">
+            {FACTS.map(([k, v]) => (
+              <div key={k}>
                 <dt className="text-xs text-fg-3">{k}</dt>
-                <dd className="mt-0.5 flex flex-wrap items-center gap-2 text-fg-2">{v}</dd>
+                <dd className="text-fg-2">{v}</dd>
               </div>
             ))}
           </dl>
         </Panel>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -55,13 +45,13 @@ async function Upload() {
   await connection();
   const enabled = webMutationsEnabled();
   return (
-    <>
+    <div>
       {!enabled && (
-        <p role="note" className="mb-3 rounded border border-warn/30 bg-warn/[0.06] p-2.5 text-xs text-warn">
-          Imports are temporarily disabled on this deployment.
+        <p role="note" className="mb-3 rounded-sm border border-warn/40 px-3 py-2 text-[13px] text-warn">
+          Imports are switched off on this deployment for now.
         </p>
       )}
       <UploadForm enabled={enabled} maxBytes={Math.min(MAX_IMPORT_BYTES, 100 * 1024 * 1024)} />
-    </>
+    </div>
   );
 }

@@ -1,29 +1,42 @@
 # Known limitations
 
-| Area | Limitation | Status |
-|---|---|---|
-| F1M24 extraction | Mapping verified on one save (build 1.11.0, first career season). Later seasons of a long career and other game builds are untested | Each import cross-checks points against the game's standings and reports the result |
-| F1M24 extraction | Seasons before the career start are skipped (the game only stores partial history for them) | By design |
-| F1M24 extraction | Names stored as localisation keys are shortened heuristically (last key segment, e.g. "Ed"); multi-part keys may lose words | Needs the game's string tables |
-| Security | No accounts: a workspace is protected only by its secret link (128 random bits). Anyone who has the link can view and delete that workspace | Accounts can claim workspaces later |
-| Security | Abuse limits are per workspace; a client can create many workspaces. No IP rate limiting | Add rate limiting (e.g. Vercel Firewall) if abused |
-| Storage | Neon free plan: 1 GB per project. Workspaces unused for 90 days are deleted | Monitor usage |
-| Upload size | Saves up to 100 MB are parsed in the browser; very large saves may be slow on weak devices | — |
-| Performance | Statistics are computed per request from facts; fine for tens of seasons, may need SQL aggregation or materialised views at larger scale | Monitor |
-| Standings | Tie-break uses countback only; the game's own rules may differ | Verify against the game |
-| Data | Only F1 sessions (no F2/F3 results); no lap or telemetry data | By design |
-| Analysis | The workspace's x axis is the championship round: strategy, tyre, braking or lap-pace analyses of professional tools need lap and telemetry data the save does not contain. Championship position per round shares ties instead of applying countback | By design; see docs/research/motorsport-software-analysis.md |
-| Analysis | "Recently viewed" is stored per browser (localStorage) and filtered to records of the current workspace | By design (no accounts) |
-| Data | The game's own per-season record (driver page) can differ from the totals derived from imported results; both appear on the driver page and are not reconciled | Investigate which sessions the game counts |
-| UI | Grid preferences (columns, row density) are stored per browser, not per workspace | By design (no accounts) |
-| Tests | Browser parsing is tested in Node (same code path) and manually in Chromium; no Playwright suite in CI | Planned |
-| AI/ML, predictions | Not implemented; theory (1.6) and design (2.6–2.7) written | Planned; outputs will be separate from measured data and labelled |
-| Data | The F1M24 adapter never produces the statuses DSQ or DNS (the save's result tables do not mark them), so those counts are always 0 for real saves; values the save holds but are not stored (each driver's race fastest-lap time, qualifying stage and Q1/Q2 laps, career start date) are listed in docs/DATA_INVENTORY.md | Extend the adapter |
-| UI | No global season switcher: Overview, Calendar, Analysis and Operations each keep their own `?season=` | Planned |
-| Design | Independent review ended at 7.95/10 (target 9): uniform panel structure, no row actions in tables, overview standings not linked to its chart, breadcrumb depth follows the navigation | See docs/design/CRITIC_REVIEW.md |
-| Design | Not adopted from the design team: a global season control, collapsible rail, j/k and [ ] keys, gap-to-leader toggle, strip plots | Considered, see docs/design/VISUAL_AUDIT.md |
-| Site | Landing page screenshots show the fictional demo career; screenshots from a real save are not used because saves are personal data | By design |
-| Theory | Sources in MATURITNA_PRACA.md are checked bibliographically; the author must read them before quoting pages | Author |
-- Extended data: the meaning of contract positions 6 and 7 and the units of part stat values (`UnitValue`)
-  are not verified; they are shown as stored and marked. Careers imported before the extended data was
-  added must be imported again to show it.
+## Data
+
+| Limitation | Why, and what would change it |
+|---|---|
+| Meanings are checked on two careers of one game build (1.11.0) | Other builds may differ. Each import compares points with the game's own tables and lists tables and columns it does not know |
+| Detail of a past season exists only if a save from that season was imported | The game deletes qualifying, practice, pit stop stages and transactions when a season ends |
+| No lap or sector times, telemetry, fuel or tyre wear | The tables for laps and sectors were empty in all five states examined; a save made during a session was not available |
+| No causes of retirements | No field was identified |
+| Formula 1 only | Formula 2 and 3 results are in the save; the Data explorer shows them |
+| 168 of 2,279 known fields have no established meaning, 853 are probable | They are marked as such everywhere they appear |
+| Some names are shortened translation keys | The save holds a key instead of the text; the game's text files are not used |
+| Disqualified and not started never occur for real saves | The result tables do not mark them, only retirements |
+| Contract positions 6 and 7 are shown by number | Their meaning is not verified |
+| Careers imported before Build 0.1.30 lack the newer fields | Import the save again; the identical file is accepted once more |
+
+## Analysis
+
+| Limitation | Why |
+|---|---|
+| The analysis axis is the championship round | There is no lap data to go below it |
+| Standings break ties by countback only | The game's further rules are not known |
+| A comparison of two states says what changed, not when or why | Nothing is known between two saves |
+| What a part design was worth on track is not shown | The save holds part values and results, not the link between them; a single number would be a guess |
+| Sponsor targets are not equally hard | The difficulty is chosen per race; AI teams nearly always use the medium one. The outcome is the game's own |
+| Grid penalties are not shown | The save lists them with team, car and reason, but without the race, so they cannot be put next to a grid. The Data explorer shows the table |
+| 14 sponsor targets contradict the finish | In four races of the two careers examined the game counted a target as met although the car finished lower or retired. They are shown as stored and marked |
+| The game's own season records can differ from totals of the results | They are shown apart and labelled; which sessions the game counts is not fully known |
+| No predictions, no machine learning | Planned (thesis 2.6, 2.7) |
+
+## Operation
+
+| Limitation | Why |
+|---|---|
+| Whoever has the private link has the workspace | There are no accounts. Accounts could claim a workspace later |
+| Limits are per workspace, not per IP address | A client can open many workspaces. The hosting firewall would be the place to add a limit |
+| Workspaces not opened for 90 days are deleted, a few at each import on the site | Storage of the free database plan. There is no scheduled job, so the exact day is not guaranteed |
+| Copies for the Data explorer stay on one device | They are never uploaded, so they cannot follow the private link |
+| Statistics are calculated on every request | Fast enough for the careers tested; a very long career may need stored aggregates |
+| No automated browser tests in CI | Browser checks are scripted but started by hand |
+| Grid columns, density and recent pages are kept per browser | There are no accounts to keep them in |

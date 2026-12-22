@@ -2,14 +2,12 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { seatLabel } from "@/components/extended/labels";
-import { Explain, PageSkeleton } from "@/components/ui/misc";
-import { Panel } from "@/components/ui/panel";
-import { Stat, StatStrip } from "@/components/ui/stat";
-import { attributeAverage, median } from "@/lib/analytics";
-import { ageAt, fmtMoney } from "@/lib/format";
+import { StatTable } from "@/components/tables/stat-table";
+import { PageSkeleton } from "@/components/ui/misc";
+import { attributeAverage } from "@/lib/analytics";
+import { ageAt, driverName, humanize } from "@/lib/format";
 import { listDriverMarket } from "@/services/extended";
-import { loadPaddock, PaddockHeader } from "../shared";
-import { MarketTable, type MarketRow } from "./market-table";
+import { loadPaddock, StateHeader } from "../shared";
 
 export const metadata: Metadata = { title: "Contracts and market" };
 
@@ -25,46 +23,65 @@ async function Market({ searchParams }: { searchParams: PageProps<"/paddock/mark
   await connection();
   const r = await loadPaddock("Contracts and market", (await searchParams).season);
   if ("page" in r) return r.page;
-  const { season, all, snapshot } = r.ctx;
-  const market = await listDriverMarket(season.sourceId);
+  const { season, snapshot } = r.ctx;
   const year = snapshot.asOfDate ? Number(snapshot.asOfDate.slice(0, 4)) : null;
-
-  const rows: MarketRow[] = market.map((m) => ({
-    id: m.driver.id,
-    name: `${m.driver.firstName} ${m.driver.lastName}`,
-    lastName: m.driver.lastName,
-    teamName: m.team?.name ?? null,
-    teamColor: m.team?.color ?? null,
-    seat: m.contract ? seatLabel(m.contract.positionInTeam) : null,
-    age: ageAt(m.driver.dateOfBirth, snapshot.asOfDate),
-    rating: attributeAverage(m.attributes),
-    salary: m.contract?.salary ?? null,
-    endSeason: m.contract?.endSeason ?? null,
-    marketability: m.profile?.marketability ?? null,
-    superLicence: m.profile?.superLicence ?? null,
-  }));
-  const signed = rows.filter((x) => x.teamName);
-  const salaries = signed.map((x) => x.salary).filter((x): x is number => x != null);
-  const top = [...signed].sort((a, b) => (b.salary ?? 0) - (a.salary ?? 0))[0];
-  const expiring = signed.filter((x) => year != null && x.endSeason === year).length;
-
+  const market = (await listDriverMarket(season.sourceId)).map((m) => ({ ...m, mean: attributeAverage(m.attributes) })).sort((a, b) => (b.mean ?? 0) - (a.mean ?? 0));
+  const attributes = [...new Set(market.flatMap((m) => m.attributes.map((a) => a.attribute)))].sort();
+  const seats = market.filter((m) => m.contract && m.contract.positionInTeam <= 2);
   return (
-    <div className="space-y-4">
-      <PaddockHeader title="Contracts and market" season={season} all={all} asOf={snapshot.asOfDate} />
-      <StatStrip cols={4}>
-        <Stat label="Drivers under F1 contract" value={signed.length} hint={`${rows.length - signed.length} without one`} />
-        <Stat label="Median salary" value={fmtMoney(median(salaries))} hint="Per year" />
-        <Stat label="Highest paid" value={top ? top.lastName : "—"} hint={top ? fmtMoney(top.salary) : undefined} />
-        <Stat label="Contracts ending this season" value={expiring} tone={expiring ? "warn" : undefined} hint={year ? `End of ${year}` : undefined} />
-      </StatStrip>
-      <Panel flush>
-        <MarketTable rows={rows} currentYear={year} />
-      </Panel>
-      <Explain>
-        Rating is our own summary: the mean of the nine driver attributes stored in the save, each on a 0–100 scale. It is not the overall rating the game
-        shows, whose weighting is not stored in the save. Drivers without an F1 contract are listed because they appear in this career&apos;s results or
-        practice sessions.
-      </Explain>
-    </div>
+    <>
+      <StateHeader
+        title="Contracts and market"
+        ctx={r.ctx}
+        description={`${seats.length} race seats, ${market.filter((m) => m.contract).length} drivers with a contract${year ? `, ${seats.filter((m) => m.contract!.endSeason === year).length} race seats free after ${year}` : ""}`}
+      />
+      <StatTable
+        id="market"
+        level="primary"
+        noun={["driver", "drivers"]}
+        search="Find a driver or constructor"
+        pinFirst
+        toggles={[
+          { column: "race", label: "Race seats only" },
+          { column: "ending", label: `Contract ends in ${year ?? "the season"}` },
+        ]}
+        actions={[{ label: "Compare", href: "/compare/drivers?ids=", min: 2, max: 4 }]}
+        source="Stored contracts and attributes. The mean of the attributes is our own summary, not the overall rating shown in the game, whose weights are not in the save. Seat numbers above 3 are shown as stored; their meaning is not verified."
+        columns={[
+          { key: "driver", label: "Driver" },
+          { key: "team", label: "Constructor", filter: "All constructors", mute: true },
+          { key: "seat", label: "Seat", mute: true, priority: 2 },
+          { key: "race", label: "Race seat", hidden: true },
+          { key: "ending", label: "Ends this season", hidden: true },
+          { key: "age", label: "Age", format: "int", firstDir: "asc" },
+          { key: "mean", label: "Mean of attributes", format: "dec1", strong: true },
+          ...attributes.map((a) => ({ key: `a_${a}`, label: humanize(a), format: "int" as const, hidden: true })),
+          { key: "improve", label: "Improvability", format: "int", priority: 3 },
+          { key: "appeal", label: "Marketability", format: "int", priority: 3 },
+          { key: "salary", label: "Salary", format: "money", title: "Per year" },
+          { key: "end", label: "Until", align: "right", firstDir: "asc" },
+          { key: "licence", label: "Super licence", priority: 3, mute: true },
+        ]}
+        rows={market.map((m) => ({
+          id: m.driver.id,
+          href: `/drivers/${m.driver.id}?tab=contract`,
+          cells: {
+            driver: { v: driverName(m.driver), color: m.team?.color ?? null },
+            team: m.team?.name ?? null,
+            seat: m.contract ? seatLabel(m.contract.positionInTeam) : null,
+            race: m.contract && m.contract.positionInTeam <= 2 ? "Yes" : null,
+            ending: m.contract && year != null && m.contract.endSeason === year ? "Yes" : null,
+            age: ageAt(m.driver.dateOfBirth, snapshot.asOfDate),
+            mean: m.mean,
+            ...Object.fromEntries(m.attributes.map((a) => [`a_${a.attribute}`, a.value])),
+            improve: m.profile?.improvability ?? null,
+            appeal: m.profile?.marketability ?? null,
+            salary: m.contract?.salary ?? null,
+            end: m.contract?.endSeason ?? null,
+            licence: m.profile?.superLicence == null ? null : m.profile.superLicence ? "Yes" : "No",
+          },
+        }))}
+      />
+    </>
   );
 }

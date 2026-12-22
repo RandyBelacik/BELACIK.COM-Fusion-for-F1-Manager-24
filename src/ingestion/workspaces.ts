@@ -25,8 +25,19 @@ export async function createWorkspace(db: Db): Promise<Workspace> {
 
 export async function findWorkspace(db: Db, publicId: string): Promise<Workspace | undefined> {
   if (!PUBLIC_ID_PATTERN.test(publicId)) return undefined;
-  const [ws] = await db.select({ id: workspaces.id, publicId: workspaces.publicId }).from(workspaces).where(eq(workspaces.publicId, publicId));
+  const [ws] = await db
+    .select({ id: workspaces.id, publicId: workspaces.publicId })
+    .from(workspaces)
+    .where(eq(workspaces.publicId, publicId))
+    // The error of a failed query contains its values, and this one is the key: it must not reach a log.
+    .catch((e: Error) => {
+      throw new Error(`The workspace could not be looked up (${(e.cause as { code?: string } | undefined)?.code ?? "no connection"}).`);
+    });
   return ws;
+}
+
+export async function hasCareers(db: Db, id: number): Promise<boolean> {
+  return (await db.select({ id: dataSources.id }).from(dataSources).where(eq(dataSources.workspaceId, id)).limit(1)).length > 0;
 }
 
 /** Records a visit, at most once an hour per workspace to keep reads cheap. */
@@ -52,7 +63,7 @@ export async function deleteWorkspaces(db: Db, ids: number[]): Promise<number> {
 }
 
 /** Removes workspaces unused for WORKSPACE_RETENTION_DAYS (bounded per call). */
-export async function purgeStaleWorkspaces(db: Db, limit = 50): Promise<number> {
+export async function purgeStaleWorkspaces(db: Db, limit = 5): Promise<number> {
   const stale = await db
     .select({ id: workspaces.id })
     .from(workspaces)

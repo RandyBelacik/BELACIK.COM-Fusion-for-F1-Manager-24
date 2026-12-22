@@ -1,19 +1,34 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { HBarChart } from "@/components/charts/hbar-chart";
-import { Explain, PageSkeleton, PositionCell, TableWrap, TeamSwatch } from "@/components/ui/misc";
+import { StripRows } from "@/components/charts/rows";
+import { PageHeader } from "@/components/layout/page-header";
+import { StatTable, type StatCell } from "@/components/tables/stat-table";
+import { FixtureBadge } from "@/components/ui/badge";
+import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
-import { Stat, StatStrip } from "@/components/ui/stat";
 import { PIT_STOP_STAGES } from "@/ingestion/canonical";
-import { pitStopSummary } from "@/lib/analytics";
-import { fmtPoints, fmtSeconds, humanize } from "@/lib/format";
+import { pitStopSummary, quantile } from "@/lib/analytics";
+import { heatOf, teamColor } from "@/lib/color";
+import { fmtDate, fmtSeconds, humanize } from "@/lib/format";
 import { listDriversOfSource, listTeamsOfSource } from "@/services/data";
-import { listSeasonPitStops, listStageAverages } from "@/services/extended";
-import { loadPaddock, PaddockHeader } from "../shared";
+import { listPitCrewAttributes, listSeasonPitStops, listStageAverages } from "@/services/extended";
+import { shortNames } from "@/services/views";
+import { loadPaddock } from "../shared";
 
 export const metadata: Metadata = { title: "Pit crews" };
+
+const ATTRIBUTES = [
+  { key: "wheel_gun", label: "Wheel gun" },
+  { key: "wheel_off", label: "Wheel off" },
+  { key: "wheel_on", label: "Wheel on" },
+  { key: "front_and_rear_jacks", label: "Jacks", title: "Front and rear jacks" },
+  { key: "car_release", label: "Release", title: "Car release" },
+  { key: "speed", label: "Speed" },
+  { key: "wing_adjustment_and_replacement", label: "Wing", title: "Wing adjustment and replacement" },
+  { key: "car_setup", label: "Setup", title: "Car setup" },
+  { key: "fatigue", label: "Fatigue" },
+];
 
 export default function PitStopsPage(props: PageProps<"/paddock/pit-stops">) {
   return (
@@ -27,230 +42,176 @@ async function PitStops({ searchParams }: { searchParams: PageProps<"/paddock/pi
   await connection();
   const r = await loadPaddock("Pit crews", (await searchParams).season);
   if ("page" in r) return r.page;
-  const { season, all, snapshot } = r.ctx;
-  const [{ stops, awards }, stageRows, teams, drivers] = await Promise.all([
+  const { season, snapshot } = r.ctx;
+  const [{ stops, awards }, stageRows, teams, drivers, ratings] = await Promise.all([
     listSeasonPitStops(season.id),
     listStageAverages(season.id),
     listTeamsOfSource(season.sourceId),
     listDriversOfSource(season.sourceId),
+    // The game keeps the attributes of the save date only.
+    snapshot.asOfDate?.startsWith(String(season.year)) ? listPitCrewAttributes(season.sourceId) : [],
   ]);
   const teamById = new Map(teams.map((t) => [t.id, t]));
-  const driverById = new Map(drivers.map((d) => [d.id, d]));
+  const names = shortNames(drivers);
   const summary = pitStopSummary(stops);
-
-  // Pit crew championship: the game's award points summed per team.
-  const champ = [...teamById.values()]
-    .map((t) => {
-      const mine = awards.filter((a) => a.teamId === t.id);
-      return {
-        team: t,
-        points: mine.reduce((a, x) => a + x.points, 0),
-        wins: mine.filter((a) => a.position === 1).length,
-        races: mine.length,
-      };
-    })
-    .filter((x) => x.races > 0)
-    .sort((a, b) => b.points - a.points || b.wins - a.wins);
-
-  const fastest = [...stops].sort((a, b) => a.durationMs - b.durationMs).slice(0, 10);
-  const stages = PIT_STOP_STAGES.filter((s) => stageRows.some((x) => x.stage === s));
-  const stageBest = new Map(stages.map((s) => [s, Math.min(...stageRows.filter((x) => x.stage === s).map((x) => x.avgMs))]));
   const races = new Set(stops.map((s) => s.raceId)).size;
+  const incidents = summary.reduce((a, x) => a + x.incidents, 0);
+  const header = (
+    <PageHeader
+      title={
+        <>
+          {season.year} pit crews <FixtureBadge kind={season.sourceKind} />
+        </>
+      }
+      description={stops.length ? `${stops.length} pit stops in ${races} races, ${incidents} with an incident` : undefined}
+    />
+  );
+  if (!stops.length) {
+    return (
+      <>
+        {header}
+        <EmptyState title={`No pit stops stored for ${season.year}`} action={<ButtonLink href="/seasons">Choose another season</ButtonLink>}>
+          The game keeps pit stops of the current season only.
+        </EmptyState>
+      </>
+    );
+  }
+
+  const clean = stops.filter((s) => s.incidentDelayMs === 0 && !s.wingChange);
+  // The scale ends where the usual stops end, so a few slow ones do not squeeze the rest together.
+  const min = Math.floor(Math.min(...clean.map((s) => s.durationMs)) / 100) * 100;
+  const max = Math.ceil(quantile(clean.map((s) => s.durationMs), 0.98)! / 100) * 100;
+  const beyond = clean.filter((s) => s.durationMs > max).length;
+  const step = max - min > 1200 ? 500 : max - min > 500 ? 200 : 100;
+  const marks = Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, i) => ({ at: min + i * step, label: ((min + i * step) / 1000).toFixed(1) }));
+  const stages = PIT_STOP_STAGES.filter((s) => stageRows.some((x) => x.stage === s && x.stage !== "wing_replacement"));
+  const label = (id: number) => ({ v: teamById.get(id)?.name ?? null, color: teamById.get(id)?.color ?? null });
+  const rating = (id: number, attribute: string) => ratings.find((x) => x.teamId === id && x.attribute === attribute);
+  const shaded = (id: number, attribute: string): StatCell => {
+    const v = rating(id, attribute)?.value;
+    const all = summary.flatMap((s) => rating(s.teamId, attribute)?.value ?? []);
+    return v == null ? null : { v, heat: heatOf(v, Math.min(...all), Math.max(...all)) };
+  };
+  const award = (id: number) => awards.filter((a) => a.teamId === id);
 
   return (
-    <div className="space-y-4">
-      <PaddockHeader title="Pit crews" season={season} all={all} asOf={snapshot.asOfDate} />
-      {stops.length === 0 ? (
-        <Panel>
-          <p className="text-[13px] text-fg-3">No pit stops recorded in {season.year}.</p>
-        </Panel>
-      ) : (
-        <>
-          <StatStrip cols={4}>
-            <Stat label="Pit crews" value={stops.length} hint={`${races} race${races === 1 ? "" : "s"}`} />
-            <Stat
-              label="Fastest stop"
-              value={fmtSeconds(fastest[0]?.durationMs ?? null, 2)}
-              hint={fastest[0] ? `${teamById.get(fastest[0].teamId)?.name}, ${fastest[0].raceName}` : undefined}
-            />
-            <Stat
-              label="Best crew (median)"
-              value={summary[0] ? (teamById.get(summary[0].teamId)?.name ?? "—") : "—"}
-              hint={summary[0] ? fmtSeconds(summary[0].medianCleanMs, 2) : undefined}
-            />
-            <Stat label="Stops with an incident" value={summary.reduce((a, x) => a + x.withIncident, 0)} tone="warn" />
-          </StatStrip>
-
-          <div className="grid gap-4 xl:grid-cols-5">
-            <Panel title="Pit crew championship" subtitle="Fastest pit stop award points" className="xl:col-span-2" flush>
-              <TableWrap>
-                <table className="table-data">
-                  <thead>
-                    <tr>
-                      <th className="r">Pos</th>
-                      <th>Team</th>
-                      <th className="r">Race wins</th>
-                      <th className="r">Points</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {champ.map((c, i) => (
-                      <tr key={c.team.id}>
-                        <td className="r">
-                          <PositionCell position={i + 1} />
-                        </td>
-                        <td>
-                          <Link href={`/teams/${c.team.id}`} className="inline-flex items-center gap-1.5 hover:text-accent">
-                            <TeamSwatch color={c.team.color} /> {c.team.name}
-                          </Link>
-                        </td>
-                        <td className="r num">{c.wins}</td>
-                        <td className="r num font-semibold">{fmtPoints(c.points)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableWrap>
-            </Panel>
-            <Panel title="Median clean stop" subtitle="Stationary time, stops without an incident" className="xl:col-span-3">
-              <HBarChart
-                ariaLabel="Median clean pit stop time by team"
-                rows={summary.map((s) => ({
-                  label: teamById.get(s.teamId)?.name ?? String(s.teamId),
-                  value: s.medianCleanMs != null ? s.medianCleanMs / 1000 : null,
-                  color: teamById.get(s.teamId)?.color,
-                }))}
-                unit=" s"
-                digits={2}
-                min={2}
-              />
-            </Panel>
-          </div>
-
-          <Panel title="Crew performance" flush>
-            <TableWrap>
-              <table className="table-data">
-                <thead>
-                  <tr>
-                    <th>Team</th>
-                    <th className="r">Stops</th>
-                    <th className="r">Median (clean)</th>
-                    <th className="r" title="Interquartile range of clean stops: lower is more consistent">Spread (IQR)</th>
-                    <th className="r">Fastest</th>
-                    <th className="r">Mean incl. delays</th>
-                    <th className="r">Under 2.5 s</th>
-                    <th className="r">With incident</th>
-                    <th className="r">Incident rate</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {summary.map((s) => {
-                    const t = teamById.get(s.teamId);
-                    return (
-                      <tr key={s.teamId}>
-                        <td className="font-medium">
-                          <span className="inline-flex items-center gap-1.5">
-                            <TeamSwatch color={t?.color ?? null} /> {t?.name}
-                          </span>
-                        </td>
-                        <td className="r num">{s.stops}</td>
-                        <td className="r num font-semibold">{fmtSeconds(s.medianCleanMs, 2)}</td>
-                        <td className="r num text-fg-2">{fmtSeconds(s.iqrCleanMs, 2)}</td>
-                        <td className="r num">{fmtSeconds(s.fastestMs, 2)}</td>
-                        <td className="r num text-fg-2">{fmtSeconds(s.meanMs, 2)}</td>
-                        <td className="r num">{s.under2_5s}</td>
-                        <td className={`r num ${s.withIncident ? "text-warn" : "text-fg-3"}`}>{s.withIncident}</td>
-                        <td className="r num text-fg-2">{s.incidentRate == null ? "—" : `${Math.round(s.incidentRate * 100)}%`}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </TableWrap>
-          </Panel>
-
-          <div className="grid gap-4 xl:grid-cols-5">
-            <Panel title="Average time per stage" subtitle="Seconds; fastest crew in each stage highlighted" className="xl:col-span-5" flush>
-              <TableWrap>
-                <table className="table-data">
-                  <thead>
-                    <tr>
-                      <th>Team</th>
-                      {stages.map((s) => (
-                        <th key={s} className="r">
-                          {humanize(s)}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {summary.map((s) => {
-                      const t = teamById.get(s.teamId);
-                      return (
-                        <tr key={s.teamId}>
-                          <td className="font-medium">
-                            <span className="inline-flex items-center gap-1.5">
-                              <TeamSwatch color={t?.color ?? null} /> {t?.name}
-                            </span>
-                          </td>
-                          {stages.map((st) => {
-                            const v = stageRows.find((x) => x.teamId === s.teamId && x.stage === st)?.avgMs;
-                            return (
-                              <td key={st} className={`r num ${v != null && v === stageBest.get(st) ? "font-semibold text-accent" : ""}`}>
-                                {v != null ? (v / 1000).toFixed(3) : "—"}
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </TableWrap>
-            </Panel>
-            <Panel title="Fastest stops of the season" className="xl:col-span-5" flush>
-              <TableWrap>
-                <table className="table-data">
-                  <thead>
-                    <tr>
-                      <th className="r">#</th>
-                      <th>Driver</th>
-                      <th>Race</th>
-                      <th className="r">Time</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {fastest.map((s, i) => {
-                      const t = teamById.get(s.teamId);
-                      const d = driverById.get(s.driverId);
-                      return (
-                        <tr key={s.id}>
-                          <td className="r num text-fg-3">{i + 1}</td>
-                          <td>
-                            <span className="inline-flex items-center gap-1.5">
-                              <TeamSwatch color={t?.color ?? null} /> {d?.lastName ?? "—"}
-                            </span>
-                          </td>
-                          <td>
-                            <Link href={`/races/${s.raceId}`} className="text-fg-2 hover:text-accent">
-                              R{s.round} {s.raceName}
-                            </Link>
-                          </td>
-                          <td className="r num font-semibold">{fmtSeconds(s.durationMs, 2)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </TableWrap>
-            </Panel>
-          </div>
-          <Explain>
-            Stationary time is the sum of the stop&apos;s stage durations as recorded by the game; an incident adds a separate delay. The median uses only stops
-            without an incident so one fumble does not hide a crew&apos;s usual pace. Stage averages include only stages that took time.
-          </Explain>
-        </>
+    <>
+      {header}
+      <Panel
+        level="primary"
+        title="Usual stops"
+        subtitle="Stationary time in seconds, stops without an incident or wing change"
+        source={`Each dot is one stop, the line is the median. The axis starts at ${(min / 1000).toFixed(1)} s${beyond ? `; ${beyond} slower stops lie beyond its end and are drawn at the edge` : ""}.`}
+      >
+        <StripRows
+          min={min}
+          max={max}
+          labelWidth="12rem"
+          valueWidth="8rem"
+          ticks={marks}
+          rows={summary.map((s) => ({
+            key: s.teamId,
+            label: teamById.get(s.teamId)?.name ?? "—",
+            color: teamById.get(s.teamId)?.color ?? null,
+            href: `/teams/${s.teamId}?tab=car`,
+            dot: teamColor(teamById.get(s.teamId)?.color ?? null),
+            values: clean.filter((x) => x.teamId === s.teamId).map((x) => x.durationMs),
+            median: s.medianCleanMs,
+            text: fmtSeconds(s.medianCleanMs, 2),
+            sub: `${s.clean} stops`,
+          }))}
+        />
+      </Panel>
+      <div className="mt-6">
+        <StatTable
+          id="pit-crews"
+          title="Crews"
+          noun={["crew", "crews"]}
+          source="Stationary time is the sum of the stored stages and contains the incident delay. The award is the game's own fastest pit stop award."
+          columns={[
+            { key: "team", label: "Constructor" },
+            { key: "median", label: "Median, s", format: "sec2", better: "low", strong: true, title: "Stops without an incident or wing change" },
+            { key: "spread", label: "Spread, s", format: "sec2", better: "low", title: "Middle half of the usual stops: lower is steadier" },
+            { key: "fastest", label: "Fastest, s", format: "sec2", better: "low" },
+            { key: "mean", label: "Mean of all, s", format: "sec2", better: "low", mute: true, priority: 2 },
+            { key: "stops", label: "Stops", format: "int", mute: true, priority: 3 },
+            { key: "incidents", label: "Incidents", format: "int", better: "low", priority: 2 },
+            { key: "rate", label: "Incident rate", format: "pct", better: "low", priority: 3 },
+            { key: "lost", label: "Lost per stop, s", format: "sec2", better: "low", title: "Incident delay spread over all stops" },
+            ...(awards.length ? [{ key: "award", label: "Award points", format: "points" as const }, { key: "awardWins", label: "Award wins", format: "int" as const, priority: 3 as const }] : []),
+          ]}
+          rows={summary.map((s) => ({
+            id: s.teamId,
+            href: `/teams/${s.teamId}?tab=car`,
+            cells: {
+              team: label(s.teamId),
+              median: s.medianCleanMs,
+              spread: s.iqrCleanMs,
+              fastest: s.fastestMs,
+              mean: s.meanMs,
+              stops: s.stops,
+              incidents: s.incidents,
+              rate: s.incidentRate?.rate ?? null,
+              lost: s.lostPerStopMs,
+              award: award(s.teamId).reduce((a, x) => a + x.points, 0),
+              awardWins: award(s.teamId).filter((a) => a.position === 1).length,
+            },
+          }))}
+        />
+      </div>
+      {ratings.length > 0 && (
+        <div className="mt-6">
+          <StatTable
+            id="pit-attributes"
+            title="Crew attributes"
+            subtitle={`Stored by the game on ${fmtDate(snapshot.asOfDate)}, next to what the crew did`}
+            noun={["crew", "crews"]}
+            source="Stronger shades are higher values within a column, which for fatigue means more tired. Attributes run from 0 to 100, fatigue goes beyond 100. How the game turns them into a stop is not stored."
+            columns={[
+              { key: "team", label: "Constructor" },
+              { key: "median", label: "Median stop, s", format: "sec2", better: "low", strong: true },
+              ...ATTRIBUTES.filter((a) => ratings.some((x) => x.attribute === a.key)).map((a, i) => ({ key: a.key, label: a.label, title: a.title, format: "dec1" as const, priority: i > 3 ? (3 as const) : (2 as const) })),
+            ]}
+            rows={summary.map((s) => ({
+              id: s.teamId,
+              href: `/teams/${s.teamId}?tab=car`,
+              cells: { team: label(s.teamId), median: s.medianCleanMs, ...Object.fromEntries(ATTRIBUTES.map((a): [string, StatCell] => [a.key, shaded(s.teamId, a.key)])) },
+            }))}
+          />
+        </div>
       )}
-    </div>
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <StatTable
+          id="pit-stages"
+          title="Where the time goes"
+          subtitle="Mean seconds per stage of the usual stops"
+          noun={["crew", "crews"]}
+          columns={[{ key: "team", label: "Constructor" }, ...stages.map((s) => ({ key: s, label: humanize(s).split(" ")[0], title: humanize(s), format: "sec3" as const, better: "low" as const }))]}
+          rows={summary.map((s) => ({
+            id: s.teamId,
+            cells: { team: label(s.teamId), ...Object.fromEntries(stages.map((st): [string, StatCell] => [st, stageRows.find((x) => x.teamId === s.teamId && x.stage === st)?.avgMs ?? null])) },
+          }))}
+        />
+        <StatTable
+          id="pit-fastest"
+          title="Fastest stops"
+          noun={["stop", "stops"]}
+          columns={[
+            { key: "driver", label: "Driver" },
+            { key: "race", label: "Race", mute: true },
+            { key: "lap", label: "Lap", format: "int", mute: true, priority: 2 },
+            { key: "time", label: "Time, s", format: "sec3", strong: true },
+          ]}
+          rows={[...stops]
+            .sort((a, b) => a.durationMs - b.durationMs)
+            .slice(0, 12)
+            .map((s) => ({
+              id: s.id,
+              href: `/races/${s.raceId}?tab=stops`,
+              cells: { driver: { v: names.get(s.driverId) ?? null, color: teamById.get(s.teamId)?.color ?? null }, race: { v: s.raceName }, lap: s.lap, time: s.durationMs },
+            }))}
+        />
+      </div>
+    </>
   );
 }

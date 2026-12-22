@@ -5,8 +5,8 @@ weekend produces give the product its two surfaces. The application is the pit-w
 graphite workspace, dense, where team colours carry the data and purple marks the best value. The public
 site (landing, documentation, project page) is the printed classification sheet: white paper, black type,
 tables, nothing decorative, opening with a graphite band (brand lockup, then the product itself). The reasoning, the
-audit of the previous build and the five specialist reports are in `docs/design/` (`VISUAL_AUDIT.md`,
-`team/`), the independent reviews in `docs/design/CRITIC_REVIEW.md`.
+audit of the previous build and the five specialist reports are in `docs/archive/design/` (`VISUAL_AUDIT.md`,
+`team/`), the independent reviews in `docs/archive/design/CRITIC_REVIEW.md`.
 
 Brand: **BELACIK.COM Fusion**, subtitle "for F1 Manager 24". Fusion is the product; BELACIK.COM is the parent
 brand. Since Build 0.1.22 the supplied lockups are used where they read well:
@@ -36,27 +36,25 @@ light values. Variables that are built from other variables (`--section`, `--row
 
 ## Information architecture
 
-Route groups keep every URL: `src/app/(site)` is the public site (landing `/`, documentation `/docs`,
-`/docs/methodology`, `/docs/data`, project page `/about`) with its own header and footer;
-`src/app/(app)` is the application. Navigation is defined once in `layout/nav.ts` (`APP_NAV`, `DATA_NAV`,
+Route groups keep every URL: `src/app/(site)` is the public site (landing `/`, documentation `/docs/*`, project page
+`/about`) with its own header and footer, `src/app/(app)` is the application, and `src/app/(report)` holds the
+printable season report on white paper. Navigation is defined once in `layout/nav.ts` (`APP_NAV`, `DATA_NAV`,
 `SITE_NAV`) and drives the left rail, the mobile sheet, the breadcrumbs and the command menu.
 
-The application uses a **left rail** (232 px, `layout/app-shell.tsx`) that lists every page, one level
-under its group, like Grafana or DataGrip, instead of header dropdowns plus a tab strip that repeated
-them. Below 1024 px the rail becomes a sheet opened from the top bar. The **top bar** (44 px) holds the
-breadcrumbs (group, then page, then the entity on detail pages, set by `layout/entity-crumb`) and search.
-Page titles use the same words as the rail. When no career in the workspace holds operations data, the
-Operations group is muted with "Needs a real save" (the pages still open and explain why). Build number,
-documentation and the shortcuts list sit at the bottom of the rail; there is no footer inside the tool.
+The application uses a **left rail** (`layout/app-shell.tsx`) that lists every page, one level under its group, like
+Grafana or DataGrip. Below 1024 px it becomes a sheet opened from the top bar. The **top bar** holds the breadcrumbs
+(group, page, then the driver, constructor or race), the career and season in view, and search. The chosen season is
+carried from page to page in the address (`lib/context.ts`), so a drill-down from a season stays in it.
 
 | Group | Pages |
 |---|---|
-| Championship | Overview `/dashboard`, Seasons `/seasons`, Calendar and results `/races` |
-| Drivers | `/drivers` |
-| Constructors | `/teams` |
-| Analysis | Analysis workspace `/analysis`, Compare drivers, Compare constructors |
+| Championship | Overview `/dashboard`, Seasons `/seasons`, Calendar and results `/races`, Drivers `/drivers`, Constructors `/teams` |
+| Analysis | Analysis workspace `/analysis`, Qualifying `/qualifying`, Reliability `/reliability`, Compare drivers and constructors `/compare/*`, Career states `/career` |
 | Operations | Contracts and market, Finances, Car development, Facilities, Pit crews (`/paddock/*`) |
-| Data | Import a save, Import history, Workspace and sources |
+| Data | Import a save, Data explorer, Field coverage, Import history, Workspace and careers (`/data/*`) |
+
+Detail pages (season, race, driver, constructor) open on a summary and keep the rest in tabs whose names are the
+question they answer. The tab is part of the address.
 
 Active item: elevated fill, full-strength text and a 2 px brand-red marker on the left. Icons:
 lucide-react, 16 px, stroke 1.75, one distinct icon per page (they identify pages in the rail), never
@@ -66,27 +64,31 @@ decorative.
 
 | Token | Application (dark) | Site (light) | Use |
 |---|---|---|---|
-| `bg` / `bg-2` | #171B21 / #13171C | #F2F4F6 / #FFFFFF | Canvas / sunken (console) |
-| `panel` / `elevated` / `selected` | #1C2128 / #232932 / #22333C | #FFFFFF / #EEF0F3 / #E3F0F5 | Panes / headers, controls, hover / selected rows |
-| `line` / `line-strong` / `control` | #2B323C / #3C4552 / #606A7A | #DDE1E6 / #C5CBD3 / #7F8894 | Hairlines / pane outlines / input borders (3:1 rule) |
+| `bg` / `bg-2` | #13171C / #0F1317 | #F2F4F6 / #FFFFFF | Canvas / sunken (console) |
+| `panel` / `elevated` / `selected` | #1B2027 / #242B34 / #20343E | #FFFFFF / #EEF0F3 / #E3F0F5 | Panes / headers, controls, hover / selected rows |
+| `line` / `line-strong` / `control` | #2A313B / #3F4956 / #6C7787 | #DDE1E6 / #C5CBD3 / #7F8894 | Hairlines / pane outlines / input borders (3:1 rule) |
 | `fg` / `fg-2` / `fg-3` / `fg-disabled` | #E6E9ED / #B4BCC7 / #97A1AE / #6B7584 | #14181D / #4A5360 / #5F6875 / #A2A9B2 | Text levels |
 | `accent` | #4FB6D2 | #0F7A93 | Interaction only: links, focus, active controls |
 | `accent-fill` / `-hover` | #1A7A96 / #17738E | #0F7A93 / #0C667B | Primary button (white text 4.9:1 / 5.4:1) |
 | `best` | #B9A3FF | #6A3FC8 | The single best value in a comparable set (`.best`) |
-| `brand` | #E25A45 | #C74634 | Wordmark dot, active navigation marker; never text |
+| `brand` | #F04CC0 | #B5179E | "Fusion" in the wordmark and the active navigation marker, nothing else. The magenta of the supplied lockup |
 | `pos` / `warn` / `neg` | #7CC47F / #E2A54A / #F2836F | #2F7A3A / #8F5A00 / #C2341F | Status only |
+| `heat-1` … `heat-5` | #1F2F37 … #22768D | #E3F0F5 … #4B9DB6 | Shade of a value within its column; stronger = higher, or better where that is known. Text on the dark steps is white, 5.1:1 or more |
 | `gold` / `silver` / `bronze` | #E3B341 / #C8D4E4 / #D6925F | darker equivalents | P1–P3 as filled medal chips with dark text (`podiumChip()` in `ui/misc`); other positions recede to `fg-3` |
 
 Contrast was computed with the WCAG 2.x formula for every text token on every dark surface (canvas,
-panel, elevated, selected): the lowest is muted text on a selected row, 4.99:1; full tables in
-`docs/design/team/03-design-system.md`. Radius: 4 px for panes and controls, 6 px for floating layers,
+panel, elevated, selected): the lowest is muted text on a selected row, 4.99:1. On the light site the lowest
+measured pair is a link on the grey section, 4.51:1; full tables in
+`docs/archive/design/team/03-design-system.md`. Radius: 4 px for panes and controls, 6 px for floating layers,
 2 px for tags; pills are not used. No gradients; only menus and dialogs cast a shadow.
 
 ## Typography
 
 **Archivo** (Google Fonts, variable, width axis 62–125, self-hosted by `next/font`) is the only text
 family; width is the hierarchy. Condensed (`.display`, `font-stretch: 78%`) for page titles, figures and
-headline numbers; normal width for UI and body. **JetBrains Mono** only for identifiers and timing
+headline numbers; normal width for UI and body. Page and panel titles (`h1`, `h2` with `.display`) use the heavy
+italic (weight 800), the cut of "BELACIK" in the brand lockup, so the application is recognisable without the image;
+figures stay upright. **JetBrains Mono** only for identifiers and timing
 values in dense analysis views: driver codes in the analysis workspace, file names, import ids. Tables show full
 names without codes; lap times and gaps use Archivo with tabular figures (`.num`). Sizes: 11 px
 (captions, column headers) · 12 · 13 (UI and table body) · 15 · 24–32 (titles, figures) · 52–96
@@ -97,7 +99,8 @@ as driver codes. Geist was dropped (and its npm package removed).
 
 - **Best value in purple** (timing-screen convention): `src/lib/analytics/best.ts` defines it once. In a
   comparable set the best present value by the metric's direction is `.best`; ties are all best; missing
-  values are never best; nothing is highlighted when fewer than two values exist or all are equal. Used in
+  values are never best; nothing is highlighted when fewer than two values exist, when all are equal, or when more
+  than three entrants making up a third of the set share the value. Used in
   comparison matrices (ties judged at the shown precision), head-to-head counts, the qualifying best lap and
   the fastest-lap marker. Finishing positions use the podium tones instead (P1 gold, P2 silver, P3 bronze),
   the same rule in tables, podium lists and form rows.
@@ -109,9 +112,10 @@ as driver codes. Geist was dropped (and its npm package removed).
   colours) keep the team hue with the second driver lighter. Comparison pages resolve the colours once on
   the server, so the picker chips, the metric matrix key and every chart agree. No dashed lines (a dash
   reads as a forecast).
-- **Categorical palette** (`charts/palette.ts`): `#338ced #e76624 #00a888 #d28e05 #e24d8b #0aac23
-  #9887ef #eb6263`, validated on the pane colour with the data-visualisation palette checker (all ≥ 3:1,
-  worst adjacent ΔE 21.1 normal, 10.1 deutan).
+- **Categorical palette** (`charts/palette.ts`): `#338ced #e76624 #00a888 #e8d36a #7dcff2 #806870
+  #f8a8b8 #70c828`. Every pair, not only neighbours, is at least ΔE 16.2 apart and 7.7 under simulated
+  protanopia and deuteranopia (the first five, the most an analysis shows: 19.3 and 12.7); all reach 3:1 on the
+  pane colour and none is close to the brand magenta. `tests/color.test.ts` checks this.
 - **Charts** (`charts/echart.tsx`): solid 1 px gridlines, no markers at rest (a value with gaps on both
   sides keeps a dot so it cannot disappear), lines labelled at their end instead of a legend, axis names
   that state the unit, animation off under reduced motion; the right margin is sized to the longest end
@@ -122,8 +126,10 @@ as driver codes. Geist was dropped (and its npm package removed).
 - **Missing is never zero**: missing values render "—" in tables and gaps in charts.
 - **Provenance**: measured vs calculated is shown by wording and by fill (filled vs outlined tag), so it
   does not depend on colour.
-- **Fixture labelling**: a persistent banner on every application page while demo data exists, a badge in
-  each page header, and per-row badges only in lists that mix fixture and real careers.
+- **Demo labelling**: a persistent banner on every application page while the fictional demo career is in view, and a
+  "Demo" badge in lists that mix it with real careers.
+- **Sample and source on the panel**: a panel names how many races its figure rests on and whether it is stored by the
+  game or calculated. Below the smallest sample the panel says why it is empty.
 
 ## Motion
 
@@ -135,8 +141,8 @@ shimmer, nothing moves in on navigation. Charts animate for 300 ms unless reduce
 ## Earlier directions
 
 Build 0.1.16–0.1.19 used a light theme with values from Oracle JET 21.1.1 Redwood (warm greys, teal,
-Geist). Build 0.1.20 replaced it after the audit in `docs/design/VISUAL_AUDIT.md`; the brand red is the
-one value kept.
+Geist). Build 0.1.20 replaced it after the audit in `docs/archive/design/VISUAL_AUDIT.md`; the brand red
+was kept until Build 0.1.28 and then gave way to the magenta of the supplied lockup.
 
 ## Versioning
 
@@ -155,31 +161,35 @@ Shown at the bottom of the application rail and in the site footer.
 | `layout/ProfileHero`, `FormChips` | Entity header for drivers and teams: team-colour rule, condensed name, facts row; form as a row of positions (win in purple, retirement in red, no fills) |
 | `analysis/LinkedStandings` | Season page: drivers' standings table linked to the points chart (tick a row to draw it, hover a row to emphasise its line) |
 | `race/race-summary` | Top three as a short classification list (no podium steps), race facts (pole, fastest lap, most places gained) and headline numbers, shared by the overview and the race page |
-| `layout/FixtureBanner` | Shown whenever fictional fixture data exists |
-| `ui/Panel`, `ui/Stat`, `ui/StatStrip` | Panes; figures in condensed type in a ruled row (no boxes), the first one larger (`lead`) |
+| `layout/FixtureBanner` | "Demo career" notice, shown whenever the fictional career is in view |
+| `ui/Panel` | Pane with four levels: primary (the answer of the page), secondary, bare, well. The footer names source and sample |
 | `ui/Badge`, `FixtureBadge`, `StatusBadge` | Status semantics |
-| `ui/misc` | TeamSwatch, PositionCell, EmptyState, ButtonLink, Skeleton/PageSkeleton (shaped like a page: header, KPI row, table rows), Explain |
+| `ui/misc` | TeamSwatch, PositionCell, EmptyState, ButtonLink, Skeleton and PageSkeleton (shaped like a page), Explain |
 | `.field`, `.field-sm` | One style for inputs and selects: elevated fill, `control` border, chevron per surface, 1 px accent focus ring; 32 px and 28 px |
-| `ui/SeasonSelect`, `ui/EntityPicker`, `ScopeSelect`, `SourceSelect` | URL-state controls (shareable views) |
-| `tables/standings`, `tables/metric-matrix`, `tables/sortable` | Data tables with sticky headers, sortable columns (`aria-sort`) |
+| `layout/context-bar`, `ui/EntityPicker`, `analysis/state-picker` | Career and season in view, drivers or constructors to compare, two dates to compare. All write to the address |
+| `tables/stat-table`, `tables/metric-matrix`, `tables/sortable` | Data tables with sticky headers, sortable columns (`aria-sort`), notes under a column header |
 | `tables/DataGrid` | Long browsable lists (drivers, constructors, driver market): toolbar with search, select filters, toggles, result count, column chooser, compact/comfortable rows and CSV export of the rows and columns on screen; the body scrolls inside the panel so the header stays visible; column and density choices persist in localStorage per grid |
 | `tables/ResultsMatrix` | Season results grid, drivers × rounds: outcome tints (winner, second, third, points, classified, retired), bold = pole, italic = fastest lap, superscript = sprint finish in the points; sticky driver column; every cell has a text description for screen readers |
 | `layout/CommandMenu` | Global search (Ctrl/⌘+K or `/`) over pages, seasons, races, drivers and constructors of the workspace (`/api/search`), ARIA combobox with arrow-key navigation; keyboard shortcuts dialog (`?`, `g` + letter) |
-| `charts/*` | ECharts wrappers with a shared dark theme: progression lines (end labels, checked team colours), grouped bars, per-round bars, balance step lines, horizontal ranking bars, ratings radar |
-| `ui/meter` | Meter (rating bar), LevelPips (facility level), FactList (labelled values) |
-| `app/analysis/workspace` | Analysis workspace: parameter browser (search, groups, provenance badge, definition on demand, max 4), driver bar (chips, add, presets: top 3, top 6, teammates; max 6), the dark console with one ECharts instance holding a grid per parameter plus an event lane (linked axis pointer, one tooltip readout for every driver and parameter, inside + slider zoom on all panels, ←/→/Home/End move the cursor), readout table (at cursor / range summary), finishing-position box plot of the zoomed range, parameter definitions. Selection lives in the URL (`?d=`, `?p=`) |
-| `analysis/SeasonInsights`, `analysis/CoveragePanel` | Overview findings as a table with their sample, each opening the workspace on its drivers and parameters; data-coverage bars (rounds holding each kind of data) |
+| `charts/round-chart`, `charts/echart` | Lines and bars over rounds with a shared theme: end labels instead of a legend, checked team colours, gaps for missing rounds |
+| `app/analysis/workspace` | Analysis workspace: parameter browser (search, groups, provenance badge, definition on demand, max 4), driver bar (chips, add, presets: top 3, top 5, teammates; max 5), the dark console with one ECharts instance holding a grid per parameter plus an event lane (linked axis pointer, one tooltip readout for every driver and parameter, inside + slider zoom on all panels, ←/→/Home/End move the cursor), readout table (at cursor / range summary), parameter definitions. Selection lives in the URL (`?d=`, `?p=`) |
+| `analysis/SeasonInsights` | Findings of a season with their sample, each opening the page that proves it |
 | `layout/RecordVisit` | Remembers record pages in localStorage for "Recently viewed" in search; only entries that exist in the current workspace's search index are shown |
-| `extended/*` | Driver, team and race sections for the extended save data; render nothing for careers without it |
+| `ui/tabs` | Tabs as links: the panel is part of the address, works without script and with the back button |
+| `charts/rows` | Row charts in HTML instead of a canvas: bars, dumbbells (two values), strips (distribution), grid to finish. Text stays selectable, and rows stack in narrow containers |
+| `explorer/*` | Data explorer: table tree, records, inspector, changes, SQL |
+| `data/import-report` | Report of an import: states found, checks, tables not known |
+| `report/*` | Print button and layout of the season report; `.report-table` holds the print rules |
+| `driver/*`, `team/*`, `race/*` | One view per tab of the detail pages |
 
 ## Interaction patterns and where they come from
 
-The analysis workspace (research in `docs/research/motorsport-software-analysis.md`) takes principles,
+The analysis workspace (research in `docs/archive/research/motorsport-software-analysis.md`) takes principles,
 not looks, from engineering tools: ATLAS (parameter browser, calculated parameters, synchronised
 cursor across displays, summary over a range, event markers), Grafana (shared crosshair and zoom,
 dashboard state in the URL, panel → detail links) and RaceWatch (one environment where standings,
-qualifying, race results and events sit on one time axis). Since Build 0.1.20 the whole application is dark; the console sits one step deeper than the panes
-around it, and team colours pass through `teamColor()` (`onDark()`).
+qualifying, race results and events sit on one time axis). The Data explorer adds the record inspector of
+database tools (DBeaver, Datasette): a record opens beside the table, and its references are links.
 
 The grid and search follow patterns of Oracle's data-heavy products rather than copying any of them:
 the APEX Interactive Grid (search field, column chooser, row count and download in one toolbar above

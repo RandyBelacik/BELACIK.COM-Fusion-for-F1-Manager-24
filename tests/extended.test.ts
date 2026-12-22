@@ -6,12 +6,12 @@ import { count, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDb, getDb, type Db } from "@/db/client";
 import { runMigrations } from "@/db/migrate";
-import { contracts, financeTransactions, pitStops, pitStopStages, sourceSnapshots } from "@/db/schema";
+import { contracts, financeTransactions, pitCrewAttributes, pitStops, pitStopStages, sourceSnapshots } from "@/db/schema";
 import { buildDevFixture } from "@/ingestion/adapters/dev-fixture";
 import type { CanonicalDatasetInput } from "@/ingestion/canonical";
 import { importDataset } from "@/ingestion/import-service";
 import { createWorkspace, type Workspace } from "@/ingestion/workspaces";
-import { attributeAverage, balanceSeries, financeByCategory, latestDesigns, median, pitStopSummary } from "@/lib/analytics";
+import { attributeAverage, balanceSteps, financeByCategory, latestDesigns, median, pitStopSummary } from "@/lib/analytics";
 
 describe("extended metrics", () => {
   it("median handles odd, even and empty lists", () => {
@@ -20,12 +20,13 @@ describe("extended metrics", () => {
     expect(median([])).toBeNull();
   });
 
-  it("pit stop summary keeps incident stops out of the median but in the mean", () => {
-    const s = (teamId: number, durationMs: number, incidentDelayMs = 0) => ({ teamId, driverId: 1, raceId: 1, durationMs, incidentDelayMs });
-    const [a, b] = pitStopSummary([s(1, 2400), s(1, 2600), s(1, 2500, 3000), s(2, 2300), s(2, 3100)]);
-    expect(a).toMatchObject({ teamId: 1, stops: 3, fastestMs: 2400, medianCleanMs: 2500, withIncident: 1, under2_5s: 1 });
-    expect(a.meanMs).toBeCloseTo((2400 + 2600 + 5500) / 3);
-    expect(b).toMatchObject({ teamId: 2, medianCleanMs: 2700 });
+  it("rates a crew by its clean stops and counts incidents and wing changes apart", () => {
+    const s = (teamId: number, durationMs: number, incidentDelayMs = 0, wingChange = false) => ({ teamId, driverId: 1, raceId: 1, durationMs, incidentDelayMs, wingChange });
+    const [b, a] = pitStopSummary([s(1, 2400), s(1, 2600), s(1, 5500, 3000), s(1, 10_000, 0, true), s(2, 2300), s(2, 2500)]);
+    expect(a).toMatchObject({ teamId: 1, stops: 4, clean: 2, fastestMs: 2400, medianCleanMs: 2500, incidents: 1, wingChanges: 1, lostPerStopMs: 750 });
+    // The stored duration already contains the delay, so nothing is added to it.
+    expect(a.meanMs).toBeCloseTo((2400 + 2600 + 5500 + 10_000) / 4);
+    expect(b).toMatchObject({ teamId: 2, medianCleanMs: 2400 });
   });
 
   it("splits signed transactions into income and expense per category", () => {
@@ -33,6 +34,7 @@ describe("extended metrics", () => {
       { amount: 100, category: "prize" },
       { amount: -40, category: "wages" },
       { amount: -10, category: "wages" },
+      { amount: 7, category: "engine_purchase" }, // cost-cap credit, never reaches the balance
     ]);
     expect(out).toEqual([
       { category: "prize", income: 100, expense: 0, count: 1, net: 100 },
@@ -40,17 +42,11 @@ describe("extended metrics", () => {
     ]);
   });
 
-  it("reconstructs the balance backwards from the balance at the save date", () => {
-    const { opening, points } = balanceSeries(150, [
-      { date: "2024-01-02", amount: -20 },
-      { date: "2024-01-01", amount: 100 },
-      { date: "2024-01-02", amount: 10 },
-    ]);
-    expect(points).toEqual([
-      { date: "2024-01-01", balance: 160 },
-      { date: "2024-01-02", balance: 150 },
-    ]);
-    expect(opening).toBe(60);
+  it("compares stored balances with the ledger instead of reconstructing them", () => {
+    const p = (date: string, balance: number, ledger: number | null, ledgerFrom: string | null) => ({ date, balance, ledger, ledgerFrom });
+    const steps = balanceSteps([p("2025-02-01", 80, 5, "2025-01-01"), p("2024-05-01", 100, 40, "2024-01-01"), p("2024-06-01", 130, 60, "2024-01-01")]);
+    expect(steps.map((x) => [x.change, x.booked, x.unexplained])).toEqual([[30, 20, 10], [-50, null, null]]);
+    expect(balanceSteps([p("2024-05-01", 100, 40, "2024-01-01")])).toEqual([]);
   });
 
   it("averages attributes on a 0–100 scale and returns null without data", () => {
@@ -82,6 +78,9 @@ describe("extended data persistence", () => {
   function withExtras(variant: number): CanonicalDatasetInput {
     const ds: CanonicalDatasetInput = structuredClone(buildDevFixture());
     ds.source = { ...ds.source, slug: "extras-test", name: "Extras test", kind: "dataset" };
+    // Only the few details below, without those of the demo career.
+    ds.states = [];
+    for (const r of ds.seasons.flatMap((s) => s.races)) Object.assign(r, { pitStops: [], pitStopAwards: [], practice: [], stages: [], powertrain: [] });
     const [d1, d2] = ds.drivers;
     const [t1] = ds.teams;
     const race = ds.seasons.at(-1)!.races.find((r) => r.completed)!;
@@ -98,6 +97,7 @@ describe("extended data persistence", () => {
         { teamRef: t1.ref, staffRef: "s1", positionInTeam: 1, salary: 500_000 },
       ],
       teamFinances: [{ teamRef: t1.ref, balance: 10_000_000 }],
+      pitCrews: [{ teamRef: t1.ref, attribute: "wheel_gun", value: 70 + variant, monthStart: 69 }],
       transactions: Array.from({ length: variant }, (_, i) => ({ teamRef: t1.ref, date: "2024-01-0" + (i + 1), amount: -1000 * (i + 1), category: "staff_wages" })),
       driverProfiles: [{ driverRef: d2.ref, marketability: 50, attributes: [{ key: "braking", value: 70, max: 100 }] }],
     };
@@ -118,6 +118,7 @@ describe("extended data persistence", () => {
     expect(second.status).toBe("succeeded");
     expect((await db.select({ n: count() }).from(financeTransactions))[0].n).toBe(2);
     expect((await db.select({ n: count() }).from(contracts))[0].n).toBe(2);
+    expect((await db.select({ v: pitCrewAttributes.value }).from(pitCrewAttributes)).map((r) => r.v)).toEqual([72]);
     expect((await db.select({ n: count() }).from(pitStops))[0].n).toBe(1);
     expect((await db.select({ n: count() }).from(pitStopStages))[0].n).toBe(2);
   });
@@ -157,13 +158,13 @@ describe("extended data persistence", () => {
 });
 
 describe("pit stop consistency", () => {
-  it("computes the IQR of clean stops and the incident rate", async () => {
-    const { iqr, pitStopSummary } = await import("@/lib/analytics");
+  it("needs four clean stops for a spread", async () => {
+    const { iqr } = await import("@/lib/analytics");
     expect(iqr([1, 2, 3])).toBeNull();
     expect(iqr([2000, 2200, 2400, 2600, 2800])).toBe(400);
     const s = (ms: number, delay = 0) => ({ teamId: 1, driverId: 1, raceId: 1, durationMs: ms, incidentDelayMs: delay });
-    const [t] = pitStopSummary([s(2000), s(2200), s(2400), s(2600), s(2800, 5000)]);
-    expect(t.incidentRate).toBeCloseTo(0.2, 10);
+    const [t] = pitStopSummary([s(2000), s(2200), s(2400), s(2600), s(7800, 5000)]);
+    expect(t.incidentRate).toMatchObject({ rate: 0.2 });
     expect(t.iqrCleanMs).toBeCloseTo(300, 10);
   });
 });

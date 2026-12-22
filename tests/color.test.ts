@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SERIES_COLORS } from "@/components/charts/palette";
+import { SERIES_COLORS, SERIES_COLORS_PRINT } from "@/components/charts/palette";
 import { colorsClash, deltaE, lighter, onDark, resolveSeriesColors } from "@/lib/color";
 
 describe("team colour handling on the dark workspace", () => {
@@ -64,5 +64,17 @@ describe("team colour handling on the dark workspace", () => {
     );
     expect(r.fallback).toBe(true);
     expect(r.colors).toEqual([SERIES_COLORS[0], SERIES_COLORS[1]]);
+  });
+});
+
+describe("chart palette", () => {
+  it("keeps every pair apart, also with colour vision deficiencies, and off the brand magenta", () => {
+    const pairs = SERIES_COLORS.flatMap((a, i) => SERIES_COLORS.slice(i + 1).map((b) => [a, b] as const));
+    for (const [a, b] of pairs) {
+      expect(deltaE(a, b), `${a} ${b}`).toBeGreaterThan(15);
+      for (const kind of ["protan", "deutan"] as const) expect(deltaE(a, b, kind), `${a} ${b} ${kind}`).toBeGreaterThan(7.5);
+    }
+    for (const c of SERIES_COLORS) expect(deltaE(c, "#f04cc0"), c).toBeGreaterThan(15);
+    expect(new Set(SERIES_COLORS_PRINT).size).toBe(SERIES_COLORS.length);
   });
 });

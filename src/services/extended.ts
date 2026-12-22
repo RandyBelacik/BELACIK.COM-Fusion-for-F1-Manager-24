@@ -5,30 +5,45 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import {
+  careerSnapshots,
+  carParts,
   contracts,
   driverAttributes,
   driverCareerRecords,
   driverProfiles,
   drivers,
+  driverSnapshotStates,
+  facilityHistory,
   financeTransactions,
   partDesigns,
   partDesignStats,
+  pitCrewAttributes,
   pitStopAwards,
   pitStops,
   pitStopStages,
+  powertrainUsage,
   practiceResults,
   qualifyingResults,
+  qualifyingStages,
   raceResults,
   races,
   seasons,
   sourceSnapshots,
   staffAttributes,
   staffMembers,
+  teamBudgets,
+  teamExpertise,
   teamFacilities,
   teamFinances,
+  teamObjectives,
   teams,
+  teamSnapshotStates,
 } from "@/db/schema";
+import type { CareerState } from "@/lib/analytics";
 import { scoped } from "./data";
+
+/** The stop replaced the front wing (a stage of its own, 7.5 s in the game). */
+const wingChange = sql<boolean>`exists (select 1 from ${pitStopStages} w where w.pit_stop_id = ${pitStops.id} and w.stage = 'wing_replacement' and w.duration_ms > 0)`;
 
 export async function getSnapshot(sourceId: number) {
   const { db, sourceIds } = await scoped();
@@ -37,6 +52,13 @@ export async function getSnapshot(sourceId: number) {
     .from(sourceSnapshots)
     .where(and(eq(sourceSnapshots.sourceId, sourceId), inArray(sourceSnapshots.sourceId, sourceIds)));
   return row;
+}
+
+/** In-game date of the newest imported save, per career. */
+export async function saveDates(): Promise<Map<number, string | null>> {
+  const { db, sourceIds } = await scoped();
+  const rows = await db.select({ id: sourceSnapshots.sourceId, asOf: sourceSnapshots.asOfDate }).from(sourceSnapshots).where(inArray(sourceSnapshots.sourceId, sourceIds));
+  return new Map(rows.map((r) => [r.id, r.asOf]));
 }
 
 /** True when any career in the workspace holds operations data (contracts, finances, parts, facilities, pit stops). */
@@ -80,7 +102,7 @@ export async function getDriverExtended(driverId: number) {
       .where(and(eq(practiceResults.driverId, driverId), inScope))
       .orderBy(desc(seasons.year), asc(races.round), asc(practiceResults.session)),
     db
-      .select({ durationMs: pitStops.durationMs, incidentDelayMs: pitStops.incidentDelayMs })
+      .select({ durationMs: pitStops.durationMs, incidentDelayMs: pitStops.incidentDelayMs, wingChange })
       .from(pitStops)
       .innerJoin(drivers, eq(drivers.id, pitStops.driverId))
       .where(and(eq(pitStops.driverId, driverId), inScope)),
@@ -146,7 +168,7 @@ export async function getTeamExtended(teamId: number) {
       .where(and(eq(contracts.teamId, teamId), inScope)),
     listDesigns({ teamId }),
     db
-      .select({ teamId: pitStops.teamId, driverId: pitStops.driverId, raceId: pitStops.raceId, durationMs: pitStops.durationMs, incidentDelayMs: pitStops.incidentDelayMs })
+      .select({ teamId: pitStops.teamId, driverId: pitStops.driverId, raceId: pitStops.raceId, durationMs: pitStops.durationMs, incidentDelayMs: pitStops.incidentDelayMs, wingChange })
       .from(pitStops)
       .innerJoin(teams, eq(teams.id, pitStops.teamId))
       .where(and(eq(pitStops.teamId, teamId), inScope)),
@@ -206,7 +228,7 @@ export async function listSeasonPitStops(seasonId: number) {
   const scope = and(eq(races.seasonId, seasonId), inArray(races.seasonId, seasonIds));
   const [stops, awards] = await Promise.all([
     db
-      .select({ id: pitStops.id, teamId: pitStops.teamId, driverId: pitStops.driverId, raceId: pitStops.raceId, round: races.round, raceName: races.name, lap: pitStops.lap, durationMs: pitStops.durationMs, incidentDelayMs: pitStops.incidentDelayMs })
+      .select({ id: pitStops.id, teamId: pitStops.teamId, driverId: pitStops.driverId, raceId: pitStops.raceId, round: races.round, raceName: races.name, lap: pitStops.lap, durationMs: pitStops.durationMs, incidentDelayMs: pitStops.incidentDelayMs, wingChange })
       .from(pitStops)
       .innerJoin(races, eq(races.id, pitStops.raceId))
       .where(scope),
@@ -219,16 +241,141 @@ export async function listSeasonPitStops(seasonId: number) {
   return { stops, awards };
 }
 
-/** Stage averages per team for one season (where time is won or lost in a stop). */
+/** Mean time per stage and team over clean stops (no incident, no wing change): where a stop is won or lost. */
 export async function listStageAverages(seasonId: number) {
   const { db, seasonIds } = await scoped();
   return db
-    .select({ teamId: pitStops.teamId, stage: pitStopStages.stage, avgMs: sql<number>`avg(${pitStopStages.durationMs})::float` })
+    .select({ teamId: pitStops.teamId, stage: pitStopStages.stage, avgMs: sql<number>`avg(${pitStopStages.durationMs})::float`, n: sql<number>`count(*)::int` })
     .from(pitStopStages)
     .innerJoin(pitStops, eq(pitStops.id, pitStopStages.pitStopId))
     .innerJoin(races, eq(races.id, pitStops.raceId))
-    .where(and(eq(races.seasonId, seasonId), inArray(races.seasonId, seasonIds), sql`${pitStopStages.durationMs} > 0`))
+    .where(and(eq(races.seasonId, seasonId), inArray(races.seasonId, seasonIds), sql`${pitStopStages.durationMs} > 0`, eq(pitStops.incidentDelayMs, 0), sql`not ${wingChange}`))
     .groupBy(pitStops.teamId, pitStopStages.stage);
+}
+
+// --- Dated states ----------------------------------------------------------------------------------
+
+/** Every stored state of a career, oldest first. */
+export async function listSnapshots(sourceId: number) {
+  const { db, sourceIds } = await scoped();
+  return db
+    .select({
+      id: careerSnapshots.id,
+      asOfDate: careerSnapshots.asOfDate,
+      season: careerSnapshots.season,
+      completedRounds: careerSnapshots.completedRounds,
+      primaryState: careerSnapshots.primaryState,
+      importId: careerSnapshots.importId,
+      playerTeamId: careerSnapshots.playerTeamId,
+    })
+    .from(careerSnapshots)
+    .where(and(eq(careerSnapshots.sourceId, sourceId), inArray(careerSnapshots.sourceId, sourceIds)))
+    .orderBy(asc(careerSnapshots.asOfDate), asc(careerSnapshots.completedRounds));
+}
+export type SnapshotRow = Awaited<ReturnType<typeof listSnapshots>>[number];
+
+/** One state in the shape the comparison works on. */
+export async function getCareerState(snapshotId: number): Promise<CareerState | null> {
+  const { db, sourceIds } = await scoped();
+  const [head] = await db
+    .select({ asOfDate: careerSnapshots.asOfDate })
+    .from(careerSnapshots)
+    .where(and(eq(careerSnapshots.id, snapshotId), inArray(careerSnapshots.sourceId, sourceIds)));
+  if (!head) return null;
+  const [driverRows, teamRows] = await Promise.all([
+    db.select().from(driverSnapshotStates).where(eq(driverSnapshotStates.snapshotId, snapshotId)),
+    db.select().from(teamSnapshotStates).where(eq(teamSnapshotStates.snapshotId, snapshotId)),
+  ]);
+  return { asOfDate: head.asOfDate, drivers: driverRows, teams: teamRows };
+}
+
+/** Stored balance of every team in every state, with the cash its own ledger had booked by then. */
+export async function listTeamBalances(sourceId: number) {
+  const { db, sourceIds } = await scoped();
+  const rows = await db
+    .select({ teamId: teamSnapshotStates.teamId, date: careerSnapshots.asOfDate, balance: teamSnapshotStates.balance, ledger: teamSnapshotStates.ledger, ledgerFrom: careerSnapshots.ledgerFrom })
+    .from(teamSnapshotStates)
+    .innerJoin(careerSnapshots, eq(careerSnapshots.id, teamSnapshotStates.snapshotId))
+    .where(and(eq(careerSnapshots.sourceId, sourceId), inArray(careerSnapshots.sourceId, sourceIds)))
+    .orderBy(asc(careerSnapshots.asOfDate), asc(careerSnapshots.completedRounds));
+  return rows.flatMap((r) => (r.balance == null ? [] : [{ ...r, balance: r.balance }]));
+}
+
+/** A driver's stored state at every date: ratings, contract and value over time. */
+export async function listDriverStates(driverId: number) {
+  const { db, sourceIds } = await scoped();
+  return db
+    .select({ date: careerSnapshots.asOfDate, state: driverSnapshotStates })
+    .from(driverSnapshotStates)
+    .innerJoin(careerSnapshots, eq(careerSnapshots.id, driverSnapshotStates.snapshotId))
+    .where(and(eq(driverSnapshotStates.driverId, driverId), inArray(careerSnapshots.sourceId, sourceIds)))
+    .orderBy(asc(careerSnapshots.asOfDate), asc(careerSnapshots.completedRounds));
+}
+
+// --- Team records ----------------------------------------------------------------------------------
+
+export async function listBudgets(sourceId: number) {
+  const { db, sourceIds } = await scoped();
+  return db
+    .select()
+    .from(teamBudgets)
+    .where(and(eq(teamBudgets.sourceId, sourceId), inArray(teamBudgets.sourceId, sourceIds)))
+    .orderBy(asc(teamBudgets.season));
+}
+export type BudgetRow = Awaited<ReturnType<typeof listBudgets>>[number];
+
+export async function listObjectives(sourceId: number) {
+  const { db, sourceIds } = await scoped();
+  return db
+    .select()
+    .from(teamObjectives)
+    .where(and(eq(teamObjectives.sourceId, sourceId), inArray(teamObjectives.sourceId, sourceIds)))
+    .orderBy(asc(teamObjectives.season));
+}
+
+/** Parts fitted to each car with the design they come from. */
+export async function listCarParts(sourceId: number) {
+  const { db, sourceIds } = await scoped();
+  return db
+    .select({ teamId: carParts.teamId, car: carParts.car, partType: carParts.partType, condition: carParts.condition, fault: carParts.fault, designId: carParts.designId, designNumber: partDesigns.designNumber })
+    .from(carParts)
+    .leftJoin(partDesigns, eq(partDesigns.id, carParts.designId))
+    .where(and(eq(carParts.sourceId, sourceId), inArray(carParts.sourceId, sourceIds)));
+}
+
+export async function listPowertrain(seasonId: number) {
+  const { db, seasonIds } = await scoped();
+  return db
+    .select({ raceId: powertrainUsage.raceId, round: races.round, teamId: powertrainUsage.teamId, car: powertrainUsage.car, engines: powertrainUsage.engines, ers: powertrainUsage.ers, gearboxes: powertrainUsage.gearboxes })
+    .from(powertrainUsage)
+    .innerJoin(races, eq(races.id, powertrainUsage.raceId))
+    .where(and(eq(races.seasonId, seasonId), inArray(races.seasonId, seasonIds)))
+    .orderBy(asc(races.round));
+}
+
+export async function listExpertise(sourceId: number) {
+  const { db, sourceIds } = await scoped();
+  return db
+    .select()
+    .from(teamExpertise)
+    .where(and(eq(teamExpertise.sourceId, sourceId), inArray(teamExpertise.sourceId, sourceIds)));
+}
+
+export async function listPitCrewAttributes(sourceId: number) {
+  const { db, sourceIds } = await scoped();
+  return db
+    .select()
+    .from(pitCrewAttributes)
+    .where(and(eq(pitCrewAttributes.sourceId, sourceId), inArray(pitCrewAttributes.sourceId, sourceIds)));
+}
+
+export async function listFacilityHistory(sourceId: number) {
+  const { db, sourceIds } = await scoped();
+  return db
+    .select()
+    .from(facilityHistory)
+    .where(and(eq(facilityHistory.sourceId, sourceId), inArray(facilityHistory.sourceId, sourceIds)))
+    .orderBy(desc(facilityHistory.completedDate));
 }
 
 // --- Races ---------------------------------------------------------------------------------------
@@ -236,7 +383,7 @@ export async function listStageAverages(seasonId: number) {
 export async function getRaceExtended(raceId: number) {
   const { db, raceIds } = await scoped();
   const inScope = (col: Parameters<typeof inArray>[0]) => and(eq(col, raceId), inArray(col, raceIds));
-  const [practice, stops, awards] = await Promise.all([
+  const [practice, stops, awards, stages] = await Promise.all([
     db
       .select({ p: practiceResults, driver: drivers, team: teams })
       .from(practiceResults)
@@ -258,17 +405,23 @@ export async function getRaceExtended(raceId: number) {
       .leftJoin(drivers, eq(drivers.id, pitStopAwards.driverId))
       .where(inScope(pitStopAwards.raceId))
       .orderBy(asc(pitStopAwards.position)),
+    db
+      .select({ s: qualifyingStages, driver: drivers, team: teams })
+      .from(qualifyingStages)
+      .innerJoin(drivers, eq(drivers.id, qualifyingStages.driverId))
+      .innerJoin(teams, eq(teams.id, qualifyingStages.teamId))
+      .where(inScope(qualifyingStages.raceId))
+      .orderBy(asc(qualifyingStages.stage), asc(qualifyingStages.position)),
   ]);
   const stopIds = stops.map((s) => s.s.id);
-  const stages = stopIds.length
+  const stopStages = stopIds.length
     ? await db
         .select({ pitStopId: pitStopStages.pitStopId, stage: pitStopStages.stage, durationMs: pitStopStages.durationMs })
         .from(pitStopStages)
         .where(inArray(pitStopStages.pitStopId, stopIds))
     : [];
-  return { practice, stops, awards, stages };
+  return { practice, stops, awards, stages, stopStages };
 }
-
 
 // --- Coverage ------------------------------------------------------------------------------------
 

@@ -4,21 +4,16 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { buildDevFixture, FIXTURE_SOURCE_SLUG } from "@/ingestion/adapters/dev-fixture";
-import { gunzipSync } from "node:zlib";
 import { importDataset, importParsedDataset, type ImportOutcome } from "@/ingestion/import-service";
+import { decodePayload, PayloadError } from "@/ingestion/payload";
 import { deleteSource } from "@/ingestion/sources";
 import { webMutationsEnabled } from "@/lib/mutations";
 import { deleteWorkspaces } from "@/ingestion/workspaces";
-import { ensureWorkspace, forgetWorkspace, getCurrentWorkspace } from "@/lib/workspace";
+import { ensureWorkspace, forgetWorkspace, getCurrentWorkspace, openWorkspace } from "@/lib/workspace";
 
 const DISABLED = "Imports are temporarily disabled on this deployment.";
 
 export type UploadState = { outcome?: ImportOutcome; error?: string };
-
-/** Compressed payload cap: well under Vercel's 4.5 MB function request limit. */
-const MAX_PAYLOAD_BYTES = 4 * 1024 * 1024;
-/** Decompressed cap (decompression-bomb guard). A multi-season career is a few MB of JSON. */
-const MAX_JSON_BYTES = 64 * 1024 * 1024;
 
 /**
  * Receives a dataset that the browser extracted from a save (gzip JSON), never the save itself.
@@ -33,12 +28,11 @@ export async function importParsedAction(_prev: UploadState, form: FormData): Pr
   if (!(payload instanceof Blob) || payload.size === 0 || typeof sha !== "string" || typeof filename !== "string") {
     return { error: "Choose a save file to import." };
   }
-  if (payload.size > MAX_PAYLOAD_BYTES) return { error: "The extracted data is too large to upload." };
   let dataset: unknown;
   try {
-    dataset = JSON.parse(gunzipSync(new Uint8Array(await payload.arrayBuffer()), { maxOutputLength: MAX_JSON_BYTES }).toString("utf8"));
-  } catch {
-    return { error: "The extracted data could not be read." };
+    dataset = decodePayload(new Uint8Array(await payload.arrayBuffer()));
+  } catch (e) {
+    return { error: e instanceof PayloadError ? e.message : "The extracted data could not be read." };
   }
   const ws = await ensureWorkspace();
   const db = await getDb();
@@ -49,10 +43,11 @@ export async function importParsedAction(_prev: UploadState, form: FormData): Pr
 
 /** Loads the fictional demo championship into the visitor's own workspace (clearly labelled). */
 export async function loadFixtureAction(): Promise<void> {
-  if (!webMutationsEnabled()) throw new Error(DISABLED);
+  // The page it leads to says that changes are disabled.
+  if (!webMutationsEnabled()) redirect("/data/sources");
   const ws = await ensureWorkspace();
   const db = await getDb();
-  await importDataset(db, ws.id, buildDevFixture(), "development-fixture");
+  await importDataset(db, ws.id, buildDevFixture(), "demo career");
   redirect("/dashboard");
 }
 
@@ -70,6 +65,13 @@ export async function deleteSourceAction(form: FormData): Promise<void> {
   if (ws && typeof slug === "string") await deleteSource(await getDb(), ws.id, slug);
   refresh();
   redirect("/data/sources");
+}
+
+/** Agreed on /open/[id]/switch: replaces the workspace this browser remembers. */
+export async function switchWorkspaceAction(form: FormData): Promise<void> {
+  const id = form.get("id");
+  const ws = typeof id === "string" ? await openWorkspace(id, true) : null;
+  redirect(ws ? "/dashboard" : "/data/sources?link=unknown");
 }
 
 /** Deletes this workspace and everything in it, and forgets it in this browser. */

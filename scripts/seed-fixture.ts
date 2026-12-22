@@ -8,7 +8,7 @@ import { workspaceFromArgs, workspaceLink } from "./workspace-arg";
 const db = await getDb();
 await runMigrations(db);
 const ws = await workspaceFromArgs(db, process.argv.slice(2));
-const outcome = await importDataset(db, ws.id, buildDevFixture(), "development-fixture");
+const outcome = await importDataset(db, ws.id, buildDevFixture(), "demo career");
 console.log(JSON.stringify(outcome, null, 2));
 console.log(`\nOpen the fixture: ${workspaceLink(ws)}`);
 await closeDb();

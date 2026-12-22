@@ -8,10 +8,8 @@ import {
   headToHead,
   pointsProgression,
   placesChanged,
-  poleConversion,
   positionProgression,
   recentForm,
-  titleFight,
 } from "@/lib/analytics";
 import { quali, res } from "./helpers/facts";
 
@@ -24,7 +22,7 @@ describe("computeDriverStats", () => {
     res({ driverId: 1, round: 4, pos: null, status: "dns" }),
     res({ driverId: 2, round: 1, pos: 2, points: 18 }),
   ];
-  const q = [quali(1, 1, 1), quali(1, 2, 1), quali(1, 3, 5)];
+  const q = [quali(1, 1, 1), quali(1, 2, 1), quali(1, 3, 5), quali(2, 4, 1)];
   const s = computeDriverStats(1, results, q);
 
   it("counts starts excluding DNS and sprints", () => {
@@ -42,12 +40,15 @@ describe("computeDriverStats", () => {
     expect(s.podiums).toBe(1);
   });
   it("uses main-race starts as the points-per-start denominator", () => {
-    expect(s.pointsPerStart).toBeCloseTo(44 / 3);
+    expect(s.pointsPerStart).toBeCloseTo(37 / 3); // race points only; the sprint is counted apart
   });
   it("derives poles from qualifying and DNF rate from starts", () => {
     expect(s.poles).toBe(2);
     expect(s.dnfs).toBe(1);
     expect(s.dnfRate).toBeCloseTo(1 / 3);
+  });
+  it("does not claim poles when a race has no stored qualifying", () => {
+    expect(computeDriverStats(1, results, q.slice(1)).poles).toBeNull();
   });
   it("computes positions gained only over classified finishes with a grid", () => {
     expect(s.avgPositionsGained).toBe(((3 - 1) + (2 - 4)) / 2);
@@ -132,9 +133,9 @@ describe("progression", () => {
     expect(p.rounds).toEqual([1, 2]);
     expect(p.series[0].cumulative).toEqual([25, 25]);
     expect(p.series[1].cumulative).toEqual([18, 43]);
-    const pos = positionProgression(results, (r) => r.driverId, [1, 2]);
-    expect(pos.series[0].cumulative).toEqual([1, 2]);
-    expect(pos.series[1].cumulative).toEqual([2, 1]);
+    const pos = positionProgression(results, driverStandings, [1, 2]);
+    expect(pos.series[0].positions).toEqual([1, 2]);
+    expect(pos.series[1].positions).toEqual([2, 1]);
   });
 });
 
@@ -179,7 +180,7 @@ describe("headToHead", () => {
     expect(h.sharedRaces).toBe(4);
     expect(h.raceAhead).toEqual([2, 1]);
     expect(h.neitherClassified).toBe(1);
-    expect(h.asTeammates).toEqual({ races: 3, raceAhead: [1, 1], finishMargins: [-3] });
+    expect(h.asTeammates).toEqual({ races: 3, raceAhead: [1, 1], finishMargins: [-3], qualifying: 2, qualifyingAhead: [1, 1] });
     expect(h.qualifyingAhead).toEqual([1, 1]);
   });
 });
@@ -188,33 +189,8 @@ describe("season summary", () => {
   const r = (driverId: number, round: number, pos: number | null, points: number, session: "race" | "sprint" = "race") =>
     res({ driverId, round, pos, points, session });
 
-  it("estimates the points still available from this season's maxima and counts contenders", () => {
-    const results = [r(1, 1, 1, 26), r(2, 1, 2, 18), r(3, 1, 3, 15), r(1, 2, 1, 8, "sprint")];
-    const standings = [{ points: 34 }, { points: 18 }, { points: 5 }];
-    const tf = titleFight(standings, results, [{ hasSprint: false }], false);
-    expect(tf).toMatchObject({ maxRace: 26, maxSprint: 8, available: 26, contenders: 2, decided: false });
-    const decided = titleFight([{ points: 60 }, { points: 18 }], results, [{ hasSprint: false }], false);
-    expect(decided.decided).toBe(true);
-  });
-
-  it("returns null availability when a remaining sprint has no observed maximum", () => {
-    const tf = titleFight([{ points: 25 }, { points: 18 }], [r(1, 1, 1, 25), r(2, 1, 2, 18)], [{ hasSprint: true }], false);
-    expect(tf.available).toBeNull();
-    expect(tf.contenders).toBe(2);
-    expect(tf.decided).toBe(false);
-  });
-
-  it("treats a completed season as decided", () => {
-    expect(titleFight([{ points: 25 }, { points: 18 }], [r(1, 1, 1, 25)], [], true)).toMatchObject({ available: 0, contenders: 1, decided: true });
-  });
-
-  it("counts wins from pole and keeps recent form in round order", () => {
+  it("keeps recent form in round order", () => {
     const results = [r(1, 1, 1, 25), r(2, 2, 1, 25), r(1, 2, 2, 18), r(1, 3, null, 0)];
-    const quali = [
-      { raceId: 1, seasonId: 1, round: 1, driverId: 1, teamId: 1, position: 1 },
-      { raceId: 2, seasonId: 1, round: 2, driverId: 1, teamId: 1, position: 1 },
-    ];
-    expect(poleConversion(results, quali)).toEqual({ races: 2, converted: 1 });
     expect(recentForm(1, results, 2).map((x) => x.round)).toEqual([2, 3]);
   });
 

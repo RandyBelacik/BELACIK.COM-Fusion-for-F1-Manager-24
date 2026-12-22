@@ -8,7 +8,7 @@ import type { SearchItem } from "@/services/data";
 import { ALL_GROUPS } from "./nav";
 import { readRecent, type RecentVisit } from "./record-visit";
 
-type Item = { kind: SearchItem["kind"] | "page" | "action" | "recent"; label: string; detail: string; href?: string; action?: "help"; keywords: string };
+type Item = { kind: SearchItem["kind"] | "page" | "action" | "recent"; label: string; detail: string; href?: string; action?: "help"; keywords: string; career?: number; id?: number };
 
 const GROUPS: { kind: Item["kind"]; label: string }[] = [
   { kind: "recent", label: "Recently viewed" },
@@ -22,13 +22,13 @@ const GROUPS: { kind: Item["kind"]; label: string }[] = [
 const ICON = { recent: History, page: LayoutGrid, season: CalendarDays, race: Flag, driver: User, team: Shield, action: Keyboard } as const;
 
 const PAGES: Item[] = [
-  ...ALL_GROUPS.flatMap((n) => (n.children ? n.children.map((c) => ({ label: `${n.label}: ${c.label}`, href: c.href })) : [{ label: n.label, href: n.href! }])),
-  { label: "Documentation", href: "/docs" },
-  { label: "Documentation: Methodology", href: "/docs/methodology" },
-  { label: "Documentation: Data reference", href: "/docs/data" },
+  ...ALL_GROUPS.flatMap((n) => n.children.map((c) => ({ label: `${n.label}: ${c.label}`, href: c.href, detail: c.description ?? c.href, words: c.keywords ?? "" }))),
+  { label: "Documentation", href: "/docs", words: "help guide save location where how" },
+  { label: "Documentation: Methodology", href: "/docs/methodology", words: "formulas definitions metrics how calculated" },
+  { label: "Documentation: Data reference", href: "/docs/data", words: "fields available missing limits lap times telemetry" },
   { label: "About the project", href: "/about" },
   { label: "Product home", href: "/" },
-].map((p) => ({ kind: "page" as const, detail: p.href, keywords: p.label, ...p }));
+].map((p: { label: string; href: string; detail?: string; words?: string }) => ({ kind: "page" as const, label: p.label, href: p.href, detail: p.detail ?? p.href, keywords: `${p.label} ${p.words ?? ""}` }));
 
 /** "g" followed by a key jumps to a section (shown in the shortcuts dialog). */
 export const GO_KEYS: Record<string, { href: string; label: string }> = {
@@ -38,8 +38,10 @@ export const GO_KEYS: Record<string, { href: string; label: string }> = {
   d: { href: "/drivers", label: "Drivers" },
   t: { href: "/teams", label: "Constructors" },
   a: { href: "/analysis", label: "Analysis workspace" },
+  q: { href: "/qualifying", label: "Qualifying" },
   p: { href: "/paddock/market", label: "Operations" },
   c: { href: "/compare/drivers", label: "Compare drivers" },
+  e: { href: "/data/explorer", label: "Data explorer" },
   i: { href: "/data/import", label: "Import a save" },
   h: { href: "/docs", label: "Documentation" },
 };
@@ -56,7 +58,7 @@ function isTyping(t: EventTarget | null) {
  * Global search and keyboard shortcuts. Ctrl/⌘+K or "/" opens a search over pages, seasons, races,
  * drivers and constructors of the current workspace; "?" lists the shortcuts.
  */
-export function CommandMenu() {
+export function CommandMenu({ to = (href) => href }: { to?: (href: string) => string }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const help = useRef<HTMLDialogElement>(null);
@@ -107,7 +109,7 @@ export function CommandMenu() {
         pendingG = Date.now();
       } else if (pendingG && Date.now() - pendingG < 1200 && GO_KEYS[e.key]) {
         pendingG = 0;
-        router.push(GO_KEYS[e.key].href);
+        router.push(to(GO_KEYS[e.key].href));
       } else {
         pendingG = 0;
       }
@@ -119,7 +121,7 @@ export function CommandMenu() {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener(OPEN_SHORTCUTS, onHelp);
     };
-  }, [openSearch, openHelp, router]);
+  }, [openSearch, openHelp, router, to]);
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -135,24 +137,28 @@ export function CommandMenu() {
       ...(index ?? []),
       { kind: "action", label: "Keyboard shortcuts", detail: "?", keywords: "keyboard shortcuts help", action: "help" },
     ];
+    // Two careers often share names: the career and the season in view come first among equal matches.
+    const season = Number(new URLSearchParams(to("/teams").split("?")[1]).get("season"));
+    const career = index?.find((i) => i.kind === "season" && i.id === season)?.career;
+    const near = (it: Item) => (career != null && it.career === career ? 0.5 : 0) + (it.kind === "season" && it.id === season ? 0.25 : 0);
     const score = (it: Item) => {
       if (!terms.length) return it.kind === "page" || it.kind === "action" || it.kind === "recent" ? 1 : 0;
-      const hay = `${it.label} ${it.keywords}`.toLowerCase();
-      if (!terms.every((t) => hay.includes(t))) return 0;
-      const words = hay.split(/[\s,]+/);
-      return 1 + terms.filter((t) => words.some((w) => w.startsWith(t))).length + (it.label.toLowerCase().startsWith(q) ? 2 : 0);
+      const label = it.label.toLowerCase();
+      const words = `${label} ${it.keywords.toLowerCase()}`.split(/[\s,]+/);
+      if (!terms.every((t) => label.includes(t) || words.some((w) => w.startsWith(t)))) return 0;
+      return near(it) + terms.reduce((n, t) => n + (words.some((w) => w.startsWith(t)) ? 3 : 1), 0) + (label === q ? 6 : label.startsWith(q) ? 3 : 0);
     };
-    return GROUPS.map((g) => ({
-      ...g,
-      items: all
+    const found = GROUPS.map((g) => {
+      const scored = all
         .filter((it) => it.kind === g.kind)
         .map((it) => ({ it, s: score(it) }))
         .filter((x) => x.s > 0)
-        .sort((a, b) => b.s - a.s)
-        .slice(0, terms.length ? PER_GROUP : 20)
-        .map((x) => x.it),
-    })).filter((g) => g.items.length);
-  }, [query, index, recent]);
+        .sort((a, b) => b.s - a.s);
+      return { ...g, best: scored[0]?.s ?? 0, items: scored.slice(0, terms.length ? PER_GROUP : 20).map((x) => x.it) };
+    }).filter((g) => g.items.length);
+    // While searching, the group with the best match comes first.
+    return terms.length ? found.sort((a, b) => b.best - a.best) : found;
+  }, [query, index, recent, to]);
 
   const flat = groups.flatMap((g) => g.items);
   const offsets = groups.map((_, gi) => groups.slice(0, gi).reduce((sum, g) => sum + g.items.length, 0));
@@ -162,7 +168,7 @@ export function CommandMenu() {
     if (!it) return;
     if (it.action === "help") return openHelp();
     dialog.current?.close();
-    if (it.href) router.push(it.href);
+    if (it.href) router.push(to(it.href));
   };
 
   const onInputKey = (e: React.KeyboardEvent) => {
@@ -185,18 +191,17 @@ export function CommandMenu() {
         type="button"
         onClick={openSearch}
         className="flex h-7 items-center gap-2 sm:w-56 rounded border border-line-strong bg-panel px-2.5 text-[13px] text-fg-3 transition-colors hover:border-control hover:text-fg-2"
-        aria-label="Search (Ctrl+K)"
       >
         <Search className="size-3.5" aria-hidden />
-        <span className="hidden flex-1 text-left sm:inline">Search</span>
-        <kbd className="hidden rounded border border-line-strong px-1 font-sans text-[10px] text-fg-3 sm:inline">Ctrl K</kbd>
+        <span className="flex-1 text-left max-sm:sr-only">Search</span>
+        <kbd aria-hidden className="hidden rounded border border-line-strong px-1 font-sans text-[11px] text-fg-3 sm:inline">Ctrl K</kbd>
       </button>
 
       <dialog
         ref={dialog}
         aria-label="Search"
         onClick={(e) => e.target === dialog.current && dialog.current?.close()}
-        className="mx-auto mt-[12vh] w-[min(640px,calc(100vw-2rem))] rounded-md border border-line bg-panel p-0 text-fg shadow-2xl backdrop:bg-black/40"
+        className="mx-auto mt-[12vh] w-[min(640px,calc(100vw-2rem))] rounded-md border border-line bg-panel p-0 text-fg backdrop:bg-black/40"
       >
         <div className="flex items-center gap-2 border-b border-line px-3">
           <Search className="size-4 shrink-0 text-fg-3" aria-hidden />
@@ -216,7 +221,7 @@ export function CommandMenu() {
             aria-activedescendant={flat.length ? `${listId}-${current}` : undefined}
             aria-autocomplete="list"
           />
-          <kbd className="shrink-0 rounded border border-line-strong px-1.5 text-[10px] text-fg-3">Esc</kbd>
+          <kbd className="shrink-0 rounded border border-line-strong px-1.5 text-[11px] text-fg-3">Esc</kbd>
         </div>
         <div id={listId} role="listbox" aria-label="Results" className="max-h-[min(60vh,480px)] overflow-y-auto p-1.5">
           {groups.map((g, gi) => (
@@ -267,7 +272,7 @@ export function CommandMenu() {
         ref={help}
         aria-labelledby={`${listId}-help`}
         onClick={(e) => e.target === help.current && help.current?.close()}
-        className="mx-auto mt-[12vh] w-[min(480px,calc(100vw-2rem))] rounded-md border border-line bg-panel p-0 text-fg shadow-2xl backdrop:bg-black/40"
+        className="mx-auto mt-[12vh] w-[min(480px,calc(100vw-2rem))] rounded-md border border-line bg-panel p-0 text-fg backdrop:bg-black/40"
       >
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <h2 id={`${listId}-help`} className="text-sm font-semibold">

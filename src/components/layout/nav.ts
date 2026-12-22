@@ -7,29 +7,30 @@ import {
   Database,
   FileClock,
   Flag,
+  Gauge,
   GitCompare,
   GitCompareArrows,
+  History,
   LayoutDashboard,
+  ListChecks,
   type LucideIcon,
   Timer,
   Upload,
   Shield,
+  ShieldCheck,
+  TableProperties,
   UserRound,
   Users,
   Wrench,
 } from "lucide-react";
 
-export type NavLink = { href: string; label: string; icon: LucideIcon; description?: string };
+export type NavLink = { href: string; label: string; icon: LucideIcon; description?: string; /** What people look for on the page, in their words: metrics, topics, tabs. */ keywords?: string };
 export type NavGroup = {
   id: string;
   label: string;
   /** Path prefixes that mark this group active. */
   match: string[];
-  /** Direct link (groups without children). */
-  href?: string;
-  /** Icon for groups that are a single page (shown in the rail). */
-  icon?: LucideIcon;
-  children?: NavLink[];
+  children: NavLink[];
 };
 
 /**
@@ -40,23 +41,26 @@ export const APP_NAV: NavGroup[] = [
   {
     id: "championship",
     label: "Championship",
-    match: ["/dashboard", "/seasons", "/races"],
+    match: ["/dashboard", "/seasons", "/races", "/drivers", "/teams"],
     children: [
-      { href: "/dashboard", label: "Overview", icon: LayoutDashboard, description: "Standings, last result and next round of a season" },
-      { href: "/seasons", label: "Seasons", icon: CalendarRange, description: "Every season with full standings and the results grid" },
-      { href: "/races", label: "Calendar and results", icon: Flag, description: "Rounds of a season and each race classification" },
+      { href: "/dashboard", label: "Overview", icon: LayoutDashboard, description: "Standings, last result and next round of a season", keywords: "standings championship table points title leader next race last result dashboard home summary" },
+      { href: "/seasons", label: "Seasons", icon: CalendarRange, description: "Every season with full standings and the results grid", keywords: "standings championship table title fight results grid matrix statistics season report print pdf winners" },
+      { href: "/races", label: "Calendar and results", icon: Flag, description: "Rounds of a season and each race classification", keywords: "schedule rounds grand prix classification weather safety car sprint podium sponsor target overtakes" },
+      { href: "/drivers", label: "Drivers", icon: UserRound, description: "Totals, profiles and career records of every driver", keywords: "ratings attributes ability overall wins podiums poles career records teammate age sponsor targets met" },
+      { href: "/teams", label: "Constructors", icon: Shield, description: "Totals and profiles of every constructor", keywords: "teams car budget both cars points against the field compare rival board confidence target history" },
     ],
   },
-  { id: "drivers", label: "Drivers", match: ["/drivers"], href: "/drivers", icon: UserRound },
-  { id: "constructors", label: "Constructors", match: ["/teams"], href: "/teams", icon: Shield },
   {
     id: "analysis",
     label: "Analysis",
-    match: ["/analysis", "/compare"],
+    match: ["/analysis", "/qualifying", "/reliability", "/compare", "/career"],
     children: [
-      { href: "/analysis", label: "Analysis workspace", icon: Activity, description: "Per-round parameters on one synchronised cursor" },
-      { href: "/compare/drivers", label: "Compare drivers", icon: GitCompare, description: "Totals, averages and head-to-head across a scope" },
-      { href: "/compare/teams", label: "Compare constructors", icon: GitCompareArrows, description: "Constructor totals and driver contribution" },
+      { href: "/analysis", label: "Analysis workspace", icon: Activity, description: "Up to four measures over a season on one cursor", keywords: "chart graph trend gap points progression cumulative position plot telemetry line sponsor target expectation" },
+      { href: "/qualifying", label: "Qualifying", icon: Gauge, description: "One-lap pace: gaps to pole, to the stage best and to the teammate", keywords: "gap to pole pole position q1 q2 q3 one-lap pace teammate laps grid sprint shootout" },
+      { href: "/reliability", label: "Reliability", icon: ShieldCheck, description: "Retirements, part condition and power units used", keywords: "retirements dnf engine ers gearbox power units penalties condition wear parts faults" },
+      { href: "/compare/drivers", label: "Compare drivers", icon: GitCompare, description: "Results, pace and head to head for a season or the career", keywords: "teammate head to head versus h2h comparison duel" },
+      { href: "/compare/teams", label: "Compare constructors", icon: GitCompareArrows, description: "Results, both cars and circuit types side by side", keywords: "teams versus comparison circuit types head to head" },
+      { href: "/career", label: "Career states", icon: History, description: "What changed between two dates of the career", keywords: "changes before after history snapshots progress development save dates difference what changed" },
     ],
   },
   {
@@ -64,11 +68,11 @@ export const APP_NAV: NavGroup[] = [
     label: "Operations",
     match: ["/paddock"],
     children: [
-      { href: "/paddock/market", label: "Contracts and market", icon: Users, description: "Driver contracts, salaries and the market" },
-      { href: "/paddock/finances", label: "Finances", icon: Coins, description: "Balances, income and spend of every team" },
-      { href: "/paddock/development", label: "Car development", icon: Wrench, description: "Part designs, spend and stored part values" },
-      { href: "/paddock/facilities", label: "Facilities", icon: Building2, description: "Headquarters building levels by team" },
-      { href: "/paddock/pit-stops", label: "Pit crews", icon: Timer, description: "Pit stop times, stages and the pit crew award" },
+      { href: "/paddock/market", label: "Contracts and market", icon: Users, description: "Driver contracts, salaries and the market", keywords: "salary salaries wages contract expiry transfer transfers release clause bonus retirement marketability staff" },
+      { href: "/paddock/finances", label: "Finances", icon: Coins, description: "Balances, income and spend of every team", keywords: "money balance budget cost cap income spending ledger transactions prize sponsors cash bankrupt" },
+      { href: "/paddock/development", label: "Car development", icon: Wrench, description: "Part designs, spend and stored part values", keywords: "upgrades parts design front wing rear wing floor suspension sidepods chassis expertise downforce drag research wind tunnel cfd" },
+      { href: "/paddock/facilities", label: "Facilities", icon: Building2, description: "Headquarters building levels by team", keywords: "buildings headquarters wind tunnel simulator factory upgrades condition board" },
+      { href: "/paddock/pit-stops", label: "Pit crews", icon: Timer, description: "Pit stop times, stages and the pit crew award", keywords: "pit stop times mechanics tyre change crew incidents fastest" },
     ],
   },
 ];
@@ -79,9 +83,11 @@ export const DATA_NAV: NavGroup = {
   label: "Data",
   match: ["/data"],
   children: [
-    { href: "/data/import", label: "Import a save", icon: Upload, description: "Read a .sav file in your browser" },
-    { href: "/data/history", label: "Import history", icon: FileClock, description: "Every import with counts and warnings" },
-    { href: "/data/sources", label: "Workspace and sources", icon: Database, description: "Your private link, loaded careers, demo data" },
+    { href: "/data/import", label: "Import a save", icon: Upload, description: "Read a .sav file in your browser", keywords: "upload sav file new save add update" },
+    { href: "/data/explorer", label: "Data explorer", icon: TableProperties, description: "Every table, field and record of a save", keywords: "raw tables sql database records fields staff_ races_ sqlite" },
+    { href: "/data/coverage", label: "Field coverage", icon: ListChecks, description: "How far each field of the save is understood, stored and used", keywords: "fields registry unknown data completeness extraction lineage which fields are read" },
+    { href: "/data/history", label: "Import history", icon: FileClock, description: "Every import with its checks and notes", keywords: "imports log warnings checks report duplicate" },
+    { href: "/data/sources", label: "Workspace and careers", icon: Database, description: "Your private link, loaded careers, demo data", keywords: "private link share delete demo workspace careers remove data another device" },
   ],
 };
 

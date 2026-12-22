@@ -1,29 +1,42 @@
 /**
  * Writes the extended data of a dataset (see the "Extended save data" block in src/db/schema.ts).
  *
- * Snapshot data is replaced as a whole on every import of the source: the game overwrites it too,
- * so keeping old rows would show contracts, ratings or balances that no longer exist. Practice and pit
- * stop rows of the imported races are replaced the same way. Runs inside the import transaction.
+ * Three kinds of facts, three rules:
+ * - current state (ratings, contracts, staff, balances, facilities, fitted parts, expertise, pit crews): replaced by the
+ *   newest state only, because the game overwrites it too. Earlier states live on in the career snapshots;
+ * - session detail of a race (practice, pit stops, awards, power units): per race and kind, the newest state
+ *   replaces what it delivers and an older one fills what is missing. Nothing is deleted for being absent: the
+ *   game clears this detail at the turn of the year;
+ * - dated records (transactions, part designs, budgets, objectives, season records, facility upgrades): the file
+ *   is authoritative for the period it covers, everything before that is kept.
+ * Runs inside the import transaction.
  */
-import { eq } from "drizzle-orm";
+import { and, eq, gte, inArray, or, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import {
+  carParts,
   contracts,
   driverAttributes,
   driverCareerRecords,
   driverProfiles,
+  facilityHistory,
   financeTransactions,
   partDesigns,
   partDesignStats,
+  pitCrewAttributes,
   pitStopAwards,
   pitStops,
   pitStopStages,
+  powertrainUsage,
   practiceResults,
   sourceSnapshots,
   staffAttributes,
   staffMembers,
+  teamBudgets,
+  teamExpertise,
   teamFacilities,
   teamFinances,
+  teamObjectives,
 } from "@/db/schema";
 import type { CanonicalDataset } from "./canonical";
 
@@ -42,7 +55,7 @@ export type IdMaps = {
   raceIds: Map<string, number>;
 };
 
-export async function persistExtras(tx: Db, ds: CanonicalDataset, sourceId: number, ids: IdMaps): Promise<Record<string, Counts>> {
+export async function persistExtras(tx: Db, ds: CanonicalDataset, sourceId: number, ids: IdMaps, head: boolean): Promise<Record<string, Counts>> {
   const need = (m: Map<string, number>, ref: string, what: string) => {
     const id = m.get(ref);
     if (id === undefined) throw new Error(`Unresolved ${what} ref ${ref}`);
@@ -52,21 +65,16 @@ export async function persistExtras(tx: Db, ds: CanonicalDataset, sourceId: numb
   const team = (ref: string) => need(ids.teamIds, ref, "team");
   const entities: Record<string, Counts> = {};
 
-  // Replace: everything of this source in the extended tables. Child tables (attributes, stages,
-  // design stats) cascade from their parents.
-  for (const t of [sourceSnapshots, driverProfiles, driverAttributes, contracts, staffMembers, driverCareerRecords, teamFinances, financeTransactions, teamFacilities, partDesigns, practiceResults, pitStops, pitStopAwards]) {
-    await tx.delete(t).where(eq(t.sourceId, sourceId));
-  }
-
   // Session detail of races --------------------------------------------------------------------
   const practiceRows: (typeof practiceResults.$inferInsert)[] = [];
   const awardRows: (typeof pitStopAwards.$inferInsert)[] = [];
+  const powertrainRows: (typeof powertrainUsage.$inferInsert)[] = [];
   const stopRows: { row: typeof pitStops.$inferInsert; stages: { stage: string; durationMs: number }[] }[] = [];
   for (const season of ds.seasons) {
     for (const race of season.races) {
-      if (!race.practice.length && !race.pitStops.length && !race.pitStopAwards.length) continue;
+      if (!race.practice.length && !race.pitStops.length && !race.pitStopAwards.length && !race.powertrain.length) continue;
       const raceId = need(ids.raceIds, `${season.year}|${race.ref}`, "race");
-      for (const p of race.practice) practiceRows.push({ sourceId, raceId, session: p.session, driverId: driver(p.driverRef), teamId: team(p.teamRef), bestLapMs: p.bestLapMs ?? null, laps: p.laps ?? null, timeOnTrackS: p.timeOnTrackS ?? null });
+      for (const p of race.practice) practiceRows.push({ sourceId, raceId, session: p.session, driverId: driver(p.driverRef), teamId: team(p.teamRef), bestLapMs: p.bestLapMs ?? null, laps: p.laps ?? null, timeOnTrackS: p.timeOnTrackS ?? null, tyreCode: p.tyreCode ?? null });
       for (const s of race.pitStops) {
         stopRows.push({
           row: { sourceId, raceId, driverId: driver(s.driverRef), teamId: team(s.teamRef), stop: s.stop, lap: s.lap ?? null, durationMs: s.durationMs, incidentDelayMs: s.incidentDelayMs },
@@ -74,25 +82,92 @@ export async function persistExtras(tx: Db, ds: CanonicalDataset, sourceId: numb
         });
       }
       for (const a of race.pitStopAwards) awardRows.push({ sourceId, raceId, teamId: team(a.teamRef), driverId: a.driverRef ? driver(a.driverRef) : null, position: a.position, timeMs: a.timeMs ?? null, points: a.points });
+      for (const p of race.powertrain) powertrainRows.push({ sourceId, raceId, teamId: team(p.teamRef), car: p.car, engines: p.engines, ers: p.ers, gearboxes: p.gearboxes });
     }
   }
-  entities.practiceResults = await insertAll(tx, practiceResults, practiceRows);
-  entities.pitStopAwards = await insertAll(tx, pitStopAwards, awardRows);
+  /** Clears the races a kind is delivered for (newest state) or returns only rows of races that lack it. */
+  const settle = async <R,>(table: typeof practiceResults | typeof pitStops | typeof pitStopAwards | typeof powertrainUsage, rows: R[], raceOf: (row: R) => number): Promise<R[]> => {
+    const raceIds = [...new Set(rows.map(raceOf))];
+    if (!raceIds.length) return rows;
+    if (head) {
+      await tx.delete(table).where(inArray(table.raceId, raceIds));
+      return rows;
+    }
+    const have = new Set((await tx.selectDistinct({ id: table.raceId }).from(table).where(inArray(table.raceId, raceIds))).map((r) => r.id));
+    return rows.filter((r) => !have.has(raceOf(r)));
+  };
+  const practice = await settle(practiceResults, practiceRows, (r) => r.raceId);
+  const awards = await settle(pitStopAwards, awardRows, (r) => r.raceId);
+  const powertrain = await settle(powertrainUsage, powertrainRows, (r) => r.raceId);
+  const stops = await settle(pitStops, stopRows, (r) => r.row.raceId);
+  entities.practiceResults = await insertAll(tx, practiceResults, practice);
+  entities.pitStopAwards = await insertAll(tx, pitStopAwards, awards);
+  entities.powertrainUsage = await insertAll(tx, powertrainUsage, powertrain);
   let stageCount = 0;
-  for (let i = 0; i < stopRows.length; i += CHUNK) {
-    const chunk = stopRows.slice(i, i + CHUNK);
+  for (let i = 0; i < stops.length; i += CHUNK) {
+    const chunk = stops.slice(i, i + CHUNK);
     const inserted = await tx.insert(pitStops).values(chunk.map((c) => c.row)).returning({ id: pitStops.id });
     const stages = chunk.flatMap((c, j) => c.stages.map((s) => ({ pitStopId: inserted[j].id, stage: s.stage, durationMs: s.durationMs })));
     stageCount += stages.length;
     for (let k = 0; k < stages.length; k += CHUNK) await tx.insert(pitStopStages).values(stages.slice(k, k + CHUNK));
   }
-  entities.pitStops = { extracted: stopRows.length, inserted: stopRows.length, updated: 0, skipped: 0 };
+  entities.pitStops = { extracted: stops.length, inserted: stops.length, updated: 0, skipped: 0 };
   entities.pitStopStages = { extracted: stageCount, inserted: stageCount, updated: 0, skipped: 0 };
 
-  const x = ds.extras;
-  if (!x) return entities;
+  if (!ds.extras) return entities;
+  const x = { ...ds.extras };
+  if (head) {
+    // Child rows (attributes, stats) cascade from their parents.
+    for (const t of [sourceSnapshots, driverProfiles, driverAttributes, contracts, staffMembers, teamFinances, teamFacilities, teamExpertise, pitCrewAttributes, carParts]) {
+      await tx.delete(t).where(eq(t.sourceId, sourceId));
+    }
+    await tx.insert(sourceSnapshots).values({ sourceId, asOfDate: x.asOfDate ?? null, playerTeamId: x.playerTeamRef ? team(x.playerTeamRef) : null });
+  } else {
+    Object.assign(x, { driverProfiles: [], staff: [], contracts: [], teamFinances: [], facilities: [], expertise: [], pitCrews: [], carParts: [] });
+  }
 
-  await tx.insert(sourceSnapshots).values({ sourceId, asOfDate: x.asOfDate ?? null, playerTeamId: x.playerTeamRef ? team(x.playerTeamRef) : null });
+  // Dated records: the file is authoritative from its first transaction on.
+  const from = x.transactions.reduce<string | null>((m, t) => (m === null || t.date < m ? t.date : m), null);
+  if (from) {
+    if (head) await tx.delete(financeTransactions).where(and(eq(financeTransactions.sourceId, sourceId), gte(financeTransactions.txnDate, from)));
+    else {
+      const covered = await tx.selectDistinct({ y: sql<string>`to_char(${financeTransactions.txnDate}, 'YYYY')` }).from(financeTransactions).where(eq(financeTransactions.sourceId, sourceId));
+      const years = new Set(covered.map((r) => r.y));
+      x.transactions = x.transactions.filter((t) => !years.has(t.date.slice(0, 4)));
+    }
+  }
+  if (head) {
+    const refs = x.partDesigns.map((d) => d.ref);
+    for (let i = 0; i < refs.length; i += CHUNK) await tx.delete(partDesigns).where(and(eq(partDesigns.sourceId, sourceId), inArray(partDesigns.sourceRef, refs.slice(i, i + CHUNK))));
+    if (from) await tx.delete(partDesigns).where(and(eq(partDesigns.sourceId, sourceId), gte(partDesigns.createdDate, from)));
+    await tx.update(partDesigns).set({ fitted: 0 }).where(eq(partDesigns.sourceId, sourceId));
+  } else if (x.partDesigns.length) {
+    const have = new Set((await tx.select({ ref: partDesigns.sourceRef }).from(partDesigns).where(eq(partDesigns.sourceId, sourceId))).map((r) => r.ref));
+    x.partDesigns = x.partDesigns.filter((d) => !have.has(d.ref)).map((d) => ({ ...d, fitted: 0 }));
+  }
+
+  // Per-season records: the newest state replaces the seasons it delivers, an older one adds missing seasons.
+  const seasonRows = async <R extends { season: number }>(table: typeof teamBudgets | typeof teamObjectives, rows: R[]): Promise<R[]> => {
+    if (!rows.length) return rows;
+    if (head) {
+      await tx.delete(table).where(and(eq(table.sourceId, sourceId), inArray(table.season, [...new Set(rows.map((r) => r.season))])));
+      return rows;
+    }
+    const have = new Set((await tx.selectDistinct({ s: table.season }).from(table).where(eq(table.sourceId, sourceId))).map((r) => r.s));
+    return rows.filter((r) => !have.has(r.season));
+  };
+  const budgets = await seasonRows(teamBudgets, x.budgets);
+  const objectives = await seasonRows(teamObjectives, x.objectives);
+  if (x.careerRecords.length) {
+    const mine = eq(driverCareerRecords.sourceId, sourceId);
+    if (head) {
+      const years = [...new Set(x.careerRecords.flatMap((r) => (r.season ? [r.season] : [])))];
+      await tx.delete(driverCareerRecords).where(and(mine, or(eq(driverCareerRecords.scope, "before_game"), years.length ? inArray(driverCareerRecords.season, years) : undefined)));
+    } else {
+      const have = new Set((await tx.selectDistinct({ s: driverCareerRecords.season }).from(driverCareerRecords).where(mine)).map((r) => r.s));
+      x.careerRecords = x.careerRecords.filter((r) => r.scope === "season" && !have.has(r.season ?? null));
+    }
+  }
 
   entities.driverProfiles = await insertAll(
     tx,
@@ -106,6 +181,7 @@ export async function persistExtras(tx: Db, ds: CanonicalDataset, sourceId: numb
       retirementAge: p.retirementAge ?? null,
       retired: p.retired ?? null,
       superLicence: p.superLicence ?? null,
+      mentality: p.mentality ?? null,
     })),
   );
   entities.driverAttributes = await insertAll(
@@ -199,6 +275,8 @@ export async function persistExtras(tx: Db, ds: CanonicalDataset, sourceId: numb
           designCost: d.designCost ?? null,
           buildCost: d.buildCost ?? null,
           fitted: d.fitted,
+          progress: d.progress ?? null,
+          season: x.asOfDate ? Number(x.asOfDate.slice(0, 4)) : null,
         })),
       )
       .returning({ id: partDesigns.id, ref: partDesigns.sourceRef });
@@ -210,5 +288,18 @@ export async function persistExtras(tx: Db, ds: CanonicalDataset, sourceId: numb
     partDesignStats,
     x.partDesigns.flatMap((d) => d.stats.map((s) => ({ designId: need(designIds, d.ref, "part design"), stat: s.stat, value: s.value, unitValue: s.unitValue ?? null }))),
   );
+  entities.carParts = await insertAll(
+    tx,
+    carParts,
+    x.carParts.map((p) => ({ teamId: team(p.teamRef), sourceId, car: p.car, partType: p.partType, designId: p.designRef ? need(designIds, p.designRef, "part design") : null, condition: p.condition ?? null, fault: p.fault ?? null })),
+  );
+  entities.teamExpertise = await insertAll(tx, teamExpertise, x.expertise.map((e) => ({ teamId: team(e.teamRef), sourceId, partType: e.partType, stat: e.stat, value: e.value, seasonStart: e.seasonStart })));
+  entities.pitCrewAttributes = await insertAll(tx, pitCrewAttributes, x.pitCrews.map((p) => ({ teamId: team(p.teamRef), sourceId, attribute: p.attribute, value: p.value, monthStart: p.monthStart ?? null })));
+  entities.teamBudgets = await insertAll(tx, teamBudgets, budgets.map((b) => ({ teamId: team(b.teamRef), sourceId, season: b.season, openingBalance: b.openingBalance, income: b.income, spending: b.spending, categories: b.categories })));
+  entities.teamObjectives = await insertAll(tx, teamObjectives, objectives.map((o) => ({ teamId: team(o.teamRef), sourceId, season: o.season, targetPosition: o.targetPosition, outcome: o.outcome ?? null })));
+  const events = x.facilityHistory.map((f) => ({ teamId: team(f.teamRef), sourceId, facility: f.facility, level: f.level, completedDate: f.completedDate }));
+  let added = 0;
+  for (let i = 0; i < events.length; i += CHUNK) added += (await tx.insert(facilityHistory).values(events.slice(i, i + CHUNK)).onConflictDoNothing().returning({ id: facilityHistory.id })).length;
+  entities.facilityHistory = { extracted: events.length, inserted: added, updated: 0, skipped: events.length - added };
   return entities;
 }

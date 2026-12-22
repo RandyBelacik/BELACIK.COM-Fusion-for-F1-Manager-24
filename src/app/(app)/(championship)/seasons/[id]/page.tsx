@@ -1,177 +1,199 @@
 import type { Metadata } from "next";
-import { RecordVisit } from "@/components/layout/record-visit";
-import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ProgressionChart } from "@/components/charts/progression-chart";
-import { PageHeader } from "@/components/layout/page-header";
-import { ResultsMatrix } from "@/components/tables/results-matrix";
-import { ConstructorStandingsTable } from "@/components/tables/standings";
 import { LinkedStandings } from "@/components/analysis/linked-standings";
-import { Badge, FixtureBadge, StatusBadge } from "@/components/ui/badge";
-import { EmptyState, Explain, PageSkeleton, TableWrap, TeamSwatch } from "@/components/ui/misc";
+import { BarRows, FactGrid } from "@/components/charts/rows";
+import { PageHeader } from "@/components/layout/page-header";
+import { RecordVisit } from "@/components/layout/record-visit";
+import { SeasonInView } from "@/components/layout/season-in-view";
+import { ResultsMatrix } from "@/components/tables/results-matrix";
+import { StatTable } from "@/components/tables/stat-table";
+import { FixtureBadge } from "@/components/ui/badge";
+import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
-import { Stat, StatStrip } from "@/components/ui/stat";
-import { driverCode, driverName, fmtDate } from "@/lib/format";
+import { pickTab, Tabs } from "@/components/ui/tabs";
+import { effectiveNumber, startConversion, wonFromP1, type EntrantKind } from "@/lib/analytics";
+import { fmtNumber, fmtPercent, fmtPoints } from "@/lib/format";
 import { listSeasons } from "@/services/data";
-import { seasonOverview } from "@/services/views";
-import { CalendarRange } from "lucide-react";
+import { seasonOverview, type SeasonOverview } from "@/services/views";
 
 export const metadata: Metadata = { title: "Season" };
+
+const TABS = [
+  { id: "drivers", label: "Drivers" },
+  { id: "constructors", label: "Constructors" },
+  { id: "results", label: "Results by round" },
+  { id: "statistics", label: "Statistics" },
+];
 
 export default function SeasonPage(props: PageProps<"/seasons/[id]">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Season params={props.params} />
+      <Season params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
-async function Season({ params }: { params: PageProps<"/seasons/[id]">["params"] }) {
+async function Season({ params, searchParams }: Pick<PageProps<"/seasons/[id]">, "params" | "searchParams">) {
   await connection();
   const id = Number((await params).id);
   const season = (await listSeasons()).find((s) => s.id === id);
   if (!season) notFound();
-  const ov = await seasonOverview(id);
-  const winners = new Map<number, { driverId: number; teamId: number }>();
-  for (const r of ov.results) if (r.session === "race" && r.finishPosition === 1) winners.set(r.raceId, { driverId: r.driverId, teamId: r.teamId });
-  const poles = new Map<number, number>();
-  for (const q of ov.qualifying) if (q.position === 1) poles.set(q.raceId, q.driverId);
+  const tab = pickTab(TABS, (await searchParams).tab);
+  const ov = await seasonOverview(season);
 
   return (
-    <div className="space-y-4">
+    <>
       <RecordVisit kind="season" label={`${season.year} season`} detail={season.sourceName} href={`/seasons/${id}`} />
-      <PageHeader icon={<CalendarRange strokeWidth={1.75} />}
-        eyebrow="Season"
+      <SeasonInView seasonId={id} />
+      <PageHeader
         title={
-          <span className="flex items-center gap-2">
-            {season.year} <FixtureBadge kind={season.sourceKind} /> <StatusBadge status={season.status} />
-          </span>
+          <>
+            {season.year} season <FixtureBadge kind={season.sourceKind} />
+          </>
         }
-        meta={[{ label: "Career", value: season.sourceKind === "dev_fixture" ? null : season.sourceName }]}
+        description={`${season.completedRaces} of ${season.totalRaces} rounds run, ${ov.raceList.filter((r) => r.race.hasSprint).length} sprint weekends`}
+        actions={
+          <>
+            <ButtonLink href={`/races?season=${id}`}>Calendar</ButtonLink>
+            <ButtonLink href={`/report/${id}`}>Report</ButtonLink>
+          </>
+        }
       />
-      <StatStrip cols={5}>
-        <Stat label="Rounds completed" value={`${season.completedRaces}/${season.totalRaces}`} />
-        <Stat label="Sprint weekends" value={ov.raceList.filter((r) => r.race.hasSprint).length} />
-        <Stat label="Different winners" value={new Set([...winners.values()].map((w) => w.driverId)).size} />
-        <Stat label="Different pole sitters" value={new Set(poles.values()).size} />
-        <Stat label="Drivers classified" value={ov.driverTable.length} hint="with at least one result" />
-      </StatStrip>
-
-      <Panel title="Drivers' championship" subtitle="Standings and points progression, linked" flush>
-        <LinkedStandings
-          rounds={ov.prog.rounds}
-          rows={ov.driverTable.map((d) => ({
-            key: d.key,
-            position: d.position,
-            code: driverCode(d.driver),
-            name: driverName(d.driver),
-            lastName: d.driver.lastName,
-            teamName: d.team?.name ?? null,
-            teamColor: d.team?.color ?? null,
-            teamsCount: d.teamsCount,
-            wins: d.wins,
-            podiums: d.podiums,
-            avgFinish: d.stats.avgFinish,
-            points: d.points,
-            movement: d.movement,
-            cumulative: ov.prog.series.find((s) => s.key === d.key)?.cumulative ?? [],
-          }))}
-        />
-        <div className="border-t border-line px-4 pb-3">
-          <Explain>
-            +/− is the change of position since the previous round. Points include sprint races. Ties are broken by countback (most wins, then most 2nd places, …). Average finish counts classified main-race finishes
-            only. Team shown is the most recent one; ×2 marks drivers who raced for two teams.
-          </Explain>
-        </div>
-      </Panel>
-
-      <div id="constructors" className="grid scroll-mt-4 gap-4 xl:grid-cols-2">
-        <Panel title="Constructors' standings" flush>
-          <ConstructorStandingsTable rows={ov.teamTable} />
-        </Panel>
-        <Panel title="Constructors' points progression">
-          {ov.teamProg.rounds.length ? (
-            <ProgressionChart
-              height={400}
-              ariaLabel="Constructors' cumulative points by round"
-              rounds={ov.teamProg.rounds}
-              series={ov.teamTable.map((t) => ({
-                name: t.team.name,
-                color: t.team.color,
-                values: ov.teamProg.series.find((s) => s.key === t.key)?.cumulative ?? [],
-              }))}
-            />
-          ) : (
-            <EmptyState title="No completed rounds" />
-          )}
-        </Panel>
-      </div>
-
-      {ov.completed.length > 0 && (
-        <div id="results" className="scroll-mt-20">
-          <Panel title="Results by round" subtitle="Main-race result of every driver in every round" flush>
+      <Tabs items={TABS} current={tab} label="Season" href={(t) => `/seasons/${id}${t === "drivers" ? "" : `?tab=${t}`}`} />
+      <div className="mt-4">
+        {!ov.results.length ? (
+          <EmptyState title="No round has results yet" />
+        ) : tab === "results" ? (
+          <Panel level="primary" title="Results by round" subtitle="Main race, drivers in championship order" flush>
             <ResultsMatrix
-              rows={ov.driverTable}
+              rows={ov.driverTable.map((d) => ({ ...d, name: ov.short.get(d.key)! }))}
               races={ov.raceList.map(({ race }) => ({ id: race.id, round: race.round, name: race.name, completed: race.completed, hasSprint: race.hasSprint }))}
               results={ov.results}
               qualifying={ov.qualifying}
             />
           </Panel>
-        </div>
-      )}
+        ) : tab === "statistics" ? (
+          <Statistics ov={ov} />
+        ) : (
+          <Championship ov={ov} kind={tab === "constructors" ? "constructor" : "driver"} year={season.year} />
+        )}
+      </div>
+    </>
+  );
+}
 
-      <Panel title="Calendar" flush>
-        <TableWrap>
-          <table className="table-data">
-            <thead>
-              <tr>
-                <th className="r">Rd</th>
-                <th>Grand Prix</th>
-                <th>Circuit</th>
-                <th>Date</th>
-                <th>Format</th>
-                <th>Pole</th>
-                <th>Winner</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ov.raceList.map(({ race, circuitName }) => {
-                const w = winners.get(race.id);
-                const wd = w ? ov.driversById.get(w.driverId) : undefined;
-                const pd = poles.has(race.id) ? ov.driversById.get(poles.get(race.id)!) : undefined;
-                return (
-                  <tr key={race.id}>
-                    <td className="r num text-fg-3">{race.round}</td>
-                    <td>
-                      <Link href={`/races/${race.id}`} className="font-medium hover:text-accent">
-                        {race.name}
-                      </Link>
-                    </td>
-                    <td className="text-fg-2">{circuitName ?? "—"}</td>
-                    <td className="num text-xs text-fg-2">{fmtDate(race.raceDate)}</td>
-                    <td>{race.hasSprint ? <Badge tone="cyan">Sprint</Badge> : <span className="text-xs text-fg-3">Standard</span>}</td>
-                    <td className="text-fg-2">{pd ? driverName(pd) : "—"}</td>
-                    <td>
-                      {wd && w ? (
-                        <span className="flex items-center gap-2">
-                          <TeamSwatch color={ov.teamsById.get(w.teamId)?.color ?? null} />
-                          {driverName(wd)}
-                        </span>
-                      ) : (
-                        <span className="text-fg-3">—</span>
-                      )}
-                    </td>
-                    <td className="text-fg-2">{race.completed ? <span className="sr-only">Completed</span> : "Scheduled"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </TableWrap>
+/** One sentence per fact about the title: exact arithmetic on the points still available, no forecast. */
+function Championship({ ov, kind, year }: { ov: SeasonOverview; kind: EntrantKind; year: number }) {
+  const t = kind === "driver" ? ov.title.drivers : ov.title.constructors;
+  const name = (key: number) => (kind === "driver" ? ov.short.get(key) : ov.teamsById.get(key)?.name) ?? "—";
+  const h = t?.history;
+  const race = (round: number) => ov.raceList.find((r) => r.race.round === round)?.race.name ?? "";
+  return (
+    <>
+      <Panel
+        level="primary"
+        title={kind === "driver" ? "Drivers' championship" : "Constructors' championship"}
+        source={`Calculated from every stored result, sprints included; ties by countback.${ov.rules?.derived ? " The points scale was read from the results, because no save of this season with its rules was imported." : ""}`}
+        flush
+      >
+        <LinkedStandings key={kind} rows={ov.rowsOf(kind)} rounds={ov.rounds} kind={kind} exportName={`${kind === "driver" ? "drivers" : "constructors"}-${year}`} />
       </Panel>
+      {t && h && (
+        <Panel className="mt-6" title="Title fight">
+          <FactGrid
+            cols={3}
+            items={[
+              t.champion != null
+                ? { label: "Champion", value: name(t.champion), note: h.clinchRound && h.clinchRound < ov.calendar.length ? `decided after round ${h.clinchRound}, ${race(h.clinchRound)}` : "decided in the last round" }
+                : { label: "Points still available", value: fmtPoints(t.available), note: `${t.alive.size} can still win` },
+              { label: "Lead changes", value: h.leadChanges, note: h.leaders === 1 ? "one leader all season" : `${h.leaders} different leaders` },
+              { label: "Largest lead", value: h.largestLead ? `${fmtPoints(h.largestLead.points)} points` : "—", note: h.largestLead ? `after round ${h.largestLead.round}, ${race(h.largestLead.round)}` : undefined },
+              ...(t.champion == null
+                ? [
+                    { label: "Leader needs to be sure", value: `${fmtPoints(t.toClinch)} points`, note: "whatever the others score" },
+                    { label: "Second has to gain", value: t.swingPerRound != null ? `${fmtNumber(t.swingPerRound, 1)} points` : "—", note: "on the leader in every remaining round" },
+                  ]
+                : []),
+            ]}
+          />
+        </Panel>
+      )}
+    </>
+  );
+}
+
+function Statistics({ ov }: { ov: SeasonOverview }) {
+  const main = ov.results.filter((r) => r.session === "race");
+  const p1 = wonFromP1(ov.results);
+  const races = ov.completed.length;
+  const wins = ov.driverTable.filter((d) => d.wins).sort((a, b) => b.wins - a.wins);
+  const out = main.filter((r) => r.status === "dnf").length;
+  const poles = new Set(ov.qualifying.filter((q) => q.position === 1).map((q) => q.driverId)).size;
+  const known = ov.completed.filter((r) => r.race.safetyCars != null);
+  const sum = (f: (r: (typeof known)[number]["race"]) => number | null) => known.reduce((a, r) => a + (f(r.race) ?? 0), 0);
+  const h = ov.title.drivers?.history;
+  const rain = ov.completed.filter((r) => r.race.raceRain).length;
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {h && (
+        <StatTable
+          id="title-history"
+          level="primary"
+          title="Championship round by round"
+          noun={["round", "rounds"]}
+          columns={[
+            { key: "race", label: "After" },
+            { key: "round", label: "Rd", format: "int", mute: true, firstDir: "asc" },
+            { key: "leader", label: "Leader" },
+            { key: "lead", label: "Lead", format: "points", strong: true },
+            { key: "available", label: "Still available", format: "points", title: "Most points one driver could still score in the rounds left", priority: 2 },
+            { key: "alive", label: "Can still win", format: "int", title: "Drivers who could still finish first", priority: 2 },
+          ]}
+          rows={h.rounds.map((r, i) => {
+            const race = ov.raceList.find((x) => x.race.round === r.round)!.race;
+            const d = ov.driverTable.find((x) => x.key === r.leader);
+            return {
+              id: r.round,
+              href: `/races/${race.id}`,
+              cells: {
+                race: race.name,
+                round: r.round,
+                leader: { v: ov.short.get(r.leader)!, color: d?.team?.color ?? null, badge: i > 0 && h.rounds[i - 1].leader !== r.leader ? "New leader" : undefined },
+                lead: r.lead,
+                available: r.available,
+                alive: r.alive,
+              },
+            };
+          })}
+          source="Calculated. The lead can be compared with the points still available: once it is larger, the title is decided."
+        />
+      )}
+      <div className="space-y-6">
+        <Panel title="Race winners" subtitle={`${races} races`}>
+          <BarRows
+            rows={wins.map((d) => ({ key: d.key, label: ov.short.get(d.key)!, color: d.team?.color ?? null, href: `/drivers/${d.key}`, value: d.wins, text: String(d.wins), sub: `${startConversion(d.key, ov.results).p1ToWin.hit} from P1` }))}
+          />
+        </Panel>
+        <Panel title="Season facts" source={known.length && known.length < races ? `Conditions are stored for ${known.length} of ${races} races.` : undefined}>
+          <FactGrid
+            cols={1}
+            items={[
+              { label: "Won from P1", value: `${p1.converted} of ${p1.races}`, note: "the first car on the grid won" },
+              { label: "Balance of wins", value: fmtNumber(effectiveNumber(wins.map((d) => d.wins)), 1), note: "equal winners with the same spread" },
+              ...(poles ? [{ label: "Pole sitters", value: poles }] : []),
+              { label: "Retirements", value: `${out} of ${main.length}`, note: `${fmtPercent(out / main.length)} of starts` },
+              ...(known.length
+                ? [
+                    { label: "Safety cars", value: sum((r) => r.safetyCars), note: `${sum((r) => r.virtualSafetyCars)} virtual` },
+                    { label: "Races with rain", value: rain },
+                  ]
+                : []),
+            ]}
+          />
+        </Panel>
+      </div>
     </div>
   );
 }

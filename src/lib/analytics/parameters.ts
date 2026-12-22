@@ -6,10 +6,13 @@
  *
  * The x axis is the championship round. A round's main race decides the race parameters; sprint
  * points count towards round points (they are scored at that weekend).
- * Definitions are mirrored in docs/ANALYTICS_METHODOLOGY.md and on /about.
+ * Definitions are mirrored in docs/ANALYTICS_METHODOLOGY.md and on /docs/methodology.
  */
-import { round1 } from "./driver-stats";
-import type { QualifyingFact, ResultFact } from "./types";
+import { bestLapGaps, raceGaps } from "./driver-metrics";
+import { poleGaps, stageGaps, teammateGaps } from "./qualifying";
+import { driverStandings } from "./standings";
+import { mean, round1, stdDev } from "./statistics";
+import type { QualifyingFact, ResultFact, StageFact } from "./types";
 
 /** measured = recorded by the game in the save; calculated = derived by Fusion with a stated formula. */
 export type Provenance = "measured" | "calculated";
@@ -21,19 +24,25 @@ export type ParameterId =
   | "gap_leader"
   | "quali_pos"
   | "pole_gap_pct"
+  | "stage_gap_pct"
   | "teammate_gap_pct"
+  | "quali_stage"
   | "grid"
   | "finish"
   | "gained"
   | "quali_to_finish"
+  | "race_gap_pct"
+  | "best_lap_gap_pct"
   | "laps_share"
-  | "finish_avg3";
+  | "finish_avg3"
+  | "target"
+  | "vs_target";
 
 export type ParameterDef = {
   id: ParameterId;
   label: string;
   short: string;
-  unit: "pts" | "pos" | "%" | "places";
+  unit: "pts" | "pos" | "%" | "places" | "stage";
   group: "Championship" | "Qualifying" | "Race";
   provenance: Provenance;
   /** Positions: lower is better and the axis is drawn inverted (P1 at the top). */
@@ -74,7 +83,7 @@ export const PARAMETERS: ParameterDef[] = [
     provenance: "calculated",
     better: "low",
     decimals: 0,
-    formula: "1 + number of drivers with more cumulative points after this round (ties share a position; countback is not applied per round).",
+    formula: "Position in the standings after this round: points, then countback on main-race finishes (most wins, then second places, and so on).",
   },
   {
     id: "gap_leader",
@@ -107,7 +116,18 @@ export const PARAMETERS: ParameterDef[] = [
     provenance: "calculated",
     better: "low",
     decimals: 3,
-    formula: "(driver's best qualifying lap − pole lap) ÷ pole lap × 100. Needs both lap times; the pole lap is the fastest recorded lap of the session.",
+    formula: "(lap in the driver's last qualifying stage ÷ pole sitter's lap − 1) × 100. Below zero when a lap in an earlier stage was faster than the pole lap.",
+  },
+  {
+    id: "stage_gap_pct",
+    label: "Gap to stage best",
+    short: "Δ stage",
+    unit: "%",
+    group: "Qualifying",
+    provenance: "calculated",
+    better: "low",
+    decimals: 3,
+    formula: "(lap in the driver's last qualifying stage ÷ best lap of that same stage − 1) × 100. Same track conditions for both laps, unlike the gap to pole.",
   },
   {
     id: "teammate_gap_pct",
@@ -118,7 +138,18 @@ export const PARAMETERS: ParameterDef[] = [
     provenance: "calculated",
     better: "low",
     decimals: 3,
-    formula: "(driver's best qualifying lap − teammate's best lap) ÷ teammate's lap × 100. Negative = faster. Needs exactly one teammate with a lap time in the same team that weekend.",
+    formula: "(driver's lap ÷ teammate's lap − 1) × 100, both from the last stage in which the two set a lap. Below zero = faster than the teammate.",
+  },
+  {
+    id: "quali_stage",
+    label: "Qualifying stage reached",
+    short: "Stage",
+    unit: "stage",
+    group: "Qualifying",
+    provenance: "measured",
+    better: "high",
+    decimals: 0,
+    formula: "Last qualifying stage the driver took part in: 1, 2 or 3.",
   },
   {
     id: "grid",
@@ -166,6 +197,28 @@ export const PARAMETERS: ParameterDef[] = [
       "Qualifying position − finishing position, for classified finishes with a qualifying result. Unlike positions gained it starts from qualifying, so grid penalties count against the driver.",
   },
   {
+    id: "race_gap_pct",
+    label: "Average race lap gap",
+    short: "Δ race",
+    unit: "%",
+    group: "Race",
+    provenance: "calculated",
+    better: "low",
+    decimals: 3,
+    formula: "(race time ÷ laps completed) against the same value of the winner, in %. Classified finishers, lapped cars included. Fuel, tyres, stops and safety cars are part of it, so it is not clean pace.",
+  },
+  {
+    id: "best_lap_gap_pct",
+    label: "Best race lap gap",
+    short: "Δ best",
+    unit: "%",
+    group: "Race",
+    provenance: "calculated",
+    better: "low",
+    decimals: 3,
+    formula: "(driver's best race lap ÷ best lap of the race − 1) × 100, classified finishers. Fuel load and tyres of either lap are not known.",
+  },
+  {
     id: "laps_share",
     label: "Race distance completed",
     short: "Dist",
@@ -187,6 +240,28 @@ export const PARAMETERS: ParameterDef[] = [
     better: "low",
     decimals: 2,
     formula: "Mean of the driver's classified finishing positions in this round and the two before it; rounds without a classified finish are left out, not counted as zero.",
+  },
+  {
+    id: "target",
+    label: "Sponsor target",
+    short: "Target",
+    unit: "pos",
+    group: "Race",
+    provenance: "measured",
+    better: "low",
+    decimals: 0,
+    formula: "Finishing position the driver's race sponsor asked for, at the difficulty that was chosen. The game sets it before each race, so it reads as its expectation of driver and car.",
+  },
+  {
+    id: "vs_target",
+    label: "Finish against the target",
+    short: "vs tgt",
+    unit: "places",
+    group: "Race",
+    provenance: "calculated",
+    better: "high",
+    decimals: 0,
+    formula: "Sponsor target − finishing position, for classified finishes. Above zero = better than asked.",
   },
 ];
 
@@ -218,7 +293,7 @@ export type ChannelSet = {
  * Builds every parameter for every driver of one season. `results` and `qualifying` must belong to a
  * single season (rounds are the x axis).
  */
-export function buildChannels(results: ResultFact[], qualifying: QualifyingFact[]): ChannelSet {
+export function buildChannels(results: ResultFact[], qualifying: QualifyingFact[], stages: StageFact[] = []): ChannelSet {
   const rounds = [...new Set(results.filter((r) => r.session === "race").map((r) => r.round))].sort((a, b) => a - b);
   const driverIds = [...new Set([...results.map((r) => r.driverId), ...qualifying.map((q) => q.driverId)])];
   const idx = new Map(rounds.map((r, i) => [r, i]));
@@ -240,6 +315,8 @@ export function buildChannels(results: ResultFact[], qualifying: QualifyingFact[
     }
     channels.grid[r.driverId][i] = r.gridPosition;
     channels.finish[r.driverId][i] = r.finishPosition;
+    channels.target[r.driverId][i] = r.targetPosition ?? null;
+    if (r.finishPosition != null && r.targetPosition != null) channels.vs_target[r.driverId][i] = r.targetPosition - r.finishPosition;
     if (r.finishPosition != null && r.gridPosition != null) channels.gained[r.driverId][i] = r.gridPosition - r.finishPosition;
     if (r.status !== "dns" && r.lapsCompleted != null) {
       const winner = results.find((w) => w.raceId === r.raceId && w.session === "race" && w.finishPosition === 1);
@@ -262,14 +339,11 @@ export function buildChannels(results: ResultFact[], qualifying: QualifyingFact[
     channels.points_round[d] = pts.get(d)!.map((p, i) => (tookPart.get(d)![i] ? round1(p) : null));
     channels.points_cum[d] = cum.get(d)!.map((v, i) => (rounds.slice(0, i + 1).some((_, j) => tookPart.get(d)![j]) ? v : null));
   }
-  rounds.forEach((_, i) => {
-    const totals = driverIds.map((d) => cum.get(d)![i]);
-    const leader = Math.max(...totals);
-    for (const d of driverIds) {
-      if (channels.points_cum[d][i] == null) continue;
-      const own = cum.get(d)![i];
-      channels.champ_pos[d][i] = 1 + totals.filter((t) => t > own).length;
-      channels.gap_leader[d][i] = round1(leader - own);
+  rounds.forEach((round, i) => {
+    const table = driverStandings(results.filter((r) => r.round <= round));
+    for (const row of table) {
+      channels.champ_pos[row.key][i] = row.position;
+      channels.gap_leader[row.key][i] = round1(table[0].points - row.points);
     }
   });
 
@@ -282,19 +356,22 @@ export function buildChannels(results: ResultFact[], qualifying: QualifyingFact[
     if (fin != null) channels.quali_to_finish[q.driverId][i] = q.position - fin;
     if (q.position === 1) events.push({ round: q.round, driverId: q.driverId, type: "pole" });
   }
-  const byRace = new Map<number, QualifyingFact[]>();
-  for (const q of qualifying) (byRace.get(q.raceId) ?? byRace.set(q.raceId, []).get(q.raceId)!).push(q);
-  for (const session of byRace.values()) {
-    const i = idx.get(session[0].round);
-    if (i === undefined) continue;
-    const laps = session.filter((q) => q.bestLapMs != null && q.bestLapMs > 0);
-    if (!laps.length) continue;
-    const pole = Math.min(...laps.map((q) => q.bestLapMs!));
-    for (const q of laps) {
-      channels.pole_gap_pct[q.driverId][i] = ((q.bestLapMs! - pole) / pole) * 100;
-      const mates = laps.filter((m) => m.teamId === q.teamId && m.driverId !== q.driverId);
-      if (mates.length === 1) channels.teammate_gap_pct[q.driverId][i] = ((q.bestLapMs! - mates[0].bestLapMs!) / mates[0].bestLapMs!) * 100;
+  const put = (id: ParameterId, driverId: number, rows: { round: number; gapPct: number }[]) => {
+    for (const r of rows) if (idx.has(r.round)) channels[id][driverId][idx.get(r.round)!] = r.gapPct;
+  };
+  const mainStages = stages.filter((s) => !s.shootout);
+  for (const d of driverIds) {
+    put("pole_gap_pct", d, poleGaps(d, qualifying));
+    put("stage_gap_pct", d, stageGaps(d, stages));
+    put("race_gap_pct", d, raceGaps(d, results));
+    put("best_lap_gap_pct", d, bestLapGaps(d, results));
+    const own = mainStages.filter((s) => s.driverId === d);
+    for (const s of own) {
+      const i = idx.get(s.round);
+      if (i !== undefined) channels.quali_stage[d][i] = Math.max(channels.quali_stage[d][i] ?? 0, s.stage);
     }
+    const mates = new Set(own.flatMap((s) => mainStages.filter((m) => m.raceId === s.raceId && m.teamId === s.teamId && m.driverId !== d).map((m) => m.driverId)));
+    for (const m of mates) put("teammate_gap_pct", d, teammateGaps(d, m, stages));
   }
 
   // Rolling mean of classified finishes.
@@ -302,7 +379,7 @@ export function buildChannels(results: ResultFact[], qualifying: QualifyingFact[
     const f = channels.finish[d];
     channels.finish_avg3[d] = f.map((_, i) => {
       const w = f.slice(Math.max(0, i - 2), i + 1).filter((v): v is number => v != null);
-      return w.length && tookPart.get(d)![i] ? w.reduce((a, b) => a + b, 0) / w.length : null;
+      return tookPart.get(d)![i] ? mean(w) : null;
     });
   }
 
@@ -338,23 +415,4 @@ export function rangeStatistics(values: (number | null)[]) {
     slope = pts.reduce((a, [k, v]) => a + (k - mk) * (v - mv), 0) / sxx;
   }
   return { ...base, sd, change, slope };
-}
-
-/** Five-number summary for a box plot: min, lower quartile, median, upper quartile, max (linear interpolation, type 7). */
-export function fiveNumber(values: number[]): [number, number, number, number, number] | null {
-  if (!values.length) return null;
-  const s = [...values].sort((a, b) => a - b);
-  const q = (p: number) => {
-    const h = (s.length - 1) * p;
-    const lo = Math.floor(h);
-    return s[lo] + (h - lo) * ((s[Math.ceil(h)] ?? s[lo]) - s[lo]);
-  };
-  return [s[0], q(0.25), q(0.5), q(0.75), s[s.length - 1]];
-}
-
-/** Population standard deviation; null for fewer than two values (spread is undefined for one race). */
-export function stdDev(values: number[]): number | null {
-  if (values.length < 2) return null;
-  const m = values.reduce((a, b) => a + b, 0) / values.length;
-  return Math.sqrt(values.reduce((a, v) => a + (v - m) ** 2, 0) / values.length);
 }

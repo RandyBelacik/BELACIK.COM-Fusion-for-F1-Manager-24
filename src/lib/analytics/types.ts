@@ -1,4 +1,4 @@
-/** Flat facts the analytics engine works on. Services load these from the database. */
+/** Flat facts the analytics engine works on. Services load them from the database in order of season year and round. */
 export type SessionType = "race" | "sprint";
 export type ResultStatus = "finished" | "dnf" | "dsq" | "dns";
 
@@ -16,6 +16,25 @@ export type ResultFact = {
   fastestLap: boolean;
   /** Laps completed, when the save records it. */
   lapsCompleted?: number | null;
+  /** Elapsed time over the driver's own completed laps. */
+  totalTimeMs?: number | null;
+  bestLapMs?: number | null;
+  /** Finishing position the race sponsor asked for, and the game's outcome. */
+  targetPosition?: number | null;
+  targetMet?: boolean | null;
+};
+
+/** One driver in one qualifying stage (or sprint shootout stage). */
+export type StageFact = {
+  raceId: number;
+  seasonId: number;
+  round: number;
+  driverId: number;
+  teamId: number;
+  shootout: boolean;
+  stage: number;
+  position: number;
+  lapMs: number | null;
 };
 
 export type QualifyingFact = {
@@ -25,6 +44,6 @@ export type QualifyingFact = {
   driverId: number;
   teamId: number;
   position: number;
-  /** Best qualifying lap in milliseconds, when the save records one. */
+  /** Lap of the driver's last stage in milliseconds: for the pole sitter, the pole lap. */
   bestLapMs?: number | null;
 };

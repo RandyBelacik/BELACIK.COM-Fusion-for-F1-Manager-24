@@ -14,17 +14,13 @@ import { listSeasons, listSources } from "@/services/data";
 import { deleteSourceAction, deleteWorkspaceAction, loadFixtureAction, removeFixtureAction } from "../actions";
 import { ConfirmSubmit } from "./confirm-submit";
 import { CopyLink } from "./copy-link";
-import { Database } from "lucide-react";
 
-export const metadata: Metadata = { title: "Workspace and sources" };
+export const metadata: Metadata = { title: "Workspace and careers" };
 
 export default function SourcesPage({ searchParams }: PageProps<"/data/sources">) {
   return (
-    <div className="space-y-4">
-      <PageHeader icon={<Database strokeWidth={1.75} />}
-        title="Workspace and sources"
-        description="Each career is kept separate. Only you can see the sources in your workspace."
-      />
+    <div className="space-y-6">
+      <PageHeader title="Workspace and careers" />
       <Suspense fallback={<PageSkeleton />}>
         <Sources searchParams={searchParams} />
       </Suspense>
@@ -41,11 +37,11 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
   return (
     <>
       {sp.link === "unknown" && (
-        <p role="alert" className="rounded-md border border-neg/30 bg-neg/[0.06] p-3 text-[13px] text-neg">
+        <p role="alert" className="rounded-sm border border-neg/40 px-3 py-2 text-[13px] text-neg">
           That private link does not exist (it may have expired after {WORKSPACE_RETENTION_DAYS} days without a visit, or been deleted).
         </p>
       )}
-      <Panel title="Your private workspace" subtitle="No account needed: this browser remembers your workspace">
+      <Panel title="Your private workspace" subtitle="No account: this browser remembers it">
         {ws ? (
           <div className="space-y-3 text-[13px] text-fg-2">
             <p className="max-w-3xl">
@@ -60,20 +56,17 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
           </div>
         ) : (
           <p className="max-w-3xl text-[13px] text-fg-2">
-            You have no workspace yet. Importing a save (or loading the demo fixture) creates one, and gives you a private link to come back to it.
+            You have no workspace yet. Importing a save or loading the demo creates one, with a private link to come back to it.
           </p>
         )}
       </Panel>
-      <Panel title="Sources" flush>
+      <Panel title="Careers" flush>
         {sources.length ? (
           <TableWrap>
             <table className="table-data">
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>Slug</th>
-                  <th>Game</th>
-                  <th>Kind</th>
                   <th>Seasons</th>
                   <th>Created</th>
                   <th className="r" aria-label="Actions" />
@@ -82,10 +75,9 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
               <tbody>
                 {sources.map((s) => (
                   <tr key={s.id}>
-                    <td className="font-medium">{s.name}</td>
-                    <td className="font-mono text-xs text-fg-2">{s.slug}</td>
-                    <td className="font-mono text-xs">{s.game}</td>
-                    <td>{s.kind === "dev_fixture" ? <Badge tone="warn">Fixture</Badge> : <Badge>{s.kind.replace("_", " ")}</Badge>}</td>
+                    <td className="font-medium">
+                      {s.name} {s.kind === "dev_fixture" && <Badge tone="warn">Demo</Badge>}
+                    </td>
                     <td className="num text-fg-2">
                       {seasons
                         .filter((x) => x.sourceId === s.id)
@@ -108,24 +100,24 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
             </table>
           </TableWrap>
         ) : (
-          <EmptyState title="No data sources yet">Sources are created by imports into your workspace.</EmptyState>
+          <EmptyState title="No careers yet">Import a save, or load the demo career below.</EmptyState>
         )}
       </Panel>
-      <Panel title="Demo data" subtitle="Fictional championship to try the interface without a save">
+      <Panel id="demo" title="Demo career" subtitle="Fictional">
         <p className="max-w-3xl text-[13px] text-fg-2">
-          The fixture contains two seasons with 21 invented drivers and 10 invented teams, including an off-season seat swap and a mid-season driver replacement, to exercise historical team affiliation. It is generated deterministically and stored as its own source in your workspace, clearly marked as fictional, so it can be removed without touching imported game data.
+          Invented drivers, constructors and results, to try every page without a save. The demo is marked as fictional everywhere and stays apart from your careers.
         </p>
         <div className="mt-3 flex gap-2">
           {hasFixture ? (
             <form action={removeFixtureAction}>
-              <ConfirmSubmit disabled={!enabled} message="Remove the development fixture and all of its fictional records?" className={buttonClass("danger")}>
-                Remove fixture
+              <ConfirmSubmit disabled={!enabled} message="Remove the demo career and all of its records?" className={buttonClass("danger")}>
+                Remove the demo career
               </ConfirmSubmit>
             </form>
           ) : (
             <form action={loadFixtureAction}>
               <button disabled={!enabled} className={buttonClass("secondary")}>
-                Load fixture
+                Load the demo career
               </button>
             </form>
           )}

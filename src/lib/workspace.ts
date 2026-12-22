@@ -6,7 +6,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { getDb } from "@/db/client";
-import { createWorkspace, findWorkspace, purgeStaleWorkspaces, touchWorkspace, WORKSPACE_RETENTION_DAYS, type Workspace } from "@/ingestion/workspaces";
+import { createWorkspace, findWorkspace, hasCareers, purgeStaleWorkspaces, touchWorkspace, WORKSPACE_RETENTION_DAYS, type Workspace } from "@/ingestion/workspaces";
 
 export const WORKSPACE_COOKIE = "ml_workspace";
 
@@ -28,22 +28,36 @@ export const getCurrentWorkspace = cache(async (): Promise<Workspace | null> => 
   return ws ?? null;
 });
 
+/** Extends the cookie, so that a workspace in regular use never drops out of the browser. */
+export async function renewWorkspaceCookie(ws: Workspace): Promise<void> {
+  (await cookies()).set(WORKSPACE_COOKIE, ws.publicId, cookieOptions);
+}
+
 /** For server actions: the current workspace, creating one (and its cookie) on first use. */
 export async function ensureWorkspace(): Promise<Workspace> {
+  // The current workspace first: looking it up counts as a visit, so the clean-up cannot take it.
   const existing = await getCurrentWorkspace();
-  if (existing) return existing;
   const db = await getDb();
   await purgeStaleWorkspaces(db);
+  if (existing) {
+    await renewWorkspaceCookie(existing);
+    return existing;
+  }
   const ws = await createWorkspace(db);
   (await cookies()).set(WORKSPACE_COOKIE, ws.publicId, cookieOptions);
   return ws;
 }
 
-/** For the /open/[id] route: switches this browser to an existing workspace. */
-export async function openWorkspace(publicId: string): Promise<Workspace | null> {
+/**
+ * For private links: switches this browser to an existing workspace. A link can come from anyone, so it does not
+ * silently replace a different workspace that holds careers; `confirmed` is set once the visitor agreed.
+ */
+export async function openWorkspace(publicId: string, confirmed = false): Promise<Workspace | "confirm" | null> {
   const db = await getDb();
   const ws = await findWorkspace(db, publicId);
   if (!ws) return null;
+  const current = confirmed ? null : await getCurrentWorkspace();
+  if (current && current.id !== ws.id && (await hasCareers(db, current.id))) return "confirm";
   await touchWorkspace(db, ws.id);
   (await cookies()).set(WORKSPACE_COOKIE, ws.publicId, cookieOptions);
   return ws;

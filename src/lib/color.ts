@@ -1,7 +1,7 @@
 /**
  * Colour helpers for team colours. The application is dark (graphite panels, #1c2128), the public site light.
  * Distance maths (OKLab, Machado 2009 colour-vision simulation) follows the data-visualisation method
- * documented in docs/design/team/05-dataviz.md.
+ * documented in docs/archive/design/team/05-dataviz.md.
  */
 
 function hexToRgb(hex: string): [number, number, number] | null {
@@ -138,3 +138,6 @@ export function resolveSeriesColors(
   if (leaders.length < entities.length && entities.length <= palette.length) return paletteFor("teammates");
   return { colors: base.map((c, i) => (firstIndex.get(teamOf[i]) === i ? c : lighter(c))), fallback: false, reason: null };
 }
+
+/** Step 1 (lowest) to 5 (highest) of the sequential table shading; none when all values are equal. */
+export const heatOf = (v: number, lo: number, hi: number): number | undefined => (hi > lo ? 1 + Math.min(4, Math.floor(((v - lo) / (hi - lo)) * 5)) : undefined);

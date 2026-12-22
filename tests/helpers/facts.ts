@@ -15,6 +15,11 @@ export function res(p: Partial<ResultFact> & { driverId: number; round: number; 
     status,
     points: p.points ?? 0,
     fastestLap: p.fastestLap ?? false,
+    totalTimeMs: p.totalTimeMs,
+    lapsCompleted: p.lapsCompleted,
+    bestLapMs: p.bestLapMs,
+    targetPosition: p.targetPosition,
+    targetMet: p.targetMet,
   };
 }
 

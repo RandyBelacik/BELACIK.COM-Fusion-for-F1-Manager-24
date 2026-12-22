@@ -16,7 +16,7 @@ export type PickerOption = {
  * Multi-select that stores the selection in the URL (?ids=1,2,3) so comparisons are shareable
  * and server-rendered.
  */
-export function EntityPicker({ options, selected, max = 6, noun }: { options: PickerOption[]; selected: number[]; max?: number; noun: string }) {
+export function EntityPicker({ options, selected, max = 5, noun }: { options: PickerOption[]; selected: number[]; max?: number; noun: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -44,7 +44,7 @@ export function EntityPicker({ options, selected, max = 6, noun }: { options: Pi
               type="button"
               onClick={() => push(selected.filter((x) => x !== id))}
               aria-label={`Remove ${o.label}`}
-              className="rounded p-0.5 text-fg-3 hover:bg-panel hover:text-fg"
+              className="grid size-6 place-items-center rounded text-fg-3 hover:bg-panel hover:text-fg"
             >
               <X className="size-3.5" />
             </button>
@@ -80,66 +80,5 @@ export function EntityPicker({ options, selected, max = 6, noun }: { options: Pi
         {selected.length}/{max}
       </span>
     </div>
-  );
-}
-
-/** Scope selector: one season of the source, or all its seasons. */
-export function ScopeSelect({ seasons, value }: { seasons: { id: number; year: number }[]; value: string }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const [pending, start] = useTransition();
-  return (
-    <label className="flex items-center gap-2">
-      <span className="text-xs font-medium text-fg-2">Scope</span>
-      <select
-        value={value}
-        disabled={pending}
-        onChange={(e) => {
-          const next = new URLSearchParams(params);
-          next.set("scope", e.target.value);
-          start(() => router.push(`${pathname}?${next.toString()}`, { scroll: false }));
-        }}
-        className="field"
-      >
-        <option value="all">All seasons</option>
-        {seasons.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.year} season
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-/** Switching source clears the selection: entrants never span sources. */
-export function SourceSelect({ sources, value }: { sources: { id: number; name: string }[]; value: number }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const [pending, start] = useTransition();
-  if (sources.length < 2) return null;
-  return (
-    <label className="flex items-center gap-2">
-      <span className="text-xs font-medium text-fg-2">Source</span>
-      <select
-        value={value}
-        disabled={pending}
-        onChange={(e) =>
-          start(() =>
-            router.push(`${pathname}?source=${e.target.value}`, {
-              scroll: false,
-            }),
-          )
-        }
-        className="field"
-      >
-        {sources.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.name}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }

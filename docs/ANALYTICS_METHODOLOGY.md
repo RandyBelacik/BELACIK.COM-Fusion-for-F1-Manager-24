@@ -1,184 +1,181 @@
 # Analytics methodology
 
-All metrics are implemented as pure functions in `src/lib/analytics` and tested in
-`tests/analytics.test.ts`. The in-app **Methodology** page shows the same definitions.
+Every calculated figure in Fusion, with its formula and limits. The metric tables are generated from
+`src/lib/analytics/definitions.ts` and `parameters.ts` with `npm run docs:metrics`; the public page
+`/docs/methodology` renders the same list, and `tests/definitions.test.ts` fails when the two differ. The functions
+are pure (`src/lib/analytics`) and tested in `tests/analytics.test.ts`, `tests/metrics.test.ts`,
+`tests/extended.test.ts` and `tests/parameters.test.ts`.
 
-## Inputs
+## Kinds of figures
 
-`ResultFact` (one row per driver per session: race or sprint) and `QualifyingFact`. Facts are loaded
-per season or per source; metrics never mix data sources.
-
-## General rules
-
-- A missing value is **null** (shown as —), never 0. Means over an empty population are null.
-- Non-classified results (DNF, DSQ, DNS) are **excluded** from position averages, not imputed.
-- Point sums are rounded to one decimal to remove floating point artefacts (half points).
-- Metrics compared side by side are always computed over the same scope (season or all seasons).
-- **Best value** (`src/lib/analytics/best.ts`, tested in `tests/best.test.ts`): in a comparable set, the best
-  present value by the metric's direction (higher or lower is better) is marked in purple. Ties are all
-  best, judged at the precision shown (2.6 and 2.625 both read 2.6); missing values are never best; nothing
-  is marked when fewer than two values are present or all present values are equal. Finishing positions are
-  not "best values": P1–P3 use the podium colours.
-
-## Driver metrics
-
-| Metric | Definition |
-|---|---|
-| Entries | Main-race results (any status) |
-| Starts | Main-race results with status ≠ DNS. Sprints are not starts. |
-| Wins / Podiums | Classified main-race finishes in P1 / P1–P3 |
-| Poles | Qualifying classification P1 |
-| Points | Main race + sprint points as recorded by the source |
-| Sprint points | Points from sprint sessions |
-| Average finish | Mean classified main-race position |
-| Average grid | Mean recorded main-race grid position |
-| Average qualifying | Mean qualifying position |
-| DNFs / DSQs | Main-race results with that status |
-| DNF rate | DNFs ÷ starts |
-| Points per start | Points (incl. sprint) ÷ main-race starts |
-| Positions gained | Mean (grid − finish) over classified finishes with a grid |
-| Best finish | Best classified main-race position |
-
-## Constructor metrics
-
-| Metric | Definition |
-|---|---|
-| Race weekends | Distinct main races with ≥ 1 team entry |
-| Points | Sum over the team's entries (race + sprint), using the team of each result |
-| Points per race | Points ÷ race weekends |
-| Wins / Podiums | Classified main-race P1 / P1–P3 by any team driver |
-| One-twos | Main races where the team finished P1 and P2 |
-| Average finish | Mean classified main-race position over the team's entries |
-| Driver contribution | Each driver's points for the team ÷ team points |
-
-## Championship standings
-
-Total points descending; ties broken by countback over main-race finishing positions (most wins, then
-most P2, …). Entrants still level share the position. This follows the FIA tie-break principle; a game
-may use additional criteria, which would then be documented here once verified.
-
-## Standings movement (`standingsMovement`, tested in `tests/analytics.test.ts`)
-
-Shown as **+/−** next to every standings table: Δ = P(before the latest round with results) − P(after it),
-positive = climbed. Both positions come from the full standings rules above (points, then countback), so the
-arrows always agree with the table. An entrant without a result before the latest round is marked "new";
-with fewer than two rounds nothing is shown. Idea evaluated from the BTG league site (standings movement);
-implemented independently.
-
-## Progression
-
-Cumulative points after each round that has results; an entrant without a result in a round carries its
-total forward. Position progression ranks entrants by cumulative points after each round.
-
-## Season summary (`src/lib/analytics/season-summary.ts`, tested in `tests/analytics.test.ts`)
-
-| Metric | Definition |
-|---|---|
-| Points still available | Remaining main races × the highest points any driver scored in one main race of the season + remaining sprints × the highest sprint score. Derived from the results because the save's points system can be changed in the game; if a bonus point exists but nobody has scored it yet this season, the estimate is that bonus too low. Unknown (shown as "still open") when a sprint remains but no sprint has been run, and 0 once the season is completed. |
-| Title contenders | Drivers whose points + points still available ≥ the leader's points. The title is "decided" when only the leader remains. Ties are not resolved by countback, so the count can include a driver who could only tie. |
-| Won from pole | Main races where the qualifying P1 won, over races with both a known pole and a winner. |
-| Form guide | The last *n* (5) main-race results of a driver in round order; non-finishers are shown by status. |
-| Places changed | Per race: Σ \|grid − finish\| over classified finishers with a recorded grid. Not an overtake count (pit stops and retirements also change the order). |
-
-## Head-to-head
-
-Over main races both drivers started: a classified finish beats a non-classified one; if neither is
-classified the race is reported as "neither classified" and awarded to nobody. Qualifying head-to-head
-uses races where both have a qualifying position. "As teammates" restricts to races in the same team,
-which is the fairer driver comparison because the car is equal.
-
-**Teammate finish margin** (calculated, driver page): m = median(finish_driver − finish_teammate) over main
-races in the same team that both finished; negative = ahead. Retirements are excluded (a position is never
-imputed), and the margin is shown only from three such races (`TEAMMATE_MARGIN_MIN`, the same minimum as the
-season insights). The count of races is shown next to it. A head-to-head count says *how often* a driver beat
-the teammate; the margin says *by how much*.
-
-## Extended data metrics (`src/lib/analytics/extended.ts`, tested in `tests/extended.test.ts`)
-
-| Metric | Definition |
-|---|---|
-| Stationary time | Sum of the stage durations of a pit stop (raise car … release car). Verified on a real save: for every awarded stop it equals the game's own fastest-stop time. |
-| Incident delay | Separate delay the game records for a stop (maximum over its stages); not part of stationary time. |
-| Stop spread (IQR) | Q3 − Q1 (linear interpolation) of a team's clean stops; null below four clean stops. Lower = more consistent. |
-| Incident rate | Stops with an incident delay ÷ all stops of the team. |
-| Median clean stop | Median stationary time over a team's stops without an incident delay. The median is used because a few very slow stops would distort a mean. |
-| Mean incl. delays | Mean of stationary time + incident delay over all stops. |
-| Pit crew championship | Sum of the game's fastest-pit-stop award points per team in a season. |
-| Income / expense by category | Sum of positive / negative ledger transactions per game category. |
-| Balance history | Reconstructed backwards: balance at end of day *d* = balance at the save date − sum of transactions after *d*. The opening balance is the result of that calculation, not a stored value. |
-| Rating (our average) | Mean of a person's attributes scaled to 0–100 (value ÷ max × 100). It is **not** the game's overall rating, whose weighting is not stored in the save. |
-| Current part design | The highest-numbered design fitted to the cars at the save date; if none is fitted, the newest completed design. |
-
-Charts that compare team balances leave out a team whose balance is more than five times the median
-(e.g. a custom team with a large starting budget) and say so next to the chart; tables always list it.
-
-## Analysis parameters (`src/lib/analytics/parameters.ts`, tested in `tests/parameters.test.ts`)
-
-The analysis workspace (`/analysis`) plots one value per driver and **completed round** of one season.
-Inspired by the calculated ("virtual") parameters of engineering telemetry tools such as ATLAS, every
-parameter is labelled with its provenance:
-
-- **Measured**: recorded by the game in the save and shown as stored.
-- **Calculated**: derived by Fusion from measured values with the formula below. Nothing is estimated,
-  interpolated or predicted; when an input is missing the value is null and the chart shows a gap.
-
-| Parameter | Provenance | Definition |
+| Kind | Meaning | Example |
 |---|---|---|
-| Points in round | Measured | Points of the round's main race plus its sprint. Null if the driver took no part. |
-| Cumulative points | Calculated | Running sum of points in round. Rounds a driver missed carry the total forward. |
-| Championship position | Calculated | 1 + drivers with more cumulative points after the round. Ties share a position (no per-round countback, unlike the standings table). |
-| Gap to leader | Calculated | Leader's cumulative points − driver's, after the round. |
-| Qualifying position | Measured | Qualifying classification (before grid penalties). |
-| Gap to pole | Calculated | (best qualifying lap − fastest lap of the session) ÷ fastest lap × 100. Needs both lap times. |
-| Gap to teammate | Calculated | (own best lap − teammate's best lap) ÷ teammate's lap × 100; negative = faster. Only when exactly one teammate of the same team set a lap. |
-| Grid position | Measured | Main-race starting position (after penalties). |
-| Finishing position | Measured | Classified main-race position; none for DNF/DSQ/DNS (shown as an event). |
-| Positions gained | Calculated | Grid − finish for classified finishes with a grid. Not an overtake count. |
-| Qualifying to finish | Calculated | Qualifying position − finishing position, classified finishes with a qualifying result. Starts from qualifying, so grid penalties count against the driver (unlike positions gained). |
-| Race distance completed | Calculated | Laps completed ÷ laps completed by the race winner × 100, for every starter with a lap count. Lapped finishers are below 100 too; it is not a reliability rating. |
-| Finish, 3-round average | Calculated | Mean of classified finishes in this round and the two before; missing finishes are left out, not counted. |
+| Extracted | Read from the save as it is | Finishing position, lap time, salary |
+| Stored by the game | A total or rating the game keeps itself | Championship table of a past season, marketability |
+| Calculated | Formula in this document | Median gap to pole |
+| Aggregated | Sum or count of extracted values | Points, wins, starts |
+| Not available | Not in the save, so not shown | Fuel, tyre temperatures, lap by lap times, reasons for retirements |
 
-Events (win, podium, pole, fastest lap, sprint win, retired, disqualified, did not start) come straight
-from the stored results and qualifying.
+Nothing is estimated or predicted. The field registry (`src/ingestion/registry/f1m24.json`) and the coverage page
+state for every field how certain its meaning is.
 
-Range summaries use `rangeStatistics` (the readout's "Range" mode, modelled on the summary statistics of
-telemetry tools such as ATLAS), over the rounds in view that have a value:
+## Rules for every figure
 
-| Statistic | Definition | Minimum |
-|---|---|---|
-| Mean (min to max) | x̄ = (1/n) Σ xᵢ, with the smallest and largest value | 1 value |
-| Standard deviation | σ = √((1/n) Σ (xᵢ − x̄)²), population form | 2 values |
-| Change | last value − first value in the range | 2 values |
-| Trend per round | least-squares slope b = Σ (kᵢ − k̄)(xᵢ − x̄) / Σ (kᵢ − k̄)², kᵢ = round index | 3 values |
+- **Missing is null, never zero.** It renders as —. A mean of nothing is null.
+- **Status.** Did not start: neither a start nor a result. Retired: a start without a position; it counts in points
+  per start and in rates, never in position averages. Disqualified: a start with its stored points and no position.
+  The game classifies retired cars by position too; Fusion stores the status and drops that position.
+- **Sprints** count towards points and the standings. They are not starts, wins, podiums or poles.
+- **Team of the day.** A result belongs to the team the driver raced for in that session.
+- **Scope.** Figures next to each other cover the same races. Careers never mix.
+- **Small samples.** Below the smallest sample stated for a metric nothing is shown. Shares of few races are shown as
+  counts, rates with the 95 % Wilson interval. Quartiles use linear interpolation (type 7, as spreadsheets do).
+- **Percentages for lap times.** Circuits differ in length, so gaps are compared in percent; seconds are shown next to
+  them for one event.
+- **Points** are rounded to one decimal after summing, which removes floating-point noise.
+- **Best value.** Purple marks the best value of a comparable set, judged at the precision shown. Ties are all best;
+  nothing is marked with fewer than two values, when all
+  are equal, or when more than three entrants making up a third of the set share the value. Finishing positions use the podium colours.
 
-The trend describes the rounds in view; it is not extrapolated. The finishing
-position distribution uses the five-number summary with linear interpolation (`fiveNumber`, quantile
-type 7) and the population standard deviation (`stdDev`, null below two values); every individual
-finish is drawn as a dot so a small sample stays visible.
+<!-- metrics:start -->
 
-**Not available in an F1 Manager 24 save** and therefore not shown: lap-by-lap times, sector times,
-tyre wear or compounds per stint, fuel, car telemetry channels and positions on track. Analyses that
-professional tools build on those (tyre degradation, undercut threat, battle forecasts, track
-dominance) are out of scope; see `docs/research/motorsport-software-analysis.md`.
+## Championship
 
-## Season insights (`src/lib/analytics/insights.ts`)
+Standings are calculated from the stored results on every request and never stored, so table, chart and results always agree. On import they are compared with the game's own tables.
 
-Rule-based findings for the overview page. Each is produced only when its minimum sample is met, and
-names its sample in the UI. They describe the season so far; none predicts anything.
+| Metric | Calculation | Unit | How to read it | Without data | Code |
+|---|---|---|---|---|---|
+| Standings | Sum of race and sprint points. Level on points: more main-race wins, then more second places, and so on. | points | The countback of the FIA sporting regulations. Entrants still level share a position. | An entrant without a result is not listed. | `driverStandings, constructorStandings` |
+| Movement | Position before the latest round − position after it, both from the full standings. | places | Positive means climbed. | Marked new without an earlier result; nothing before the second round. | `standingsMovement` |
+| Points still available | For every round not yet run: the points of a win, for constructors first and second, plus bonus points and sprints in force. | points | An upper limit, not a forecast. The rules come from the save; for seasons without stored rules they are read off the results and marked. | Unknown before the first result of a season without stored rules. | `pointsAvailable` |
+| Can still win | Own points + points available > leader's points; when equal, own wins + remaining races ≥ leader's wins. | yes or no | Exact for each rival alone. It says what is possible, not what is likely. | Not shown for a season without results. | `titleStatus` |
+| Points to clinch | Second's points + points available − leader's points + 1. | points | What the leader needs so that nobody can catch up whatever the rivals score. | 0 once the title is decided. | `titleStatus` |
+| Swing per round | (leader's points − second's points + 1) ÷ remaining races. | points per race | How much second must gain on the leader in every remaining race. | Not shown once decided. | `titleStatus` |
+| Won from first on the grid | Main races won by the driver who started first ÷ races with a known first starter and a winner. | races | The grid, not qualifying: a grid penalty can move the fastest qualifier back. | No value without such races. | `wonFromP1` |
+| Places changed | Σ \|grid − finish\| of the classified finishers of a race. | places | How much the order moved. It is not a number of overtakes: stops and retirements move cars too. | Finishers without a grid position are left out. | `placesChanged` |
 
-| Insight | Rule | Minimum sample |
-|---|---|---|
-| Fastest over one lap | Lowest median gap to pole | 3 sessions with a lap time |
-| Biggest race-day gainer | Highest mean positions gained (shown only if > 0) | 3 classified finishes with a grid |
-| Most consistent finisher | Lowest standard deviation of classified finishes (shown with the mean) | 4 classified finishes |
-| In form | Most points in the latest three completed rounds | 1 round |
-| Closest teammate battle | Smallest absolute median qualifying gap between two teammates in the same sessions | 3 shared sessions |
-| Most retirements | Most main races with status retired | 1 retirement |
+## Driver
 
-Ties are broken by the secondary value named in the code (e.g. mean finish for consistency), then by
-the lower internal id, so the result is deterministic.
+A start is a main-race result other than did not start; sprints are not starts. The team is always the one of that race. Every value contains the car: only the comparison of teammates takes it out.
 
-## Interpretation caveats
+| Metric | Calculation | Unit | How to read it | Without data | Code |
+|---|---|---|---|---|---|
+| Average finish | Mean finishing position of classified main races. | position | Read it with the retirements: they are left out, not counted as last. | No value without a classified finish. | `computeDriverStats` |
+| Race points per start | Main-race points ÷ starts. | points | Sprint points are counted apart, because seasons differ in the number of sprints. A retirement counts as a start with 0 points. | No value without a start. | `scoringRate` |
+| Starts in the points | Starts with points ÷ starts. | % | How often a start paid, whatever the amount. | No value without a start. | `scoringRate` |
+| Finish distribution | Median and quartiles of classified finishes (linear interpolation); the spread is the upper minus the lower quartile. | position | A small spread is consistent, not necessarily good. | From 5 classified finishes on. | `finishDistribution` |
+| Race pace to the winner | (own race time ÷ own laps) ÷ (winner's race time ÷ winner's laps) − 1; the season value is the median. | % | Average pace over the whole race with fuel, tyres, stops and safety cars. It is not clean pace. | Classified finishes with a stored time; the median from three races on. | `raceGaps, medianOf` |
+| Best lap to the fastest | Own best lap ÷ best lap of the race − 1; the season value is the median. | % | Depends on tyres and fuel at the time of the lap. | Classified finishes with a stored lap; from three races on. | `bestLapGaps` |
+| Sponsor targets met | Races in which the driver's sponsor target was met ÷ races with a stored target. | % | The game asks every driver for a finishing position before each race, so this measures a season against its expectation of driver and car. The outcome is the game's own: a retirement is a miss. Difficulty is chosen per race and most often medium. | From five races with a target on. | `sponsorTargets` |
+| Places gained for the grid slot | (grid − finish) minus the season's mean of everyone who started from the same part of the grid (1–3, 4–6, 7–10, 11–15, 16 and lower). | places per race | A plain gain favours cars that start at the back. This compares a driver with others who had the same room to gain. | At least five finishes of the driver and ten of the grid part. | `gridAdjustedGain` |
+| Grid to result | Starts from a grid range that ended in a win, a podium or points ÷ all starts from that range. | starts | Always shown as a count, because the samples are small. A retirement counts as not converted. | Not shown without such starts. | `startConversion` |
+| Retirement rate | Retirements ÷ starts with the 95 % Wilson interval. | % | The save records that a car retired, not why, so this is not a reliability rating of the car. | No value without a start. | `retirementRate` |
+| Recent form | Mean race points of the last five starts − mean of the earlier starts of the season. | points per race | Compares a driver with their own season. It predicts nothing. | From eight starts on. | `formDelta` |
+| Poles | Races in which the driver was first in qualifying. | count | The qualifying classification, not the grid. | No value when the save no longer holds qualifying of a race the driver took part in. | `computeDriverStats` |
 
-Comparisons between drivers of different teams mix driver and car performance. Small samples (a few
-races) produce unstable averages; the UI always shows the number of starts next to rates.
+## Qualifying
+
+Percentages of the lap time, because circuits differ in length: 0.5 % is 0.4 s on a lap of 80 s. Sprint shootouts are separate sessions and never mixed in. The game deletes qualifying when a season ends, so past seasons have it only when a save from that season was imported.
+
+| Metric | Calculation | Unit | How to read it | Without data | Code |
+|---|---|---|---|---|---|
+| Gap to pole | Own lap in the last stage reached ÷ pole lap − 1; the season value is the median. | % | The track is usually faster in Q3, so drivers out in Q1 look slower than they are. Use the gap to the stage best for them. | Median from 3 sessions on. | `poleGaps, medianGap` |
+| Gap to stage best | Own lap in the last stage reached ÷ best lap of the same stage − 1. | % | Same conditions for both laps. | Median from 3 sessions on. | `stageGaps` |
+| Gap to teammate | Own lap ÷ teammate's lap − 1 in the last stage in which both set a lap. | % | Negative is faster. The nearest thing to a comparison of drivers, because the car is the same model. | Races in which exactly these two drove for the team; median from 3 on. | `teammateGaps` |
+| Car pace over the season | Best Q1 lap of a team ÷ median of all teams' best Q1 laps − 1. Change: median of the last five rounds − median of the first five. | % | Q1, because every car runs in it. The change contains development and circuits together and is not the effect of a single part. | The change needs eight rounds. The slope per round is the median of all pairwise slopes (Theil–Sen), from five rounds on. | `qualifyingTrend` |
+
+## Head to head
+
+Counts say how often one driver was ahead, margins by how much.
+
+| Metric | Calculation | Unit | How to read it | Without data | Code |
+|---|---|---|---|---|---|
+| Races ahead | Main races both started in which one finished ahead. A classified finish beats a retirement. | races | Across different teams it compares the cars as much as the drivers. | A race neither finished counts for nobody. | `headToHead` |
+| Finish margin of teammates | Median of own finish − teammate's finish over races both finished for the same team. | places | Retirements are left out, so read it next to the count. | From 3 such races on. | `headToHead` |
+
+## Constructor
+
+Every value uses the team a driver raced for in that session.
+
+| Metric | Calculation | Unit | How to read it | Without data | Code |
+|---|---|---|---|---|---|
+| Points per weekend | Team points, sprints included ÷ race weekends. | points | Compare within a season: sprint counts differ between seasons. | No value without a race. | `computeTeamStats` |
+| Share of points | Team points ÷ all points awarded, and ÷ the most a team could have scored in the rounds run. | % | The second share is 100 % for a team that finished first and second in everything. | The second share needs known rules. | `pointsShare` |
+| Share of the top scorer | Points of the team's best scorer ÷ team points. | % | 50 % means both drivers scored the same. Marked when a third driver took part. | From five rounds and ten points on. | `leadDriverShare` |
+| Both cars | Races in which both cars scored, finished on the podium or were classified ÷ races with two cars. | races | Shows whether a result rests on one car. | Races with fewer than two cars are left out. | `bothCars` |
+| Points gap to a rival | Difference of the points of the better-placed car of each race + difference of the other car + difference in sprints. | points | The three parts add up to the gap in the table. The better car is chosen race by race, so it is not one driver. The rounds listed with it are the three largest differences in the direction of the gap, and any equal to the third. | A race with one car counts nothing for the second. | `pointsGap` |
+| Circuit types | Mean race points on a circuit type − the team's mean of the same season, over all imported seasons. | points per race | Marked as clear only when the difference is at least one point and larger than its sampling error (99 %). Most are not. | From six races of a type on. | `circuitTypeEffect` |
+| Cost per point | Operating cost in the ledger ÷ points of the same period. | $ | Wages, car development, upkeep, power units and incidents. Buildings and hiring are investments and left out. It describes spending, not efficiency. | From ten points on. | `operatingCost, costPerPoint` |
+
+## Operations
+
+Contracts, money, facilities and parts are the state on a date. Older dates are known only from saves that were imported.
+
+| Metric | Calculation | Unit | How to read it | Without data | Code |
+|---|---|---|---|---|---|
+| Usual pit stop | Median stationary time of stops without an incident and without a new front wing. | s | The stationary time is the sum of the stored stages, incident delay included. A wing change adds the same 7.5 s for everyone. | No value without such stops. | `pitCrew` |
+| Spread of stops | Upper − lower quartile of the same stops. | s | Lower is steadier. | From four such stops on. | `pitCrew` |
+| Time lost per stop | Σ incident delay ÷ all stops. | s | Separates errors from normal speed. | 0 when no stop had an incident. | `pitCrew` |
+| Change of balance | Stored balance of one state − stored balance of the state before, next to the cash the ledger booked in between. | $ | The game moves some money without a transaction. The difference is shown as unexplained and never spread over days. | The booked part is unknown when the ledger restarted in between (1 January). | `balanceSteps` |
+| Income and spending | Sum of ledger entries by type. Positive entries for power units are credits against the cost cap, not cash, and left out. | $ | The ledger covers the current year only. | — | `financeByCategory` |
+| Mean of attributes | Mean of a person's stored attributes on a scale of 0 to 100. | 0 to 100 | A summary of Fusion, not the game's overall rating, whose weights are not in the save. | No value without attributes. | `attributeAverage, ratingOf` |
+
+## Season insights
+
+Rule-based findings of the overview. Each appears only when its smallest sample is met and names it. They describe the season so far.
+
+| Metric | Calculation | Unit | How to read it | Without data | Code |
+|---|---|---|---|---|---|
+| Fastest over one lap | Smallest median gap to pole. | % | See gap to pole. | From 3 timed sessions on. | `seasonInsights` |
+| Gains most for the grid slot | Largest places gained for the grid slot, if above zero. | places per race | See the driver metric. | From five finishes on. | `seasonInsights` |
+| Most consistent finisher | Smallest spread of classified finishes, then the better median. | places | Only drivers classified in 80 % of their starts who started half of the rounds. | From 5 classified finishes on. | `seasonInsights` |
+| Most improved on the season | Largest recent form, if above zero. | points per race | See recent form. | From eight starts on. | `seasonInsights` |
+| Closest teammate battle | Smallest absolute median gap between teammates in qualifying. | % | See gap to teammate. | From 3 shared sessions on. | `seasonInsights` |
+| Most retirements | Most main races ended early. | retirements | The cause is not in the save. | Not shown without a retirement. | `seasonInsights` |
+
+## Parameters of the analysis workspace
+
+One value per driver and completed round. Stored values are read from the save, calculated ones use the formula.
+
+| Parameter | Origin | Unit | Definition |
+|---|---|---|---|
+| Points in round | Stored | pts | Points the game awarded in the round's main race plus its sprint, if any. |
+| Cumulative points | Calculated | pts | Running sum of points in round, from round 1 to this round. |
+| Championship position | Calculated | pos | Position in the standings after this round: points, then countback on main-race finishes (most wins, then second places, and so on). |
+| Gap to leader | Calculated | pts | Leader's cumulative points − driver's cumulative points after this round (0 for the leader). |
+| Qualifying position | Stored | pos | Qualifying classification as stored by the game (before grid penalties). |
+| Gap to pole | Calculated | % | (lap in the driver's last qualifying stage ÷ pole sitter's lap − 1) × 100. Below zero when a lap in an earlier stage was faster than the pole lap. |
+| Gap to stage best | Calculated | % | (lap in the driver's last qualifying stage ÷ best lap of that same stage − 1) × 100. Same track conditions for both laps, unlike the gap to pole. |
+| Gap to teammate | Calculated | % | (driver's lap ÷ teammate's lap − 1) × 100, both from the last stage in which the two set a lap. Below zero = faster than the teammate. |
+| Qualifying stage reached | Stored | stage | Last qualifying stage the driver took part in: 1, 2 or 3. |
+| Grid position | Stored | pos | Main-race starting position as stored by the game (after penalties). |
+| Finishing position | Stored | pos | Classified main-race finishing position. Retirements, disqualifications and non-starts have none (gap, shown as an event). |
+| Positions gained | Calculated | places | Grid position − finishing position, for classified finishes with a recorded grid. Not an overtake count. |
+| Qualifying to finish | Calculated | places | Qualifying position − finishing position, for classified finishes with a qualifying result. Unlike positions gained it starts from qualifying, so grid penalties count against the driver. |
+| Average race lap gap | Calculated | % | (race time ÷ laps completed) against the same value of the winner, in %. Classified finishers, lapped cars included. Fuel, tyres, stops and safety cars are part of it, so it is not clean pace. |
+| Best race lap gap | Calculated | % | (driver's best race lap ÷ best lap of the race − 1) × 100, classified finishers. Fuel load and tyres of either lap are not known. |
+| Race distance completed | Calculated | % | Laps completed ÷ laps completed by the race winner × 100, for every starter. Shows how far a retirement got; lapped finishers are below 100 as well. |
+| Finish, 3-round average | Calculated | pos | Mean of the driver's classified finishing positions in this round and the two before it; rounds without a classified finish are left out, not counted as zero. |
+| Sponsor target | Stored | pos | Finishing position the driver's race sponsor asked for, at the difficulty that was chosen. The game sets it before each race, so it reads as its expectation of driver and car. |
+| Finish against the target | Calculated | places | Sponsor target − finishing position, for classified finishes. Above zero = better than asked. |
+
+<!-- metrics:end -->
+
+## Colours of several series
+
+At most five lines carry a colour; the rest of the field is grey. Two series of one chart never share a colour: when
+team colours are too close (OKLab distance, also for red- and green-blind vision), the later series takes a neutral
+palette colour. Teammates in a comparison always do. See `src/lib/color.ts`.
+
+## What Fusion does not calculate
+
+| Question | Why not |
+|---|---|
+| Lap by lap pace, stints, tyre wear, fuel | The save holds totals, best laps and pit stops, not single laps. The session tables with laps are empty between races. |
+| Overtakes as a ranking of drivers | The counts are stored, but cars that start further back pass more. The race page shows them as stored. |
+| Reasons for retirements, reliability of a car | Only the status is stored. |
+| Effect of one upgrade | Rounds before and after also differ in circuit, weather and the rivals' upgrades. |
+| Overall rating of a car or driver | The game's weights are not in the save. Attributes are shown one by one, with their plain mean. |
+| Chances of winning the title | It would need a model of the rest of the season. Fusion shows what is still possible, exactly. |
+| Balance on any day | The game moves some money without a transaction. Only balances of dated states are shown. |
+| Verdict on the cost cap | The stored projection is the game's own estimate; Fusion shows spending booked so far. |

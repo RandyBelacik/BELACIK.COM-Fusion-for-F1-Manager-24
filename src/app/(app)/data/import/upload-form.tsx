@@ -2,33 +2,28 @@
 
 import Link from "next/link";
 import { startTransition, useActionState, useRef, useState } from "react";
-import { CheckCircle2, FileUp, Loader2, TriangleAlert } from "lucide-react";
+import { FileUp, Loader2, TriangleAlert } from "lucide-react";
 import clsx from "clsx";
-import { buttonClass } from "@/components/ui/misc";
-import { fmtBytes } from "@/lib/format";
+import { ImportReportView } from "@/components/data/import-report";
+import { StatusBadge } from "@/components/ui/badge";
+import { ButtonLink, buttonClass } from "@/components/ui/misc";
+import { fmtBytes, fmtNumber } from "@/lib/format";
 import { gzipJson, parseSaveInBrowser, SaveParseError, type ParseProgress } from "@/ingestion/browser/parse-save";
+import { putLocalSave } from "@/ingestion/browser/local-saves";
 import { importParsedAction, type UploadState } from "../actions";
-
-const ENTITY_LABELS: Record<string, string> = {
-  drivers: "Drivers",
-  teams: "Teams",
-  circuits: "Circuits",
-  seasons: "Seasons",
-  races: "Races",
-  raceResults: "Race & sprint results",
-  qualifyingResults: "Qualifying results",
-};
 
 const STEP_LABELS: Record<ParseProgress["step"], string> = {
   hashing: "Reading file…",
   unpacking: "Unpacking save…",
-  reading: "Reading results…",
+  reading: "Reading tables…",
 };
 
 export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: number }) {
   const [state, action, uploading] = useActionState<UploadState, FormData>(importParsedAction, {});
   const [file, setFile] = useState<File | null>(null);
   const [career, setCareer] = useState("");
+  const [keep, setKeep] = useState(false);
+  const [kept, setKept] = useState<string | null>(null);
   const [progress, setProgress] = useState<ParseProgress | null>(null);
   const [parseError, setParseError] = useState<{ message: string; details: string[] } | null>(null);
   const pending = uploading || progress !== null;
@@ -37,9 +32,12 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
     e.preventDefault();
     if (!file) return;
     setParseError(null);
+    setKept(null);
     setProgress({ type: "progress", step: "hashing" });
     try {
       const { dataset, sha256 } = await parseSaveInBrowser(file, career.trim() || undefined, setProgress);
+      // Storage can be refused (private window, full disk); the import does not depend on it.
+      if (keep) await putLocalSave(file, sha256).then(() => setKept(sha256), () => undefined);
       const form = new FormData();
       form.set("dataset", await gzipJson(dataset), "dataset.json.gz");
       form.set("sha256", sha256);
@@ -133,11 +131,17 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
             {progress ? STEP_LABELS[progress.step] : uploading ? "Saving…" : "Import"}
           </button>
         </div>
-        <p className="text-xs text-fg-3">Importing again under the same career name updates that career. An identical file is skipped.</p>
+        <p className="text-xs text-fg-3">The name is a label. Saves of the same career are recognised without it.</p>
+        <label className="flex items-start gap-2 text-[13px] text-fg-2">
+          <input type="checkbox" className="mt-0.5 size-4 accent-accent-fill" checked={keep} disabled={!enabled || pending} onChange={(e) => setKeep(e.target.checked)} />
+          <span>
+            Keep a copy of the file in this browser for the Data explorer. <span className="text-fg-3">Leave it off on a shared computer.</span>
+          </span>
+        </label>
       </form>
 
       {parseError && (
-        <div role="alert" className="rounded-md border border-neg/30 bg-neg/[0.06] p-3 text-[13px]">
+        <div role="alert" className="rounded-sm border border-neg/40 p-3 text-[13px]">
           <div className="flex items-center gap-2 font-medium text-neg">
             <TriangleAlert className="size-4" /> {parseError.message}
           </div>
@@ -151,12 +155,12 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
         </div>
       )}
       {state.error && (
-        <div role="alert" className="flex items-start gap-2 rounded-md border border-neg/30 bg-neg/[0.06] p-3 text-[13px] text-neg">
+        <div role="alert" className="flex items-start gap-2 rounded-sm border border-neg/40 p-3 text-[13px] text-neg">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" /> {state.error}
         </div>
       )}
       {outcome?.status === "failed" && (
-        <div role="alert" className="rounded-md border border-neg/30 bg-neg/[0.06] p-3 text-[13px]">
+        <div role="alert" className="rounded-sm border border-neg/40 p-3 text-[13px]">
           <div className="flex items-center gap-2 font-medium text-neg">
             <TriangleAlert className="size-4" /> Import failed: {outcome.error}
           </div>
@@ -169,53 +173,35 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
           )}
           {outcome.importId && (
             <Link href={`/data/history/${outcome.importId}`} className="link mt-2 inline-block text-xs font-medium">
-              View import record #{outcome.importId}
+              See the import record
             </Link>
           )}
         </div>
       )}
       {outcome?.status === "duplicate" && (
-        <div role="status" className="rounded-md border border-warn/30 bg-warn/[0.06] p-3 text-[13px] text-warn">
-          This exact file was already imported (import #{outcome.duplicateOf}). Nothing was changed.
+        <div role="status" className="text-[13px]">
+          <StatusBadge status="duplicate" /> This exact file was already read.{" "}
+          <Link href={`/data/history/${outcome.duplicateOf}`} className="link">
+            See that import
+          </Link>
         </div>
       )}
       {outcome?.status === "succeeded" && (
-        <div role="status" className="rounded-md border border-pos/30 bg-pos/[0.05] p-3 text-[13px]">
-          <div className="flex items-center gap-2 font-medium text-pos">
-            <CheckCircle2 className="size-4" /> Import #{outcome.importId} succeeded
+        <div role="status" className="space-y-4 pt-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <StatusBadge status="succeeded" />
+            <span className="num text-[13px] text-fg-2">
+              {fmtNumber(outcome.totals.extracted)} records read, {fmtNumber(outcome.totals.inserted)} added, {fmtNumber(outcome.totals.updated)} updated
+            </span>
+            <span className="ml-auto flex gap-2">
+              <ButtonLink href={kept ? `/data/explorer?save=${kept}` : "/data/explorer"}>Raw data</ButtonLink>
+              <ButtonLink href="/data/coverage">Field coverage</ButtonLink>
+              <ButtonLink href="/dashboard" variant="primary">
+                Open the career
+              </ButtonLink>
+            </span>
           </div>
-          <table className="table-data mt-2">
-            <thead>
-              <tr>
-                <th>Entity</th>
-                <th className="r">Detected</th>
-                <th className="r">Inserted</th>
-                <th className="r">Updated</th>
-                <th className="r">Unchanged</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(outcome.summary.entities).map(([k, c]) => (
-                <tr key={k}>
-                  <td>{ENTITY_LABELS[k] ?? k}</td>
-                  <td className="r num">{c.extracted}</td>
-                  <td className="r num">{c.inserted}</td>
-                  <td className="r num">{c.updated}</td>
-                  <td className="r num text-fg-3">{c.skipped}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {outcome.summary.warnings.length > 0 && (
-            <ul className="mt-2 list-disc space-y-0.5 pl-6 text-xs text-warn">
-              {outcome.summary.warnings.map((w, i) => (
-                <li key={i}>{w}</li>
-              ))}
-            </ul>
-          )}
-          <Link href="/dashboard" className="mt-2 inline-block text-xs text-accent hover:underline">
-            Open dashboard
-          </Link>
+          <ImportReportView summary={outcome.summary} importId={outcome.importId} />
         </div>
       )}
     </div>

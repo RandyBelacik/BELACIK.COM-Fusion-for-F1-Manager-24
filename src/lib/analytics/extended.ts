@@ -2,68 +2,66 @@
  * Metrics over the extended save data (pit stops, finances, ratings, car parts).
  * Definitions are documented in docs/ANALYTICS_METHODOLOGY.md and on /docs/methodology.
  */
+import { iqr, mean, median, wilson, type Rate } from "./statistics";
 
-/** Median of a list; null when empty. */
-export function median(values: number[]): number | null {
-  if (!values.length) return null;
-  const s = [...values].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
+export type PitStopFact = { teamId: number; driverId: number; raceId: number; durationMs: number; incidentDelayMs: number; /** The front wing was replaced (a fixed 7.5 s in the game). */ wingChange?: boolean };
 
-/** Interquartile range (Q3 − Q1, linear interpolation); null for fewer than four values. */
-export function iqr(values: number[]): number | null {
-  if (values.length < 4) return null;
-  const s = [...values].sort((a, b) => a - b);
-  const q = (p: number) => {
-    const h = (s.length - 1) * p;
-    const lo = Math.floor(h);
-    return s[lo] + (h - lo) * ((s[Math.ceil(h)] ?? s[lo]) - s[lo]);
-  };
-  return q(0.75) - q(0.25);
-}
-
-export function mean(values: number[]): number | null {
-  return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
-}
-
-export type PitStopFact = { teamId: number; driverId: number; raceId: number; durationMs: number; incidentDelayMs: number };
+export type PitCrew = {
+  stops: number;
+  clean: number;
+  fastestMs: number;
+  medianCleanMs: number | null;
+  iqrCleanMs: number | null;
+  meanMs: number;
+  incidents: number;
+  incidentRate: Rate | null;
+  wingChanges: number;
+  /** Incident delay per stop, spread over all stops. */
+  lostPerStopMs: number;
+};
 
 /**
- * Per-team pit stop summary. Stationary time is the sum of the stage durations; stops with an
- * incident delay are counted separately and excluded from the median so one fumble does not hide
- * the crew's usual pace (the fastest stop and the mean still include every stop).
+ * One crew over a set of stops. The stored duration already contains the incident delay. The usual pace (median,
+ * spread) rests on clean stops: no incident and no wing change. Mean and time lost cover every stop.
  */
-export function pitStopSummary(stops: PitStopFact[]) {
+export function pitCrew(stops: PitStopFact[]): PitCrew | null {
+  if (!stops.length) return null;
+  const clean = stops.filter((s) => s.incidentDelayMs === 0 && !s.wingChange).map((s) => s.durationMs);
+  const incidents = stops.filter((s) => s.incidentDelayMs > 0).length;
+  return {
+    stops: stops.length,
+    clean: clean.length,
+    fastestMs: Math.min(...stops.map((s) => s.durationMs)),
+    medianCleanMs: median(clean),
+    iqrCleanMs: iqr(clean),
+    meanMs: mean(stops.map((s) => s.durationMs))!,
+    incidents,
+    incidentRate: wilson(incidents, stops.length),
+    wingChanges: stops.filter((s) => s.wingChange).length,
+    lostPerStopMs: stops.reduce((a, s) => a + s.incidentDelayMs, 0) / stops.length,
+  };
+}
+
+/** Every team's crew, fastest usual stop first. */
+export function pitStopSummary(stops: PitStopFact[]): (PitCrew & { teamId: number })[] {
   const byTeam = new Map<number, PitStopFact[]>();
   for (const s of stops) (byTeam.get(s.teamId) ?? byTeam.set(s.teamId, []).get(s.teamId)!).push(s);
-  return [...byTeam.entries()]
-    .map(([teamId, list]) => {
-      const clean = list.filter((s) => s.incidentDelayMs === 0).map((s) => s.durationMs);
-      const all = list.map((s) => s.durationMs + s.incidentDelayMs);
-      return {
-        teamId,
-        stops: list.length,
-        fastestMs: Math.min(...list.map((s) => s.durationMs)),
-        medianCleanMs: median(clean),
-        meanMs: mean(all),
-        withIncident: list.length - clean.length,
-        under2_5s: list.filter((s) => s.durationMs < 2500).length,
-        /** Interquartile range of clean stops (spread of the usual stop); null below four clean stops. */
-        iqrCleanMs: iqr(clean),
-        /** Share of stops with an incident delay, 0–1. */
-        incidentRate: list.length ? (list.length - clean.length) / list.length : null,
-      };
-    })
-    .sort((a, b) => (a.medianCleanMs ?? Infinity) - (b.medianCleanMs ?? Infinity));
+  return [...byTeam].map(([teamId, list]) => ({ teamId, ...pitCrew(list)! })).sort((a, b) => (a.medianCleanMs ?? Infinity) - (b.medianCleanMs ?? Infinity));
 }
 
 export type TransactionFact = { teamId: number; date: string; amount: number; category: string };
 
-/** Income and expense per category (amounts are signed: income > 0). */
+/**
+ * True for ledger rows that never touch the cash balance: the game books a cost-cap credit next to every engine
+ * instalment. Two dated states of a career agree with the ledger to the dollar only without them.
+ */
+export const isCashNeutral = (t: { amount: number; category: string }) => t.category === "engine_purchase" && t.amount > 0;
+
+/** Cash income and expense per category (amounts are signed: income > 0). */
 export function financeByCategory(txns: { amount: number; category: string }[]) {
   const map = new Map<string, { income: number; expense: number; count: number }>();
   for (const t of txns) {
+    if (isCashNeutral(t)) continue;
     const e = map.get(t.category) ?? map.set(t.category, { income: 0, expense: 0, count: 0 }).get(t.category)!;
     if (t.amount >= 0) e.income += t.amount;
     else e.expense += -t.amount;
@@ -73,23 +71,29 @@ export function financeByCategory(txns: { amount: number; category: string }[]) 
 }
 
 /**
- * Balance at the end of each day with transactions, reconstructed backwards from the balance at the
- * save date: balance(end of d) = balance(now) − sum of transactions after d. The first point is the
- * opening balance before the first transaction. Exact when the ledger is complete for the period,
- * which the game's is (it starts on 1 January of the first career season).
+ * Money the game moved since 1 January without a transaction, so that opening + received − paid + this = balance.
+ * Null without a stored opening balance (the player's own team).
  */
-export function balanceSeries(currentBalance: number, txns: { date: string; amount: number }[]) {
-  const byDay = new Map<string, number>();
-  for (const t of txns) byDay.set(t.date, (byDay.get(t.date) ?? 0) + t.amount);
-  const days = [...byDay.keys()].sort();
-  const out: { date: string; balance: number }[] = [];
-  let balance = currentBalance;
-  for (let i = days.length - 1; i >= 0; i--) {
-    out.push({ date: days[i], balance });
-    balance -= byDay.get(days[i])!;
-  }
-  out.reverse();
-  return { opening: days.length ? balance : currentBalance, points: out };
+export function unbooked(opening: number | null | undefined, received: number, paid: number, balance: number | null | undefined): number | null {
+  return opening == null || balance == null ? null : balance - opening - received + paid;
+}
+
+export type BalancePoint = { date: string; balance: number; /** Cash booked since ledgerFrom, from the state's own ledger. */ ledger: number | null; ledgerFrom: string | null };
+export type BalanceStep = { from: BalancePoint; to: BalancePoint; change: number; booked: number | null; unexplained: number | null };
+
+/**
+ * Stored balances of a team between dated states, next to what the ledger booked in between. The game sometimes
+ * moves cash without a transaction, so a balance is never reconstructed from the ledger alone. Null when the
+ * ledger restarted in between (it is cleared every 1 January).
+ */
+export function balanceSteps(states: BalancePoint[]): BalanceStep[] {
+  const sorted = [...states].sort((a, b) => a.date.localeCompare(b.date));
+  return sorted.slice(1).map((to, i) => {
+    const from = sorted[i];
+    const change = to.balance - from.balance;
+    const booked = from.ledgerFrom && from.ledgerFrom === to.ledgerFrom && from.ledger != null && to.ledger != null ? to.ledger - from.ledger : null;
+    return { from, to, change, booked, unexplained: booked == null ? null : change - booked };
+  });
 }
 
 /** Mean of a person's attributes on a 0–100 scale (our own summary, not the game's overall rating). */

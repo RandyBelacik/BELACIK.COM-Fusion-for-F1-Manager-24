@@ -2,34 +2,29 @@
 
 import { useEffect, useRef } from "react";
 import * as echarts from "echarts/core";
-import { BarChart, BoxplotChart, LineChart, RadarChart, ScatterChart } from "echarts/charts";
+import { BoxplotChart, LineChart, ScatterChart } from "echarts/charts";
 import {
   AxisPointerComponent,
   DataZoomComponent,
   GridComponent,
-  LegendComponent,
   MarkAreaComponent,
   MarkLineComponent,
-  RadarComponent,
   TitleComponent,
   TooltipComponent,
 } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
 import type { EChartsCoreOption } from "echarts/core";
+import { SERIES_COLORS, SERIES_COLORS_PRINT } from "./palette";
 
 echarts.use([
   LineChart,
-  BarChart,
-  RadarChart,
   ScatterChart,
   BoxplotChart,
-  RadarComponent,
   AxisPointerComponent,
   MarkAreaComponent,
   TitleComponent,
   GridComponent,
   TooltipComponent,
-  LegendComponent,
   DataZoomComponent,
   MarkLineComponent,
   SVGRenderer,
@@ -43,18 +38,34 @@ export const chartTheme = {
   text: "#b4bcc7",
   muted: "#97a1ae",
   ink: "#e6e9ed",
-  line: "#2b323c",
-  axis: "#3c4552",
-  zero: "#5b6472",
-  dimmed: "#4a525e",
-  pointer: "#6b7584",
-  tooltipBg: "#232932",
-  tooltipBorder: "#3c4552",
+  line: "#242b34",
+  axis: "#3f4956",
+  zero: "#56606d",
+  dimmed: "#56606d",
+  pointer: "#6c7787",
+  tooltipBg: "#242b34",
+  tooltipBorder: "#3f4956",
   font: "var(--font-sans)",
   mono: "var(--font-mono)",
 };
 
-import { SERIES_COLORS } from "./palette";
+/** Paper versions of the screen colours; charts are redrawn with them while the page prints. */
+const PRINT: Record<string, string> = {
+  "#b4bcc7": "#4a5360",
+  "#97a1ae": "#5f6875",
+  "#e6e9ed": "#14181d",
+  "#242b34": "#dde1e6",
+  "#3f4956": "#c5cbd3",
+  "#56606d": "#b3bac4",
+  "#6c7787": "#7f8894",
+  ...Object.fromEntries(SERIES_COLORS.map((c, i) => [c, SERIES_COLORS_PRINT[i]])),
+};
+function toPrint(v: unknown): unknown {
+  if (typeof v === "string") return PRINT[v] ?? v;
+  if (Array.isArray(v)) return v.map(toPrint);
+  if (v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toPrint(x)]));
+  return v;
+}
 
 export { SERIES_COLORS };
 
@@ -83,16 +94,6 @@ export function baseOption(): EChartsCoreOption {
       },
       extraCssText: "border-radius:4px;box-shadow:0 12px 28px -10px rgba(0,0,0,.6);",
       axisPointer: { lineStyle: { color: chartTheme.pointer, type: "solid" as const }, crossStyle: { color: chartTheme.pointer } },
-    },
-    legend: {
-      textStyle: { color: chartTheme.text, fontSize: 11 },
-      icon: "rect",
-      itemWidth: 12,
-      itemHeight: 2,
-      left: 0,
-      top: 0,
-      type: "scroll",
-      pageTextStyle: { color: chartTheme.text },
     },
     grid: { left: 8, right: 16, top: 36, bottom: 8, containLabel: true },
   };
@@ -151,6 +152,14 @@ export function EChart({
 
   useEffect(() => {
     chart.current?.setOption(option, { notMerge: true });
+    const before = () => chart.current?.setOption({ ...(toPrint(option) as EChartsCoreOption), animation: false }, { notMerge: true });
+    const after = () => chart.current?.setOption(option, { notMerge: true });
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => {
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
+    };
   }, [option]);
 
   return <div ref={ref} role="img" aria-label={ariaLabel} style={{ height, width: "100%" }} />;

@@ -5,11 +5,15 @@
  * simply is not found).
  */
 import "server-only";
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { getCurrentWorkspace } from "@/lib/workspace";
-import { circuits, dataSources, drivers, imports, qualifyingResults, raceResults, races, seasons, teams } from "@/db/schema";
-import type { QualifyingFact, ResultFact } from "@/lib/analytics";
+import type { StoredProfile } from "@/ingestion/registry/coverage";
+import { circuits, dataSources, drivers, importProfiles, imports, qualifyingResults, qualifyingStages, raceResults, races, seasons, type SeasonRulesJson, teams } from "@/db/schema";
+import type { QualifyingFact, ResultFact, StageFact } from "@/lib/analytics";
+import { CONTEXT_COOKIE, parseSeasonId } from "@/lib/context";
 
 /** Database handle plus subqueries for "sources/seasons/races of the current workspace". */
 export async function scoped() {
@@ -29,15 +33,6 @@ export async function listSources() {
   return db.select().from(dataSources).where(eq(dataSources.workspaceId, workspaceId)).orderBy(asc(dataSources.name));
 }
 
-export async function hasFixtureData(): Promise<boolean> {
-  const { db, workspaceId } = await scoped();
-  const [row] = await db
-    .select({ n: count() })
-    .from(dataSources)
-    .where(and(eq(dataSources.kind, "dev_fixture"), eq(dataSources.workspaceId, workspaceId)));
-  return row.n > 0;
-}
-
 export type SeasonSummary = {
   id: number;
   year: number;
@@ -48,9 +43,14 @@ export type SeasonSummary = {
   totalRaces: number;
   completedRaces: number;
   lastImportId: number | null;
+  /** Sporting rules stored in a save of this season. */
+  rules: SeasonRulesJson | null;
+  /** The board's confidence in the player, 0-100. */
+  boardConfidence: number | null;
 };
 
-export async function listSeasons(): Promise<SeasonSummary[]> {
+/** Cached per request: the shell and the page both need it. */
+export const listSeasons = cache(async (): Promise<SeasonSummary[]> => {
   const { db, workspaceId } = await scoped();
   const rows = await db
     .select({
@@ -61,6 +61,8 @@ export async function listSeasons(): Promise<SeasonSummary[]> {
       sourceName: dataSources.name,
       sourceKind: dataSources.kind,
       lastImportId: seasons.lastImportId,
+      rules: seasons.rules,
+      boardConfidence: seasons.boardConfidence,
       totalRaces: sql<number>`count(${races.id})::int`,
       completedRaces: sql<number>`count(${races.id}) filter (where ${races.completed})::int`,
     })
@@ -71,17 +73,19 @@ export async function listSeasons(): Promise<SeasonSummary[]> {
     .groupBy(seasons.id, dataSources.id)
     .orderBy(desc(seasons.year), asc(dataSources.name));
   return rows;
-}
+});
 
-/** The season shown by default: most recently imported, then most recent year. */
+/** The season shown when the visitor has not chosen one: most recently imported, then most recent year. */
 export function pickDefaultSeason(list: SeasonSummary[]): SeasonSummary | undefined {
   return [...list].sort((a, b) => (b.lastImportId ?? 0) - (a.lastImportId ?? 0) || b.year - a.year)[0];
 }
 
+/** Season a page works in: its `?season=`, else the remembered context (lib/context.ts), else the newest. */
 export async function resolveSeason(requested?: string | string[]): Promise<{ season?: SeasonSummary; all: SeasonSummary[] }> {
   const all = await listSeasons();
-  const id = Number(Array.isArray(requested) ? requested[0] : requested);
-  const season = (Number.isInteger(id) && all.find((s) => s.id === id)) || pickDefaultSeason(all);
+  const find = (id: number | null) => (id == null ? undefined : all.find((s) => s.id === id));
+  const remembered = parseSeasonId((await cookies()).get(CONTEXT_COOKIE)?.value);
+  const season = find(parseSeasonId(requested)) ?? find(remembered) ?? pickDefaultSeason(all);
   return { season, all };
 }
 
@@ -98,23 +102,29 @@ const factSelect = {
   points: raceResults.points,
   fastestLap: raceResults.fastestLap,
   lapsCompleted: raceResults.lapsCompleted,
+  totalTimeMs: raceResults.totalTimeMs,
+  bestLapMs: raceResults.bestLapMs,
+  targetPosition: raceResults.targetPosition,
+  targetMet: raceResults.targetMet,
 };
 
-/** Result and qualifying facts, filtered by season or by source. */
-export async function loadFacts(filter: { seasonId?: number; sourceId?: number }): Promise<{ results: ResultFact[]; qualifying: QualifyingFact[] }> {
+export type Facts = { results: ResultFact[]; qualifying: QualifyingFact[]; stages: StageFact[] };
+/** Result, qualifying and stage facts of a season or a career, in order of season year and round. */
+export async function loadFacts(filter: { seasonId?: number; sourceId?: number }): Promise<Facts> {
   const { db, sourceIds } = await scoped();
   const where = and(
     inArray(seasons.sourceId, sourceIds),
     filter.seasonId != null ? eq(races.seasonId, filter.seasonId) : filter.sourceId != null ? eq(seasons.sourceId, filter.sourceId) : undefined,
   );
-  const [results, qualifying] = await Promise.all([
+  const chronological = [asc(seasons.year), asc(races.round)];
+  const [results, qualifying, stages] = await Promise.all([
     db
       .select(factSelect)
       .from(raceResults)
       .innerJoin(races, eq(races.id, raceResults.raceId))
       .innerJoin(seasons, eq(seasons.id, races.seasonId))
       .where(where)
-      .orderBy(asc(seasons.year), asc(races.round)),
+      .orderBy(...chronological),
     db
       .select({
         raceId: qualifyingResults.raceId,
@@ -128,9 +138,27 @@ export async function loadFacts(filter: { seasonId?: number; sourceId?: number }
       .from(qualifyingResults)
       .innerJoin(races, eq(races.id, qualifyingResults.raceId))
       .innerJoin(seasons, eq(seasons.id, races.seasonId))
-      .where(where),
+      .where(where)
+      .orderBy(...chronological),
+    db
+      .select({
+        raceId: qualifyingStages.raceId,
+        seasonId: races.seasonId,
+        round: races.round,
+        driverId: qualifyingStages.driverId,
+        teamId: qualifyingStages.teamId,
+        shootout: qualifyingStages.shootout,
+        stage: qualifyingStages.stage,
+        position: qualifyingStages.position,
+        lapMs: qualifyingStages.lapMs,
+      })
+      .from(qualifyingStages)
+      .innerJoin(races, eq(races.id, qualifyingStages.raceId))
+      .innerJoin(seasons, eq(seasons.id, races.seasonId))
+      .where(where)
+      .orderBy(...chronological),
   ]);
-  return { results: results as ResultFact[], qualifying };
+  return { results: results as ResultFact[], qualifying, stages };
 }
 
 export async function getDriversByIds(ids: number[]) {
@@ -212,7 +240,7 @@ export async function listDriversOfSource(sourceId: number) {
 export async function listRaces(seasonId: number) {
   const { db, seasonIds } = await scoped();
   return db
-    .select({ race: races, circuitName: circuits.name })
+    .select({ race: races, circuitName: circuits.name, layout: circuits.layout })
     .from(races)
     .leftJoin(circuits, eq(circuits.id, races.circuitId))
     .where(and(eq(races.seasonId, seasonId), inArray(races.seasonId, seasonIds)))
@@ -222,7 +250,7 @@ export async function listRaces(seasonId: number) {
 export async function getRace(id: number) {
   const { db, workspaceId } = await scoped();
   const [row] = await db
-    .select({ race: races, circuitName: circuits.name, season: seasons, sourceName: dataSources.name, sourceKind: dataSources.kind })
+    .select({ race: races, circuit: circuits, season: seasons, sourceName: dataSources.name, sourceKind: dataSources.kind })
     .from(races)
     .innerJoin(seasons, eq(seasons.id, races.seasonId))
     .innerJoin(dataSources, eq(dataSources.id, seasons.sourceId))
@@ -238,6 +266,29 @@ export async function getRaceNeighbours(seasonId: number, round: number) {
     .from(races)
     .where(and(eq(races.seasonId, seasonId), inArray(races.seasonId, seasonIds), inArray(races.round, [round - 1, round + 1])));
   return { prev: rows.find((r) => r.round === round - 1), next: rows.find((r) => r.round === round + 1) };
+}
+
+/** Every race at a circuit within the career, oldest first. */
+export async function listCircuitRaces(circuitId: number) {
+  const { db, seasonIds } = await scoped();
+  return db
+    .select({ race: races, year: seasons.year })
+    .from(races)
+    .innerJoin(seasons, eq(seasons.id, races.seasonId))
+    .where(and(eq(races.circuitId, circuitId), inArray(races.seasonId, seasonIds)))
+    .orderBy(asc(seasons.year));
+}
+
+/** Circuit type (balanced, downforce, power) of every race of a career, for circuit-type comparisons. */
+export async function layoutByRace(sourceId: number): Promise<Map<number, string | null>> {
+  const { db, sourceIds } = await scoped();
+  const rows = await db
+    .select({ id: races.id, layout: circuits.layout })
+    .from(races)
+    .innerJoin(seasons, eq(seasons.id, races.seasonId))
+    .leftJoin(circuits, eq(circuits.id, races.circuitId))
+    .where(and(eq(seasons.sourceId, sourceId), inArray(seasons.sourceId, sourceIds)));
+  return new Map(rows.map((r) => [r.id, r.layout]));
 }
 
 export async function getRaceResults(raceId: number) {
@@ -282,6 +333,19 @@ export async function getImport(id: number) {
   return row;
 }
 
+/** The newest stored description of a career's save: tables, columns and counts, no values. */
+export async function newestProfile(sourceId: number) {
+  const { db, workspaceId } = await scoped();
+  const [row] = await db
+    .select({ importId: imports.id, filename: imports.filename, at: imports.startedAt, profile: importProfiles.profile })
+    .from(importProfiles)
+    .innerJoin(imports, eq(imports.id, importProfiles.importId))
+    .where(and(eq(imports.sourceId, sourceId), eq(imports.workspaceId, workspaceId)))
+    .orderBy(desc(imports.id))
+    .limit(1);
+  return row ? { ...row, profile: row.profile as StoredProfile } : null;
+}
+
 /** Seasons (with year) a set of facts spans, for labelling per-season rows. */
 export async function getSeasonYears(ids: number[]) {
   if (!ids.length) return new Map<number, number>();
@@ -302,7 +366,7 @@ export async function getRacesByIds(ids: number[]) {
     .where(and(inArray(races.id, ids), inArray(races.seasonId, seasonIds)));
 }
 
-export type SearchItem = { kind: "season" | "race" | "driver" | "team"; id: number; label: string; detail: string; href: string; keywords: string };
+export type SearchItem = { kind: "season" | "race" | "driver" | "team"; id: number; label: string; detail: string; href: string; keywords: string; /** Career the entry belongs to. */ career: number };
 
 /** Everything the global search can jump to, limited to the visitor's workspace. */
 export async function searchIndex(): Promise<SearchItem[]> {
@@ -310,12 +374,12 @@ export async function searchIndex(): Promise<SearchItem[]> {
   const inWs = eq(dataSources.workspaceId, workspaceId);
   const [seasonRows, raceRows, driverRows, teamRows] = await Promise.all([
     db
-      .select({ id: seasons.id, year: seasons.year, source: dataSources.name })
+      .select({ id: seasons.id, year: seasons.year, source: dataSources.name, career: seasons.sourceId })
       .from(seasons)
       .innerJoin(dataSources, eq(dataSources.id, seasons.sourceId))
       .where(inWs),
     db
-      .select({ id: races.id, name: races.name, round: races.round, country: races.country, year: seasons.year, circuit: circuits.name })
+      .select({ id: races.id, name: races.name, round: races.round, country: races.country, year: seasons.year, circuit: circuits.name, career: seasons.sourceId })
       .from(races)
       .innerJoin(seasons, eq(seasons.id, races.seasonId))
       .innerJoin(dataSources, eq(dataSources.id, seasons.sourceId))
@@ -329,11 +393,12 @@ export async function searchIndex(): Promise<SearchItem[]> {
         code: drivers.abbreviation,
         nat: drivers.nationality,
         n: drivers.racingNumber,
+        career: drivers.sourceId,
       })
       .from(drivers)
       .innerJoin(dataSources, eq(dataSources.id, drivers.sourceId))
       .where(inWs),
-    db.select({ id: teams.id, name: teams.name, nat: teams.nationality }).from(teams).innerJoin(dataSources, eq(dataSources.id, teams.sourceId)).where(inWs),
+    db.select({ id: teams.id, name: teams.name, nat: teams.nationality, career: teams.sourceId }).from(teams).innerJoin(dataSources, eq(dataSources.id, teams.sourceId)).where(inWs),
   ]);
   return [
     ...seasonRows
@@ -345,7 +410,17 @@ export async function searchIndex(): Promise<SearchItem[]> {
         detail: s.source,
         href: `/seasons/${s.id}`,
         keywords: `${s.year} ${s.source}`,
+        career: s.career,
       })),
+    ...seasonRows.map((s) => ({
+      kind: "season" as const,
+      id: s.id,
+      label: `Report ${s.year}`,
+      detail: `${s.source}, for print`,
+      href: `/report/${s.id}`,
+      keywords: `${s.year} ${s.source} print pdf season report`,
+      career: s.career,
+    })),
     ...raceRows
       .sort((a, b) => b.year - a.year || a.round - b.round)
       .map((r) => ({
@@ -355,6 +430,7 @@ export async function searchIndex(): Promise<SearchItem[]> {
         detail: [`Round ${r.round}`, r.circuit].filter(Boolean).join(", "),
         href: `/races/${r.id}`,
         keywords: `${r.year} ${r.name} ${r.country ?? ""} ${r.circuit ?? ""}`,
+        career: r.career,
       })),
     ...driverRows
       .sort((a, b) => a.last.localeCompare(b.last))
@@ -365,9 +441,33 @@ export async function searchIndex(): Promise<SearchItem[]> {
         detail: [d.code, d.nat].filter(Boolean).join(", "),
         href: `/drivers/${d.id}`,
         keywords: `${d.first} ${d.last} ${d.code ?? ""} ${d.n ?? ""}`,
+        career: d.career,
       })),
     ...teamRows
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map((t) => ({ kind: "team" as const, id: t.id, label: t.name, detail: t.nat ?? "Constructor", href: `/teams/${t.id}`, keywords: t.name })),
+      .map((t) => ({ kind: "team" as const, id: t.id, label: t.name, detail: t.nat ?? "Constructor", href: `/teams/${t.id}`, keywords: t.name, career: t.career })),
   ];
+}
+
+/** Save files of this workspace whose data is stored, with the career they belong to. */
+export async function importedFiles(): Promise<Record<string, number>> {
+  const { db, workspaceId } = await scoped();
+  const rows = await db.select({ sha: imports.fileSha256, source: imports.sourceId }).from(imports).where(and(eq(imports.workspaceId, workspaceId), isNotNull(imports.sourceId))).orderBy(imports.id);
+  return Object.fromEntries(rows.map((r) => [r.sha, r.source!]));
+}
+
+export type EntityPages = Record<"drivers" | "teams" | "races", Record<string, number>>;
+
+/** Page ids for the game's own ids of one career; null when it is not in this workspace. */
+export async function importedEntities(sourceId: number): Promise<EntityPages | null> {
+  const { db, workspaceId } = await scoped();
+  const [own] = await db.select({ id: dataSources.id }).from(dataSources).where(and(eq(dataSources.id, sourceId), eq(dataSources.workspaceId, workspaceId)));
+  if (!own) return null;
+  const [d, t, r] = await Promise.all([
+    db.select({ ref: drivers.sourceRef, id: drivers.id }).from(drivers).where(eq(drivers.sourceId, sourceId)),
+    db.select({ ref: teams.sourceRef, id: teams.id }).from(teams).where(eq(teams.sourceId, sourceId)),
+    db.select({ ref: races.sourceRef, id: races.id }).from(races).innerJoin(seasons, eq(seasons.id, races.seasonId)).where(eq(seasons.sourceId, sourceId)),
+  ]);
+  const map = (rows: { ref: string; id: number }[]) => Object.fromEntries(rows.map((x) => [x.ref, x.id]));
+  return { drivers: map(d), teams: map(t), races: map(r) };
 }

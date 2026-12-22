@@ -1,22 +1,28 @@
 import type { Metadata } from "next";
 import { Archivo, JetBrains_Mono } from "next/font/google";
+import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 /* Archivo: one grotesque family whose width axis gives the hierarchy (condensed for titles and figures).
    JetBrains Mono: identifiers and timing values only. Both self-hosted at build time by next/font. */
 const sans = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-ui", display: "swap" });
+/* The heavy italic of the brand lockup, for page titles and the wordmark. */
+const cut = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], style: "italic", variable: "--font-cut", display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin", "latin-ext"], variable: "--font-code", display: "swap" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: { default: "BELACIK.COM Fusion", template: "%s · BELACIK.COM Fusion" },
-  description: "Career analytics for F1 Manager 24: import a save and read standings, results, comparisons and the team operations behind them.",
+  description: "Open an F1 Manager 24 save in your browser and read its seasons, races, finances, contracts and car development.",
   applicationName: "BELACIK.COM Fusion",
+  openGraph: { siteName: "BELACIK.COM Fusion", type: "website", locale: "en_GB" },
+  twitter: { card: "summary_large_image" },
 };
 
 /** Document shell shared by the public site (route group "(site)") and the application ("(app)"). */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+    <html lang="en" className={`${sans.variable} ${cut.variable} ${mono.variable}`}>
       <body className="flex min-h-dvh flex-col">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-accent focus:px-3 focus:py-1.5 focus:text-sm">
           Skip to content

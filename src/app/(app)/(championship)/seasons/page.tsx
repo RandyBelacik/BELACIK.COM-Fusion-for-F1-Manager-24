@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { CalendarRange } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
-import { FixtureBadge, StatusBadge } from "@/components/ui/badge";
-import { ButtonLink, EmptyState, PageSkeleton, TeamSwatch } from "@/components/ui/misc";
-import { Panel } from "@/components/ui/panel";
-import { constructorStandings, driverStandings } from "@/lib/analytics";
-import { driverName, fmtPoints } from "@/lib/format";
+import { StatTable } from "@/components/tables/stat-table";
+import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { constructorStandings, driverStandings, effectiveNumber } from "@/lib/analytics";
+import { driverName } from "@/lib/format";
 import { getDriversByIds, getTeamsByIds, listSeasons, loadFacts } from "@/services/data";
 import { latestTeamOf } from "@/services/views";
 
@@ -16,12 +13,9 @@ export const metadata: Metadata = { title: "Seasons" };
 
 export default function SeasonsPage() {
   return (
-    <div className="space-y-4">
-      <PageHeader icon={<CalendarRange strokeWidth={1.75} />} title="Seasons" description="Every imported season, newest first. Open one for standings, the results grid and the calendar." />
-      <Suspense fallback={<PageSkeleton />}>
-        <Seasons />
-      </Suspense>
-    </div>
+    <Suspense fallback={<PageSkeleton />}>
+      <Seasons />
+    </Suspense>
   );
 }
 
@@ -30,76 +24,66 @@ async function Seasons() {
   const seasons = await listSeasons();
   if (!seasons.length) {
     return (
-      <Panel>
-        <EmptyState icon={<CalendarRange className="size-8" strokeWidth={1.25} />} title="No seasons" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
-      </Panel>
+      <>
+        <PageHeader title="Seasons" />
+        <EmptyState title="No seasons" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
+      </>
     );
   }
-  const cards = await Promise.all(
+  const careers = new Set(seasons.map((s) => s.sourceId)).size;
+  const rows = await Promise.all(
     seasons.map(async (s) => {
       const { results } = await loadFacts({ seasonId: s.id });
-      const [d1, d2] = driverStandings(results);
-      const [t1] = constructorStandings(results);
-      const [drivers, teams] = await Promise.all([getDriversByIds([d1?.key, d2?.key].filter((x): x is number => x != null)), getTeamsByIds(t1 ? [t1.key] : [])]);
-      const winners = new Set(results.filter((r) => r.session === "race" && r.finishPosition === 1).map((r) => r.driverId)).size;
-      const leaderTeam = d1 ? latestTeamOf(d1.key, results) : undefined;
-      const [leaderTeamRow] = leaderTeam ? await getTeamsByIds([leaderTeam]) : [];
-      return { s, d1, d2, t1, drivers, team: teams[0], winners, leaderTeamRow };
+      const [first, second] = driverStandings(results);
+      const [team] = constructorStandings(results);
+      const wins = driverStandings(results).map((d) => d.wins);
+      const leaderTeam = first ? latestTeamOf(first.key, results) : undefined;
+      const [people, teams] = await Promise.all([getDriversByIds([first?.key, second?.key].filter((x) => x != null)), getTeamsByIds([team?.key, leaderTeam].filter((x) => x != null))]);
+      const name = (id?: number) => {
+        const d = people.find((p) => p.id === id);
+        return d ? driverName(d) : null;
+      };
+      const t = teams.find((x) => x.id === team?.key);
+      return {
+        id: s.id,
+        href: `/seasons/${s.id}`,
+        cells: {
+          year: { v: s.year, badge: s.sourceKind === "dev_fixture" ? "Demo" : undefined },
+          career: s.sourceName,
+          rounds: { v: s.completedRaces, t: `${s.completedRaces} of ${s.totalRaces}` },
+          champion: first ? { v: name(first.key), color: teams.find((x) => x.id === leaderTeam)?.color, href: `/drivers/${first.key}?season=${s.id}`, sub: s.completedRaces < s.totalRaces ? "leads" : undefined } : null,
+          points: first?.points ?? null,
+          second: name(second?.key),
+          margin: first && second ? first.points - second.points : null,
+          team: t ? { v: t.name, color: t.color, href: `/teams/${t.id}?season=${s.id}` } : null,
+          winners: wins.filter((w) => w > 0).length || null,
+          balance: effectiveNumber(wins),
+        },
+      };
     }),
   );
   return (
-    <div className="panel overflow-x-auto">
-      <table className="table-data">
-        <thead>
-          <tr>
-            <th>Season</th>
-            <th>Career</th>
-            <th>Status</th>
-            <th className="r">Rounds</th>
-            <th>Champion or leader</th>
-            <th className="r">Points</th>
-            <th>Second</th>
-            <th>Constructors</th>
-            <th className="r">Winners</th>
-          </tr>
-        </thead>
-        <tbody>
-          {cards.map(({ s, d1, d2, drivers, team, winners, leaderTeamRow }) => {
-            const leader = d1 && drivers.find((d) => d.id === d1.key);
-            const runner = d2 && drivers.find((d) => d.id === d2.key);
-            return (
-              <tr key={s.id}>
-                <td>
-                  <Link href={`/seasons/${s.id}`} className="num font-semibold text-accent hover:underline">
-                    {s.year}
-                  </Link>
-                </td>
-                <td>
-                  <span className="flex items-center gap-2 text-fg-2">
-                    {s.sourceName} <FixtureBadge kind={s.sourceKind} />
-                  </span>
-                </td>
-                <td>
-                  <StatusBadge status={s.status} />
-                </td>
-                <td className="r num">
-                  {s.completedRaces}/{s.totalRaces}
-                </td>
-                <td>
-                  <span className="flex items-center gap-2 font-medium">
-                    <TeamSwatch color={leaderTeamRow?.color ?? null} />
-                    {leader ? driverName(leader) : "—"}
-                  </span>
-                </td>
-                <td className="r num">{d1 ? fmtPoints(d1.points) : "—"}</td>
-                <td>{runner ? runner.lastName : "—"}</td>
-                <td>{team?.name ?? "—"}</td>
-                <td className="r num">{winners || "—"}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <>
+      <PageHeader title="Seasons" description={`${seasons.length} imported`} />
+      <StatTable
+        id="seasons"
+        level="primary"
+        noun={["season", "seasons"]}
+        columns={[
+          { key: "year", label: "Season", strong: true },
+          ...(careers > 1 ? [{ key: "career", label: "Career", filter: "All careers", mute: true }] : []),
+          { key: "rounds", label: "Rounds", align: "right", mute: true },
+          { key: "champion", label: "Drivers' champion" },
+          { key: "points", label: "Points", format: "points" },
+          { key: "margin", label: "Margin", format: "points", title: "Points ahead of second place", priority: 2 },
+          { key: "second", label: "Second", mute: true, priority: 2 },
+          { key: "team", label: "Constructors' champion" },
+          { key: "winners", label: "Winners", format: "int", title: "Different race winners", priority: 3 },
+          { key: "balance", label: "Balance of wins", format: "dec1", title: "Number of equal winners that would give the same spread of wins: 1 divided by the sum of squared win shares", priority: 3 },
+        ]}
+        rows={rows}
+        source="Champions are calculated from every stored result, sprints included. Seasons before the first import are complete because the game keeps their race results."
+      />
+    </>
   );
 }

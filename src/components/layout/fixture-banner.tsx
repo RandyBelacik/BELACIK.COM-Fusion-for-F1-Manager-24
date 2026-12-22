@@ -1,28 +1,25 @@
-import { connection } from "next/server";
-import { FlaskConical } from "lucide-react";
-import Link from "next/link";
-import { hasFixtureData } from "@/services/data";
+"use client";
 
-/** Persistent notice whenever fictional development data is in the database. */
-export async function FixtureBanner() {
-  await connection();
-  let fixture = false;
-  try {
-    fixture = await hasFixtureData();
-  } catch {
-    return null;
-  }
-  if (!fixture) return null;
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { withoutContext } from "@/lib/context";
+import type { ContextSeason } from "./context-bar";
+import { useCurrentSeason } from "./season-in-view";
+
+/** Notice above every page that shows the fictional demo career. Other careers are not called into question. */
+export function FixtureBanner({ seasons, current }: { seasons: ContextSeason[]; current: number | null }) {
+  const shown = useCurrentSeason() ?? current;
+  const pathname = usePathname();
+  const season = seasons.find((s) => s.id === shown) ?? seasons.find((s) => s.id === current) ?? seasons[0];
+  if (!season?.fixture || withoutContext(pathname)) return null;
   return (
-    <div role="note" className="flex items-center gap-2 border-b border-warn/25 bg-warn/[0.07] px-6 py-1.5 text-xs text-warn">
-      <FlaskConical className="size-3.5 shrink-0" aria-hidden />
-      <span>
-        <strong className="font-semibold">Development fixture loaded.</strong> Its data is fictional, not game or real-world results; next to
-        real data it is marked <span className="rounded-sm border border-warn/40 px-1 text-[11px]">Fixture</span>.{" "}
-        <Link href="/data/sources" className="underline decoration-warn/40 underline-offset-2 hover:decoration-warn">
-          Manage sources
+    <aside aria-label="Demo career">
+      <p className="no-print border-b border-line px-4 py-1.5 text-xs text-fg-2 lg:px-6">
+        <span className="font-medium text-warn">Demo career.</span> Every name and result here is fictional.{" "}
+        <Link href="/data/sources" className="link">
+          Remove it
         </Link>
-      </span>
-    </div>
+      </p>
+    </aside>
   );
 }

@@ -5,7 +5,7 @@
  * - Community tools for F1 Manager 22–24 (DatabaseEditor, xAranaktu's save repacker) edit the game
  *   state as an SQLite database extracted from the .sav file, and DatabaseEditor's dependencies
  *   include zlib (pako) and sql.js. The exact byte offsets those tools use were NOT verified here
- *   (see docs/DATA_EXTRACTION.md).
+ *   (see docs/SAVE_FORMAT.md).
  * - So this unpacker does not hard-code offsets. It:
  *   1. accepts a plain SQLite file directly (e.g. a main.db exported by another tool);
  *   2. for an Unreal Engine save ("GVAS" magic), tries every position that has a valid zlib header,

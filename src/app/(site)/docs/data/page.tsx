@@ -1,91 +1,129 @@
 import type { Metadata } from "next";
-import { DocSection, DocTitle } from "@/components/site/prose";
+import Link from "next/link";
 import { REPO_URL } from "@/components/site/links";
+import { DocSection, DocTitle } from "@/components/site/prose";
+import registry from "@/ingestion/registry/f1m24.json";
+import { LINEAGE, NOT_IMPORTED } from "@/ingestion/registry/lineage";
+import { DOMAINS, STATUS_HINT, STATUS_LABEL, type Registry } from "@/ingestion/registry/types";
 
-export const metadata: Metadata = { title: "Data reference" };
+export const metadata: Metadata = {
+  title: "Data reference",
+  description: "Which tables an F1 Manager 24 save contains, which ones Fusion reads, and what is not available.",
+  alternates: { canonical: "/docs/data" },
+};
 
-/** Summary of docs/DATA_INVENTORY.md: what is read, how it is classified, and what is not there. */
-const AREAS: { area: string; tables: string; kind: string; shown: string }[] = [
-  { area: "Drivers, teams, circuits", tables: "Staff_BasicData, Staff_DriverData, Teams, Teams_Colours, Races_Tracks, Countries", kind: "Measured", shown: "Everywhere" },
-  { area: "Race and sprint results", tables: "Races, Races_Results, Races_SprintResults", kind: "Measured", shown: "Championship, profiles, analysis" },
-  { area: "Qualifying", tables: "Races_QualifyingResults (final stage reached, best lap)", kind: "Measured", shown: "Race pages, analysis" },
-  { area: "Practice", tables: "Races_PracticeResults (best lap, laps, time on track)", kind: "Measured", shown: "Race pages, driver profiles" },
-  { area: "Pit stops", tables: "Races_PitStopTimings, Races_PitStopResults", kind: "Measured", shown: "Operations: pit crews, race pages" },
-  { area: "Ratings and profiles", tables: "Staff_PerformanceStats, Staff_GameData, Staff_DriverData", kind: "Snapshot", shown: "Driver profiles" },
-  { area: "Contracts", tables: "Staff_Contracts", kind: "Snapshot", shown: "Operations: contracts and market" },
-  { area: "Career records", tables: "Staff_Driver_RaceRecordBeforeGameStart, …PerSeason", kind: "Snapshot", shown: "Driver profiles" },
-  { area: "Finances", tables: "Finance_TeamBalance, Finance_Transactions", kind: "Snapshot", shown: "Operations: finances, team profiles" },
-  { area: "Facilities", tables: "Buildings_HQ, Buildings", kind: "Snapshot", shown: "Operations: facilities, team profiles" },
-  { area: "Car development", tables: "Parts_Designs, Parts_Designs_StatValues, Parts_CarLoadout", kind: "Snapshot", shown: "Operations: car development" },
-];
+/* Counted from the field registry and the lineage when the page is built, so the text cannot drift from the code. */
+const TABLES = Object.entries(registry as unknown as Registry);
+const FIELDS = TABLES.flatMap(([, t]) => Object.values(t.columns));
+const READ = Map.groupBy(LINEAGE, (l) => l.raw.split(".")[0]);
+const AREAS = Object.entries(DOMAINS)
+  .map(([id, label]) => {
+    const tables = TABLES.filter(([, t]) => t.domain === id);
+    return { id, label, total: tables.length, read: tables.map(([name]) => name).filter((name) => READ.has(name)) };
+  })
+  .filter((a) => a.read.length);
+const n = (v: number) => v.toLocaleString("en-GB");
 
 export default function DataReferencePage() {
   return (
     <article>
-      <DocTitle
-        title="Data reference"
-        lead="What Fusion reads from an F1 Manager 24 save, how each value is classified, and what the save does not contain."
-      />
-      <DocSection title="Classification">
+      <DocTitle title="Data reference" lead="What an F1 Manager 24 save contains, what Fusion reads from it, and what is not available." />
+      <DocSection title="How values are labelled">
         <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[120px_1fr]">
-          <dt className="font-semibold text-fg">Measured</dt>
-          <dd>Copied from the save as the game stores it, at most converted in unit (seconds to milliseconds).</dd>
-          <dt className="font-semibold text-fg">Snapshot</dt>
-          <dd>Describes the career at the save&apos;s in-game date. Replaced, not versioned, on every import, so it has no history.</dd>
+          <dt className="font-semibold text-fg">Stored</dt>
+          <dd>Copied from the save, at most converted in unit, for example seconds to a lap time.</dd>
           <dt className="font-semibold text-fg">Calculated</dt>
-          <dd>Computed by Fusion from measured values, each with a published formula: standings, averages, gaps, form, distributions.</dd>
+          <dd>
+            Worked out by Fusion from stored values, with a formula in the <Link href="/docs/methodology" className="link">methodology</Link>.
+          </dd>
+          <dt className="font-semibold text-fg">State</dt>
+          <dd>True on the in-game date of the save, such as a contract or a rating. Fusion keeps one state per imported date.</dd>
+          <dt className="font-semibold text-fg">—</dt>
+          <dd>Not known. The save does not hold the value, or there are too few races for the figure.</dd>
         </dl>
       </DocSection>
+      <DocSection title="How long the game keeps data">
+        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[200px_1fr]">
+          <dt className="font-semibold text-fg">Every season of the career</dt>
+          <dd>Race and sprint results, the calendar, championship tables, budgets, season objectives, pit crew awards.</dd>
+          <dt className="font-semibold text-fg">Current season only</dt>
+          <dd>Qualifying, practice, stages of pit stops, transactions, part designs and power units used.</dd>
+          <dt className="font-semibold text-fg">Date of the save only</dt>
+          <dd>Contracts, attributes, balances, facilities, parts on the cars.</dd>
+        </dl>
+        <p>
+          What the game drops stays in Fusion once it was imported. The file can also hold backups of earlier dates of the same career; each becomes a state of its own.
+        </p>
+      </DocSection>
       <DocSection title="What is read">
-        <div className="-mx-1 overflow-x-auto">
-          <table className="table-data min-w-[640px] border-y border-line">
+        <p>
+          The field registry lists {n(TABLES.length)} tables with {n(FIELDS.length)} fields found in the saves examined. The import reads {n(LINEAGE.length)} fields from {n(READ.size)} tables. All others can be viewed in the{" "}
+          <Link href="/docs/explorer" className="link">Data explorer</Link>.
+        </p>
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tables read by area">
+          <table className="table-data min-w-[560px] border-y border-line">
             <thead>
               <tr>
                 <th>Area</th>
+                <th className="r">Tables read</th>
                 <th>Save tables</th>
-                <th>Kind</th>
-                <th>Shown in</th>
               </tr>
             </thead>
             <tbody>
               {AREAS.map((a) => (
-                <tr key={a.area}>
-                  <td className="font-medium text-fg">{a.area}</td>
-                  <td className="whitespace-normal! font-mono text-[11.5px]">{a.tables}</td>
-                  <td>{a.kind}</td>
-                  <td className="whitespace-normal!">{a.shown}</td>
+                <tr key={a.id}>
+                  <td className="align-top! py-1.5! font-medium text-fg">{a.label}</td>
+                  <td className="r num align-top! py-1.5!">
+                    {a.read.length} of {a.total}
+                  </td>
+                  <td className="whitespace-normal! py-1.5! font-mono text-[11.5px] leading-5">{a.read.join(", ")}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p>
-          Standings are never stored: they are derived from results on each request. Results keep the team of that session, so a driver who changed teams is
-          counted for the right constructor.
-        </p>
+        <p>Championship standings are calculated from the results on every request and compared with the game&apos;s own tables at import.</p>
       </DocSection>
-      <DocSection title="Not in the save">
+      <DocSection title="How sure the meanings are">
+        <p>The game does not document its tables. Each field in the registry has one of these statuses, and a name alone never makes a meaning confirmed.</p>
+        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[160px_1fr]">
+          {(["confirmed", "probable", "unknown", "deprecated"] as const).map((s) => (
+            <div key={s} className="contents">
+              <dt className="font-semibold text-fg">
+                {STATUS_LABEL[s]} <span className="num font-normal text-fg-3">{n(FIELDS.filter((f) => f.status === s).length)}</span>
+              </dt>
+              <dd>{STATUS_HINT[s]}</dd>
+            </div>
+          ))}
+        </dl>
+      </DocSection>
+      <DocSection title="Not available">
         <ul className="list-disc space-y-1 pl-5">
-          <li>Lap-by-lap times, sectors, telemetry, tyre stints, fuel and weather.</li>
-          <li>Race gaps or intervals in seconds; only finishing positions and status.</li>
-          <li>Causes of retirements, penalties or incidents.</li>
-          <li>History of ratings, finances, facilities or designs (one snapshot per import).</li>
+          <li>Lap and sector times: the tables exist but held no rows in any save examined. Whether a save made during a session fills them is not known.</li>
+          <li>Telemetry, car positions, fuel and tyre wear over a race: not found.</li>
+          <li>The cause of a retirement: no field identified.</li>
+          <li>What a single part design was worth on track: the save holds part values and results, not the link between them.</li>
         </ul>
-        <p>Fusion therefore shows no race pace, degradation or undercut analysis, and it never estimates or predicts a value.</p>
       </DocSection>
-      <DocSection title="Shown as stored, meaning unverified">
-        <p>
-          Contract positions other than race seat and reserve, the units of car part values and whether higher is better, building effects and transaction
-          categories are displayed as the game stores them and marked where it matters.
-        </p>
+      <DocSection title="Left out on purpose">
+        <dl className="space-y-2">
+          {Object.entries(NOT_IMPORTED).map(([table, why]) => (
+            <div key={table}>
+              <dt>
+                <code>{table}</code>
+              </dt>
+              <dd>{why}</dd>
+            </div>
+          ))}
+        </dl>
       </DocSection>
-      <DocSection title="Full inventory">
+      <DocSection title="Full dictionary">
         <p>
-          Every table, field, relationship, existing calculation and the list of fields not yet used is in{" "}
-          <a href={`${REPO_URL}/blob/main/docs/DATA_INVENTORY.md`} className="link" target="_blank" rel="noopener noreferrer">
-            docs/DATA_INVENTORY.md
+          Every table and field with type, unit, meaning and status:{" "}
+          <a href={`${REPO_URL}/blob/main/docs/DATA_DICTIONARY.md`} className="link" target="_blank" rel="noopener noreferrer">
+            docs/DATA_DICTIONARY.md
           </a>
-          .
+          . For a career you imported, <Link href="/data/coverage" className="link">Field coverage</Link> shows the same for your save.
         </p>
       </DocSection>
     </article>

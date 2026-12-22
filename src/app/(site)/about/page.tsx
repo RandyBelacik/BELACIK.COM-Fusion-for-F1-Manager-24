@@ -1,61 +1,47 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DocSection, DocTitle } from "@/components/site/prose";
+import type { ReactNode } from "react";
 import { CHANGELOG_URL, INSTAGRAM_URL, REPO_URL, THESIS_URL } from "@/components/site/links";
+import { DocSection, DocTitle } from "@/components/site/prose";
 
-export const metadata: Metadata = { title: "About the project" };
+export const metadata: Metadata = {
+  title: "About the project",
+  description: "Who built Fusion, why, and under what terms the source is published.",
+  alternates: { canonical: "/about" },
+};
+
+const Out = ({ href, children }: { href: string; children: ReactNode }) => (
+  <a href={href} className="link" target="_blank" rel="noopener noreferrer">
+    {children}
+  </a>
+);
 
 export default function AboutPage() {
   const version = process.env.NEXT_PUBLIC_BUILD_VERSION || "0.1.dev";
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-8 md:px-6">
       <article className="max-w-3xl">
-        <DocTitle
-          eyebrow="About"
-          title="About the project"
-          lead="BELACIK.COM Fusion is the practical part of a maturitná práca, a Slovak secondary-school thesis, about storing and analysing motorsport data."
-        />
-        <DocSection title="Author">
+        <DocTitle eyebrow="About" title="About the project" lead="Fusion turns an F1 Manager 24 career save into a relational database and shows what is in it." />
+        <DocSection title="Author and thesis">
           <p>
-            Built by Randy Belacik. Follow the project on{" "}
-            <a href={INSTAGRAM_URL} className="link" target="_blank" rel="noopener noreferrer">
-              Instagram
-            </a>{" "}
-            or read the source on{" "}
-            <a href={REPO_URL} className="link" target="_blank" rel="noopener noreferrer">
-              GitHub
-            </a>
-            .
+            Randy Belacik built Fusion as the practical part of a maturitná práca, a Slovak secondary-school thesis on storing and analysing motorsport data. The <Out href={THESIS_URL}>thesis text</Out> is written in Slovak and kept with the code.
+          </p>
+          <p>
+            The project is on <Out href={REPO_URL}>GitHub</Out> and <Out href={INSTAGRAM_URL}>Instagram</Out>.
           </p>
         </DocSection>
-        <DocSection title="What it is">
+        <DocSection title="How it is built">
           <p>
-            A web application that imports F1 Manager 24 career saves into a relational PostgreSQL database and shows standings, results, comparisons and
-            the operational data of every team. The save parser is an independent implementation; standings and statistics are calculated from stored results
-            with published definitions (<Link href="/docs/methodology" className="link">methodology</Link>).
+            The save is unpacked in the browser by an independent parser. The career is stored in PostgreSQL, and standings and statistics are calculated from the stored results on every request, by the{" "}
+            <Link href="/docs/methodology" className="link">published definitions</Link>. The application uses Next.js, React, TypeScript, Drizzle ORM, sql.js and ECharts.
+          </p>
+          <p>
+            This is <span className="num">Build {version}</span>. Releases are listed in the <Out href={CHANGELOG_URL}>changelog</Out>.
           </p>
         </DocSection>
-        <DocSection title="Technology">
-          <p>Next.js and React with TypeScript, PostgreSQL with Drizzle ORM, ECharts for charts, Vitest for tests. Hosted on Vercel with a Neon database.</p>
-        </DocSection>
-        <DocSection title="Thesis and releases">
-          <p>
-            The thesis text (in Slovak) is kept with the code in{" "}
-            <a href={THESIS_URL} className="link" target="_blank" rel="noopener noreferrer">
-              MATURITNA_PRACA.md
-            </a>
-            . Every release is listed in the{" "}
-            <a href={CHANGELOG_URL} className="link" target="_blank" rel="noopener noreferrer">
-              changelog
-            </a>
-            ; this is <span className="num">Build {version}</span>.
-          </p>
-        </DocSection>
-        <DocSection title="Licence and disclaimer">
-          <p>
-            © 2026 BELACIK.COM. All rights reserved; the source is public for reading, not licensed for reuse. Not affiliated with Frontier Developments,
-            Formula 1 or the FIA. F1 Manager is a trademark of its owners.
-          </p>
+        <DocSection title="Licence">
+          <p>© 2026 Randy Belacik. All rights reserved. The source is public so that it can be read and reviewed; it is not licensed for reuse.</p>
+          <p>F1 Manager 24 is a product of Frontier Developments. Fusion is not affiliated with Frontier Developments, Formula 1 or the FIA.</p>
         </DocSection>
       </article>
     </div>

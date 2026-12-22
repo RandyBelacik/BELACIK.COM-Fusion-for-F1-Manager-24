@@ -3,7 +3,9 @@
  *
  * start          a main-race result whose status is not 'dns'. Sprints are not starts.
  * win / podium   classified main-race finish of 1 / 1–3.
- * pole           qualifying position 1 (qualifying classification, not grid after penalties).
+ * pole           qualifying position 1 (qualifying classification, not grid after penalties). Null when any
+ *                race the driver took part in has no stored qualifying: the game deletes past seasons.
+ * startsFromP1   main races started from grid position 1; covers every season.
  * points         all points scored (main race + sprint).
  * avgFinish      mean of CLASSIFIED main-race finishing positions. DNF/DSQ/DNS are excluded,
  *                not imputed; null when there is no classified finish.
@@ -11,10 +13,11 @@
  * avgQualifying  mean qualifying position.
  * dnfs           main-race results with status 'dnf' (disqualifications counted separately).
  * dnfRate        dnfs / starts; null when starts = 0.
- * pointsPerStart points / starts; null when starts = 0. Sprint points are in the numerator
- *                because they are scored at a start weekend; the denominator is main-race starts.
+ * pointsPerStart main-race points / starts; null when starts = 0. Sprint points are left out, because
+ *                seasons differ in the number of sprints.
  * avgPositionsGained mean of (grid − finish) over classified main-race finishes with a grid.
  */
+import { mean, round1 } from "./statistics";
 import type { QualifyingFact, ResultFact } from "./types";
 
 export type DriverStats = {
@@ -23,7 +26,8 @@ export type DriverStats = {
   starts: number;
   wins: number;
   podiums: number;
-  poles: number;
+  poles: number | null;
+  startsFromP1: number;
   points: number;
   sprintPoints: number;
   classifiedFinishes: number;
@@ -39,7 +43,6 @@ export type DriverStats = {
   fastestLaps: number;
 };
 
-const mean = (xs: number[]): number | null => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 const ratio = (n: number, d: number): number | null => (d > 0 ? n / d : null);
 
 export function computeDriverStats(driverId: number, results: ResultFact[], qualifying: QualifyingFact[]): DriverStats {
@@ -51,6 +54,9 @@ export function computeDriverStats(driverId: number, results: ResultFact[], qual
   const quali = qualifying.filter((q) => q.driverId === driverId);
   const gained = classified.filter((r) => r.gridPosition != null).map((r) => (r.gridPosition as number) - (r.finishPosition as number));
   const points = round1(mine.reduce((a, r) => a + r.points, 0));
+  const racePoints = round1(main.reduce((a, r) => a + r.points, 0));
+  const qualified = new Set(qualifying.map((q) => q.raceId));
+  const covered = main.length > 0 && main.every((r) => qualified.has(r.raceId));
   const dnfs = main.filter((r) => r.status === "dnf").length;
 
   return {
@@ -59,7 +65,8 @@ export function computeDriverStats(driverId: number, results: ResultFact[], qual
     starts: starts.length,
     wins: finishes.filter((p) => p === 1).length,
     podiums: finishes.filter((p) => p <= 3).length,
-    poles: quali.filter((q) => q.position === 1).length,
+    poles: covered ? quali.filter((q) => q.position === 1).length : null,
+    startsFromP1: starts.filter((r) => r.gridPosition === 1).length,
     points,
     sprintPoints: round1(mine.filter((r) => r.session === "sprint").reduce((a, r) => a + r.points, 0)),
     classifiedFinishes: classified.length,
@@ -70,13 +77,8 @@ export function computeDriverStats(driverId: number, results: ResultFact[], qual
     dnfs,
     dsqs: main.filter((r) => r.status === "dsq").length,
     dnfRate: ratio(dnfs, starts.length),
-    pointsPerStart: ratio(points, starts.length),
+    pointsPerStart: ratio(racePoints, starts.length),
     avgPositionsGained: mean(gained),
     fastestLaps: main.filter((r) => r.fastestLap).length,
   };
-}
-
-/** Floating-point sums of x.5 points are rounded to one decimal to avoid 0.1+0.2 artefacts. */
-export function round1(x: number): number {
-  return Math.round(x * 10) / 10;
 }

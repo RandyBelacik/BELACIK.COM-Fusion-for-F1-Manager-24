@@ -57,6 +57,16 @@ export async function buildSyntheticDb(opts: { withSprint?: boolean; wrongStandi
   if (opts.withSprint) {
     db.run(`INSERT INTO Races_SprintResults VALUES (2024,501,1,1,1,0,19,1,8),(2024,501,2,2,1,0,19,1,7),(2024,501,3,3,2,0,19,1,6),(2024,501,4,4,2,1,3,1,0),(2024,501,1,99,3,0,20,2,10)`);
   }
+  // Driver 1: medium target met, driver 2: two chosen (ambiguous), driver 3: none chosen.
+  db.run(`CREATE TABLE Sponsorship_RaceBonuses (DriverID INTEGER, RaceID INTEGER, Difficulty INTEGER, Position INTEGER, Selected INTEGER, Achieved INTEGER);
+    INSERT INTO Sponsorship_RaceBonuses VALUES (1,500,0,1,0,0),(1,500,1,2,1,1),(1,500,2,4,0,0),(2,500,0,1,1,0),(2,500,1,3,1,1),(3,500,1,3,0,0),(4,500,2,5,1,0)`);
+  // Confidence of a season before the career, of the career's season, and one out of range; attributes with an unknown code and team.
+  db.run(`CREATE TABLE Board_Confidence (Season INTEGER, Confidence INTEGER);
+    INSERT INTO Board_Confidence VALUES (2023,50),(2024,64),(2025,900);
+    CREATE TABLE Staff_Enum_PerformanceStatTypes (Value INTEGER, Name TEXT);
+    INSERT INTO Staff_Enum_PerformanceStatTypes VALUES (38,'Fatigue'),(40,'WheelGun');
+    CREATE TABLE Staff_PitCrew_PerformanceStats (TeamID INTEGER, StatID INTEGER, Val REAL, MonthStartVal REAL);
+    INSERT INTO Staff_PitCrew_PerformanceStats VALUES (1,38,248.5,250),(1,40,81.25,80),(2,40,70,NULL),(2,99,10,10),(777,40,50,50)`);
   const bytes = db.export();
   db.close();
   return bytes;

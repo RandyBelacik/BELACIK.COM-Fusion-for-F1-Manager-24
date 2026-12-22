@@ -1,8 +1,8 @@
 import clsx from "clsx";
 
 /**
- * The brand is the product name set in type; there is no logo symbol. "BELACIK.COM" is semibold with
- * slightly open tracking, "Fusion" regular weight, and the dot in brand red is the only accent.
+ * The brand is the product name set in type; there is no logo symbol. The cuts follow the supplied lockup, which is
+ * unreadable at this size: "BELACIK" in heavy italic, ".COM" in light italic, "Fusion" upright in the brand colour.
  */
 export function Wordmark({
   className,
@@ -25,10 +25,10 @@ export function Wordmark({
         className,
       )}
     >
-      <span className="font-semibold tracking-[0.02em]">
-        BELACIK<span className="text-brand">.</span>COM
-      </span>
-      <span className="font-normal">Fusion</span>
+      <span className="brand-cut">
+        BELACIK<span className="font-light">.COM</span>
+      </span>{" "}
+      <span className="font-semibold text-brand">Fusion</span>{" "}
       {!compact && (
         <span className={clsx("ml-1.5 hidden border-l pl-2.5 text-xs lg:inline", dark ? "border-white/20 text-white/50" : "border-line-strong text-fg-3")}>
           for F1 Manager 24

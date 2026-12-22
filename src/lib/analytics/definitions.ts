@@ -1,0 +1,139 @@
+import { DISTRIBUTION_MIN } from "./driver-metrics";
+import { TEAMMATE_MARGIN_MIN } from "./head-to-head";
+import { PARAMETERS } from "./parameters";
+import { QUALIFYING_MIN } from "./qualifying";
+
+/**
+ * Written definition of every calculated figure. /docs/methodology renders this list and `npm run docs:metrics`
+ * writes it into docs/ANALYTICS_METHODOLOGY.md, so page and document cannot differ (tests/definitions.test.ts).
+ */
+export type MetricDefinition = {
+  name: string;
+  /** How it is calculated. */
+  formula: string;
+  unit: string;
+  /** How to read it, with its limits. */
+  reading: string;
+  /** What happens without data, and the smallest sample. */
+  missing: string;
+  /** Function in src/lib/analytics. */
+  code: string;
+};
+export type MetricGroup = { id: string; title: string; intro: string; metrics: MetricDefinition[] };
+
+const NONE = "No value without such races.";
+
+export const METRIC_GROUPS: MetricGroup[] = [
+  {
+    id: "championship",
+    title: "Championship",
+    intro: "Standings are calculated from the stored results on every request and never stored, so table, chart and results always agree. On import they are compared with the game's own tables.",
+    metrics: [
+      { name: "Standings", formula: "Sum of race and sprint points. Level on points: more main-race wins, then more second places, and so on.", unit: "points", reading: "The countback of the FIA sporting regulations. Entrants still level share a position.", missing: "An entrant without a result is not listed.", code: "driverStandings, constructorStandings" },
+      { name: "Movement", formula: "Position before the latest round − position after it, both from the full standings.", unit: "places", reading: "Positive means climbed.", missing: "Marked new without an earlier result; nothing before the second round.", code: "standingsMovement" },
+      { name: "Points still available", formula: "For every round not yet run: the points of a win, for constructors first and second, plus bonus points and sprints in force.", unit: "points", reading: "An upper limit, not a forecast. The rules come from the save; for seasons without stored rules they are read off the results and marked.", missing: "Unknown before the first result of a season without stored rules.", code: "pointsAvailable" },
+      { name: "Can still win", formula: "Own points + points available > leader's points; when equal, own wins + remaining races ≥ leader's wins.", unit: "yes or no", reading: "Exact for each rival alone. It says what is possible, not what is likely.", missing: "Not shown for a season without results.", code: "titleStatus" },
+      { name: "Points to clinch", formula: "Second's points + points available − leader's points + 1.", unit: "points", reading: "What the leader needs so that nobody can catch up whatever the rivals score.", missing: "0 once the title is decided.", code: "titleStatus" },
+      { name: "Swing per round", formula: "(leader's points − second's points + 1) ÷ remaining races.", unit: "points per race", reading: "How much second must gain on the leader in every remaining race.", missing: "Not shown once decided.", code: "titleStatus" },
+      { name: "Won from first on the grid", formula: "Main races won by the driver who started first ÷ races with a known first starter and a winner.", unit: "races", reading: "The grid, not qualifying: a grid penalty can move the fastest qualifier back.", missing: NONE, code: "wonFromP1" },
+      { name: "Places changed", formula: "Σ |grid − finish| of the classified finishers of a race.", unit: "places", reading: "How much the order moved. It is not a number of overtakes: stops and retirements move cars too.", missing: "Finishers without a grid position are left out.", code: "placesChanged" },
+    ],
+  },
+  {
+    id: "driver",
+    title: "Driver",
+    intro: "A start is a main-race result other than did not start; sprints are not starts. The team is always the one of that race. Every value contains the car: only the comparison of teammates takes it out.",
+    metrics: [
+      { name: "Average finish", formula: "Mean finishing position of classified main races.", unit: "position", reading: "Read it with the retirements: they are left out, not counted as last.", missing: "No value without a classified finish.", code: "computeDriverStats" },
+      { name: "Race points per start", formula: "Main-race points ÷ starts.", unit: "points", reading: "Sprint points are counted apart, because seasons differ in the number of sprints. A retirement counts as a start with 0 points.", missing: "No value without a start.", code: "scoringRate" },
+      { name: "Starts in the points", formula: "Starts with points ÷ starts.", unit: "%", reading: "How often a start paid, whatever the amount.", missing: "No value without a start.", code: "scoringRate" },
+      { name: "Finish distribution", formula: "Median and quartiles of classified finishes (linear interpolation); the spread is the upper minus the lower quartile.", unit: "position", reading: "A small spread is consistent, not necessarily good.", missing: `From ${DISTRIBUTION_MIN} classified finishes on.`, code: "finishDistribution" },
+      { name: "Race pace to the winner", formula: "(own race time ÷ own laps) ÷ (winner's race time ÷ winner's laps) − 1; the season value is the median.", unit: "%", reading: "Average pace over the whole race with fuel, tyres, stops and safety cars. It is not clean pace.", missing: "Classified finishes with a stored time; the median from three races on.", code: "raceGaps, medianOf" },
+      { name: "Best lap to the fastest", formula: "Own best lap ÷ best lap of the race − 1; the season value is the median.", unit: "%", reading: "Depends on tyres and fuel at the time of the lap.", missing: "Classified finishes with a stored lap; from three races on.", code: "bestLapGaps" },
+      { name: "Sponsor targets met", formula: "Races in which the driver's sponsor target was met ÷ races with a stored target.", unit: "%", reading: "The game asks every driver for a finishing position before each race, so this measures a season against its expectation of driver and car. The outcome is the game's own: a retirement is a miss. Difficulty is chosen per race and most often medium.", missing: "From five races with a target on.", code: "sponsorTargets" },
+      { name: "Places gained for the grid slot", formula: "(grid − finish) minus the season's mean of everyone who started from the same part of the grid (1–3, 4–6, 7–10, 11–15, 16 and lower).", unit: "places per race", reading: "A plain gain favours cars that start at the back. This compares a driver with others who had the same room to gain.", missing: "At least five finishes of the driver and ten of the grid part.", code: "gridAdjustedGain" },
+      { name: "Grid to result", formula: "Starts from a grid range that ended in a win, a podium or points ÷ all starts from that range.", unit: "starts", reading: "Always shown as a count, because the samples are small. A retirement counts as not converted.", missing: "Not shown without such starts.", code: "startConversion" },
+      { name: "Retirement rate", formula: "Retirements ÷ starts with the 95 % Wilson interval.", unit: "%", reading: "The save records that a car retired, not why, so this is not a reliability rating of the car.", missing: "No value without a start.", code: "retirementRate" },
+      { name: "Recent form", formula: "Mean race points of the last five starts − mean of the earlier starts of the season.", unit: "points per race", reading: "Compares a driver with their own season. It predicts nothing.", missing: "From eight starts on.", code: "formDelta" },
+      { name: "Poles", formula: "Races in which the driver was first in qualifying.", unit: "count", reading: "The qualifying classification, not the grid.", missing: "No value when the save no longer holds qualifying of a race the driver took part in.", code: "computeDriverStats" },
+    ],
+  },
+  {
+    id: "qualifying",
+    title: "Qualifying",
+    intro: "Percentages of the lap time, because circuits differ in length: 0.5 % is 0.4 s on a lap of 80 s. Sprint shootouts are separate sessions and never mixed in. The game deletes qualifying when a season ends, so past seasons have it only when a save from that season was imported.",
+    metrics: [
+      { name: "Gap to pole", formula: "Own lap in the last stage reached ÷ pole lap − 1; the season value is the median.", unit: "%", reading: "The track is usually faster in Q3, so drivers out in Q1 look slower than they are. Use the gap to the stage best for them.", missing: `Median from ${QUALIFYING_MIN} sessions on.`, code: "poleGaps, medianGap" },
+      { name: "Gap to stage best", formula: "Own lap in the last stage reached ÷ best lap of the same stage − 1.", unit: "%", reading: "Same conditions for both laps.", missing: `Median from ${QUALIFYING_MIN} sessions on.`, code: "stageGaps" },
+      { name: "Gap to teammate", formula: "Own lap ÷ teammate's lap − 1 in the last stage in which both set a lap.", unit: "%", reading: "Negative is faster. The nearest thing to a comparison of drivers, because the car is the same model.", missing: `Races in which exactly these two drove for the team; median from ${QUALIFYING_MIN} on.`, code: "teammateGaps" },
+      { name: "Car pace over the season", formula: "Best Q1 lap of a team ÷ median of all teams' best Q1 laps − 1. Change: median of the last five rounds − median of the first five.", unit: "%", reading: "Q1, because every car runs in it. The change contains development and circuits together and is not the effect of a single part.", missing: "The change needs eight rounds. The slope per round is the median of all pairwise slopes (Theil–Sen), from five rounds on.", code: "qualifyingTrend" },
+    ],
+  },
+  {
+    id: "head-to-head",
+    title: "Head to head",
+    intro: "Counts say how often one driver was ahead, margins by how much.",
+    metrics: [
+      { name: "Races ahead", formula: "Main races both started in which one finished ahead. A classified finish beats a retirement.", unit: "races", reading: "Across different teams it compares the cars as much as the drivers.", missing: "A race neither finished counts for nobody.", code: "headToHead" },
+      { name: "Finish margin of teammates", formula: "Median of own finish − teammate's finish over races both finished for the same team.", unit: "places", reading: "Retirements are left out, so read it next to the count.", missing: `From ${TEAMMATE_MARGIN_MIN} such races on.`, code: "headToHead" },
+    ],
+  },
+  {
+    id: "constructor",
+    title: "Constructor",
+    intro: "Every value uses the team a driver raced for in that session.",
+    metrics: [
+      { name: "Points per weekend", formula: "Team points, sprints included ÷ race weekends.", unit: "points", reading: "Compare within a season: sprint counts differ between seasons.", missing: "No value without a race.", code: "computeTeamStats" },
+      { name: "Share of points", formula: "Team points ÷ all points awarded, and ÷ the most a team could have scored in the rounds run.", unit: "%", reading: "The second share is 100 % for a team that finished first and second in everything.", missing: "The second share needs known rules.", code: "pointsShare" },
+      { name: "Share of the top scorer", formula: "Points of the team's best scorer ÷ team points.", unit: "%", reading: "50 % means both drivers scored the same. Marked when a third driver took part.", missing: "From five rounds and ten points on.", code: "leadDriverShare" },
+      { name: "Both cars", formula: "Races in which both cars scored, finished on the podium or were classified ÷ races with two cars.", unit: "races", reading: "Shows whether a result rests on one car.", missing: "Races with fewer than two cars are left out.", code: "bothCars" },
+      { name: "Points gap to a rival", formula: "Difference of the points of the better-placed car of each race + difference of the other car + difference in sprints.", unit: "points", reading: "The three parts add up to the gap in the table. The better car is chosen race by race, so it is not one driver. The rounds listed with it are the three largest differences in the direction of the gap, and any equal to the third.", missing: "A race with one car counts nothing for the second.", code: "pointsGap" },
+      { name: "Circuit types", formula: "Mean race points on a circuit type − the team's mean of the same season, over all imported seasons.", unit: "points per race", reading: "Marked as clear only when the difference is at least one point and larger than its sampling error (99 %). Most are not.", missing: "From six races of a type on.", code: "circuitTypeEffect" },
+      { name: "Cost per point", formula: "Operating cost in the ledger ÷ points of the same period.", unit: "$", reading: "Wages, car development, upkeep, power units and incidents. Buildings and hiring are investments and left out. It describes spending, not efficiency.", missing: "From ten points on.", code: "operatingCost, costPerPoint" },
+    ],
+  },
+  {
+    id: "operations",
+    title: "Operations",
+    intro: "Contracts, money, facilities and parts are the state on a date. Older dates are known only from saves that were imported.",
+    metrics: [
+      { name: "Usual pit stop", formula: "Median stationary time of stops without an incident and without a new front wing.", unit: "s", reading: "The stationary time is the sum of the stored stages, incident delay included. A wing change adds the same 7.5 s for everyone.", missing: "No value without such stops.", code: "pitCrew" },
+      { name: "Spread of stops", formula: "Upper − lower quartile of the same stops.", unit: "s", reading: "Lower is steadier.", missing: "From four such stops on.", code: "pitCrew" },
+      { name: "Time lost per stop", formula: "Σ incident delay ÷ all stops.", unit: "s", reading: "Separates errors from normal speed.", missing: "0 when no stop had an incident.", code: "pitCrew" },
+      { name: "Change of balance", formula: "Stored balance of one state − stored balance of the state before, next to the cash the ledger booked in between.", unit: "$", reading: "The game moves some money without a transaction. The difference is shown as unexplained and never spread over days.", missing: "The booked part is unknown when the ledger restarted in between (1 January).", code: "balanceSteps" },
+      { name: "Income and spending", formula: "Sum of ledger entries by type. Positive entries for power units are credits against the cost cap, not cash, and left out.", unit: "$", reading: "The ledger covers the current year only.", missing: "—", code: "financeByCategory" },
+      { name: "Mean of attributes", formula: "Mean of a person's stored attributes on a scale of 0 to 100.", unit: "0 to 100", reading: "A summary of Fusion, not the game's overall rating, whose weights are not in the save.", missing: "No value without attributes.", code: "attributeAverage, ratingOf" },
+    ],
+  },
+  {
+    id: "insights",
+    title: "Season insights",
+    intro: "Rule-based findings of the overview. Each appears only when its smallest sample is met and names it. They describe the season so far.",
+    metrics: [
+      { name: "Fastest over one lap", formula: "Smallest median gap to pole.", unit: "%", reading: "See gap to pole.", missing: `From ${QUALIFYING_MIN} timed sessions on.`, code: "seasonInsights" },
+      { name: "Gains most for the grid slot", formula: "Largest places gained for the grid slot, if above zero.", unit: "places per race", reading: "See the driver metric.", missing: "From five finishes on.", code: "seasonInsights" },
+      { name: "Most consistent finisher", formula: "Smallest spread of classified finishes, then the better median.", unit: "places", reading: "Only drivers classified in 80 % of their starts who started half of the rounds.", missing: `From ${DISTRIBUTION_MIN} classified finishes on.`, code: "seasonInsights" },
+      { name: "Most improved on the season", formula: "Largest recent form, if above zero.", unit: "points per race", reading: "See recent form.", missing: "From eight starts on.", code: "seasonInsights" },
+      { name: "Closest teammate battle", formula: "Smallest absolute median gap between teammates in qualifying.", unit: "%", reading: "See gap to teammate.", missing: `From ${QUALIFYING_MIN} shared sessions on.`, code: "seasonInsights" },
+      { name: "Most retirements", formula: "Most main races ended early.", unit: "retirements", reading: "The cause is not in the save.", missing: "Not shown without a retirement.", code: "seasonInsights" },
+    ],
+  },
+];
+
+const cell = (s: string) => s.replaceAll("|", "\\|");
+/** The definitions as Markdown, written between two markers of docs/ANALYTICS_METHODOLOGY.md. */
+export function definitionsMarkdown(): string {
+  const groups = METRIC_GROUPS.map((g) =>
+    [`## ${g.title}`, "", g.intro, "", "| Metric | Calculation | Unit | How to read it | Without data | Code |", "|---|---|---|---|---|---|", ...g.metrics.map((m) => `| ${[m.name, m.formula, m.unit, m.reading, m.missing].map(cell).join(" | ")} | \`${m.code}\` |`)].join("\n"),
+  );
+  const parameters = [
+    "## Parameters of the analysis workspace",
+    "",
+    "One value per driver and completed round. Stored values are read from the save, calculated ones use the formula.",
+    "",
+    "| Parameter | Origin | Unit | Definition |",
+    "|---|---|---|---|",
+    ...PARAMETERS.map((p) => `| ${p.label} | ${p.provenance === "measured" ? "Stored" : "Calculated"} | ${p.unit} | ${cell(p.formula)} |`),
+  ].join("\n");
+  return [...groups, parameters].join("\n\n");
+}

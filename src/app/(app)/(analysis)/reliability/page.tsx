@@ -1,0 +1,197 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { PART_ORDER } from "@/components/extended/labels";
+import { PageHeader } from "@/components/layout/page-header";
+import { StatTable, type StatCell } from "@/components/tables/stat-table";
+import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { pickTab, Tabs } from "@/components/ui/tabs";
+import { retirementRate, type ResultFact } from "@/lib/analytics";
+import { driverName, fmtDate, fmtPercent, humanize } from "@/lib/format";
+import { resolveSeason } from "@/services/data";
+import { listCarParts, listPowertrain } from "@/services/extended";
+import { seasonOverview } from "@/services/views";
+
+export const metadata: Metadata = { title: "Reliability" };
+
+const TABS = [
+  { id: "retirements", label: "Retirements" },
+  { id: "parts", label: "Fitted parts" },
+  { id: "power-units", label: "Power units" },
+];
+/** Condition bands of the parts table. As everywhere, a stronger shade is the better value. */
+const wear = (c: number) => (c < 0.2 ? 1 : c < 0.4 ? 2 : c < 0.6 ? 3 : c < 0.8 ? 4 : 5);
+
+export default function ReliabilityPage(props: PageProps<"/reliability">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <Reliability searchParams={props.searchParams} />
+    </Suspense>
+  );
+}
+
+async function Reliability({ searchParams }: { searchParams: PageProps<"/reliability">["searchParams"] }) {
+  await connection();
+  const sp = await searchParams;
+  const { season } = await resolveSeason(sp.season);
+  if (!season) {
+    return (
+      <>
+        <PageHeader title="Reliability" />
+        <EmptyState title="Nothing to show yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
+      </>
+    );
+  }
+  const tab = pickTab(TABS, sp.tab);
+  const [ov, parts, usage] = await Promise.all([seasonOverview(season), listCarParts(season.sourceId), listPowertrain(season.id)]);
+  const asOf = ov.snapshot?.asOfDate;
+
+  return (
+    <>
+      <PageHeader title={`${season.year} reliability`} description={tab === "parts" ? (asOf ? `Cars as of ${fmtDate(asOf)}` : undefined) : `${ov.completed.length} races run`} />
+      <Tabs items={TABS} current={tab} label="Reliability" href={(t) => `/reliability?season=${season.id}${t === "retirements" ? "" : `&tab=${t}`}`} />
+      <div className="mt-4">
+        {tab === "retirements" && <Retirements ov={ov} seasonId={season.id} />}
+        {tab === "parts" && <FittedParts ov={ov} parts={parts} />}
+        {tab === "power-units" && <PowerUnits ov={ov} usage={usage} limits={season.rules} />}
+      </div>
+    </>
+  );
+}
+
+type Overview = Awaited<ReturnType<typeof seasonOverview>>;
+
+const RATE = [
+  { key: "out", label: "Retired", format: "int" as const, better: "low" as const },
+  { key: "starts", label: "Starts", format: "int" as const, mute: true },
+  { key: "rate", label: "Rate", format: "pct" as const, better: "low" as const },
+  { key: "range", label: "95 % range", align: "right" as const, mute: true, priority: 2 as const, title: "Wilson interval: with this few races the true rate could lie anywhere in it" },
+  { key: "last", label: "Last retirement", priority: 3 as const, mute: true },
+];
+function rateCells(rows: ResultFact[], raceName: (round: number) => string): Record<string, StatCell> {
+  const rate = retirementRate(rows);
+  const last = rows.filter((r) => r.session === "race" && r.status === "dnf").at(-1);
+  return {
+    out: rate?.k ?? null,
+    starts: rate?.n ?? null,
+    rate: rate?.rate ?? null,
+    range: rate ? { v: rate.high, t: `${fmtPercent(rate.low, 0)} to ${fmtPercent(rate.high, 0)}` } : null,
+    last: last ? { v: raceName(last.round), href: `/races/${last.raceId}`, sub: last.lapsCompleted != null ? `lap ${last.lapsCompleted}` : undefined } : null,
+  };
+}
+
+function Retirements({ ov, seasonId }: { ov: Overview; seasonId: number }) {
+  const raceName = (round: number) => ov.raceList.find((r) => r.race.round === round)?.race.name ?? `Round ${round}`;
+  if (!ov.results.length) return <EmptyState title="No race has been run yet" />;
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">
+      <StatTable
+        id="retire-teams"
+        level="primary"
+        title="By constructor"
+        subtitle="Both cars"
+        noun={["constructor", "constructors"]}
+        sort={{ key: "rate", dir: "desc" }}
+        columns={[{ key: "name", label: "Constructor" }, ...RATE]}
+        rows={ov.teamTable.map((t) => ({
+          id: t.key,
+          href: `/teams/${t.key}?season=${seasonId}`,
+          cells: { name: { v: t.team.name, color: t.team.color }, ...rateCells(ov.results.filter((r) => r.teamId === t.key), raceName) },
+        }))}
+        source="Stored results. The save does not record why a car stopped, so accidents and mechanical failures cannot be told apart."
+      />
+      <StatTable
+        id="retire-drivers"
+        title="By driver"
+        noun={["driver", "drivers"]}
+        sort={{ key: "rate", dir: "desc" }}
+        columns={[{ key: "name", label: "Driver" }, ...RATE]}
+        rows={ov.driverTable.map((d) => ({
+          id: d.key,
+          href: `/drivers/${d.key}?season=${seasonId}`,
+          cells: { name: { v: driverName(d.driver), color: d.team?.color ?? null }, ...rateCells(ov.results.filter((r) => r.driverId === d.key), raceName) },
+        }))}
+      />
+    </div>
+  );
+}
+
+function FittedParts({ ov, parts }: { ov: Overview; parts: Awaited<ReturnType<typeof listCarParts>> }) {
+  if (!parts.length) return <EmptyState title="No fitted parts stored">Import the save again: earlier versions of Fusion did not read the condition of fitted parts.</EmptyState>;
+  const types = PART_ORDER.filter((p) => parts.some((x) => x.partType === p));
+  const cars = ov.teamTable.flatMap((t) => [1, 2].map((car) => ({ t, car, own: parts.filter((p) => p.teamId === t.key && p.car === car) }))).filter((c) => c.own.length);
+  return (
+    <StatTable
+      id="fitted-parts"
+      level="primary"
+      title="Condition of the fitted parts"
+      noun={["car", "cars"]}
+      sort={{ key: "lowest", dir: "asc" }}
+      source="Stored condition of the part on each car at the date of the save, 100 % is new. A stronger shade is a fresher part. Differences between cars also come from when a part was last changed."
+      columns={[
+        { key: "car", label: "Car" },
+        { key: "lowest", label: "Most worn", format: "pct", firstDir: "asc", strong: true },
+        ...types.map((p) => ({ key: p, label: humanize(p), format: "pct" as const, firstDir: "asc" as const })),
+        { key: "fault", label: "Fault" },
+      ]}
+      rows={cars.map(({ t, car, own }) => ({
+        id: `${t.key}-${car}`,
+        href: `/teams/${t.key}?tab=car`,
+        cells: {
+          car: { v: `${t.team.name} ${car}`, color: t.team.color },
+          lowest: Math.min(...own.flatMap((p) => (p.condition == null ? [] : [p.condition]))),
+          ...Object.fromEntries(
+            types.map((p): [string, StatCell] => {
+              const x = own.find((o) => o.partType === p);
+              return [p, x?.condition == null ? null : { v: x.condition, heat: wear(x.condition), title: x.designNumber != null ? `Design ${x.designNumber}` : undefined }];
+            }),
+          ),
+          fault: own.filter((p) => p.fault).map((p) => `${humanize(p.partType)}, ${p.fault}`).join("; ") || null,
+        },
+      }))}
+    />
+  );
+}
+
+function PowerUnits({ ov, usage, limits }: { ov: Overview; usage: Awaited<ReturnType<typeof listPowertrain>>; limits: { engineLimit: number | null; ersLimit: number | null; gearboxLimit: number | null } | null }) {
+  if (!usage.length) return <EmptyState title="No component use stored">The game keeps it for the current season. Import a save of this season with the current version of Fusion to add it.</EmptyState>;
+  const last = Math.max(...usage.map((u) => u.round));
+  const kinds = [
+    { key: "engines", label: "Engines", limit: limits?.engineLimit },
+    { key: "ers", label: "ERS units", limit: limits?.ersLimit },
+    { key: "gearboxes", label: "Gearboxes", limit: limits?.gearboxLimit },
+  ] as const;
+  const left = ov.calendar.filter((r) => !r.completed).length;
+  return (
+    <StatTable
+      id="power-units"
+      level="primary"
+      title={`Components used up to round ${last}`}
+      subtitle={`${left} rounds left`}
+      noun={["car", "cars"]}
+      sort={{ key: "engines", dir: "desc" }}
+      source={`Stored use per car and the limits of the season's regulations${limits ? "" : " (not stored for this season)"}. Amber: the limit is reached, so another unit exceeds it.`}
+      columns={[{ key: "car", label: "Car" }, ...kinds.map((k) => ({ key: k.key, label: k.limit ? `${k.label}, limit ${k.limit}` : k.label, format: "int" as const })), { key: "change", label: "Last change", mute: true, priority: 2 }]}
+      rows={ov.teamTable.flatMap((t) =>
+        [1, 2].flatMap((car) => {
+          const own = usage.filter((u) => u.teamId === t.key && u.car === car);
+          const now = own.find((u) => u.round === last);
+          if (!now) return [];
+          const at = [...own].reverse().find((u, i, a) => a[i + 1] && kinds.some((k) => a[i + 1][k.key] !== u[k.key]));
+          const race = at && ov.raceList.find((r) => r.race.round === at.round)?.race;
+          return [
+            {
+              id: `${t.key}-${car}`,
+              href: `/teams/${t.key}?tab=car`,
+              cells: {
+                car: { v: `${t.team.name} ${car}`, color: t.team.color },
+                ...Object.fromEntries(kinds.map((k) => [k.key, { v: now[k.key], tone: k.limit && now[k.key] >= k.limit ? ("warn" as const) : undefined }])),
+                change: race ? { v: `R${race.round} ${race.name}`, href: `/races/${race.id}` } : null,
+              },
+            },
+          ];
+        }),
+      )}
+    />
+  );
+}

@@ -4,6 +4,58 @@ Builds are numbered `0.1.N`, where N is the number of commits on `main` (see
 `scripts/build-number.mjs`); the current build is shown in the site footer. Entries are grouped by
 release; each release lists the build it ends with.
 
+## Career history, raw data and analysis (Build 0.1.30)
+
+Added
+- **Career history.** Every state inside a save is kept with its in-game date, and a career is recognised by the save's
+  own id instead of its name. *Career states* compares two dates: ratings, contracts, balances, facilities.
+- **Data explorer.** Every table of a save in the browser: records with the names behind their codes, an inspector with
+  the meaning of each field and links to related records, changes between two states, read-only SQL, CSV.
+- **Field coverage.** Eight separate stages, from found to documented, for every field of the save, with a list of what
+  to read next. The registry behind it describes 2,279 fields of 333 tables and generates `docs/DATA_DICTIONARY.md`.
+- **Import report.** States found, checks passed or failed, tables and columns not known, how the career was matched.
+- **New pages.** Qualifying (gaps to pole, to the best of the stage and to the teammate), Reliability (retirements,
+  condition of parts, power units used) and a printable season report.
+- **New data read from saves:** race times and gaps, overtakes and defences, weather, safety cars, every qualifying
+  stage and sprint shootout, team budgets and season objectives, fitted parts and faults, power units, design expertise,
+  facility history, circuits, season rules, board confidence, pit crew attributes, and the finishing position the sponsor asks of every driver in every race.
+- **New figures:** race pace per lap, places gained against others from the same part of the grid, title arithmetic,
+  form against the driver's own season, sponsor targets met, results by circuit type, clean pit stops, Wilson intervals for rates. Every
+  definition is in one module that also renders the methodology page.
+- **Constructor page** places a team among all others in eight figures and splits the points gap to its rival into the better
+  car of each race, the other car and sprints, with the rounds that made most of it and both cars' grid and finish in them.
+- Constructor history shows the share of all points awarded by season.
+- Records can be searched by name in the Data explorer, and table, filters, search and record can be bookmarked; a record links to its page in Fusion.
+- Response headers against framing and content sniffing; the workspace cookie is renewed when you use the app.
+- Opening a private link asks first if the browser already holds careers in another workspace.
+
+Changed
+- Season, race, driver and constructor pages open on a summary and keep detail in tabs. The season chosen on one page
+  stays when you move to another.
+- Public site and documentation rewritten. Captures come from an extended demo career and are taken by a script.
+- Drivers and Constructors list one career, the one in the header; all careers are one click away.
+- Titles and wordmark take the heavy italic and the magenta of the supplied BELACIK.COM Fusion lockup.
+- Chart colours: every pair stays apart also under red-green colour-vision deficiency. Before, some could look alike.
+- Search lists the career in view first. Crew attributes are shaded by value.
+- The badge "Fixture" is now "Demo", and the demo notice appears only while the demo career is shown.
+- Careers imported earlier must be imported again to show the new fields. The identical file is accepted.
+
+Security
+- A few kilobytes of crafted input could exhaust the server's memory. The number of values is now checked before an upload
+  is parsed, every list has a maximum length, and rejected uploads count towards the daily limit.
+- Deleting a career also deletes the records of its imports (file name, checksum, report).
+- A failed import no longer writes values of the query, such as names, to the server log.
+
+Fixed
+- **Importing a later save deleted the qualifying, practice, pit stop and transaction detail of earlier seasons.** A newer
+  save no longer removes anything it does not contain. Lost detail returns by importing the older save again.
+- **Missing qualifying was counted as zero poles** in seasons whose qualifying the game had already deleted. Such counts
+  now show "—".
+- **The site, README, documentation and thesis said a save has no gaps in seconds, overtakes, weather or penalties.** It
+  has them. Only lap and sector times were empty in every save examined.
+- Two careers with the same name could be mixed into one.
+- The balance chart started "at the beginning of the career" although the ledger covers the current season only.
+
 ## README theme switch and project tooling (Build 0.1.28)
 
 Fixed

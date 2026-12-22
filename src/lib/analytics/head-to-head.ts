@@ -20,7 +20,7 @@ export type HeadToHead = {
    * Only races where they drove for the same team. finishMargins: first driver's finishing position − second's, for
    * each of those races where both were classified (negative = first driver ahead). Retirements are left out.
    */
-  asTeammates: { races: number; raceAhead: [number, number]; finishMargins: number[] };
+  asTeammates: { races: number; raceAhead: [number, number]; finishMargins: number[]; qualifying: number; qualifyingAhead: [number, number] };
 };
 
 export function headToHead(a: number, b: number, results: ResultFact[], qualifying: QualifyingFact[]): HeadToHead {
@@ -34,7 +34,7 @@ export function headToHead(a: number, b: number, results: ResultFact[], qualifyi
     neitherClassified: 0,
     sharedQualifying: 0,
     qualifyingAhead: [0, 0],
-    asTeammates: { races: 0, raceAhead: [0, 0], finishMargins: [] },
+    asTeammates: { races: 0, raceAhead: [0, 0], finishMargins: [], qualifying: 0, qualifyingAhead: [0, 0] },
   };
   for (const [raceId, x] of ra) {
     const y = rb.get(raceId);
@@ -51,12 +51,16 @@ export function headToHead(a: number, b: number, results: ResultFact[], qualifyi
     out.raceAhead[winner]++;
     if (teammates) out.asTeammates.raceAhead[winner]++;
   }
-  const qa = new Map(qualifying.filter((q) => q.driverId === a).map((q) => [q.raceId, q.position]));
+  const qa = new Map(qualifying.filter((q) => q.driverId === a).map((q) => [q.raceId, q]));
   for (const q of qualifying.filter((q) => q.driverId === b)) {
     const pa = qa.get(q.raceId);
     if (pa === undefined) continue;
+    const ahead = pa.position < q.position ? 0 : 1;
     out.sharedQualifying++;
-    out.qualifyingAhead[pa < q.position ? 0 : 1]++;
+    out.qualifyingAhead[ahead]++;
+    if (pa.teamId !== q.teamId) continue;
+    out.asTeammates.qualifying++;
+    out.asTeammates.qualifyingAhead[ahead]++;
   }
   return out;
 }

@@ -3,57 +3,74 @@ import Link from "next/link";
 import { DocSection, DocTitle } from "@/components/site/prose";
 import { WORKSPACE_RETENTION_DAYS } from "@/ingestion/workspaces";
 
-export const metadata: Metadata = { title: "Getting started" };
+export const metadata: Metadata = {
+  title: "Getting started",
+  description: "Find your F1 Manager 24 save, import it, and see what is stored and where.",
+  alternates: { canonical: "/docs" },
+};
+
+const STORED: [string, string][] = [
+  ["The save file", "On your device. It is opened in the browser and not uploaded. A copy stays in this browser only if you ask for one at import or in the Data explorer."],
+  ["The extracted career", "In the database, in your workspace: results, sessions, drivers, staff, contracts, finances, facilities and car parts, with the date of the save."],
+  ["A profile of the file", "In the database: names of tables and fields, row counts, and the smallest and largest number of numeric fields. No text from the save, and no ranges from the tables about you."],
+  ["Not imported", "The name and logos you typed, in-game mail, and seasons before your career."],
+];
 
 export default function DocsIndexPage() {
   return (
     <article>
-      <DocTitle
-        title="Getting started"
-        lead="How to bring an F1 Manager 24 career into Fusion, what happens to the file, and where to read how every figure is calculated."
-      />
-      <DocSection title="1. Find your save">
+      <DocTitle title="Getting started" lead="Bring a career into Fusion and keep it up to date." />
+      <DocSection title="1. Find the save">
         <p>
-          F1 Manager 24 on Windows usually keeps career saves in <code>%LOCALAPPDATA%\F1Manager24\Saved\SaveGames\</code>, as files ending in{" "}
-          <code>.sav</code>. Fusion reads the save format of game build 1.11.0, on which the mapping was verified; other builds may import with warnings.
+          On Windows, F1 Manager 24 usually keeps careers in <code className="break-all">%LOCALAPPDATA%\F1Manager24\Saved\SaveGames\</code> as files ending in <code>.sav</code>. The mapping is checked on game version 1.11.0. Another version may
+          import with notes, or stop with an error that lists what is missing.
         </p>
       </DocSection>
       <DocSection title="2. Import it">
         <p>
-          Open <Link href="/data/import" className="link">Import a save</Link> and choose the file. The game database inside the save is unpacked and mapped in your
-          browser; only the extracted records are sent to the server, where they are validated again and stored in one transaction. Importing the same career
-          again updates it.
+          Open <Link href="/data/import" className="link">Import a save</Link> and choose the file. Your browser unpacks it and sends the extracted career to the server, which validates it and stores all of it or none of it.
         </p>
         <p>
-          Every attempt is listed in <Link href="/data/history" className="link">Import history</Link> with its row counts and warnings, for example tables the
-          save did not contain.
+          The import report shows what was read, added and changed, the dated states found in the file, and whether the points added up from the results match the game&apos;s own championship tables. Every report stays in{" "}
+          <Link href="/data/history" className="link">Import history</Link>.
         </p>
       </DocSection>
-      <DocSection title="3. Read the career">
+      <DocSection title="3. Import again">
         <p>
-          The application is organised in five areas: <strong>Championship</strong> (overview, seasons, calendar and results), <strong>Drivers</strong>,{" "}
-          <strong>Constructors</strong>, <strong>Analysis</strong> (analysis workspace and comparisons) and <strong>Operations</strong> (contracts, finances, car
-          development, facilities, pit crews). Press <code>Ctrl K</code> anywhere to search, or <code>?</code> for keyboard shortcuts.
+          Fusion recognises the same career by its identifier in the save, not by its name. A later save adds its new races and its state on that date. An older save fills gaps and overwrites nothing. If a save starts like a career you have but
+          its results differ, it is kept apart as a career of its own.
         </p>
         <p>
-          No save at hand? Load the demo career from <Link href="/data/sources" className="link">Workspace and sources</Link>. It is fictional and marked as such on
-          every page.
+          Import at least once each season. When a new season starts, the game removes the qualifying, practice, pit stops and transactions of the old one from the save; what you imported before stays here.
+        </p>
+      </DocSection>
+      <DocSection title="4. Read the career">
+        <p>
+          Championship, Analysis, Operations and Data are in the rail on the left. The season you choose at the top applies to every page. Follow a name to go deeper: championship, constructor, driver, race, session. Press <code>Ctrl K</code> to
+          search and <code>?</code> for keyboard shortcuts.
+        </p>
+        <p>
+          Every table exports to CSV and lets you choose its columns. The Report button of a season opens a version made for paper or PDF.
+        </p>
+        <p>
+          No save? Load the demo career from <Link href="/data/sources#demo" className="link">Workspace and careers</Link>. It is fictional and marked as a demo.
         </p>
       </DocSection>
       <DocSection id="privacy" title="Privacy and workspaces">
+        <dl className="border-t border-line">
+          {STORED.map(([k, v]) => (
+            <div key={k} className="grid gap-x-6 border-b border-line py-2 sm:grid-cols-[180px_1fr]">
+              <dt className="font-semibold text-fg">{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
         <p>
-          There are no accounts. Your first import creates a private workspace, remembered by a cookie in this browser. The workspace page shows a private link
-          that opens the same workspace on another device; anyone with the link can see its data, so share it only on purpose.
+          There are no accounts. Your first import creates a workspace, remembered by a cookie in this browser. Its private link opens the same workspace on another device, and anyone who has the link can read, change and delete it. A lost link
+          cannot be recovered.
         </p>
         <p>
-          Workspaces not opened for {WORKSPACE_RETENTION_DAYS} days are deleted. You can delete a single career or the whole workspace yourself at any time. The
-          save file itself is never uploaded or stored.
-        </p>
-      </DocSection>
-      <DocSection title="Methodology and data">
-        <p>
-          <Link href="/docs/methodology" className="link">Methodology</Link> defines every metric, parameter and finding.{" "}
-          <Link href="/docs/data" className="link">Data reference</Link> lists what is read from the save, what is calculated, and what the save does not contain.
+          Workspaces nobody opens for {WORKSPACE_RETENTION_DAYS} days are deleted. You can delete one career or the whole workspace at any time. Copies kept in this browser are deleted separately, in the Data explorer.
         </p>
       </DocSection>
     </article>

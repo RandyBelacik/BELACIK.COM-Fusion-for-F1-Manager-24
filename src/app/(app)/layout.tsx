@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AppRail, AppRailView, AppTopBar, AppTopBarView } from "@/components/layout/app-shell";
 import { FixtureBanner } from "@/components/layout/fixture-banner";
-import { hasOperationsData } from "@/services/extended";
+import type { ContextSeason } from "@/components/layout/context-bar";
+import { resolveSeason } from "@/services/data";
+import { hasOperationsData, saveDates } from "@/services/extended";
+
+/** Workspaces are private: crawlers may fetch a page, but never list it. */
+export const metadata: Metadata = { robots: { index: false } };
 
 /** Application chrome: dark workspace with a left rail, a breadcrumb/search bar and the demo-data notice. */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -16,7 +22,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <TopBar />
         </Suspense>
         <Suspense fallback={null}>
-          <FixtureBanner />
+          <DemoNotice />
         </Suspense>
         <main id="main" className="w-full flex-1 px-4 pb-10 pt-5 lg:px-6">
           {children}
@@ -37,5 +43,31 @@ async function Rail() {
 }
 
 async function TopBar() {
-  return <AppTopBar ops={await operations()} />;
+  const ops = await operations();
+  // The page itself reports a database error; the bar then only loses its season picker.
+  const context = await seasonContext().catch(() => ({ seasons: [], current: null }));
+  return <AppTopBar ops={ops} context={context} />;
+}
+
+async function DemoNotice() {
+  await connection();
+  const context = await seasonContext().catch(() => null);
+  return context && <FixtureBanner {...context} />;
+}
+
+async function seasonContext(): Promise<{ seasons: ContextSeason[]; current: number | null }> {
+  const [{ season, all }, dates] = await Promise.all([resolveSeason(undefined), saveDates()]);
+  return {
+    current: season?.id ?? null,
+    seasons: all.map((s) => ({
+      id: s.id,
+      year: s.year,
+      sourceId: s.sourceId,
+      sourceName: s.sourceName,
+      fixture: s.sourceKind === "dev_fixture",
+      completed: s.completedRaces,
+      total: s.totalRaces,
+      asOf: dates.get(s.sourceId) ?? null,
+    })),
+  };
 }

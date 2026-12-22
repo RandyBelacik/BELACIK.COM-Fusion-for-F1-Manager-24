@@ -1,346 +1,122 @@
-import { buttonClass } from "@/components/ui/misc";
 import type { Metadata } from "next";
-import { RecordVisit } from "@/components/layout/record-visit";
 import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { PointsPerRoundChart } from "@/components/charts/points-bar-chart";
-import { DriverExtended } from "@/components/extended/driver-extended";
+import { DriverAbility } from "@/components/driver/ability-view";
+import { DriverCareer } from "@/components/driver/career-view";
+import { DriverContract } from "@/components/driver/contract-view";
+import { DriverSeason } from "@/components/driver/season-view";
+import { DriverWeekends } from "@/components/driver/weekends-view";
 import { FormChips, ProfileHero } from "@/components/layout/profile-hero";
-import { FixtureBadge, StatusBadge } from "@/components/ui/badge";
-import { Explain, PageSkeleton, PositionCell, TableWrap, TeamSwatch } from "@/components/ui/misc";
-import { Panel } from "@/components/ui/panel";
-import { Stat, StatStrip } from "@/components/ui/stat";
-import { computeDriverStats, driverStandings, headToHead, median, recentForm, TEAMMATE_MARGIN_MIN } from "@/lib/analytics";
-import { driverName, fmtDate, fmtNumber, fmtPercent, fmtPoints, fmtSigned } from "@/lib/format";
-import { getDriver, getDriversByIds, getRacesByIds, getTeamsByIds, listSeasons, loadFacts } from "@/services/data";
-import { GitCompareArrows, UserRound } from "lucide-react";
+import { RecordVisit } from "@/components/layout/record-visit";
+import { SeasonInView } from "@/components/layout/season-in-view";
+import { FixtureBadge } from "@/components/ui/badge";
+import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { pickTab, Tabs } from "@/components/ui/tabs";
+import { recentForm } from "@/lib/analytics";
+import { ageAt, driverName } from "@/lib/format";
+import { getDriver, getRacesByIds, listSeasons, listTeamsOfSource, loadFacts, resolveSeason } from "@/services/data";
+import { getDriverExtended, getSnapshot, listDriverMarket, listDriverStates } from "@/services/extended";
+import { latestTeamOf, seasonOverview } from "@/services/views";
 
-export const metadata: Metadata = { title: "Driver profile" };
+export const metadata: Metadata = { title: "Driver" };
 
 export default function DriverPage(props: PageProps<"/drivers/[id]">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Driver params={props.params} />
+      <Driver params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
-async function Driver({ params }: { params: PageProps<"/drivers/[id]">["params"] }) {
+async function Driver({ params, searchParams }: Pick<PageProps<"/drivers/[id]">, "params" | "searchParams">) {
   await connection();
   const id = Number((await params).id);
-  if (!Number.isInteger(id)) notFound();
-  const row = await getDriver(id);
+  const sp = await searchParams;
+  const row = Number.isInteger(id) ? await getDriver(id) : undefined;
   if (!row) notFound();
   const d = row.driver;
-  const [{ results, qualifying }, allSeasons] = await Promise.all([loadFacts({ sourceId: d.sourceId }), listSeasons()]);
-  const seasonsById = new Map(allSeasons.map((s) => [s.id, s]));
+  const [{ results, qualifying }, allSeasons, { season: context }, snapshot, x, teamRows] = await Promise.all([
+    loadFacts({ sourceId: d.sourceId }),
+    listSeasons(),
+    resolveSeason(sp.season),
+    getSnapshot(d.sourceId),
+    getDriverExtended(id),
+    listTeamsOfSource(d.sourceId),
+  ]);
+  const teams = new Map(teamRows.map((t) => [t.id, t]));
+  const seasons = allSeasons.filter((s) => s.sourceId === d.sourceId);
   const mine = results.filter((r) => r.driverId === id);
-  const teamIds = [...new Set(mine.map((r) => r.teamId))];
-  const seasonIds = [...new Set(mine.map((r) => r.seasonId))].sort((a, b) => (seasonsById.get(a)?.year ?? 0) - (seasonsById.get(b)?.year ?? 0));
-  const career = computeDriverStats(id, results, qualifying);
+  // The season in view when the driver raced in it, otherwise the last one.
+  const raced = seasons.filter((s) => mine.some((r) => r.seasonId === s.id)).sort((a, b) => b.year - a.year);
+  const season = raced.find((s) => s.id === context?.id) ?? raced[0];
 
-  const teams = new Map((await getTeamsByIds(teamIds)).map((t) => [t.id, t]));
-  const raceIds = [...new Set(mine.map((r) => r.raceId))];
-  const raceRows = await getRacesByIds(raceIds);
-  const racesById = new Map(raceRows.map((r) => [r.id, r]));
+  const inView = season ?? seasons.find((s) => s.id === context?.id) ?? [...seasons].sort((a, b) => b.year - a.year)[0];
 
-  const perSeason = seasonIds.map((sid) => {
-    const sr = results.filter((r) => r.seasonId === sid);
-    const sq = qualifying.filter((q) => q.seasonId === sid);
-    const stats = computeDriverStats(id, sr, sq);
-    const pos = driverStandings(sr).find((s) => s.key === id)?.position ?? null;
-    const sTeams = [...new Set(sr.filter((r) => r.driverId === id).map((r) => r.teamId))].map((t) => teams.get(t)!);
-    return { season: seasonsById.get(sid)!, stats, pos, teams: sTeams };
-  });
-
-  const latestSeasonId = seasonIds.at(-1);
-  const latestRounds =
-    latestSeasonId != null ? [...new Set(results.filter((r) => r.seasonId === latestSeasonId).map((r) => r.round))].sort((a, b) => a - b) : [];
-  const perRound = latestRounds.map((round) => {
-    const rs = mine.filter((r) => r.seasonId === latestSeasonId && r.round === round);
-    return rs.length ? rs.reduce((a, r) => a + r.points, 0) : null;
-  });
-
-  // Teammates in the latest season, with head-to-head over races as teammates.
-  const latestFacts = results.filter((r) => r.seasonId === latestSeasonId);
-  const mateIds = [
-    ...new Set(
-      latestFacts
-        .filter((r) => r.driverId !== id && mine.some((m) => m.raceId === r.raceId && m.teamId === r.teamId && m.session === r.session))
-        .map((r) => r.driverId),
-    ),
+  const tabs = [
+    ...(season ? [{ id: "season", label: `Season ${season.year}` }] : []),
+    ...(season || x.records.length ? [{ id: "career", label: "Career" }] : []),
+    ...(x.attributes.length ? [{ id: "ability", label: "Ability" }] : []),
+    ...(snapshot ? [{ id: "contract", label: "Contract" }] : []),
+    ...(mine.length ? [{ id: "weekends", label: "Weekends" }] : []),
   ];
-  const mates = await getDriversByIds(mateIds);
-  const h2h = mates.map((m) => ({
-    mate: m,
-    h: headToHead(
-      id,
-      m.id,
-      latestFacts,
-      qualifying.filter((q) => q.seasonId === latestSeasonId),
-    ),
-  }));
+  const tab = tabs.length ? pickTab(tabs, sp.tab) : null;
+  const inSeason = season ? results.filter((r) => r.seasonId === season.id) : [];
+  const raceTeam = teams.get(latestTeamOf(id, inSeason) ?? -1);
+  const team = raceTeam ?? x.contract?.team;
+  // Comparisons start with the usual teammate, the only driver with the same car.
+  const shared = Map.groupBy(inSeason.filter((r) => r.session === "race" && r.driverId !== id && inSeason.some((m) => m.driverId === id && m.raceId === r.raceId && m.teamId === r.teamId)), (r) => r.driverId);
+  const mate = [...shared].sort((a, b) => b[1].length - a[1].length)[0]?.[0];
+  const form = recentForm(id, inSeason, 5);
 
-  const currentTeam = mine.length
-    ? teams.get(mine.reduce((a, r) => (seasonsById.get(r.seasonId)!.year * 100 + r.round > seasonsById.get(a.seasonId)!.year * 100 + a.round ? r : a)).teamId)
-    : undefined;
-  const recent = [...mine]
-    .filter((r) => r.session === "race")
-    .sort((a, b) => seasonsById.get(b.seasonId)!.year - seasonsById.get(a.seasonId)!.year || b.round - a.round)
-    .slice(0, 30);
-
-  const form = recentForm(id, latestFacts, 5);
+  const [ov, market, states, raceRows] = await Promise.all([
+    tab === "season" && season ? seasonOverview(season) : null,
+    tab === "ability" || tab === "contract" ? listDriverMarket(d.sourceId) : [],
+    tab === "ability" || tab === "contract" ? listDriverStates(id) : [],
+    tab === "weekends" ? getRacesByIds([...new Set(mine.map((r) => r.raceId))]) : [],
+  ]);
 
   return (
-    <div className="space-y-4">
-      <RecordVisit kind="driver" label={driverName(row.driver)} detail={row.sourceName} href={`/drivers/${id}`} />
+    <>
+      <RecordVisit kind="driver" label={driverName(d)} detail={row.sourceName} href={`/drivers/${id}`} />
+      {/* A driver without a start still belongs to a career, which the header has to name. */}
+      {inView && <SeasonInView seasonId={inView.id} />}
       <ProfileHero
-        eyebrow={
-          <span className="flex items-center gap-2">
-            <UserRound className="size-3.5" aria-hidden /> Driver <FixtureBadge kind={row.sourceKind} />
-          </span>
-        }
-        overline={d.firstName}
-        title={d.lastName}
-        color={currentTeam?.color}
+        title={driverName(d)}
+        color={team?.color}
+        badge={<FixtureBadge kind={row.sourceKind} />}
         meta={[
           {
-            label: "Team",
-            value: currentTeam ? (
-              <Link href={`/teams/${currentTeam.id}`} className="hover:underline">
-                {currentTeam.name}
+            label: raceTeam || x.contract ? "Constructor" : "",
+            value: team && (
+              <Link href={`/teams/${team.id}${season ? `?season=${season.id}` : ""}`} className="hover:text-accent">
+                {team.name}
               </Link>
-            ) : null,
+            ),
           },
-          {
-            label: "Number",
-            value: d.racingNumber != null ? `#${d.racingNumber}` : null,
-          },
-          { label: "Code", value: d.abbreviation },
+          { label: "Number", value: d.racingNumber },
+          { label: "Age", value: ageAt(d.dateOfBirth, snapshot?.asOfDate) },
           { label: "Nationality", value: d.nationality },
-          {
-            label: "Born",
-            value: d.dateOfBirth ? fmtDate(d.dateOfBirth) : null,
-          },
-          { label: "Career", value: row.sourceKind === "dev_fixture" ? null : row.sourceName },
         ]}
         actions={
-          <Link href={`/compare/drivers?ids=${id}${mateIds[0] ? `,${mateIds[0]}` : ""}`} className={buttonClass("secondary")}>
-            <GitCompareArrows className="size-4" aria-hidden /> Compare
-          </Link>
+          <>
+            <ButtonLink href={`/compare/drivers?ids=${[id, mate].filter(Boolean).join(",")}${season ? `&season=${season.id}` : ""}`}>Compare</ButtonLink>
+            {season && <ButtonLink href={`/analysis?season=${season.id}&d=${id}`}>Analyse</ButtonLink>}
+          </>
         }
       >
-        <FormChips label={`Form, last ${Math.min(5, form.length) || 5} races`} results={form} />
+        <FormChips label="Last races" results={form} />
       </ProfileHero>
-
-      <StatStrip cols={6}>
-        <Stat label="Starts" value={career.starts} hint={`${career.classifiedFinishes} classified`} />
-        <Stat
-          label="Wins"
-          value={career.wins}
-          tone={career.wins ? "accent" : undefined}
-          hint={`Best finish ${career.bestFinish != null ? `P${career.bestFinish}` : "—"}`}
-        />
-        <Stat label="Podiums" value={career.podiums} hint={`${career.poles} pole${career.poles === 1 ? "" : "s"}`} />
-        <Stat label="Points" value={fmtPoints(career.points)} hint={`${fmtNumber(career.pointsPerStart, 2)} per start`} />
-        <Stat
-          label="Avg finish / grid"
-          value={`${fmtNumber(career.avgFinish, 1)} / ${fmtNumber(career.avgGrid, 1)}`}
-          hint={`Positions gained ${fmtSigned(career.avgPositionsGained)}`}
-        />
-        <Stat
-          label="DNF rate"
-          value={fmtPercent(career.dnfRate)}
-          hint={`${career.dnfs} DNF`}
-          tone={career.dnfRate != null && career.dnfRate > 0.15 ? "warn" : undefined}
-        />
-      </StatStrip>
-
-      <Panel title="Season by season" flush>
-        <TableWrap>
-          <table className="table-data">
-            <thead>
-              <tr>
-                <th>Season</th>
-                <th>Team</th>
-                <th className="r">Champ.</th>
-                <th className="r">Starts</th>
-                <th className="r">Wins</th>
-                <th className="r">Podiums</th>
-                <th className="r">Poles</th>
-                <th className="r">Avg fin.</th>
-                <th className="r">Pts</th>
-              </tr>
-            </thead>
-            <tbody>
-              {perSeason.map((s) => (
-                <tr key={s.season.id}>
-                  <td>
-                    <Link href={`/seasons/${s.season.id}`} className="num font-semibold hover:text-accent">
-                      {s.season.year}
-                    </Link>{" "}
-                    {s.season.status === "in_progress" && <StatusBadge status="in_progress" />}
-                  </td>
-                  <td>
-                    {s.teams.map((t) => (
-                      <span key={t.id} className="mr-3 inline-flex items-center gap-1.5 text-fg-2">
-                        <TeamSwatch color={t.color} />
-                        {t.name}
-                      </span>
-                    ))}
-                  </td>
-                  <td className="r">
-                    <PositionCell position={s.pos} />
-                  </td>
-                  <td className="r num">{s.stats.starts}</td>
-                  <td className="r num">{s.stats.wins}</td>
-                  <td className="r num">{s.stats.podiums}</td>
-                  <td className="r num">{s.stats.poles}</td>
-                  <td className="r num text-fg-2">{fmtNumber(s.stats.avgFinish, 1)}</td>
-                  <td className="r num font-semibold">{fmtPoints(s.stats.points)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
-      </Panel>
-      <div className="grid gap-4 xl:grid-cols-3">
-        <div className="min-w-0 xl:col-span-2">
-          {latestSeasonId != null && (
-            <Panel
-              className="h-full"
-              title={`Points per round, ${seasonsById.get(latestSeasonId)?.year}`}
-              subtitle="Race and sprint points. A stub on the baseline is a finish without points, a hollow circle a round without a result."
-            >
-              <PointsPerRoundChart ariaLabel="Points scored per round" labels={latestRounds.map((r) => `R${r}`)} values={perRound} color={currentTeam?.color} />
-            </Panel>
-          )}
-        </div>
-        <Panel title="Teammate head-to-head" subtitle={latestSeasonId ? `${seasonsById.get(latestSeasonId)?.year} season, races as teammates` : undefined}>
-          {h2h.length ? (
-            <div className="space-y-4">
-              {h2h.map(({ mate, h }) => {
-                const total = h.asTeammates.raceAhead[0] + h.asTeammates.raceAhead[1];
-                const qTotal = h.qualifyingAhead[0] + h.qualifyingAhead[1];
-                return (
-                  <div key={mate.id}>
-                    <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
-                      <span className="font-medium">vs {driverName(mate)}</span>
-                      <Link href={`/compare/drivers?ids=${id},${mate.id}`} className="link text-xs font-medium">
-                        Detail
-                      </Link>
-                    </div>
-                    <H2HBar label="Race" a={h.asTeammates.raceAhead[0]} b={h.asTeammates.raceAhead[1]} total={total} />
-                    <H2HBar label="Qualifying" a={h.qualifyingAhead[0]} b={h.qualifyingAhead[1]} total={qTotal} />
-                    <FinishMargin margins={h.asTeammates.finishMargins} />
-                  </div>
-                );
-              })}
-              <Explain>
-                Race: ahead at the flag when both started; a classified finish beats a retirement. Races where neither was classified are not counted.
-                Finish margin: median of own finishing position − teammate&apos;s over races both finished, from {TEAMMATE_MARGIN_MIN} such races.
-              </Explain>
-            </div>
-          ) : (
-            <p className="text-[13px] text-fg-3">No teammate data.</p>
-          )}
-        </Panel>
+      {tab && <Tabs items={tabs} current={tab} label="Driver" href={(t) => `/drivers/${id}?${new URLSearchParams({ ...(season ? { season: String(season.id) } : {}), ...(t === tabs[0].id ? {} : { tab: t }) })}`} />}
+      <div className="mt-4">
+        {!tab && <EmptyState title="Nothing stored for this driver beyond the name" />}
+        {ov && season && <DriverSeason driverId={id} ov={ov} year={season.year} seasonId={season.id} />}
+        {tab === "career" && <DriverCareer driverId={id} seasons={seasons} results={results} qualifying={qualifying} teams={teams} records={x.records} />}
+        {tab === "ability" && <DriverAbility driverId={id} market={market} states={states} asOf={snapshot?.asOfDate ?? null} />}
+        {tab === "contract" && <DriverContract driverId={id} contract={x.contract} market={market} states={states} teams={teams} asOf={snapshot?.asOfDate ?? null} />}
+        {tab === "weekends" && <DriverWeekends driverId={id} seasons={seasons} results={results} qualifying={qualifying} races={new Map(raceRows.map((r) => [r.id, r]))} teams={teams} practice={x.practice} />}
       </div>
-
-      <Suspense fallback={null}>
-        <DriverExtended driverId={id} sourceId={d.sourceId} dateOfBirth={d.dateOfBirth} teamColor={currentTeam?.color ?? null} />
-      </Suspense>
-
-      <Panel title="Recent race results" subtitle="Main races, most recent first (up to 30)" flush>
-        <TableWrap>
-          <table className="table-data">
-            <thead>
-              <tr>
-                <th>Season</th>
-                <th className="r">Rd</th>
-                <th>Grand Prix</th>
-                <th>Team</th>
-                <th className="r">Grid</th>
-                <th className="r">Finish</th>
-                <th>Status</th>
-                <th className="r">Pts</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recent.map((r) => {
-                const race = racesById.get(r.raceId);
-                const t = teams.get(r.teamId);
-                return (
-                  <tr key={`${r.raceId}-${r.session}`}>
-                    <td className="num text-fg-2">{seasonsById.get(r.seasonId)?.year}</td>
-                    <td className="r num text-fg-3">{r.round}</td>
-                    <td>
-                      <Link href={`/races/${r.raceId}`} className="hover:text-accent">
-                        {race?.name ?? `Round ${r.round}`}
-                      </Link>
-                    </td>
-                    <td>
-                      <span className="flex items-center gap-1.5 text-fg-2">
-                        <TeamSwatch color={t?.color ?? null} />
-                        {t?.name}
-                      </span>
-                    </td>
-                    <td className="r num text-fg-2">{r.gridPosition ?? "—"}</td>
-                    <td className="r">
-                      <PositionCell position={r.finishPosition} />
-                    </td>
-                    <td>
-                      <StatusBadge status={r.status} />
-                    </td>
-                    <td className="r num font-semibold">{fmtPoints(r.points)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </TableWrap>
-      </Panel>
-    </div>
-  );
-}
-
-/** Median finishing-position margin to the teammate (calculated), only with enough races both finished. */
-function FinishMargin({ margins }: { margins: number[] }) {
-  const m = margins.length >= TEAMMATE_MARGIN_MIN ? median(margins) : null;
-  return (
-    <div className="mt-1 flex justify-between text-[11px] text-fg-3">
-      <span>Finish margin, median</span>
-      <span className="num" title={`${margins.length} race${margins.length === 1 ? "" : "s"} both finished; negative = ahead`}>
-        {m == null ? (
-          `— (${margins.length} of ${TEAMMATE_MARGIN_MIN} races)`
-        ) : (
-          <>
-            <span className="text-fg">
-              {m === 0 ? "level" : `${fmtNumber(Math.abs(m), Number.isInteger(m) ? 0 : 1)} ${Math.abs(m) === 1 ? "place" : "places"} ${m < 0 ? "ahead" : "behind"}`}
-            </span>{" "}
-            · {margins.length} races
-          </>
-        )}
-      </span>
-    </div>
-  );
-}
-
-function H2HBar({ label, a, b, total }: { label: string; a: number; b: number; total: number }) {
-  const pct = total ? (a / total) * 100 : 50;
-  return (
-    <div className="mb-1.5">
-      <div className="flex justify-between text-[11px] text-fg-3">
-        <span className="num text-fg">{a}</span>
-        <span>{label}</span>
-        <span className="num text-fg">{b}</span>
-      </div>
-      <div className="mt-0.5 flex h-1.5 overflow-hidden rounded-full bg-elevated" role="img" aria-label={`${label}: ${a} to ${b}`}>
-        <div className="bg-accent" style={{ width: `${pct}%` }} />
-        <div className="bg-fg-3/60" style={{ width: `${100 - pct}%` }} />
-      </div>
-    </div>
+    </>
   );
 }

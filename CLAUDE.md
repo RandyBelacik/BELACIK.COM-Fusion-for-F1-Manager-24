@@ -1,6 +1,6 @@
 # CLAUDE.md: BELACIK.COM Fusion
 
-Read this first, then `docs/DEVELOPMENT_PROGRESS.md` for the current state.
+Read this first, then `docs/PROJECT_OVERVIEW.md` for the current state and `docs/README.md` for the index.
 
 ## What this is
 
@@ -24,7 +24,10 @@ npm run dev | build | start
 npm test            # vitest (unit + PGlite integration)
 npm run typecheck   # tsc --noEmit
 npm run lint
-npm run db:generate # after schema changes; commit drizzle/
+npm run db:generate # after schema changes; commit drizzle/ (keep the lock_timeout line in 0004)
+npm run docs:metrics     # after changes to analytics definitions or parameters
+npm run docs:dictionary  # after changes to the field registry or lineage
+npm run docs:screens -- <url> <workspace id>  # captures, from the demo career only
 npm run db:migrate
 npm run db:seed-fixture
 npm run import:save -- file.sav [--career "Name"]
@@ -38,15 +41,16 @@ Without `DATABASE_URL`, the app and scripts use PGlite in `./.data/pglite` (sing
 ## Layout
 
 ```
-src/app/            (site)/ landing, docs, about; (app)/ dashboard, seasons, races, drivers, teams, analysis, paddock/*, compare/*, data/*; api/search
-src/components/     layout/, ui/, tables/, charts/ (ECharts, client)
-src/services/       server-only data access + view models (UI never queries the DB directly); extended.ts = paddock data
+src/app/            (site)/ landing, docs, about; (app)/ (championship) (analysis) drivers teams paddock/* data/*; (report)/ printable report; api/search
+src/components/     layout/, ui/, tables/, charts/, driver/ team/ race/ (one view per tab), explorer/, data/, report/
+src/services/       server-only data access + view models (UI never queries the DB directly)
 src/lib/analytics/  pure metric functions (single source of truth for definitions)
 src/lib/format/     formatting; missing values render as "—"
-src/ingestion/      canonical model (Zod), adapters/, persist.ts (one transaction), import-service.ts
+src/ingestion/      canonical model (Zod), adapters/, career.ts (identity, snapshots), persist*.ts, import-service.ts,
+                    registry/ (field meanings, lineage, coverage), raw/ (profile, explorer), browser/ (workers, IndexedDB)
 src/db/             schema.ts, client.ts (postgres.js or PGlite), migrate.ts
 drizzle/            SQL migrations (generated)
-scripts/            CLI: migrate, seed fixture, import/inspect save
+scripts/            CLI: migrate, seed demo, import/inspect save, generate docs, take captures
 tests/              vitest suites + helpers (synthetic save builder)
 docs/               thesis-grade documentation
 ```
@@ -57,12 +61,17 @@ docs/               thesis-grade documentation
 - Database: every entity belongs to a `data_sources` row; source ids go in `source_ref`
   (unique per source). Results store the team of that session (historical affiliation). Standings are
   derived, never stored. Add constraints in the schema, then `npm run db:generate`.
-- Analytics: define a metric once in `src/lib/analytics`, document it in
-  `docs/ANALYTICS_METHODOLOGY.md` and on `/docs/methodology`, and test it. Never treat missing as zero.
+- Analytics: a metric is a tested function in `src/lib/analytics` plus an entry in `definitions.ts` (or `parameters.ts`),
+  which renders `/docs/methodology` and `docs/ANALYTICS_METHODOLOGY.md` (`npm run docs:metrics`). Never treat missing as zero;
+  a count over races without the data is unknown. State the sample; below the minimum show why there is no figure.
 - Ingestion: new source = new `DataSourceAdapter` in `src/ingestion/adapters` producing the canonical
-  dataset. Report assumptions as `warnings`; fail with `SchemaMismatchError` rather than guessing.
+  dataset. Report assumptions as `warnings`; fail with `SchemaMismatchError` rather than guessing. Every raw field read
+  needs a registry entry and a lineage entry (tests fail otherwise). Bump `F1M24_ADAPTER_VERSION` when more is read, so that
+  the same file is accepted again.
+- History: an import never deletes what a save merely lacks; an older save only fills gaps; careers are matched by id, never
+  by name (`docs/SNAPSHOTS.md`).
 - Real data only: the dev fixture is fictional and must stay labelled (`kind = 'dev_fixture'`, banner,
-  FIXTURE badges). Never present invented numbers as real.
+  "Demo" badges). Never present invented numbers as real.
 - UI: use the tokens in `globals.css` and components in `src/components/ui`. Long browsable lists use
   `tables/DataGrid` (search, filters, column chooser, density, CSV export); global search and shortcuts live
   in `layout/CommandMenu` and read `/api/search` (workspace-scoped `searchIndex()`). Numbers use `.num`
@@ -85,11 +94,13 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
 - Drizzle over Prisma; postgres.js driver with `prepare: false`; PGlite for local/tests.
 - Independent save parser (zlib scan + SQLite header) instead of reusing GPL DatabaseEditor code.
 - The uploaded "Swifty/Swofty Launcher" is an F1 25 mod launcher installer: irrelevant to F1M24 saves.
-- F1M24 mapping (`src/ingestion/adapters/f1m24/mapping.ts`) is verified on one real save (build 1.11.0);
-  the findings are in its header and docs/DATA_EXTRACTION.md. Saves are personal data: never commit one;
+- F1M24 mapping (`src/ingestion/adapters/f1m24/mapping.ts`) is verified on two careers (build 1.11.0);
+  the findings are in docs/SAVE_FORMAT.md and the registry. Saves are personal data: never commit one;
   use `F1M24_SAMPLE_SAV=path npm test` for the real-save test.
-- Extended save data (`adapters/f1m24/extras.ts`, `ingestion/persist-extras.ts`) is replaced, not upserted, on
-  every import of a source. Unverified game codes are shown as stored and marked "unverified".
+- Extended save data (`adapters/f1m24/extras.ts`, `ingestion/persist-extras.ts`): present state is replaced by the newest
+  state only, race detail and dated records are kept. Unverified game codes are shown as stored and marked.
+- Raw rows never leave the browser: the explorer works in a Web Worker, copies stay in IndexedDB on request. The uploaded
+  file profile holds no text, and only counts for the `Player*` tables. Never read or print player names, logos or mail.
 - Visual identity: Fusion is the product, BELACIK.COM the parent brand. Supplied lockups (white text and gradient,
   for dark surfaces only): `public/brand/belacik-com-fusion-light.png` (landing hero headline) and
   `public/brand/belacik-com-light.png` (site footer); README uses the theme pair in `docs/assets/brand/` with the
@@ -99,17 +110,18 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
   (`app/(app)/layout.tsx` sets `data-theme="dark"`), light paper site; tokens in `globals.css` (dark values re-declare
   derived variables such as `--section`, `--matrix-base`). Archivo (condensed `.display` for titles and figures) and
   JetBrains Mono only for identifiers. 1 px borders, no gradients/glass/glows/shadows on panels (the brand lockup's own gradient is artwork, not a UI style), one teal accent,
-  brand red only for the wordmark dot and the active nav marker. Purple (`.best`, `lib/analytics/best.ts`) only for
+  brand magenta (from the lockup) only for "Fusion" in the wordmark and the active nav marker; `h1`/`h2` titles in Archivo 800 italic, the lockup's cut. Purple (`.best`, `lib/analytics/best.ts`) only for
   the best value of a comparable set; P1–P3 use medal chips (`podiumChip()`). Icons: lucide, 16 px, stroke 1.75, never decorative.
   Motion only for menus and dialogs; off under reduced motion. Inputs/selects use `.field`. See docs/UI_DESIGN_SYSTEM.md
-  and docs/design/ (audit, team reports, critic review).
+  and docs/archive/ (audits and studies of earlier builds).
 - Route groups: `app/(site)` = public landing, `/docs/*`, `/about` (own header/footer, static, no DB); `app/(app)` = the
   application with a left rail and breadcrumb top bar (`layout/app-shell.tsx`, no footer). Nav lives only in
   `components/layout/nav.ts` (`APP_NAV`, `DATA_NAV`, `SITE_NAV`): rail, mobile sheet, breadcrumbs and command menu
-  derive from it; page titles use the rail's words. Landing screenshots in `public/screens` come from the demo fixture.
+  derive from it; page titles use the rail's words. Captures live in `src/app/(site)/screens` (static imports, so their address changes with their
+  content) and `docs/screenshots`; both come from the demo career.
 - Analysis workspace (`app/analysis`): parameters are defined once in `lib/analytics/parameters.ts` (label, unit,
   provenance measured/calculated, formula); /docs/methodology renders them from there. Never add an estimated or
-  predicted parameter; the save has no lap/telemetry data (see docs/research/motorsport-software-analysis.md).
+  predicted parameter; no lap or telemetry data was found in any save (see docs/archive/research/motorsport-software-analysis.md).
 - Colour: team colours go through `teamColor()` (`lib/color.ts`, readable on the dark surface); charts with several
   series use `resolveSeriesColors()` (ΔE check incl. protan/deutan; palette for clashes and compared teammates).
   SERIES_COLORS live in `charts/palette.ts` so server components can import them (importing values from a

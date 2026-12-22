@@ -15,9 +15,10 @@ const COLUMNS: { title: string; links: { label: string; href: string; external?:
   {
     title: "Documentation",
     links: [
-      { label: "Overview", href: "/docs" },
+      { label: "Getting started", href: "/docs" },
       { label: "Methodology", href: "/docs/methodology" },
       { label: "Data reference", href: "/docs/data" },
+      { label: "Data explorer", href: "/docs/explorer" },
       { label: "Privacy and workspaces", href: "/docs#privacy" },
     ],
   },
@@ -48,10 +49,10 @@ export function SitePublicFooter() {
             unoptimized
             className="h-auto w-[176px]"
           />
-          <p className="max-w-xs text-[13px] leading-5 text-fg-2">Fusion, career analytics for F1 Manager 24 save files, is a BELACIK.COM project.</p>
+          <p className="max-w-xs text-[13px] leading-5 text-fg-2">Fusion reads F1 Manager 24 career saves. It is a BELACIK.COM project.</p>
         </div>
         {COLUMNS.map((c) => (
-          <nav key={c.title} aria-label={c.title}>
+          <nav key={c.title} aria-label={`${c.title} links`}>
             <h2 className="text-xs font-semibold text-fg">{c.title}</h2>
             <ul className="mt-3 space-y-2 text-[13px] text-fg-2">
               {c.links.map((l) => (
@@ -73,7 +74,7 @@ export function SitePublicFooter() {
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-2 px-4 py-4 text-xs text-fg-3 md:px-6">
-          <span>© 2026 BELACIK.COM. All rights reserved. Not affiliated with Frontier Developments, Formula 1 or the FIA.</span>
+          <span>© 2026 Randy Belacik. All rights reserved. Not affiliated with Frontier Developments, Formula 1 or the FIA.</span>
           <span className="num">Build {version}</span>
         </div>
       </div>

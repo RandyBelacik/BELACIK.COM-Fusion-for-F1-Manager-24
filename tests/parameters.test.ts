@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { buildChannels, channelSummary, fiveNumber, rangeStatistics, seasonInsights, stdDev } from "@/lib/analytics";
-import type { QualifyingFact } from "@/lib/analytics";
+import type { QualifyingFact, StageFact } from "@/lib/analytics";
 import { quali, res } from "./helpers/facts";
 
 const lap = (driverId: number, round: number, position: number, ms: number | null, teamId?: number): QualifyingFact => ({
   ...quali(driverId, round, position, teamId),
   bestLapMs: ms,
 });
+
+/** The same laps as one stage, the source of teammate gaps. */
+const asStage = (q: QualifyingFact[]): StageFact[] => q.map((x) => ({ raceId: x.raceId, seasonId: x.seasonId, round: x.round, driverId: x.driverId, teamId: x.teamId, position: x.position, stage: 1, shootout: false, lapMs: x.bestLapMs ?? null }));
 
 // Drivers 1 and 2 are teammates (team 101), 3 and 4 (team 102).
 const results = [
@@ -32,7 +35,7 @@ const qualifying = [
 ];
 
 describe("buildChannels", () => {
-  const set = buildChannels(results, qualifying);
+  const set = buildChannels(results, qualifying, asStage(qualifying));
   it("uses main-race rounds as the x axis", () => {
     expect(set.rounds).toEqual([1, 2]);
   });
@@ -103,19 +106,21 @@ describe("summaries", () => {
 describe("seasonInsights", () => {
   it("only reports findings whose minimum sample is met", () => {
     const ids = seasonInsights(results, qualifying).map((i) => i.id);
-    // Two rounds: too few for pace (3), gainer (3), consistency (4) and teammates (3).
-    expect(ids).toEqual(["form", "reliability"]);
+    // Two rounds: too few for every finding that needs a sample.
+    expect(ids).toEqual(["reliability"]);
   });
   it("names the in-form driver and the most retirements", () => {
-    const ins = seasonInsights(results, qualifying);
-    expect(ins.find((i) => i.id === "form")).toMatchObject({ driverId: 2, value: 48 });
+    // Eight rounds: driver 2 scores 5 points at first and 25 in the last five races.
+    const eight = Array.from({ length: 8 }, (_, i) => [res({ driverId: 1, round: i + 1, pos: 2, points: 18 }), res({ driverId: 2, round: i + 1, pos: 1, points: i < 3 ? 5 : 25 }), res({ driverId: 4, round: i + 1, pos: i ? 3 : null })]).flat();
+    const ins = seasonInsights(eight, []);
+    expect(ins.find((i) => i.id === "form")).toMatchObject({ driverId: 2, value: 20 });
     expect(ins.find((i) => i.id === "reliability")).toMatchObject({ driverId: 4, value: 1 });
   });
   it("finds the fastest qualifier and the closest teammates with enough sessions", () => {
     const rounds = [1, 2, 3];
     const r = rounds.flatMap((round) => [1, 2, 3, 4].map((d) => res({ driverId: d, round, pos: d, gridPosition: d })));
     const q = rounds.flatMap((round) => [lap(1, round, 1, 90000), lap(2, round, 2, 90090), lap(3, round, 3, 90900), lap(4, round, 4, 91800)]);
-    const ins = seasonInsights(r, q);
+    const ins = seasonInsights(r, q, asStage(q));
     expect(ins.find((i) => i.id === "pace")).toMatchObject({ driverId: 1, value: 0 });
     const tm = ins.find((i) => i.id === "teammates")!;
     expect(tm.driverId).toBe(1);

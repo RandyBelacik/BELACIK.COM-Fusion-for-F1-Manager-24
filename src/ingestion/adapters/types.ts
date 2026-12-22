@@ -9,6 +9,8 @@ export type AdapterOptions = {
 export interface DataSourceAdapter {
   readonly id: string;
   readonly label: string;
+  /** Raised when the adapter reads something new; see the duplicate rule in import-service.ts. */
+  readonly version: number;
   /** Cheap check on the first bytes; must not parse the whole file. */
   detect(head: Uint8Array, filename: string): boolean;
   extract(bytes: Uint8Array, filename: string, options: AdapterOptions): Promise<CanonicalDatasetInput>;

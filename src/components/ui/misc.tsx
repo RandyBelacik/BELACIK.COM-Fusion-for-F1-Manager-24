@@ -4,14 +4,25 @@ import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { teamColor } from "@/lib/color";
 
 export function TeamSwatch({ color, className }: { color: string | null; className?: string }) {
-  return <span aria-hidden className={clsx("inline-block h-3.5 w-1 shrink-0 rounded-full", className)} style={{ background: teamColor(color) }} />;
+  return <span aria-hidden className={clsx("swatch inline-block h-3.5 w-1 shrink-0 rounded-full", className)} style={{ background: teamColor(color) }} />;
+}
+
+/** A driver or constructor with its team tick: the same height and baseline in every table and list. */
+export function EntityLink({ href, color, children, className, sub }: { href: string; color?: string | null; children: ReactNode; className?: string; sub?: ReactNode }) {
+  return (
+    <Link href={href} className={clsx("flex min-w-0 items-center gap-2 hover:text-accent", className)}>
+      {color !== undefined && <TeamSwatch color={color} />}
+      <span className="truncate">{children}</span>
+      {sub && <span className="shrink-0 text-xs text-fg-3">{sub}</span>}
+    </Link>
+  );
 }
 
 /** Filled medal chip for P1–P3 (timing-screen convention); the fill also tells P2 apart from plain text. */
 export function podiumChip(position: number | null | undefined): string | null {
   if (position == null || position > 3) return null;
   return clsx(
-    "num inline-grid h-5 min-w-5 place-items-center rounded-sm px-1 font-semibold leading-none text-bg",
+    "chip num inline-grid h-5 min-w-5 place-items-center rounded-sm px-1 font-semibold leading-none text-bg",
     position === 1 ? "bg-gold" : position === 2 ? "bg-silver" : "bg-bronze",
   );
 }
@@ -23,13 +34,15 @@ export function PositionCell({ position }: { position: number | null }) {
   return chip ? <span className={chip}>{position}</span> : <span className="num font-medium text-fg-3">{position}</span>;
 }
 
-export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
+/** Why there is nothing here, and one way on. */
+export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-      {icon && <div className="mb-3 text-fg-3 [&>svg]:size-5 [&>svg]:stroke-[1.75]">{icon}</div>}
-      <h3 className="text-sm font-semibold">{title}</h3>
-      {children && <div className="mt-1 max-w-md text-[13px] text-fg-2">{children}</div>}
-      {action && <div className="mt-4">{action}</div>}
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-3 py-4">
+      <div className="min-w-0 max-w-2xl">
+        <h3 className="text-[13px] font-semibold">{title}</h3>
+        {children && <div className="mt-0.5 text-[13px] text-fg-2">{children}</div>}
+      </div>
+      {action}
     </div>
   );
 }
@@ -64,60 +77,49 @@ export function Skeleton({ className, style }: { className?: string; style?: CSS
   return <div className={clsx("skeleton", className)} style={style} aria-hidden />;
 }
 
-/** Loading state shaped like a page: header, figures row and two panes with table rows. */
+/** Loading state shaped like a page: one title line, one large object, two supporting tables. */
 export function PageSkeleton() {
   const rows = (n: number) =>
     Array.from({ length: n }, (_, i) => (
-      <div key={i} className="flex items-center gap-3 border-t border-line px-4 py-2.5">
-        <Skeleton className="h-3 w-5" />
-        <Skeleton className="h-3 w-1" />
-        <Skeleton className="h-3" style={{ width: `${38 - ((i * 7) % 18)}%` }} />
-        <Skeleton className="ml-auto h-3 w-10" />
+      <div key={i} className="flex h-7 items-center gap-3 border-b border-line px-3">
+        <Skeleton className="h-2.5 w-5" />
+        <Skeleton className="h-2.5" style={{ width: `${38 - ((i * 7) % 18)}%` }} />
+        <Skeleton className="ml-auto h-2.5 w-10" />
       </div>
     ));
   return (
-    <div className="space-y-4" role="status" aria-label="Loading">
-      <div className="flex items-center gap-4 border-b border-line pb-4">
-        <div className="flex-1 space-y-2">
-          <Skeleton className="h-3 w-24" />
-          <Skeleton className="h-7 w-72 max-w-full" />
+    <div className="space-y-6" role="status" aria-label="Loading">
+      <Skeleton className="h-6 w-72 max-w-full" />
+      <div className="panel-primary">
+        <div className="px-3 py-2.5">
+          <Skeleton className="h-3.5 w-40" />
         </div>
+        {rows(10)}
       </div>
-      <div className="panel grid grid-cols-2 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="space-y-2 border-line px-4 py-3 [&+&]:border-l">
-            <Skeleton className="h-3 w-20" />
-            <Skeleton className="h-6 w-16" />
+      <div className="grid gap-6 lg:grid-cols-2">
+        {[0, 1].map((i) => (
+          <div key={i} className="panel-secondary">
+            <div className="px-3 py-2.5">
+              <Skeleton className="h-3 w-28" />
+            </div>
+            {rows(6)}
           </div>
         ))}
-      </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="panel overflow-hidden lg:col-span-2">
-          <div className="px-4 py-3.5">
-            <Skeleton className="h-3.5 w-40" />
-          </div>
-          {rows(8)}
-        </div>
-        <div className="panel overflow-hidden">
-          <div className="px-4 py-3.5">
-            <Skeleton className="h-3.5 w-28" />
-          </div>
-          {rows(8)}
-        </div>
       </div>
       <span className="sr-only">Loading…</span>
     </div>
   );
 }
 
-export function TableWrap({ children, maxHeight }: { children: ReactNode; maxHeight?: number }) {
+/** Scroll container of a plain table. `relative` keeps visually hidden text inside it, so the page never scrolls sideways. */
+export function TableWrap({ children, maxHeight, label }: { children: ReactNode; maxHeight?: number; label?: string }) {
   return (
-    <div className="overflow-x-auto" style={maxHeight ? { maxHeight, overflowY: "auto" } : undefined}>
+    <div data-scroll className="cq relative overflow-x-auto" style={maxHeight ? { maxHeight, overflowY: "auto" } : undefined} {...(label ? { tabIndex: 0, role: "region", "aria-label": label } : {})}>
       {children}
     </div>
   );
 }
 
 export function Explain({ children }: { children: ReactNode }) {
-  return <p className="mt-3 text-xs leading-5 text-fg-3">{children}</p>;
+  return <p className="mt-2 max-w-4xl text-xs leading-5 text-fg-3">{children}</p>;
 }

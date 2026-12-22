@@ -1,200 +1,133 @@
-import { buttonClass } from "@/components/ui/misc";
 import type { Metadata } from "next";
-import { RecordVisit } from "@/components/layout/record-visit";
-import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { PointsPerRoundChart } from "@/components/charts/points-bar-chart";
-import { TeamExtended } from "@/components/extended/team-extended";
 import { ProfileHero } from "@/components/layout/profile-hero";
-import { FixtureBadge, StatusBadge } from "@/components/ui/badge";
-import { Explain, PageSkeleton, PositionCell, TableWrap } from "@/components/ui/misc";
-import { Panel } from "@/components/ui/panel";
-import { Stat, StatStrip } from "@/components/ui/stat";
-import { computeTeamStats, constructorStandings } from "@/lib/analytics";
-import { teamColor } from "@/lib/color";
-import { driverName, fmtNumber, fmtPercent, fmtPoints } from "@/lib/format";
-import { getDriversByIds, getTeam, listSeasons, loadFacts } from "@/services/data";
-import { GitCompareArrows, Shield } from "lucide-react";
+import { RecordVisit } from "@/components/layout/record-visit";
+import { SeasonInView } from "@/components/layout/season-in-view";
+import { TeamCar } from "@/components/team/car-view";
+import { TeamHistory } from "@/components/team/history-view";
+import { TeamMoney } from "@/components/team/money-view";
+import { TeamOrganisation } from "@/components/team/organisation-view";
+import { TeamSeason } from "@/components/team/season-view";
+import { Badge, FixtureBadge } from "@/components/ui/badge";
+import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { pickTab, Tabs } from "@/components/ui/tabs";
+import { constructorStandings, nextInTable } from "@/lib/analytics";
+import { fmtDate, fmtPoints } from "@/lib/format";
+import { getTeam, layoutByRace, listDriversOfSource, listRaces, listSeasons, loadFacts, resolveSeason } from "@/services/data";
+import { getSnapshot, getTeamExtended, listBudgets, listCarParts, listExpertise, listFacilityHistory, listObjectives, listPowertrain, listSeasonPitStops, listTeamBalances } from "@/services/extended";
+import { seasonOverview, shortNames } from "@/services/views";
 
-export const metadata: Metadata = { title: "Constructor profile" };
+export const metadata: Metadata = { title: "Constructor" };
 
 export default function TeamPage(props: PageProps<"/teams/[id]">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Team params={props.params} />
+      <Team params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
-async function Team({ params }: { params: PageProps<"/teams/[id]">["params"] }) {
+async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "params" | "searchParams">) {
   await connection();
   const id = Number((await params).id);
-  if (!Number.isInteger(id)) notFound();
-  const row = await getTeam(id);
+  const sp = await searchParams;
+  const row = Number.isInteger(id) ? await getTeam(id) : undefined;
   if (!row) notFound();
-  const t = row.team;
-  const [{ results }, allSeasons] = await Promise.all([loadFacts({ sourceId: t.sourceId }), listSeasons()]);
-  const seasonsById = new Map(allSeasons.map((s) => [s.id, s]));
-  const mine = results.filter((r) => r.teamId === id);
-  const career = computeTeamStats(id, results);
-  const drivers = new Map((await getDriversByIds([...new Set(mine.map((r) => r.driverId))])).map((d) => [d.id, d]));
-  const seasonIds = [...new Set(mine.map((r) => r.seasonId))].sort((a, b) => (seasonsById.get(a)?.year ?? 0) - (seasonsById.get(b)?.year ?? 0));
+  const { team } = row;
+  const [{ results }, allSeasons, { season: context }, snapshot] = await Promise.all([loadFacts({ sourceId: team.sourceId }), listSeasons(), resolveSeason(sp.season), getSnapshot(team.sourceId)]);
+  const seasons = allSeasons.filter((s) => s.sourceId === team.sourceId);
+  const raced = seasons.filter((s) => results.some((r) => r.seasonId === s.id && r.teamId === id)).sort((a, b) => b.year - a.year);
+  const season = raced.find((s) => s.id === context?.id) ?? raced[0];
+  const inView = season ?? seasons.find((s) => s.id === context?.id) ?? [...seasons].sort((a, b) => b.year - a.year)[0];
+  // Car, money and organisation belong to the date of the save, whichever season is in view.
+  const saved = seasons.find((s) => s.year === Number(snapshot?.asOfDate?.slice(0, 4))) ?? season;
 
-  const perSeason = seasonIds.map((sid) => {
-    const sr = results.filter((r) => r.seasonId === sid);
-    return { season: seasonsById.get(sid)!, stats: computeTeamStats(id, sr), pos: constructorStandings(sr).find((s) => s.key === id)?.position ?? null };
-  });
-  const latest = perSeason.at(-1);
-  const latestRounds = latest ? [...new Set(results.filter((r) => r.seasonId === latest.season.id).map((r) => r.round))].sort((a, b) => a - b) : [];
-  const perRound = latestRounds.map((round) => {
-    const rs = mine.filter((r) => r.seasonId === latest!.season.id && r.round === round);
-    return rs.length ? Math.round(rs.reduce((a, r) => a + r.points, 0) * 10) / 10 : null;
-  });
-
-  const latestMine = latest ? mine.filter((r) => r.seasonId === latest.season.id) : [];
-  const lineup = [...new Set(latestMine.map((r) => r.driverId))]
-    .map((did) => ({ driver: drivers.get(did)!, points: latestMine.filter((r) => r.driverId === did).reduce((a, r) => a + r.points, 0) }))
-    .filter((l) => l.driver)
-    .sort((a, b) => b.points - a.points)
-    .slice(0, 4);
+  const tabs = [
+    ...(season ? [{ id: "season", label: `Season ${season.year}` }] : []),
+    ...(snapshot
+      ? [
+          { id: "car", label: "Car" },
+          { id: "money", label: "Money" },
+          { id: "organisation", label: "Organisation" },
+        ]
+      : []),
+    ...(season ? [{ id: "history", label: "History" }] : []),
+  ];
+  const tab = tabs.length ? pickTab(tabs, sp.tab) : null;
+  const table = season ? constructorStandings(results.filter((r) => r.seasonId === season.id)) : [];
+  const standing = table.find((s) => s.key === id);
+  const rival = standing && nextInTable(table, table.indexOf(standing));
+  const gap = standing && rival ? standing.points - rival.points : null;
+  const dated = tab === "car" || tab === "money" || tab === "organisation";
 
   return (
-    <div className="space-y-4">
-      <RecordVisit kind="team" label={row.team.name} detail={row.sourceName} href={`/teams/${id}`} />
+    <>
+      <RecordVisit kind="team" label={team.name} detail={row.sourceName} href={`/teams/${id}`} />
+      {inView && <SeasonInView seasonId={inView.id} />}
       <ProfileHero
-        eyebrow={
-          <span className="flex items-center gap-2">
-            <Shield className="size-3.5" aria-hidden /> Constructor <FixtureBadge kind={row.sourceKind} />
-          </span>
+        title={team.name}
+        color={team.color}
+        badge={
+          <>
+            <FixtureBadge kind={row.sourceKind} />
+            {snapshot?.playerTeamId === id && <Badge>Yours</Badge>}
+          </>
         }
-        title={t.name}
-        color={t.color}
         meta={[
-          { label: "Base", value: t.nationality },
-          { label: "Seasons", value: perSeason.length ? String(perSeason.length) : null },
-          {
-            label: latest?.season.status === "completed" ? `${latest.season.year} result` : `${latest?.season.year ?? ""} standing`,
-            value: latest?.pos ? `P${latest.pos}` : null,
-          },
-          { label: "Career", value: row.sourceKind === "dev_fixture" ? null : row.sourceName },
+          { label: `${season?.year ?? ""} championship`, value: standing ? `P${standing.position}` : null },
+          { label: "Points", value: standing ? fmtPoints(standing.points) : null },
+          { label: gap != null && gap >= 0 ? "Lead" : rival ? `To P${rival.position}` : "", value: gap == null ? null : `${fmtPoints(Math.abs(gap))} points` },
+          { label: "Nationality", value: team.nationality },
+          { label: "State", value: dated && snapshot?.asOfDate ? fmtDate(snapshot.asOfDate) : null },
         ]}
         actions={
-          <Link href={`/compare/teams?ids=${id}`} className={buttonClass("secondary")}>
-            <GitCompareArrows className="size-4" aria-hidden /> Compare
-          </Link>
+          <>
+            <ButtonLink href={`/compare/teams?ids=${[id, rival?.key].filter(Boolean).join(",")}${season ? `&season=${season.id}` : ""}`}>Compare</ButtonLink>
+            {season && <ButtonLink href={`/analysis?season=${season.id}&team=${id}`}>Analyse</ButtonLink>}
+          </>
         }
-      >
-        {lineup.length > 0 && (
-          <div className="min-w-64 rounded border border-line bg-panel p-3">
-            <div className="text-xs font-medium text-fg-3">{latest!.season.year} line-up</div>
-            <ul className="mt-2 space-y-1.5">
-              {lineup.map(({ driver, points }) => (
-                <li key={driver.id} className="flex items-baseline justify-between gap-6 text-sm">
-                  <Link href={`/drivers/${driver.id}`} className="font-semibold hover:underline">
-                    {driverName(driver)}
-                  </Link>
-                  <span className="num text-fg-2">{fmtPoints(points)} pts</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </ProfileHero>
-      <StatStrip cols={6}>
-        <Stat label="Race weekends" value={career.raceWeekends} />
-        <Stat
-          label="Wins"
-          value={career.wins}
-          tone={career.wins ? "accent" : undefined}
-          hint={`${career.oneTwos} one-two finish${career.oneTwos === 1 ? "" : "es"}`}
-        />
-        <Stat label="Podiums" value={career.podiums} />
-        <Stat label="Points" value={fmtPoints(career.points)} hint={`${fmtNumber(career.pointsPerRace, 2)} per race`} />
-        <Stat label="Avg finish" value={fmtNumber(career.avgFinish, 1)} hint="classified entries" />
-        <Stat label="DNFs" value={career.dnfs} hint={`of ${career.entries} entries`} />
-      </StatStrip>
-
-      <Panel title="Season by season" flush>
-        <TableWrap>
-          <table className="table-data">
-            <thead>
-              <tr>
-                <th>Season</th>
-                <th>Drivers (points share)</th>
-                <th className="r">Champ.</th>
-                <th className="r">Wins</th>
-                <th className="r">Podiums</th>
-                <th className="r">Pts / race</th>
-                <th className="r">Pts</th>
-              </tr>
-            </thead>
-            <tbody>
-              {perSeason.map((s) => (
-                <tr key={s.season.id}>
-                  <td>
-                    <Link href={`/seasons/${s.season.id}`} className="num font-semibold hover:text-accent">
-                      {s.season.year}
-                    </Link>{" "}
-                    {s.season.status === "in_progress" && <StatusBadge status="in_progress" />}
-                  </td>
-                  <td className="text-fg-2">
-                    {s.stats.driverContribution.map((c) => (
-                      <Link key={c.driverId} href={`/drivers/${c.driverId}`} className="mr-3 hover:text-accent">
-                        {drivers.get(c.driverId)?.lastName} <span className="num text-xs text-fg-3">{fmtPercent(c.share, 0)}</span>
-                      </Link>
-                    ))}
-                  </td>
-                  <td className="r">
-                    <PositionCell position={s.pos} />
-                  </td>
-                  <td className="r num">{s.stats.wins}</td>
-                  <td className="r num">{s.stats.podiums}</td>
-                  <td className="r num text-fg-2">{fmtNumber(s.stats.pointsPerRace, 2)}</td>
-                  <td className="r num font-semibold">{fmtPoints(s.stats.points)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
-      </Panel>
-      <div className="grid gap-4 xl:grid-cols-3">
-        <div className="min-w-0 xl:col-span-2">
-          {latest && (
-            <Panel className="h-full" title={`Points per round, ${latest.season.year}`} subtitle="Both cars, race + sprint">
-              <PointsPerRoundChart ariaLabel="Team points per round" labels={latestRounds.map((r) => `R${r}`)} values={perRound} color={t.color} />
-            </Panel>
-          )}
-        </div>
-        <Panel title="Driver contribution" subtitle="All seasons, share of team points">
-          <ul className="space-y-3">
-            {career.driverContribution.map((c) => {
-              const d = drivers.get(c.driverId);
-              return (
-                <li key={c.driverId}>
-                  <div className="flex justify-between text-[13px]">
-                    <Link href={`/drivers/${c.driverId}`} className="hover:text-accent">
-                      {d ? driverName(d) : c.driverId}
-                    </Link>
-                    <span className="num text-fg-2">
-                      {fmtPoints(c.points)} pts, {fmtPercent(c.share, 0)}
-                    </span>
-                  </div>
-                  <div className="mt-1 h-1 overflow-hidden rounded-full bg-elevated">
-                    <div className="h-full" style={{ width: `${(c.share ?? 0) * 100}%`, background: teamColor(t.color) }} />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          <Explain>Contribution uses the results each driver scored while representing this team only.</Explain>
-        </Panel>
+      />
+      {tab && <Tabs items={tabs} current={tab} label="Constructor" href={(t) => `/teams/${id}?${new URLSearchParams({ ...(season ? { season: String(season.id) } : {}), ...(t === tabs[0].id ? {} : { tab: t }) })}`} />}
+      <div className="mt-4">
+        {!tab && <EmptyState title="Nothing stored for this constructor beyond the name" />}
+        {tab === "season" && season && <TeamSeason teamId={id} ov={await seasonOverview(season)} seasonId={season.id} stops={(await listSeasonPitStops(season.id)).stops} />}
+        {tab === "history" && (await history())}
+        {dated && (await savedState())}
       </div>
-
-      <Suspense fallback={null}>
-        <TeamExtended teamId={id} sourceId={t.sourceId} teamName={t.name} teamColor={t.color} />
-      </Suspense>
-    </div>
+    </>
   );
+
+  async function history() {
+    const [objectives, layouts, drivers] = await Promise.all([listObjectives(team.sourceId), layoutByRace(team.sourceId), listDriversOfSource(team.sourceId)]);
+    return <TeamHistory teamId={id} seasons={seasons} results={results} names={shortNames(drivers)} objectives={objectives} layouts={layouts} isPlayer={snapshot?.playerTeamId === id} />;
+  }
+
+  async function savedState() {
+    const x = await getTeamExtended(id);
+    const asOf = snapshot?.asOfDate ?? null;
+    if (tab === "money") {
+      const [budgets, balances] = await Promise.all([listBudgets(team.sourceId), listTeamBalances(team.sourceId)]);
+      return <TeamMoney budgets={budgets.filter((b) => b.teamId === id)} balances={balances.filter((b) => b.teamId === id)} txns={x.txns} isPlayer={snapshot?.playerTeamId === id} />;
+    }
+    if (tab === "organisation") {
+      const history = await listFacilityHistory(team.sourceId);
+      return <TeamOrganisation {...x} history={history.filter((h) => h.teamId === id)} asOf={asOf} />;
+    }
+    const [parts, usage, expertise, races] = await Promise.all([listCarParts(team.sourceId), saved ? listPowertrain(saved.id) : [], listExpertise(team.sourceId), saved ? listRaces(saved.id) : []]);
+    const inSeason = new Set(races.map((r) => r.race.id));
+    return (
+      <TeamCar
+        designs={x.designs}
+        parts={parts.filter((p) => p.teamId === id)}
+        usage={usage.filter((u) => u.teamId === id)}
+        expertise={expertise.filter((e) => e.teamId === id)}
+        stops={x.stops.filter((s) => inSeason.has(s.raceId))}
+        races={races.map(({ race }) => ({ round: race.round, name: race.name, date: race.raceDate, completed: race.completed }))}
+        asOf={asOf}
+        rules={saved?.rules ?? null}
+      />
+    );
+  }
 }

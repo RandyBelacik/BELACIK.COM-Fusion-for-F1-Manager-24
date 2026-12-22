@@ -5,7 +5,7 @@ import { fmtPoints } from "@/lib/format";
 import { TeamSwatch } from "@/components/ui/misc";
 
 type Race = { id: number; round: number; name: string; completed: boolean; hasSprint: boolean };
-type Row = { key: number; points: number; driver: { id: number; firstName: string; lastName: string }; team?: { color: string | null } };
+type Row = { key: number; points: number; name: string; driver: { id: number }; team?: { color: string | null } };
 
 const STATUS_LABEL = { dnf: "Ret", dsq: "DSQ", dns: "DNS" } as const;
 
@@ -22,11 +22,12 @@ export function ResultsMatrix({ rows, races, results, qualifying }: { rows: Row[
 
   return (
     <div>
-      <div className="overflow-x-auto">
+      {/* relative: keeps the visually hidden cell descriptions inside the scroll area. */}
+      <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Results by round">
         <table className="matrix text-[12px]">
           <thead>
             <tr>
-              <th scope="col" className="sticky left-0 z-[2] bg-elevated text-left">
+              <th scope="col" className="sticky left-0 z-[2] text-left">
                 Driver
               </th>
               {races.map((race) => (
@@ -34,7 +35,7 @@ export function ResultsMatrix({ rows, races, results, qualifying }: { rows: Row[
                   <Link href={`/races/${race.id}`} className="hover:text-accent">
                     {race.round}
                   </Link>
-                  {race.hasSprint && <span className="block text-[10px] font-medium text-cyan">S</span>}
+                  {race.hasSprint && <span className="block text-[10px] font-medium text-fg-3">S</span>}
                 </th>
               ))}
               <th scope="col" className="text-right">
@@ -49,7 +50,7 @@ export function ResultsMatrix({ rows, races, results, qualifying }: { rows: Row[
                   <Link href={`/drivers/${row.driver.id}`} className="flex items-center gap-2 hover:text-accent">
                     <span className="num w-5 text-right text-fg-3">{i + 1}</span>
                     <TeamSwatch color={row.team?.color ?? null} />
-                    <span className="truncate">{row.driver.lastName}</span>
+                    <span className="truncate">{row.name}</span>
                   </Link>
                 </th>
                 {races.map((race) => {
@@ -80,7 +81,7 @@ export function ResultsMatrix({ rows, races, results, qualifying }: { rows: Row[
                       <span className="sr-only">{describe}</span>
                       <span aria-hidden>
                         {label}
-                        {s?.finishPosition && s.points > 0 ? <sup className="ml-px text-[10px] font-normal not-italic text-fg-2">{s.finishPosition}</sup> : null}
+                        {s?.finishPosition && s.points > 0 ? <sup className="ml-px text-[10px] font-normal not-italic">{s.finishPosition}</sup> : null}
                       </span>
                     </td>
                   );
@@ -91,12 +92,12 @@ export function ResultsMatrix({ rows, races, results, qualifying }: { rows: Row[
           </tbody>
         </table>
       </div>
-      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-4 py-3 text-xs text-fg-2" aria-label="Legend">
+      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-3 py-2 text-xs text-fg-2" aria-label="Legend">
         <Legend tone="m-p1" label="Winner" />
         <Legend tone="m-p2" label="Second" />
         <Legend tone="m-p3" label="Third" />
         <Legend tone="m-pts" label="Points" />
-        <Legend tone="m-cls" label="Classified, no points" />
+        <Legend tone="" label="Classified, no points" />
         <Legend tone="m-ret" label="Retired, disqualified or did not start" />
         <li>
           <b>Bold</b> pole position
@@ -105,7 +106,7 @@ export function ResultsMatrix({ rows, races, results, qualifying }: { rows: Row[
           <i>Italic</i> fastest lap
         </li>
         <li>
-          Small number: sprint finish in the points (<span className="text-cyan">S</span> = sprint weekend)
+          Small number: sprint finish in the points (S marks a sprint weekend)
         </li>
       </ul>
     </div>
@@ -117,7 +118,7 @@ function cellTone(r: ResultFact) {
   if (r.finishPosition === 1) return "m-p1";
   if (r.finishPosition === 2) return "m-p2";
   if (r.finishPosition === 3) return "m-p3";
-  return r.points > 0 ? "m-pts" : "m-cls";
+  return r.points > 0 ? "m-pts" : "";
 }
 
 function Legend({ tone, label }: { tone: string; label: string }) {

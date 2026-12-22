@@ -10,7 +10,7 @@
  * avgFinish       mean classified main-race finishing position across its entries.
  * driverContribution share of team points per driver (sums to 1 when points > 0).
  */
-import { round1 } from "./driver-stats";
+import { round1 } from "./statistics";
 import type { ResultFact } from "./types";
 
 export type TeamStats = {

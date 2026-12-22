@@ -1,213 +1,178 @@
 import type { Metadata } from "next";
-import { RecordVisit } from "@/components/layout/record-visit";
-import { bestFlags } from "@/lib/analytics/best";
 import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ChevronLeft, ChevronRight, Timer } from "lucide-react";
-import { RaceExtended } from "@/components/extended/race-extended";
-import { Podium, RaceFacts, RaceNumbers } from "@/components/race/race-summary";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { BarRows } from "@/components/charts/rows";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge, FixtureBadge, StatusBadge } from "@/components/ui/badge";
-import { ButtonLink, EmptyState, Explain, PageSkeleton, PositionCell, TableWrap, TeamSwatch } from "@/components/ui/misc";
+import { RecordVisit } from "@/components/layout/record-visit";
+import { SeasonInView } from "@/components/layout/season-in-view";
+import { Classification } from "@/components/race/classification";
+import { RaceBrief } from "@/components/race/race-brief";
+import { conditions, FactLines, weekendFacts } from "@/components/race/race-summary";
+import { PitStopTable, PracticeTable, QualifyingTable } from "@/components/race/sessions";
+import { StatTable } from "@/components/tables/stat-table";
+import { Badge, FixtureBadge } from "@/components/ui/badge";
+import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
-import { driverName, fmtDate, fmtLapTime, fmtPoints, fmtSigned } from "@/lib/format";
-import { getRace, getRaceNeighbours, getRaceResults } from "@/services/data";
+import { pickTab, Tabs, type TabItem } from "@/components/ui/tabs";
+import { driverStandings, raceGaps, standingsMovement } from "@/lib/analytics";
+import { driverName, fmtDate, fmtSigned } from "@/lib/format";
+import { getDriversByIds, getRace, getRaceNeighbours, getRaceResults, getTeamsByIds, loadFacts } from "@/services/data";
+import { getRaceExtended } from "@/services/extended";
+import { latestTeamOf } from "@/services/views";
 
-export const metadata: Metadata = { title: "Race result" };
+export const metadata: Metadata = { title: "Race weekend" };
 
 export default function RacePage(props: PageProps<"/races/[id]">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Race params={props.params} />
+      <Race params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
-type Rows = Awaited<ReturnType<typeof getRaceResults>>["results"];
-
-function ResultTable({ rows }: { rows: Rows }) {
-  return (
-    <TableWrap>
-      <table className="table-data">
-        <thead>
-          <tr>
-            <th className="r w-10">Pos</th>
-            <th>Driver</th>
-            <th>Team</th>
-            <th className="r">Grid</th>
-            <th className="r" title="Positions gained (grid − finish), classified finishers only">
-              +/−
-            </th>
-            <th className="r">Laps</th>
-            <th>Status</th>
-            <th className="r">Pts</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ result, driver, team }) => {
-            const delta = result.finishPosition != null && result.gridPosition != null ? result.gridPosition - result.finishPosition : null;
-            return (
-              <tr key={result.id}>
-                <td className="r">
-                  <PositionCell position={result.finishPosition} />
-                </td>
-                <td>
-                  <Link href={`/drivers/${driver.id}`} className="flex items-center gap-2 hover:text-accent">
-                    <TeamSwatch color={team.color} />
-                    <span className="font-medium">{driverName(driver)}</span>
-                    {result.fastestLap && (
-                      <span title="Fastest lap" className="best inline-flex items-center gap-1 text-xs">
-                        <Timer className="size-3.5" aria-hidden strokeWidth={1.75} />
-                        Fastest lap
-                      </span>
-                    )}
-                  </Link>
-                </td>
-                <td>
-                  <Link href={`/teams/${team.id}`} className="text-fg-2 hover:text-accent">
-                    {team.name}
-                  </Link>
-                </td>
-                <td className="r num text-fg-2">{result.gridPosition ?? "—"}</td>
-                <td className={`r num ${delta == null ? "text-fg-3" : delta > 0 ? "text-pos" : delta < 0 ? "text-neg" : "text-fg-3"}`}>
-                  {delta == null ? "—" : fmtSigned(delta, 0)}
-                </td>
-                <td className="r num text-fg-2">{result.lapsCompleted ?? "—"}</td>
-                <td>
-                  <StatusBadge status={result.status} />
-                </td>
-                <td className="r num font-semibold">{fmtPoints(result.points)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </TableWrap>
-  );
-}
-
-async function Race({ params }: { params: PageProps<"/races/[id]">["params"] }) {
+async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "params" | "searchParams">) {
   await connection();
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
-  const race = await getRace(id);
-  if (!race) notFound();
-  const [{ results, qualifying }, nav] = await Promise.all([getRaceResults(id), getRaceNeighbours(race.season.id, race.race.round)]);
-  const main = results.filter((r) => r.result.session === "race");
-  const sprint = results.filter((r) => r.result.session === "sprint");
-  const poleMs = qualifying[0]?.q.bestLapMs ?? null;
-  const bestLap = bestFlags(
-    qualifying.map(({ q }) => q.bestLapMs),
-    "low",
-  );
-  const winner = main.find((r) => r.result.finishPosition === 1);
+  const found = await getRace(id);
+  if (!found) notFound();
+  const { race, season, circuit } = found;
+  const [weekend, x, nav] = await Promise.all([getRaceResults(id), getRaceExtended(id), getRaceNeighbours(season.id, race.round)]);
+  const main = weekend.results.filter((r) => r.result.session === "race");
+  const sprint = weekend.results.filter((r) => r.result.session === "sprint");
+  const tabs: TabItem[] = [
+    { id: "race", label: "Race" },
+    { id: "qualifying", label: "Qualifying" },
+    ...(sprint.length || x.stages.some((s) => s.s.shootout) ? [{ id: "sprint", label: "Sprint" }] : []),
+    ...(x.practice.length ? [{ id: "practice", label: "Practice" }] : []),
+    ...(x.stops.length ? [{ id: "stops", label: "Pit stops", count: x.stops.length }] : []),
+  ];
+  const tab = pickTab(tabs, (await searchParams).tab);
+  const laps = main.find((r) => r.result.finishPosition === 1)?.result.lapsCompleted;
+  const stopsOf = new Map<number, number>();
+  for (const s of x.stops) stopsOf.set(s.driver.id, (stopsOf.get(s.driver.id) ?? 0) + 1);
+  const name = `${season.year}-r${race.round}`;
 
   return (
-    <div className="space-y-4">
-      <RecordVisit kind="race" label={`${race.season.year} ${race.race.name}`} detail={`Round ${race.race.round}`} href={`/races/${id}`} />
+    <div>
+      <RecordVisit kind="race" label={`${season.year} ${race.name}`} detail={`Round ${race.round}`} href={`/races/${id}`} />
+      <SeasonInView seasonId={season.id} />
       <PageHeader
-        eyebrow={`Round ${race.race.round}, ${race.season.year}`}
         title={
           <span className="flex items-center gap-2">
-            {race.race.name} <FixtureBadge kind={race.sourceKind} />
+            R{race.round} {race.name} {race.hasSprint && <Badge>Sprint weekend</Badge>} <FixtureBadge kind={found.sourceKind} />
           </span>
         }
-        meta={[
-          { label: "Circuit", value: race.circuitName },
-          { label: "Country", value: race.race.country },
-          { label: "Date", value: fmtDate(race.race.raceDate) },
-          { label: "Career", value: race.sourceKind === "dev_fixture" ? null : race.sourceName },
-        ]}
+        description={[circuit?.name, fmtDate(race.raceDate), laps ? `${laps} laps` : null].filter(Boolean).join(", ")}
         actions={
           <>
-            {race.race.hasSprint && <Badge tone="cyan">Sprint weekend</Badge>}
-            {race.race.completed ? <StatusBadge status="completed" /> : <Badge>Scheduled</Badge>}
             {nav.prev && (
-              <ButtonLink href={`/races/${nav.prev.id}`} variant="ghost" aria-label={`Previous: ${nav.prev.name}`}>
+              <ButtonLink href={`/races/${nav.prev.id}`} variant="ghost" aria-label={`R${nav.prev.round}, previous: ${nav.prev.name}`}>
                 <ChevronLeft className="size-4" /> R{nav.prev.round}
               </ButtonLink>
             )}
             {nav.next && (
-              <ButtonLink href={`/races/${nav.next.id}`} variant="ghost" aria-label={`Next: ${nav.next.name}`}>
+              <ButtonLink href={`/races/${nav.next.id}`} variant="ghost" aria-label={`R${nav.next.round}, next: ${nav.next.name}`}>
                 R{nav.next.round} <ChevronRight className="size-4" />
               </ButtonLink>
             )}
           </>
         }
       />
-      {!race.race.completed ? (
-        <Panel>
-          <EmptyState title="No results yet">This round has not been run in the imported data.</EmptyState>
-        </Panel>
+      {!race.completed ? (
+        <RaceBrief race={race} circuit={circuit} season={season} sourceId={season.sourceId} />
       ) : (
         <>
-          <RaceNumbers rows={results} />
-          <Panel title="Race summary" subtitle={winner ? `${driverName(winner.driver)} won the ${race.race.name}` : undefined}>
-            <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
-              <Podium rows={main} />
-              <RaceFacts results={{ results, qualifying }} />
-            </div>
-          </Panel>
-          <div className="grid gap-4 xl:grid-cols-3">
-            <div className="space-y-4 xl:col-span-2">
-              <Panel title="Race classification" flush>
-                <ResultTable rows={main} />
-              </Panel>
-              {sprint.length > 0 && (
-                <Panel title="Sprint classification" flush>
-                  <ResultTable rows={sprint} />
-                </Panel>
-              )}
-            </div>
-            <Panel title="Qualifying" flush>
-              {qualifying.length ? (
-                <TableWrap>
-                  <table className="table-data">
-                    <thead>
-                      <tr>
-                        <th className="r w-10">Pos</th>
-                        <th>Driver</th>
-                        <th className="r">Best lap</th>
-                        <th className="r">Gap</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {qualifying.map(({ q, driver, team }, qi) => (
-                        <tr key={q.id}>
-                          <td className="r">
-                            <PositionCell position={q.position} />
-                          </td>
-                          <td>
-                            <span className="flex items-center gap-2">
-                              <TeamSwatch color={team.color} />
-                              {driver.lastName}
-                            </span>
-                          </td>
-                          <td className={`r num ${bestLap[qi] ? "best" : ""}`}>{fmtLapTime(q.bestLapMs)}</td>
-                          <td className="r num text-fg-3">
-                            {poleMs != null && q.bestLapMs != null && q.position > 1 ? `+${((q.bestLapMs - poleMs) / 1000).toFixed(3)}` : "—"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </TableWrap>
-              ) : (
-                <p className="p-4 text-[13px] text-fg-3">No qualifying data in this source.</p>
-              )}
-              <div className="border-t border-line px-4 pb-3">
-                <Explain>Qualifying position is the final qualifying classification. The race grid can differ because of penalties.</Explain>
+          <Tabs label="Sessions" items={tabs} current={tab} href={(t) => `/races/${id}${t === "race" ? "" : `?tab=${t}`}`} />
+          <div className="mt-4">
+            {tab === "race" && (
+              <>
+                <Classification id="race-result" title="Classification" rows={main} stops={stopsOf} exportName={`${name}-race`} />
+                <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2 xl:grid-cols-3">
+                  <Panel title="Weekend" flush source={conditions(race).length ? "Air temperature and rain as stored per session." : undefined}>
+                    <FactLines items={[...weekendFacts(weekend), ...conditions(race)]} />
+                  </Panel>
+                  <RacePace seasonId={season.id} raceId={id} rows={main} />
+                  <AfterRound seasonId={season.id} round={race.round} />
+                </div>
+              </>
+            )}
+            {tab === "qualifying" && <QualifyingTable id="race-qualifying" title="Qualifying" stages={x.stages} qualifying={weekend.qualifying} grid={main} />}
+            {tab === "sprint" && (
+              <div className="space-y-6">
+                <Classification id="race-sprint" title="Sprint classification" rows={sprint} exportName={`${name}-sprint`} />
+                <QualifyingTable id="race-shootout" title="Sprint shootout" stages={x.stages} qualifying={[]} grid={sprint} shootout />
               </div>
-            </Panel>
+            )}
+            {tab === "practice" && <PracticeTable practice={x.practice} rain={race.practiceRain} />}
+            {tab === "stops" && <PitStopTable stops={x.stops} stages={x.stopStages} awards={x.awards} />}
           </div>
         </>
       )}
-
-      <Suspense fallback={null}>
-        <RaceExtended raceId={id} />
-      </Suspense>
     </div>
+  );
+}
+
+/** Average lap of every classified car against the winner's, lapped cars included. */
+async function RacePace({ seasonId, raceId, rows }: { seasonId: number; raceId: number; rows: Awaited<ReturnType<typeof getRaceResults>>["results"] }) {
+  const facts = (await loadFacts({ seasonId })).results.filter((r) => r.raceId === raceId);
+  const gaps = rows
+    .flatMap(({ driver, team }) => raceGaps(driver.id, facts).map((g) => ({ driver, team, g })))
+    .sort((a, b) => a.g.gapPerLapMs - b.g.gapPerLapMs);
+  return (
+    <Panel title="Average lap against the winner" subtitle="seconds per lap" source="Calculated: total time ÷ own laps, minus the winner's. Stops, tyres and safety cars are inside the value.">
+      {gaps.length ? (
+        <BarRows
+          labelWidth="8rem"
+          valueWidth="4rem"
+          rows={gaps.filter((r) => r.g.gapPerLapMs !== 0).slice(0, 12).map(({ driver, team, g }) => ({ key: driver.id, label: driver.lastName, color: team.color, href: `/drivers/${driver.id}`, value: Math.max(0, g.gapPerLapMs), text: fmtSigned(g.gapPerLapMs / 1000, 3) }))}
+        />
+      ) : (
+        <EmptyState title="No race times stored">Import the save again to add them.</EmptyState>
+      )}
+    </Panel>
+  );
+}
+
+async function AfterRound({ seasonId, round }: { seasonId: number; round: number }) {
+  const results = (await loadFacts({ seasonId })).results.filter((r) => r.round <= round);
+  const table = driverStandings(results).slice(0, 12);
+  const moves = standingsMovement(results, driverStandings);
+  const teamOf = new Map(table.map((s) => [s.key, latestTeamOf(s.key, results)!]));
+  const [drivers, teams] = await Promise.all([getDriversByIds(table.map((s) => s.key)), getTeamsByIds([...new Set(teamOf.values())])]);
+  return (
+    <StatTable
+      id="race-standings"
+      title="Championship after this round"
+      headActions={
+        <Link href={`/seasons/${seasonId}`} className="link text-xs">
+          Season
+        </Link>
+      }
+      noun={["driver", "drivers"]}
+      columns={[
+        { key: "pos", label: "Pos", format: "pos" },
+        { key: "driver", label: "Driver" },
+        { key: "move", label: "+/−", format: "signed", title: "Change since the previous round" },
+        { key: "points", label: "Pts", format: "points", strong: true },
+      ]}
+      rows={table.map((s) => {
+        const d = drivers.find((x) => x.id === s.key)!;
+        const m = moves.get(s.key);
+        return {
+          id: s.key,
+          href: `/drivers/${s.key}`,
+          cells: {
+            driver: { v: driverName(d), color: teams.find((t) => t.id === teamOf.get(s.key))?.color ?? null },
+            pos: s.position,
+            move: m === "new" ? { v: null, t: "new" } : m == null ? null : m === 0 ? { v: 0, t: "=", tone: "mute" } : { v: m, tone: m > 0 ? "pos" : "neg" },
+            points: s.points,
+          },
+        };
+      })}
+    />
   );
 }
