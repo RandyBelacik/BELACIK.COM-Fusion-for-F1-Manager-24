@@ -128,7 +128,10 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
   of nodes and record sets (server and import page share it). Everything that can be chosen must be easy to let go.
   A window is a `ScreenDef` in `lib/core/screens` (pure: graph in, blocks out; numbers from `lib/analytics`), named by one line that `readScreen` and `sayScreen`
   turn back and forth; `tests/core-windows.test.ts` builds each one. What stands beside a point at each distance is `lib/core/captions.ts`; what a line being typed means is `sense.ts`
-  (shown through `components/core/seek.ts`). A new page about the career gets a line in `lib/core/place.ts` (a test asks for it). The canvas is never the only way to something (index, files and console as text).
+  (shown through `components/core/seek.ts`). A new page about the career gets a line in `lib/core/place.ts` (a test asks for it) and in `SEASON_PAGES` of `lib/context.ts` when it follows the season. Everyday questions are rules in `meant.ts` (tried last, always said). The canvas is never the only way to something (index, files and console as text).
+- One look for pages and Core: `components/core/deck.tsx` (console and windows on every page) and `backdrop.tsx` (the Core behind it) are loaded after the page by `app-shell`; settings `rail` and `behind` in `lib/appearance.ts`.
+  `/patterns` and `/compare/seasons` are windows laid out as pages (`core/sheet.tsx`), so a figure is written once, in `lib/core/screens/patterns.ts` or `seasons.ts` with functions of `lib/analytics/patterns.ts` and `seasons.ts`.
+  The Elo rating is a model and is labelled so; points of another era compare scales, never "who would have won". Two seasons are compared over the rounds both have run unless asked otherwise.
 - Two saves (`lib/core/versus.ts`, `screens/versus.ts`, `/compare/saves`): matched by name and date, never by id; a race is the same when the finishing order is. A file opened to compare
   stays in the browser: no request may carry it.
 - Sprint qualifying: the save has stages only, so the place is that of the last stage taken part in (`orderFromStages(stages, "sprint")`). Never mix it with qualifying (`stagesOf`), and

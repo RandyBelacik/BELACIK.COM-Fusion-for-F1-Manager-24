@@ -51,14 +51,14 @@ printable season report on white paper. Navigation is defined once in `layout/na
 
 The application uses a **left rail** (`layout/app-shell.tsx`) that lists every page, one level under its group, like
 Grafana or DataGrip. Below 1024 px it becomes a sheet opened from the top bar. The **top bar** holds the breadcrumbs
-(group, page, then the driver, constructor or race), the career and season in view, and search. The chosen season is
+(group, page, then the driver, constructor or race), the career and season in view, and search. The rail is as narrow as in the Core and opens under the pointer; the button at its top, or *Menu* in the settings, keeps it open. The chosen season is
 carried from page to page in the address (`lib/context.ts`), so a drill-down from a season stays in it.
 
 | Group | Pages |
 |---|---|
 | Core | The Core `/core`: the start after an import |
 | Championship | Overview `/dashboard`, Seasons `/seasons`, Calendar and results `/races`, Drivers `/drivers`, Constructors `/teams` |
-| Analysis | Analysis workspace `/analysis`, Qualifying `/qualifying`, Reliability `/reliability`, Compare drivers and constructors `/compare/*`, Compare saves `/compare/saves`, Career states `/career` |
+| Analysis | Analysis workspace `/analysis`, Patterns `/patterns`, Qualifying `/qualifying`, Reliability `/reliability`, Compare drivers and constructors `/compare/*`, Compare seasons `/compare/seasons`, Compare saves `/compare/saves`, Career states `/career` |
 | Operations | Car engineering `/car`, Contracts and market, Finances, Car development, Facilities, Pit crews (`/paddock/*`) |
 | Data | Import a save, Data explorer, Field coverage, Import history, Workspace and careers (`/data/*`), Appearance and charts `/settings` |
 
@@ -68,6 +68,22 @@ question they answer. The tab is part of the address.
 Active item: a plate in the accent. Driver, constructor, race and season pages have a button that opens the same thing in the Core. Icons:
 lucide-react, 16 px, stroke 1.75, one distinct icon per page (they identify pages in the rail), never
 decorative.
+
+## One look for pages and Core
+
+Pages and windows are the same instrument, so they share their parts:
+
+| Part | Same on both |
+|---|---|
+| Ground | The Core stands behind the title of every page, dimmed and without names, and lights what the page is about. Panes keep their full contrast over it |
+| Line at the lower edge | The console, with the button for the windows and the terminal. Windows open over a page as they do over the Core |
+| Panes | Square, one line, title in wide Archivo at 13 px, tools at the right, corner ticks |
+| Tabs | Mono, underlined in the accent; plates are left to choices |
+| Tables | Head on the ground of the pane with one line under it, mono column names, numbers aligned |
+| Sheets | *Patterns* and *Compare seasons* are windows laid out as pages (`core/sheet`), so both can never differ |
+| Colour | The accent for the first side, its counter-colour for the second (`second` in `lib/appearance.ts`), in seasons, saves and the picture |
+
+From a page into the Core the picture of the page grows into it. Reduced motion and *Motion: Off* leave out this step and the turning.
 
 ## Tokens (`src/app/globals.css`, Tailwind 4 `@theme static`)
 
@@ -197,6 +213,8 @@ Shown at the bottom of the application rail and in the site footer.
 | `core/profile-view`, `core/board-view`, `core/live`, `core/show`, `core/capture` | Charts and notes of a file, pinboard, championship on a day, guided show, picture and video |
 | `layout/drop-save` | A save dropped on any page opens the import with the file chosen; nothing is imported by itself |
 | `core/side-picker`, `core/mini-core`, `core/beside` | Two saves: choice of a career or a file, a small still Core of each side, reading a file without storing it |
+| `core/deck`, `core/deck-live`, `core/backdrop` | The line at the lower edge of a page with windows over it, and the Core behind the page. Loaded after the page |
+| `core/sheet` | A window as part of a page: tabs, choices, CSV, copy, *In the Core* |
 | `core/seek` | What a line in the console or the search means, told to the picture while it is typed |
 | `core/core-notes` | Up to four findings on driver, constructor, race, season pages and the overview; each opens the Core |
 | `data/import/import-core` | A save while it is read (one dot per number of rows), then its Core growing |

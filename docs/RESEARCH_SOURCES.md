@@ -126,6 +126,19 @@ hycaffe.sk, refused automated access and could not be studied.
 
 Ten pictures supplied by the author served as reference for form and colour. None of them is part of the repository.
 
+## Patterns and seasons (read 2026-12-23)
+
+| Source | Used for |
+|---|---|
+| Petróczy, D. G., Csató, L. (2026). Ranking-based competitive balance measures in Formula One. arXiv 2607.23303, https://arxiv.org/abs/2607.23303 | Distance between two orders (Kemény) as a measure of how much changed, here between grid and finish and between two championship tables |
+| Laakso, M., Taagepera, R. (1979). "Effective" Number of Parties. Comparative Political Studies 12(1), 3–27; formula at https://www.tcd.ie/Political_Science/about/people/michael_gallagher/ElSystems/Docts/effno.php | Winners and constructors *as if equal* |
+| Powell, B. (2023). Generalizing the Elo rating system for multiplayer games and races: why endurance is better than speed. Journal of Quantitative Analysis in Sports 19(3), 223–243, https://eprints.whiterose.ac.uk/200471 | Elo for races with many entrants |
+| F1 Elo ranking, methodology, https://f1-elo-ranking.vercel.app/methodology | Comparing with teammates only, to take the car out |
+| Motor Sport Magazine, F1 points system, https://www.motorsportmagazine.com/articles/single-seaters/f1/f1-points-system-how-it-works-and-what-has-changed | Points of the eras since 1961 |
+
+How much the step of the rating matters was tried on a real career of 53 races: with a step of 16 about 10 % of the pairs of drivers change places, with 64 about 16 %.
+The window works this out for the career in view.
+
 ## Still to research
 
 Normal forms (a database textbook), sports statistics literature beyond the above.

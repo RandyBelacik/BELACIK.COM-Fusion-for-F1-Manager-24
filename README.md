@@ -35,12 +35,14 @@ season, race, contract and car part in PostgreSQL.
 
 | Feature | What you get |
 |---|---|
-| <img src="docs/assets/icons/atom.svg" width="20" align="absmiddle" alt=""> **The Core** | Every record of the career as one living graph in eleven formations. 30 windows bring the tables and charts of the whole application over it, side by side and linked. The closer the camera, the more is written beside each point, and what is typed lights up before `Enter`. A console and a terminal answer questions such as `most wins 2025`; a guided show, a replay, a pinboard and export as picture, video or CSV complete it ([how it works](docs/CORE.md)). It grows before your eyes while a save is imported |
+| <img src="docs/assets/icons/atom.svg" width="20" align="absmiddle" alt=""> **The Core** | Every record of the career as one living graph in twelve formations. 43 kinds of windows bring the tables and charts of the whole application over it, side by side and linked. The closer the camera, the more is written beside each point, and what is typed lights up before `Enter`. A console and a terminal answer questions such as `most wins 2025` or `who can still win the title`, on every page; a guided show, a replay, a pinboard and export as picture, video or CSV complete it ([how it works](docs/CORE.md)). It grows before your eyes while a save is imported |
 | <img src="docs/assets/icons/trophy.svg" width="20" align="absmiddle" alt=""> **Championship** | Standings after every round, the title fight, a results grid and a printable season report |
 | <img src="docs/assets/icons/flag.svg" width="20" align="absmiddle" alt=""> **Race weekends** | Gaps, grid to finish, overtakes, pit stops, weather and safety cars |
 | <img src="docs/assets/icons/user-round.svg" width="20" align="absmiddle" alt=""> **Drivers** | Qualifying, sprint qualifying and race pace, teammate comparison, form, ratings and contract |
 | <img src="docs/assets/icons/shield.svg" width="20" align="absmiddle" alt=""> **Constructors** | Both cars against the field, and the points gap to the rival split into its parts |
 | <img src="docs/assets/icons/activity.svg" width="20" align="absmiddle" alt=""> **Analysis** | Up to five drivers and four measures on one shared cursor, range statistics, CSV export |
+| <img src="docs/assets/icons/waypoints.svg" width="20" align="absmiddle" alt=""> **Patterns** | Elo rating, every driver against every other, streaks, what a grid place is worth, form in the rain, and the championship under the points of other eras |
+| <img src="docs/assets/icons/calendar-sync.svg" width="20" align="absmiddle" alt=""> **Two seasons** | Title race, table, line-ups and circuits of any two seasons side by side, over the same number of rounds |
 | <img src="docs/assets/icons/wrench.svg" width="20" align="absmiddle" alt=""> **Car engineering** | The car part by part: stored values, place in the field, development, and what they mean on a real car |
 | <img src="docs/assets/icons/image-down.svg" width="20" align="absmiddle" alt=""> **Your own charts** | Colours, lines, axes and labels of every chart, saved looks, and export as PNG for dark or light pages |
 | <img src="docs/assets/icons/coins.svg" width="20" align="absmiddle" alt=""> **Operations** | Driver market, finances, car development, facilities and pit crews |
@@ -75,8 +77,13 @@ season, race, contract and car part in PostgreSQL.
 |---|---|
 | ![The Core: race weekends as spires at the circuits of the world](docs/screenshots/globe.png) | ![The Core: one driver selected on the wall of rounds and drivers, with the file, notes and charts](docs/screenshots/file.png) |
 
+| Patterns: duels | Two seasons side by side |
+|---|---|
+| ![Patterns page: every driver against every other](docs/screenshots/patterns.png) | ![Compare seasons: two seasons with their leaders and what changed](docs/screenshots/seasons.png) |
+
 | | |
 |---|---|
+| **One disc per season**<br>In the Collider formation the seasons stand on one axis. Around a disc runs the year, from its middle outwards the finishing place, so two seasons can be seen against each other. | ![The Core: seasons as discs on one axis](docs/screenshots/collider.png) |
 | **Where the points went**<br>A standings table says how far a constructor is behind. Fusion splits the gap into the better car of each race, the other car and sprints, and lists the rounds that made most of it. | ![Constructor page: the points gap to the next constructor in parts, and the rounds that made it](docs/screenshots/gap.png) |
 
 ## What it cannot show

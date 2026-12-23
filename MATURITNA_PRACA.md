@@ -635,7 +635,7 @@ podľa farebnej témy GitHubu); v aplikácii je značka vysadená písmom, preto
 nečitateľný. Šikmý rez a purpurová farba logotypu patria len tomuto nápisu.
 
 **Obrazovka The Core.** Každá entita kariéry (sezóna, preteky, okruh, jazdec, tím, zamestnanec, návrh súčiastky) je uzol grafu a každý
-uložený riadok je záznam, ktorý uzly spája. Tie isté body možno usporiadať jedenástimi spôsobmi, v ktorých má poloha vždy určený
+uložený riadok je záznam, ktorý uzly spája. Tie isté body možno usporiadať dvanástimi spôsobmi, v ktorých má poloha vždy určený
 význam, napríklad dátum po obvode prstenca, umiestnenie v cieli ako výšku, tímy ako štvrte mesta s vežou pre každého jazdca alebo okruhy na mieste, kde na Zemi ležia. V jednom z usporiadaní si
 používateľ sám zvolí, ktoré tri hodnoty výsledku určujú polohu. Ďalšia vrstva ukazuje polia uloženej hry a to, ktoré z nich
 aplikácia číta. Po výbere uzla sa otvorí jeho spis s grafmi, väzbami a záznamami. Výber možno zrušiť opakovaným kliknutím, krížikom, kliknutím do prázdna alebo klávesom Esc. Konzola odpovedá na otázky zapísané anglickými slovami
@@ -647,7 +647,7 @@ aj konzola. Zámernou nevýhodou je, že obrazovku sa treba naučiť používať
 aj na bežných stránkach. Stránky jazdca, tímu, pretekov a sezóny majú v záhlaví prstenec z vlastných výsledkov: každé preteky sú jedna
 slučka a lepšie umiestnenie ju zväčšuje, takže každý jazdec má vlastný tvar. Na týchto stránkach sú aj zistenia, ktoré sa počítajú v prehliadači podľa rovnakých pravidiel.
 
-Nad obrazom možno otvoriť okná s tabuľkami a grafmi, takže *The Core* môže slúžiť ako hlavné pracovné miesto celej aplikácie. K dispozícii je 30 druhov okien, od poradia
+Nad obrazom možno otvoriť okná s tabuľkami a grafmi, takže *The Core* môže slúžiť ako hlavné pracovné miesto celej aplikácie. K dispozícii je 43 druhov okien, od poradia
 šampionátu cez kvalifikáciu a financie až po ľubovoľnú otázku ako graf. Okno pomenuje jeden riadok textu, napríklad *standings 2026 constructors*; ten istý riadok sa dá napísať do
 konzoly, poslať ako odkaz alebo uložiť v zostave okien. Hodnoty sa počítajú v prehliadači rovnakými funkciami ako na bežných stránkach a zhodu s poradím šampionátu overuje
 test. Ukázanie na jazdca ho zvýrazní vo všetkých oknách aj v obraze. Terminál prijíma viac príkazov za sebou, odovzdáva výsledok ďalej (napríklad *most wins | chart*)
@@ -656,6 +656,13 @@ a umožňuje pomenovať vlastné príkazy. Body možno vybrať rámom, výber sa
 Množstvo textu v obraze závisí od vzdialenosti kamery. Zďaleka sú viditeľné len názvy, pri priblížení pribudnú hlavné ukazovatele, potom hodnoty jednotlivých
 záznamov (napríklad umiestnenie) a nakoniec karty s poľami najbližších bodov. Otázka alebo meno sa v obraze rozsvieti už počas písania a čiara spojí napísaný
 text s bodom, ktorého sa týka.
+
+Otázku možno napísať aj bežnými slovami, napríklad *who can still win the title*. Ak riadok nie je menom ani presným dotazom, devätnásť pravidiel v ňom hľadá
+kľúčové slová a otvorí okno, ktoré na otázku odpovedá; konzola vždy vypíše, ako otázku prečítala. Ani tu nejde o jazykový model.
+
+**Jednotné rozhranie.** Bežné stránky a okná nad obrazom tvoria ten istý nástroj. Pod záhlavím každej stránky sa na širokej obrazovke kreslí stlmený graf kariéry, v ktorom
+svieti to, čoho sa stránka týka, a na dolnom okraji je konzola, ktorá otvára okná priamo nad stránkou. Stránky *Patterns* a *Compare seasons* sú okná
+usporiadané ako stránka, takže každý výpočet je v programe zapísaný len raz. Pozadie sa dá vypnúť v nastaveniach.
 
 Kariéru možno prehrať v čase s poradím šampionátu ku každému dňu, prejsť ako sprievodcu po scénach, pripnúť veci na nástenku s poznámkami a uložiť ako obrázok,
 video alebo tabuľku CSV. Pri importe obrazovka najprv ukazuje tabuľky uloženej hry, ktoré sa rozsvietia po prečítaní, a potom rast grafu podľa dátumu. Graf pri
@@ -877,6 +884,40 @@ od dvoch hodnôt, zmena $x_n - x_1$ od dvoch hodnôt a trend $b$ (smernica priam
 [28], v jednotkách parametra za kolo) od troch hodnôt, pretože priamka prechádzajúca dvoma bodmi ich vždy
 vystihuje presne a o trende nič nehovorí. Trend opisuje zobrazený úsek a nepredlžuje sa do budúcnosti.
 
+**Zmena poradia v pretekoch** (vypočítaná). Pre každé dve autá sa zistí, či do cieľa prišli v opačnom poradí, ako štartovali. Podiel takýchto dvojíc
+je normalizovaná Kemenyho vzdialenosť dvoch poradí, ktorú na meranie vyrovnanosti v pretekoch F1 používajú Petróczy a Csató [30]:
+
+```math
+D = \frac{\left|\{\, \{i, j\} : (g_i - g_j)(p_i - p_j) < 0 \,\}\right|}{\binom{n}{2}} \cdot 100\,\%,
+```
+
+kde $n$ je počet klasifikovaných áut so známou štartovou pozíciou, najmenej päť. Hodnota 0 % znamená poradie zo štartu, približne 50 % by dala náhoda. Nejde o počet predbehnutí,
+pretože poradie menia aj zastávky a odstúpenia iných. Rovnako sa porovnávajú konečné tabuľky dvoch sezón.
+
+**Hodnotenie Elo** (vypočítané, model tejto práce). Každý jazdec začína na 1500 bodoch a po každých pretekoch sa jeho hodnotenie $R_d$ zmení podľa toho, akú časť
+súperov porazil v porovnaní s očakávaním:
+
+```math
+E_{d,s} = \frac{1}{1 + 10^{(R_s - R_d)/400}}, \qquad
+\Delta R_d = K \left( \frac{w_d}{m} - \frac{1}{m}\sum_{s} E_{d,s} \right), \qquad K = 32,
+```
+
+kde $m$ je počet súperov a $w_d$ počet tých, ktorých jazdec porazil. Zovšeobecnením metódy Elo na preteky s viacerými účastníkmi sa zaoberá Powell [31]. Predvolene sa jazdec porovnáva len s
+klasifikovaným tímovým kolegom, pretože obaja majú rovnaký typ auta; pri porovnaní s celým štartovým poľom hodnotenie opisuje jazdca aj auto spolu. Hodnota $K$ je voľbou autora. Jej
+vplyv bol overený na kariére B: pri $K = 16$ si poradie vymení približne 10 % dvojíc jazdcov a pri $K = 64$ približne 16 %. Aplikácia túto citlivosť počíta pre každú kariéru a uvádza ju
+pri tabuľke. Hodnotenie nepochádza z hry a nie je predpoveďou.
+
+**Počet rovnocenných víťazov.** Vyrovnanosť sezóny vyjadruje index Laakso a Taagepera [32], pôvodne určený na počítanie politických strán:
+
+```math
+N = \frac{1}{\sum_i s_i^2},
+```
+
+kde $s_i$ je podiel jazdca na víťazstvách alebo podiel tímu na bodoch. Ak vyhráva stále ten istý, $N = 1$; ak si štyria rozdelia víťazstvá rovnomerne, $N = 4$.
+
+**Porovnanie sezón.** Dve sezóny jednej kariéry sa porovnávajú za rovnaký počet odjazdených kôl šampionátu $n = \min(n_1, n_2)$, pretože neskončená sezóna by voči celej vždy vyšla
+horšie. Porovnáva sa boj o titul, tabuľka, víťazi, zostavy tímov a okruhy; náskok lídra sa delí bodmi za víťazstvo v danej sezóne, aby boli porovnateľné aj rôzne bodovacie systémy.
+
 Ďalšie ukazovatele uvádza tabuľka 11.
 
 *Tabuľka 11: Ďalšie ukazovatele (výber, úplný zoznam v dokumentácii metodiky)*
@@ -890,6 +931,10 @@ vystihuje presne a o trende nič nehovorí. Trend opisuje zobrazený úsek a nep
 | Z kvalifikácie do cieľa | vypočítaný | $q_r - p_r$ pre dokončené preteky; na rozdiel od získaných pozícií sa penalizácia na štarte pripisuje jazdcovi |
 | Odjazdená dĺžka pretekov | vypočítaný | odjazdené kolá ÷ kolá víťaza × 100 %, pre každého štartujúceho |
 | Priemer cieľovej pozície za 3 kolá | vypočítaný | priemer dokončených pozícií v danom kole a dvoch predchádzajúcich; ak jazdec v danom kole nejazdil, hodnota chýba |
+| Hodnota miesta na štarte | vypočítaný | pre každé miesto na štarte podiel víťazstiev, pódií a bodovaných štartov a priemer bodov; rýchle autá štartujú vpredu, preto nejde o vplyv samotného miesta |
+| Body podľa iného obdobia | vypočítaný | cieľové pozície hlavných pretekov × body platné v danom období [33]; porovnáva stupnice, nie to, kto by vtedy vyhral |
+| Zisk v daždi a pri safety car | vypočítaný | priemer bodov na štart v takých pretekoch − priemer v ostatných, od troch štartov každého druhu |
+| Séria | vypočítaný | najdlhší neprerušený rad štartov, ktoré spĺňajú podmienku; preteky bez štartu sériu nepredlžujú ani neprerušujú |
 | Pohár mechanikov | vypočítaný z nameraných | súčet bodov za ocenenie najrýchlejšej zastávky v sezóne |
 | Stratený čas na zastávku | vypočítaný | súčet zdržaní pri chybách mechanikov ÷ všetky zastávky tímu |
 | Podiel odstúpení | vypočítaný | odstúpenia ÷ štarty s Wilsonovým intervalom; príčinu odstúpenia uložená hra neobsahuje |
@@ -964,10 +1009,11 @@ takže overujú aj obmedzenia a transakcie databázy (tabuľka 12).
 | Register polí | každý stĺpec čítaný adaptérom má záznam v registri, dátový slovník zodpovedá registru |
 | Vyhľadávanie | index vyhľadávania obsahuje len záznamy aktuálneho pracovného priestoru |
 | Parametre a zistenia | body v kole so šprintom, poradie po kole, odstupy len z časov kôl, medzery pri nedokončených pretekoch, kvartily, štatistiky za úsek (smerodajná odchýlka, zmena, trend), zistenia len nad minimálnou vzorkou |
-| The Core | čítanie otázok a odmietnutie nečitateľných, rozdiel medzi nulou a chýbajúcou hodnotou, zúženie na sezónu, okruh a tím, prstenec z výsledkov, spojenia medzi uzlami, zistenia len z dostatočného počtu záznamov, oddelenie pracovných priestorov, zhoda grafu z prehliadača s grafom z databázy, príkazy, nástenka, sprievodca, každé okno vo všetkých kartách a v troch okamihoch kariéry, rozloženie okien bez medzier a prekrytí, terminál, význam polohy v nových usporiadaniach, výber bodov |
+| The Core | čítanie otázok a odmietnutie nečitateľných, rozdiel medzi nulou a chýbajúcou hodnotou, zúženie na sezónu, okruh a tím, prstenec z výsledkov, spojenia medzi uzlami, zistenia len z dostatočného počtu záznamov, oddelenie pracovných priestorov, zhoda grafu z prehliadača s grafom z databázy, príkazy, nástenka, sprievodca, každé okno vo všetkých kartách a v troch okamihoch kariéry, rozloženie okien bez medzier a prekrytí, terminál, význam polohy v nových usporiadaniach, výber bodov, otázky bežnými slovami |
+| Vzory a sezóny | hodnotenie Elo, súboje, série, zmena poradia, body iných období, dážď, forma, porovnanie sezón: zhody, odstúpenia, malé vzorky, chýbajúce štartové pozície |
 | Farby a najlepšia hodnota | rozlíšiteľnosť farieb tímov aj po simulácii porúch farebného videnia, rôzne farby pre kolegov z tímu, určenie najlepšej hodnoty pri zhode |
 
-Stav k 23. 12. 2026: **309 automatických testov prešlo**, z toho tri na reálnej uloženej hre. Tieto testy sa spúšťajú
+Stav k 23. 12. 2026: **331 automatických testov prešlo**, z toho tri na reálnej uloženej hre. Tieto testy sa spúšťajú
 len lokálne cez premennú prostredia `F1M24_SAMPLE_SAV`, pretože uložená hra sa považuje za súkromné údaje používateľa
 a do repozitára sa neukladá. Pri každej verzii sa okrem toho kontrolujú typy (`tsc`), štýl kódu (ESLint) a produkčné
 zostavenie a pred vydaním sa stránky skontrolujú v prehliadači skriptom Playwright (mimo repozitára).
@@ -1036,7 +1082,7 @@ kariéry a zobrazí z nej overiteľné štatistiky. Tabuľka 14 sumarizuje splne
 | 3. Transakčný import s overením | splnený: schéma Zod, relačné kontroly, jedna transakcia, kontrola voči tabuľke šampionátu z hry |
 | 4. Štatistické ukazovatele | splnený: zdokumentované vzorce, rozlíšenie nameraných a vypočítaných hodnôt, chýbajúca hodnota nie je nula |
 | 5. Webové rozhranie | splnený: verejná aplikácia s analytickým pracovným priestorom, porovnaniami a prevádzkovými údajmi tímov |
-| 6. Oddelenie dát a testovanie | splnený: súkromné pracovné priestory, 266 automatických testov |
+| 6. Oddelenie dát a testovanie | splnený: súkromné pracovné priestory, 331 automatických testov |
 | 7. Strojové učenie a predikcie | čiastočne splnený: teória a návrh (1.6, 2.6, 2.7), implementácia zostáva na ďalší vývoj |
 
 Analýzou formátu sa zistilo, že uložená hra obsahuje komprimované databázy SQLite, z ktorých aplikácia číta
@@ -1116,6 +1162,14 @@ Bibliografické údaje zdrojov [2], [3], [10]–[12], [21]–[25] a [29] boli ov
     Dostupné na: https://www.itl.nist.gov/div898/handbook/
 29. BROWN, L. D., CAI, T. T., DASGUPTA, A. Interval Estimation for a Binomial Proportion. *Statistical Science*, 2001,
     roč. 16, č. 2, s. 101–133. DOI 10.1214/ss/1009213286.
+30. PETRÓCZY, D. G., CSATÓ, L. *Ranking-based competitive balance measures in Formula One* [online]. arXiv, 2026.
+    Dostupné na: https://arxiv.org/abs/2607.23303 [cit. 23. 12. 2026].
+31. POWELL, B. Generalizing the Elo rating system for multiplayer games and races: why endurance is better than speed.
+    *Journal of Quantitative Analysis in Sports*, 2023, roč. 19, č. 3, s. 223–243. Dostupné aj na: https://eprints.whiterose.ac.uk/200471
+32. LAAKSO, M., TAAGEPERA, R. "Effective" Number of Parties: A Measure with Application to West Europe. *Comparative Political
+    Studies*, 1979, roč. 12, č. 1, s. 3–27.
+33. Motor Sport Magazine. *F1 points system: how it works and what has changed* [online]. Dostupné na:
+    https://www.motorsportmagazine.com/articles/single-seaters/f1/f1-points-system-how-it-works-and-what-has-changed [cit. 23. 12. 2026].
 
 Zoznam konzultovaných technických zdrojov s poznámkou, čo sa z nich prevzalo, je v
 [`docs/RESEARCH_SOURCES.md`](docs/RESEARCH_SOURCES.md).

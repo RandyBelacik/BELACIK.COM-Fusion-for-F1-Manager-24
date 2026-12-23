@@ -24,7 +24,7 @@ One thing does not come from the save: the globe needs the places and outlines o
 
 ## Formations
 
-The same points in eleven arrangements. In each, position has a meaning; it is written under the name of the formation.
+The same points in twelve arrangements. In each, position has a meaning; it is written under the name of the formation.
 
 | Formation | Reads |
 |---|---|
@@ -38,12 +38,13 @@ The same points in eleven arrangements. In each, position has a meaning; it is w
 | Dial | One ring per season, the oldest inside, January at the top. Within a ring: the finishing place, winners outside. The same angle is the same day of the year, so seasons can be compared |
 | Ridge | Across: race weekends. Into the depth: drivers, the best at the back. Height: points of the race. In front: the constructors and what is dated |
 | Space | Every race result between three axes of your choice out of twelve: date, round, season, finish, grid, places gained, points of the race, points in the championship, overtakes, driver, constructor, circuit. The lines follow each driver from race to race. A result that lacks one of the three stands outside; the line under the axes says how many have all three |
+| Collider | One disc per season on a common axis, the newest in front. In a disc: the day of the year around it, the finishing place from the middle outwards, winners at the axis. The coil around holds everything else by date, the rod in the axis the present state |
 | Archive | One dot for each field of the save, by subject. Pink: read by Fusion. Blue: not read |
 
 The time before the career is a family of its own, with a place outside the shape, because the axis of time begins with the career:
 a tilted orbit around the reactor (clockwise by date, the better place inside), a root under the floor of the vortex (the winner at its tip), clouds outside the
 constructors of the cortex, a coil above the helix, points under the ground of the globe at their circuits, a strip below the wall, and a place
-outside the city, the dial and the ridge.
+outside the city, the dial, the ridge and the collider.
 It is drawn only while it is shown, and never during a replay, the show or a single year.
 
 Light adds up, so where many points share one spot each is dimmed by the number of its neighbours; brightness of a crowded
@@ -59,12 +60,13 @@ and pace, never a position.
 
 ## Windows
 
-A window shows what a page of the application shows, worked out in the browser from the graph (`lib/core/screens`). There are 30:
+A window shows what a page of the application shows, worked out in the browser from the graph (`lib/core/screens`). There are 43 kinds:
 
 | Group | Windows |
 |---|---|
 | Championship | Career, standings, results grid, calendar, race weekend, driver, constructor, circuits, before the career |
-| Analysis | Qualifying and sprint qualifying, analysis of any measure by round, teammates, reliability, sponsor targets, comparison of up to four, comparison with another save |
+| Analysis | Qualifying and sprint qualifying, analysis of any measure by round, teammates, reliability, sponsor targets, comparison of up to four, two seasons, comparison with another save |
+| Patterns | Title race, Elo rating, form, duels, grid value, order changes, points systems, balance of power, rain and safety cars, circuit form, streaks, ages |
 | People | Contracts and market, driver ratings, staff, career states, career records |
 | Operations | Car values, car development, finances, facilities, board objectives, pit crews |
 | Anything | Two measures against each other, any question as a chart, any records with every field |
@@ -75,11 +77,28 @@ A window shows what a page of the application shows, worked out in the browser f
 - Figures come from the functions in `lib/analytics` that the pages use, and a test compares them with the standings.
 - **Layout** (`lib/core/windows.ts`): side by side, one large, columns or on top of each other; moved and resized by hand or with the arrow keys,
   put down into the bar, filled, up to twelve. A window dragged to an edge takes that half or corner. On a phone one fills the area and the bar changes between them.
-- **Ready sets**: race control, garage, office, paddock and record book. Own sets are kept under a name in the browser.
+- **Ready sets**: race control, garage, office, paddock, analyst, two seasons and record book. Own sets are kept under a name in the browser.
 - Pointing at a driver, race or constructor lights the same one in every window and in the picture. A click opens its file, a row leads to its stored record.
 - Charts have a crosshair with every value, a legend that isolates, zoom by dragging, and the numbers behind them as a table. Tables sort, search and keep the name
   in view. Everything can be saved as CSV or a picture, or copied as text or as a link.
 - During a replay, or with a part of the career, the windows show the career as it stood on that day.
+
+### Patterns
+
+The windows of this group read results together instead of one by one. The page `/patterns` shows the same windows without the picture. The formulas are in
+[ANALYTICS_METHODOLOGY.md](ANALYTICS_METHODOLOGY.md#patterns); three need a word here:
+
+- **Elo rating** is a model of this project and no value of the game. By default a driver is compared with teammates only, who had the same model of car. How far one
+  race moves a rating (32) is a choice; the window says how many pairs of drivers would change places with half and with twice that step.
+- **Points systems** apply the points of another era to the finishing places of the main races. Everyone would have raced differently under other
+  points, so this compares scales and claims nothing about who would have been champion then. When the sprints alone make the difference, the Core says that instead.
+- **Rain and safety cars** needs three starts of each kind, and shows how many there were.
+
+### Two seasons
+
+`2027 vs 2028` or *Compare seasons* (`lib/core/screens/seasons.ts`, page `/compare/seasons`) puts two seasons of one career side by side: a sheet of both, round by round, the
+championship, who gained, line-ups, circuits, and every season in one table. By default only the rounds that both have run count, because a running season always loses
+against a finished one. The switch *All of each* takes everything. In the picture the first season has the accent and the second its counter-colour.
 
 ### Two saves
 
@@ -124,7 +143,8 @@ its value goes.
 
 - **A line being typed** (`lib/core/sense.ts`, `components/core/seek.ts`), in the console or in the search of the site, lights up what it means before `Enter`, and a line
   runs from the word to the point. Names come first; otherwise the line is asked as it stands. The status line says the same in words.
-- **A name under the pointer**, in a window, a list or the search, is joined to its point in the same way.
+- **A name under the pointer**, in a window, a list or the search, is joined to its point in the same way. A driver or constructor under the pointer shows the last 16 races as bars.
+- **A light** runs along the lines of what is chosen, from the first record to the last.
 - **The timeline** names the day, the race and the number of records under the pointer and shows that race.
 - **An answer** lights up in the order of its dates. A window that comes to the front sends one wave from the first thing it is about.
 - Reduced motion and *Motion: Off* leave the light and take away the lines and waves.
@@ -139,7 +159,8 @@ its value goes.
 - **Letting go.** A second click on the same thing, a click on empty space, the cross of its chip, *Clear* and `Esc` all let go. Every
   restriction (choice, year, hidden family, isolation, replay) has a chip above the picture with its own cross.
 - `Shift` and a click on a second thing compares two of a kind, or finds the chain between two that differ.
-- **What stands out** (`lib/core/about.ts`) are rules for one driver, constructor, race, circuit, season or person. A click lights up the
+- **Windows about it** stand in every file: what is open in one press.
+- **What stands out** (`lib/core/about.ts`, `found.ts`) are rules for one driver, constructor, race, circuit, season or person. A click lights up the
   records behind it. The charts (`profile.ts`) use the metric functions of the pages.
 - **Board**: things, questions and single records can be pinned with a note. The board lists what the pinned things have in common
   or the chain between them, and can be copied or saved as Markdown. Pins are kept in the browser, by content and not by row number.
@@ -149,8 +170,8 @@ its value goes.
 - What is open stays open while other pages are visited: a link from a page adds to it. A reload keeps only what the address names.
 - The built Core is kept in memory. Coming back shows it at once and asks the server again; it is built anew only if the career changed.
   The address names the thing or question in view and can be shared inside the workspace.
-- **Findings** are rules over stored records (`lib/core/signals.ts`), such as the longest run in the points. Each states its
-  rule, lights up the records it rests on, and stays silent without enough of them.
+- **Findings** are rules over stored records (`lib/core/signals.ts`, `found.ts`), such as the longest run in the points, the race that turned the grid around most or a title that sprints decided. Each states its
+  rule, lights up the records it rests on, and stays silent without enough of them. Where a window shows more, the finding opens it.
 - The index counts which things were opened; *Drift* goes to one that was not. The count is kept in the browser.
 - The timeline replays the career; only records up to the chosen date are drawn, and the panel shows the last race and the championship
   as it stood on that day. Files and answers keep covering the whole
@@ -172,6 +193,12 @@ The first tab of a driver, constructor, race and season and the overview carry u
 (`core/core-notes.tsx`). They are computed in the browser when the strip comes near the window, from the same graph and rules, and
 open the Core with the records lit. Global search answers a question of two words or more in its first line with the same console.
 
+**The Core stands behind every page** (`components/core/deck.tsx`, `backdrop.tsx`). It is loaded after the page, on wide windows only, without names and dimmed, and lights what the page is about: a
+driver in the colour of the constructor, a race, a season. A name under the pointer lights up in it. *Settings* switches it off; it also stays away when the browser asks for less data.
+
+**The line at the lower edge** of every page is the console of the Core. A window it opens stands over the page, `Esc` puts it away, and the same windows are open in the Core. What
+only the Core can do, such as a shape or a replay, leads there and is carried out.
+
 Every page about the career has its place in the Core (`lib/core/place.ts`, checked by a test): *In the Core* in the top bar, or the full stop key, opens
 the same content as windows. The global search lists the windows too.
 
@@ -180,6 +207,10 @@ the same content as windows. The global search lists the windows too.
 `lib/core/ask.ts` matches words to names, measures and fields of the career. The answer always says how the line was
 understood. **A line is answered whole or refused**: when one word has no meaning, or a measure does not know the season,
 circuit or person asked for, the console names that part and offers the line without it. Nothing is dropped silently.
+
+**Everyday words** (`lib/core/meant.ts`) come last: when a line is neither a name nor a query, nineteen rules look for words such as *rain*, *in a row* or *still win the title* and open the window that answers.
+`who can still win the title` becomes `title race`, and the console says so (*Read as: title race 2028*). Two years of the career in a line, such as `2026 or 2027`, open the two seasons side by side. The search
+of the site and links do the same. A line that no rule knows is refused as before.
 
 - A count of nothing is zero only for those who have records it could have counted. Otherwise the value is missing.
 - When the save holds only a part of the career for a measure (qualifying and pit stops of past seasons are deleted by the
@@ -192,6 +223,8 @@ circuit or person asked for, the console names that part and offers the line wit
 | `most wins 2025`, `average grid monza` | Ranking of a measure with filters |
 | `<name> pit stops by race` | One constructor or driver, grouped |
 | `<name> vs <name>` | Head to head over shared races |
+| `2026 vs 2027` | Two seasons side by side |
+| `who beats whom`, `longest streak`, `who is best in the rain` | The window that answers it |
 | `<name> > <name>` | Shortest chain of records between two things |
 | `my team points this season`, `last race winner` | Words that stand for something of this career |
 | `most wins in the rain`, `sprint wins`, `wins at spa` | Weather, sprints and circuits as conditions |
