@@ -32,15 +32,20 @@ function PendingHint() {
 function RailItem({ link, pathname, onNavigate, muted, to = same }: { link: NavLink; pathname: string; onNavigate?: () => void; muted?: boolean; to?: ToHref }) {
   const here = isActive(pathname, link.href);
   const Icon = link.icon;
+  // Twenty pages stand in the rail: each is fetched ahead once the pointer or the focus reaches its link, not all at once.
+  const [near, setNear] = useState(false);
   return (
     <li>
       <Link
+        prefetch={near ? null : false}
+        onPointerEnter={() => setNear(true)}
+        onFocus={() => setNear(true)}
         href={to(link.href)}
         onClick={onNavigate}
         aria-current={here ? "page" : undefined}
         title={link.description ? `${link.label}: ${link.description}` : link.label}
         className={clsx(
-          "relative flex h-9 items-center gap-2.5 lg:h-7 rounded-sm px-2.5 text-[13px] transition-colors duration-100",
+          "relative flex h-9 items-center gap-2.5 lg:h-7 [@media(max-height:960px)]:lg:h-6.5 rounded-sm px-2.5 text-[13px] transition-colors duration-100",
           here ? "bg-elevated font-medium text-fg" : muted ? "text-fg-3 opacity-60 hover:bg-elevated/60 hover:text-fg-2 hover:opacity-100" : "text-fg-2 hover:bg-elevated/60 hover:text-fg",
         )}
       >

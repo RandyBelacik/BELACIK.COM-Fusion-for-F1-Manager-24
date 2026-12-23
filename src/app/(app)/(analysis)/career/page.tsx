@@ -115,6 +115,7 @@ async function Career({ searchParams }: { searchParams: PageProps<"/career">["se
               <Panel
                 level="primary"
                 title="Mean of attributes"
+                chart="attribute-means"
                 subtitle={`${everyone ? "All drivers" : "Drivers with a race seat"}, largest change first`}
                 actions={rated.length > listed.length || everyone ? <ButtonLink href={`${base}&tab=drivers${everyone ? "" : "&who=all"}`}>{everyone ? "Race seats only" : `Show all ${rated.length}`}</ButtonLink> : undefined}
                 source="Hollow: older state, filled: newer state. Calculated as the mean of the stored attributes on a scale of 0 to 100; every attribute counts the same."

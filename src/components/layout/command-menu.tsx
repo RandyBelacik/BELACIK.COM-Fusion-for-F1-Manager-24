@@ -2,13 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { CalendarDays, CornerDownLeft, Flag, History, Keyboard, LayoutGrid, Search, Shield, User } from "lucide-react";
+import { CarFront, CalendarDays, CornerDownLeft, Flag, History, Keyboard, LayoutGrid, Search, Shield, User, type LucideIcon } from "lucide-react";
 import clsx from "clsx";
 import type { SearchItem } from "@/services/data";
 import { ALL_GROUPS } from "./nav";
+import { CAR_PARTS } from "./car-parts";
 import { readRecent, type RecentVisit } from "./record-visit";
 
-type Item = { kind: SearchItem["kind"] | "page" | "action" | "recent"; label: string; detail: string; href?: string; action?: "help"; keywords: string; career?: number; id?: number };
+type Item = { kind: SearchItem["kind"] | "page" | "action" | "recent"; label: string; detail: string; href?: string; action?: "help"; keywords: string; career?: number; id?: number; icon?: LucideIcon; /** Listed only for a search that matches it. */ whenAsked?: boolean };
 
 const GROUPS: { kind: Item["kind"]; label: string }[] = [
   { kind: "recent", label: "Recently viewed" },
@@ -22,13 +23,14 @@ const GROUPS: { kind: Item["kind"]; label: string }[] = [
 const ICON = { recent: History, page: LayoutGrid, season: CalendarDays, race: Flag, driver: User, team: Shield, action: Keyboard } as const;
 
 const PAGES: Item[] = [
-  ...ALL_GROUPS.flatMap((n) => n.children.map((c) => ({ label: `${n.label}: ${c.label}`, href: c.href, detail: c.description ?? c.href, words: c.keywords ?? "" }))),
+  ...ALL_GROUPS.flatMap((n) => n.children.map((c) => ({ label: `${n.label}: ${c.label}`, href: c.href, detail: c.description ?? c.href, words: c.keywords ?? "", icon: c.icon }))),
+  ...CAR_PARTS.map((p) => ({ label: `Car engineering: ${p.label}`, href: `/car?part=${p.id}`, detail: "Values, rank and meaning of the part", words: "car part value", icon: CarFront, whenAsked: true })),
   { label: "Documentation", href: "/docs", words: "help guide save location where how" },
   { label: "Documentation: Methodology", href: "/docs/methodology", words: "formulas definitions metrics how calculated" },
   { label: "Documentation: Data reference", href: "/docs/data", words: "fields available missing limits lap times telemetry" },
   { label: "About the project", href: "/about" },
   { label: "Product home", href: "/" },
-].map((p: { label: string; href: string; detail?: string; words?: string }) => ({ kind: "page" as const, label: p.label, href: p.href, detail: p.detail ?? p.href, keywords: `${p.label} ${p.words ?? ""}` }));
+].map((p: { label: string; href: string; detail?: string; words?: string; icon?: LucideIcon; whenAsked?: boolean }) => ({ kind: "page" as const, label: p.label, href: p.href, detail: p.detail ?? p.href, keywords: `${p.label} ${p.words ?? ""}`, icon: p.icon, whenAsked: p.whenAsked }));
 
 /** "g" followed by a key jumps to a section (shown in the shortcuts dialog). */
 export const GO_KEYS: Record<string, { href: string; label: string }> = {
@@ -142,11 +144,11 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
     const career = index?.find((i) => i.kind === "season" && i.id === season)?.career;
     const near = (it: Item) => (career != null && it.career === career ? 0.5 : 0) + (it.kind === "season" && it.id === season ? 0.25 : 0);
     const score = (it: Item) => {
-      if (!terms.length) return it.kind === "page" || it.kind === "action" || it.kind === "recent" ? 1 : 0;
+      if (!terms.length) return (it.kind === "page" && !it.whenAsked) || it.kind === "action" || it.kind === "recent" ? 1 : 0;
       const label = it.label.toLowerCase();
       const words = `${label} ${it.keywords.toLowerCase()}`.split(/[\s,]+/);
       if (!terms.every((t) => label.includes(t) || words.some((w) => w.startsWith(t)))) return 0;
-      return near(it) + terms.reduce((n, t) => n + (words.some((w) => w.startsWith(t)) ? 3 : 1), 0) + (label === q ? 6 : label.startsWith(q) ? 3 : 0);
+      return near(it) + terms.reduce((n, t) => n + (words.some((w) => w.startsWith(t)) ? 3 : 1), 0) + (label === q ? 6 : label.startsWith(q) ? 3 : label.includes(q) ? 1 : 0);
     };
     const found = GROUPS.map((g) => {
       const scored = all
@@ -229,7 +231,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
               <p className="px-2 pb-1 pt-2 text-xs font-semibold text-fg-3">{g.label}</p>
               {g.items.map((it, ii) => {
                 const i = offsets[gi] + ii;
-                const Icon = ICON[it.kind];
+                const Icon = it.icon ?? ICON[it.kind];
                 return (
                   <div
                     key={`${it.kind}-${it.label}-${it.href ?? ""}`}

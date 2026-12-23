@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { Plus, X } from "lucide-react";
 import clsx from "clsx";
+import { teamColor } from "@/lib/color";
 
 export type PickerOption = {
   id: number;
@@ -38,7 +39,7 @@ export function EntityPicker({ options, selected, max = 5, noun }: { options: Pi
         if (!o) return null;
         return (
           <span key={id} className="inline-flex h-8 items-center gap-2 rounded border border-line-strong bg-elevated pl-2 pr-1 text-[13px]">
-            <span className="h-3.5 w-1 rounded-full" style={{ background: o.color ?? "var(--color-fg-3)" }} aria-hidden />
+            <span className="h-3.5 w-1 rounded-full" style={{ background: teamColor(o.color) }} aria-hidden />
             {o.label}
             <button
               type="button"

@@ -40,7 +40,7 @@ export function TeamSeason({ teamId, ov, seasonId, stops }: { teamId: number; ov
         </div>
         <div className="space-y-6">
           <Gap teamId={teamId} ov={ov} />
-          <Panel title="Points by driver" source={lead?.substitution ? "More than two drivers raced or one missed a fifth of the rounds, so the shares do not compare equal seasons." : undefined}>
+          <Panel chart="points-by-driver" title="Points by driver" source={lead?.substitution ? "More than two drivers raced or one missed a fifth of the rounds, so the shares do not compare equal seasons." : undefined}>
             <BarRows
               labelWidth="9rem"
               rows={drivers.map((d) => ({ key: d.driverId, label: ov.short.get(d.driverId) ?? "—", href: `/drivers/${d.driverId}?season=${seasonId}`, value: d.points, text: fmtPoints(d.points), sub: d.share == null ? undefined : fmtPercent(d.share, 0) }))}

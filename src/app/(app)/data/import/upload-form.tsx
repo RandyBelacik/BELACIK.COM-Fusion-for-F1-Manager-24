@@ -1,199 +1,219 @@
 "use client";
 
-import Link from "next/link";
-import { startTransition, useActionState, useRef, useState } from "react";
-import { FileUp, Loader2, TriangleAlert } from "lucide-react";
 import clsx from "clsx";
+import { FileUp, RotateCcw, TriangleAlert, X } from "lucide-react";
+import Link from "next/link";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { ImportReportView } from "@/components/data/import-report";
 import { StatusBadge } from "@/components/ui/badge";
 import { ButtonLink, buttonClass } from "@/components/ui/misc";
-import { fmtBytes, fmtNumber } from "@/lib/format";
-import { gzipJson, parseSaveInBrowser, SaveParseError, type ParseProgress } from "@/ingestion/browser/parse-save";
+import { gzipJson, ImportCancelled, parseSaveInBrowser, SaveParseError } from "@/ingestion/browser/parse-save";
 import { putLocalSave } from "@/ingestion/browser/local-saves";
+import { advance, endRun, STAGES, startRun, type RunState, type StageId } from "@/ingestion/browser/stages";
+import { fmtBytes, fmtNumber } from "@/lib/format";
 import { importParsedAction, type UploadState } from "../actions";
+import { CarOutline, StageList } from "./import-run";
 
-const STEP_LABELS: Record<ParseProgress["step"], string> = {
-  hashing: "Reading file…",
-  unpacking: "Unpacking save…",
-  reading: "Reading tables…",
-};
+type Problem = { message: string; details: string[]; importId?: number | null; stored?: string };
+const now = () => performance.now();
 
+/**
+ * Import of one save. Reading happens in a Web Worker and can be cancelled at any point; storing is one transaction on
+ * the server and cannot, so the page says so instead of offering a button that would only hide the answer.
+ */
 export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: number }) {
-  const [state, action, uploading] = useActionState<UploadState, FormData>(importParsedAction, {});
   const [file, setFile] = useState<File | null>(null);
   const [career, setCareer] = useState("");
   const [keep, setKeep] = useState(false);
   const [kept, setKept] = useState<string | null>(null);
-  const [progress, setProgress] = useState<ParseProgress | null>(null);
-  const [parseError, setParseError] = useState<{ message: string; details: string[] } | null>(null);
-  const pending = uploading || progress !== null;
+  const [run, setRun] = useState<RunState | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [outcome, setOutcome] = useState<UploadState["outcome"]>();
+  const [dragging, setDragging] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const abort = useRef<AbortController | null>(null);
+  useEffect(() => () => abort.current?.abort(), []);
 
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!file) return;
-    setParseError(null);
+  const busy = run != null && !run.end;
+  const tooLarge = file != null && file.size > maxBytes;
+  const choose = (f: File | null) => {
+    if (busy || !f) return;
+    setFile(f);
+    setRun(null);
+    setProblem(null);
+    setOutcome(undefined);
+  };
+
+  async function start() {
+    if (!file || busy || tooLarge) return;
+    const stopper = new AbortController();
+    abort.current = stopper;
+    setProblem(null);
+    setOutcome(undefined);
     setKept(null);
-    setProgress({ type: "progress", step: "hashing" });
+    setRun(startRun(now()));
+    const enter = (step: { stage: StageId; done?: number; total?: number }) => setRun((r) => r && advance(r, step, now()));
+    const stop = (end: NonNullable<RunState["end"]>) => setRun((r) => r && endRun(r, end, now()));
+    const form = new FormData();
     try {
-      const { dataset, sha256 } = await parseSaveInBrowser(file, career.trim() || undefined, setProgress);
+      const { dataset, sha256 } = await parseSaveInBrowser(file, career.trim() || undefined, (p) => enter({ stage: p.step, done: p.done, total: p.total }), stopper.signal);
+      enter({ stage: "packing" });
       // Storage can be refused (private window, full disk); the import does not depend on it.
       if (keep) await putLocalSave(file, sha256).then(() => setKept(sha256), () => undefined);
-      const form = new FormData();
       form.set("dataset", await gzipJson(dataset), "dataset.json.gz");
       form.set("sha256", sha256);
       form.set("filename", file.name);
       form.set("fileBytes", String(file.size));
-      startTransition(() => action(form));
+      if (stopper.signal.aborted) throw new ImportCancelled();
     } catch (err) {
-      setParseError(
-        err instanceof SaveParseError
-          ? { message: err.message, details: err.details }
-          : { message: "The save could not be read in this browser.", details: [] },
-      );
-    } finally {
-      setProgress(null);
+      if (err instanceof ImportCancelled) return stop("cancelled");
+      setProblem(err instanceof SaveParseError ? { message: err.message, details: err.details } : { message: "The save could not be read in this browser.", details: [] });
+      return stop("failed");
     }
+    enter({ stage: "storing" });
+    startTransition(async () => {
+      try {
+        const answer = await importParsedAction({}, form);
+        const ok = answer.outcome != null && answer.outcome.status !== "failed";
+        startTransition(() => {
+          setOutcome(answer.outcome);
+          if (answer.error) setProblem({ message: answer.error, details: [] });
+          else if (answer.outcome?.status === "failed") setProblem({ message: answer.outcome.error, details: answer.outcome.details, importId: answer.outcome.importId });
+          stop(ok ? "finished" : "failed");
+        });
+      } catch {
+        startTransition(() => {
+          setProblem({ message: "The connection was lost while the career was being stored.", details: [], stored: "It is stored completely or not at all. Try again: a file that did arrive is recognised and changes nothing." });
+          stop("failed");
+        });
+      }
+    });
   }
-  const [dragging, setDragging] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  const tooLarge = file != null && file.size > maxBytes;
-  const outcome = state.outcome;
 
+  const failedStage = run?.end === "failed" ? STAGES.find((s) => s.id === run.stage) : null;
   return (
-    <div className="space-y-4">
-      <form onSubmit={submit} className="space-y-4">
+    <div className="space-y-5">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void start();
+        }}
+        className="space-y-4"
+      >
         <div
           onDragOver={(e) => {
             e.preventDefault();
-            setDragging(true);
+            if (!busy) setDragging(true);
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={(e) => {
             e.preventDefault();
             setDragging(false);
-            const f = e.dataTransfer.files[0];
-            if (f && input.current) {
-              const dt = new DataTransfer();
-              dt.items.add(f);
-              input.current.files = dt.files;
-              setFile(f);
-            }
+            if (enabled) choose(e.dataTransfer.files[0] ?? null);
           }}
-          className={clsx(
-            "relative flex flex-col items-center justify-center rounded border border-dashed px-6 py-10 text-center transition-colors duration-150 focus-within:border-accent",
-            dragging
-              ? "border-accent bg-accent-dim"
-              : "border-line-strong bg-panel hover:border-fg-3",
-          )}
+          className={clsx("drop-bay relative border transition-colors duration-150 focus-within:border-accent", dragging ? "border-plate bg-accent-dim" : "border-line-strong bg-bg-2", !busy && !run && "hover:border-fg-3")}
         >
-          <FileUp aria-hidden className="mb-2 size-5 text-fg-3" strokeWidth={1.75} />
-          <label htmlFor="file" className="cursor-pointer text-[15px] font-semibold text-accent after:absolute after:inset-0 hover:underline">
-            {dragging ? "Drop to select this file" : "Choose a save file"}
-          </label>
-          <span className="mt-1 text-xs text-fg-3">or drop it here. An F1 Manager 24 .sav or an extracted SQLite database, up to {fmtBytes(maxBytes)}.</span>
+          <CarOutline run={run} className={clsx("mx-auto w-full max-w-[44rem] px-4 pt-4", dragging && "is-ready")} />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-panel px-4 py-3">
+            <div className="min-w-0 flex-1 basis-60">
+              <label htmlFor="file" className={clsx("block truncate text-[15px] font-semibold", !busy && enabled && "cursor-pointer after:absolute after:inset-0 hover:underline")}>
+                {dragging ? "Drop to select this file" : (file?.name ?? "Choose a save file or drop it here")}
+              </label>
+              <span className={clsx("num mt-0.5 block text-xs", tooLarge ? "text-neg" : "text-fg-3")}>
+                {file ? `${fmtBytes(file.size)}${tooLarge ? `, larger than the limit of ${fmtBytes(maxBytes)}` : ""}` : `F1 Manager 24 save (.sav) or its SQLite database, up to ${fmtBytes(maxBytes)}`}
+              </span>
+            </div>
+            <span className="relative flex gap-2">
+              {busy ? (
+                // Keys keep the two buttons apart: a reused element would turn into the submit button within its own click.
+                <button key="cancel" type="button" className={buttonClass("secondary")} disabled={run.stage === "storing"} onClick={() => abort.current?.abort()}>
+                  <X className="size-4" /> Cancel
+                </button>
+              ) : (
+                <button key="start" type="submit" disabled={!enabled || !file || tooLarge} className={buttonClass("primary")}>
+                  {run?.end === "failed" || run?.end === "cancelled" ? <RotateCcw className="size-4" /> : <FileUp className="size-4" />}
+                  {run?.end === "failed" || run?.end === "cancelled" ? "Try again" : "Import"}
+                </button>
+              )}
+            </span>
+          </div>
           <input
             ref={input}
             id="file"
             name="file"
             type="file"
             className="sr-only"
-            disabled={!enabled || pending}
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            disabled={!enabled || busy}
+            onChange={(e) => {
+              choose(e.target.files?.[0] ?? null);
+              e.target.value = ""; // the same file can be chosen again
+            }}
           />
-          {file && (
-            <div
-              className={clsx(
-                "relative mt-4 inline-flex items-center gap-2 rounded-sm border bg-panel px-2.5 py-1 font-mono text-xs",
-                tooLarge ? "border-neg/40 text-neg" : "border-line text-fg-2",
-              )}
-            >
-              <span className={clsx("size-1.5 rounded-full", tooLarge ? "bg-neg" : "bg-pos")} aria-hidden />
-              {file.name}, {fmtBytes(file.size)}
-              {tooLarge && ", too large"}
-            </div>
-          )}
         </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex min-w-64 flex-1 flex-col gap-1">
-            <span className="text-xs font-medium text-fg-2">Career name (optional)</span>
-            <input
-              name="career"
-              maxLength={80}
-              value={career}
-              onChange={(e) => setCareer(e.target.value)}
-              placeholder="Defaults to your team's name"
-              disabled={!enabled || pending}
-              className="field h-9"
-            />
-          </label>
-          <button type="submit" disabled={!enabled || pending || !file || tooLarge} className={buttonClass("primary")}>
-            {pending ? <Loader2 className="size-4 animate-spin" /> : <FileUp className="size-4" />}
-            {progress ? STEP_LABELS[progress.step] : uploading ? "Saving…" : "Import"}
-          </button>
-        </div>
-        <p className="text-xs text-fg-3">The name is a label. Saves of the same career are recognised without it.</p>
-        <label className="flex items-start gap-2 text-[13px] text-fg-2">
-          <input type="checkbox" className="mt-0.5 size-4 accent-accent-fill" checked={keep} disabled={!enabled || pending} onChange={(e) => setKeep(e.target.checked)} />
-          <span>
-            Keep a copy of the file in this browser for the Data explorer. <span className="text-fg-3">Leave it off on a shared computer.</span>
-          </span>
-        </label>
+        {!run && (
+          <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+            <label className="flex flex-col gap-1">
+              <span className="text-[13px] font-semibold">Career name (optional)</span>
+              <input name="career" maxLength={80} value={career} onChange={(e) => setCareer(e.target.value)} placeholder="Your constructor's name" disabled={!enabled} className="field h-9" />
+              <span className="text-xs text-fg-3">A label only. Saves of the same career are recognised without it.</span>
+            </label>
+            <label className="flex items-start gap-2 text-[13px] text-fg-2 md:pt-6">
+              <input type="checkbox" className="mt-0.5 size-4 accent-accent" checked={keep} disabled={!enabled} onChange={(e) => setKeep(e.target.checked)} />
+              <span>
+                Keep a copy of the file in this browser for the Data explorer. <span className="text-fg-3">Leave it off on a shared computer.</span>
+              </span>
+            </label>
+          </div>
+        )}
       </form>
 
-      {parseError && (
-        <div role="alert" className="rounded-sm border border-neg/40 p-3 text-[13px]">
-          <div className="flex items-center gap-2 font-medium text-neg">
-            <TriangleAlert className="size-4" /> {parseError.message}
-          </div>
-          {parseError.details.length > 0 && (
-            <ul className="mt-2 max-h-48 list-disc space-y-0.5 overflow-auto pl-6 font-mono text-xs text-fg-2">
-              {parseError.details.map((d, i) => (
+      {run && (
+        <div>
+          <StageList run={run} />
+          {busy && <p className="mt-2 text-xs text-fg-3">{run.stage === "storing" ? "Storing is one step on the server: everything is kept or nothing is, so it cannot be interrupted." : "Read on this device. Nothing has been sent yet."}</p>}
+          {run.end === "cancelled" && <p className="mt-2 text-[13px] text-fg-2">Cancelled. Nothing was sent and nothing changed.</p>}
+        </div>
+      )}
+      {problem && (
+        <div role="alert" className="border-l-4 border-neg bg-panel p-3 text-[13px]">
+          <p className="flex items-start gap-2 font-semibold text-neg">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" /> {failedStage ? `Stopped at "${failedStage.label}". ` : ""}
+            {problem.message}
+          </p>
+          <p className="mt-1 pl-6 text-fg-2">{problem.stored ?? "Nothing in your workspace changed. You can try again or choose another file."}</p>
+          {problem.details.length > 0 && (
+            <ul className="mt-2 max-h-48 list-disc space-y-0.5 overflow-auto pl-10 font-mono text-xs text-fg-2">
+              {problem.details.map((d, i) => (
                 <li key={i}>{d}</li>
               ))}
             </ul>
           )}
-        </div>
-      )}
-      {state.error && (
-        <div role="alert" className="flex items-start gap-2 rounded-sm border border-neg/40 p-3 text-[13px] text-neg">
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" /> {state.error}
-        </div>
-      )}
-      {outcome?.status === "failed" && (
-        <div role="alert" className="rounded-sm border border-neg/40 p-3 text-[13px]">
-          <div className="flex items-center gap-2 font-medium text-neg">
-            <TriangleAlert className="size-4" /> Import failed: {outcome.error}
-          </div>
-          {outcome.details.length > 0 && (
-            <ul className="mt-2 max-h-48 list-disc space-y-0.5 overflow-auto pl-6 font-mono text-xs text-fg-2">
-              {outcome.details.map((d, i) => (
-                <li key={i}>{d}</li>
-              ))}
-            </ul>
-          )}
-          {outcome.importId && (
-            <Link href={`/data/history/${outcome.importId}`} className="link mt-2 inline-block text-xs font-medium">
+          {problem.importId && (
+            <Link href={`/data/history/${problem.importId}`} className="link ml-6 mt-2 inline-block text-xs font-medium">
               See the import record
             </Link>
           )}
         </div>
       )}
       {outcome?.status === "duplicate" && (
-        <div role="status" className="text-[13px]">
-          <StatusBadge status="duplicate" /> This exact file was already read.{" "}
-          <Link href={`/data/history/${outcome.duplicateOf}`} className="link">
-            See that import
-          </Link>
+        <div role="status" className="flex flex-wrap items-center gap-3 border-l-4 border-line-strong bg-panel p-3 text-[13px]">
+          <StatusBadge status="duplicate" /> This exact file was imported before, so nothing was added.
+          <span className="ml-auto flex gap-2">
+            <ButtonLink href={`/data/history/${outcome.duplicateOf}`}>See that import</ButtonLink>
+            <ButtonLink href="/dashboard" variant="primary">
+              Open the career
+            </ButtonLink>
+          </span>
         </div>
       )}
       {outcome?.status === "succeeded" && (
-        <div role="status" className="space-y-4 pt-2">
-          <div className="flex flex-wrap items-center gap-3">
+        <div role="status" data-report className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3 border-l-4 border-plate bg-panel p-3">
             <StatusBadge status="succeeded" />
             <span className="num text-[13px] text-fg-2">
               {fmtNumber(outcome.totals.extracted)} records read, {fmtNumber(outcome.totals.inserted)} added, {fmtNumber(outcome.totals.updated)} updated
             </span>
-            <span className="ml-auto flex gap-2">
+            <span className="ml-auto flex flex-wrap gap-2">
               <ButtonLink href={kept ? `/data/explorer?save=${kept}` : "/data/explorer"}>Raw data</ButtonLink>
               <ButtonLink href="/data/coverage">Field coverage</ButtonLink>
               <ButtonLink href="/dashboard" variant="primary">

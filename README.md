@@ -23,7 +23,7 @@ season, race, contract and car part in PostgreSQL.
 [Thesis (Slovak)](MATURITNA_PRACA.md) ·
 [Changelog](CHANGELOG.md)
 
-![Analysis workspace: three drivers compared over a season on one round axis](docs/screenshots/analysis.png)
+![Car engineering: the car as a drawing with the values of the selected part](docs/screenshots/car.png)
 
 <sub>Screenshots show the built-in demo career, which is fictional.</sub>
 
@@ -40,6 +40,8 @@ season, race, contract and car part in PostgreSQL.
 | <img src="docs/assets/icons/user-round.svg" width="20" align="absmiddle" alt=""> **Drivers** | Qualifying and race pace, teammate comparison, form, ratings and contract |
 | <img src="docs/assets/icons/shield.svg" width="20" align="absmiddle" alt=""> **Constructors** | Both cars against the field, and the points gap to the rival split into its parts |
 | <img src="docs/assets/icons/activity.svg" width="20" align="absmiddle" alt=""> **Analysis** | Up to five drivers and four measures on one shared cursor, range statistics, CSV export |
+| <img src="docs/assets/icons/wrench.svg" width="20" align="absmiddle" alt=""> **Car engineering** | The car part by part: stored values, place in the field, development, and what they mean on a real car |
+| <img src="docs/assets/icons/image-down.svg" width="20" align="absmiddle" alt=""> **Your own charts** | Colours, lines, axes and labels of every chart, saved looks, and export as PNG for dark or light pages |
 | <img src="docs/assets/icons/coins.svg" width="20" align="absmiddle" alt=""> **Operations** | Driver market, finances, car development, facilities and pit crews |
 | <img src="docs/assets/icons/history.svg" width="20" align="absmiddle" alt=""> **Career history** | Keeps the qualifying, practice, pit stops and transactions the game deletes, and compares any two dates |
 | <img src="docs/assets/icons/table-properties.svg" width="20" align="absmiddle" alt=""> **Data explorer** | Every raw table of a save in your browser, with field meanings, linked records and read-only SQL |
@@ -47,6 +49,10 @@ season, race, contract and car part in PostgreSQL.
 | <img src="docs/assets/icons/lock.svg" width="20" align="absmiddle" alt=""> **Privacy** | No account; the save file stays on your device and only the extracted career is stored |
 
 ## Screenshots
+
+| Overview | Analysis workspace |
+|---|---|
+| ![Overview: calendar strip, title fight, constructors and your car](docs/screenshots/overview.png) | ![Analysis workspace: three drivers compared over a season on one round axis](docs/screenshots/analysis.png) |
 
 | Race weekend | Data explorer |
 |---|---|

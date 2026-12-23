@@ -22,6 +22,10 @@
 | The analysis axis is the championship round | There is no lap data to go below it |
 | Standings break ties by countback only | The game's further rules are not known |
 | A comparison of two states says what changed, not when or why | Nothing is known between two saves |
+| No overall rating of a car | No source publishes how much each part value counts; community tools use different weights |
+| Part values are not converted into physical units | They are positions on a scale of the game. The save holds no force, power, air density or speed. The car page names what is missing for each |
+| The drawing of the car is the same for every constructor | The save holds no shapes. It follows the dimensions of the 2022 to 2025 rules and is not a drawing of a real car |
+| "Durability" is shown as stored | Sources disagree on its unit |
 | What a part design was worth on track is not shown | The save holds part values and results, not the link between them; a single number would be a guess |
 | Sponsor targets are not equally hard | The difficulty is chosen per race; AI teams nearly always use the medium one. The outcome is the game's own |
 | Grid penalties are not shown | The save lists them with team, car and reason, but without the race, so they cannot be put next to a grid. The Data explorer shows the table |
@@ -38,5 +42,7 @@
 | Workspaces not opened for 90 days are deleted, a few at each import on the site | Storage of the free database plan. There is no scheduled job, so the exact day is not guaranteed |
 | Copies for the Data explorer stay on one device | They are never uploaded, so they cannot follow the private link |
 | Statistics are calculated on every request | Fast enough for the careers tested; a very long career may need stored aggregates |
+| Charts made of rows have fewer settings than drawn ones | Colour, size of marks, row height and text size; they have no axes to switch off |
+| Exported pictures follow the browser | Text is placed by the browser that exports, so two browsers can differ by a pixel |
 | No automated browser tests in CI | Browser checks are scripted but started by hand |
-| Grid columns, density and recent pages are kept per browser | There are no accounts to keep them in |
+| Appearance, looks of charts, own colours, grid columns, density and recent pages are kept per browser | There are no accounts to keep them in |

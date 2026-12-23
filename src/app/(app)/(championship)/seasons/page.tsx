@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
+import { SeasonRibbons, type Ribbon } from "@/components/race/season-ribbons";
 import { StatTable } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { constructorStandings, driverStandings, effectiveNumber } from "@/lib/analytics";
 import { driverName } from "@/lib/format";
-import { getDriversByIds, getTeamsByIds, listSeasons, loadFacts } from "@/services/data";
+import { getDriversByIds, getTeamsByIds, listRaces, listSeasons, loadFacts } from "@/services/data";
 import { latestTeamOf } from "@/services/views";
 
 export const metadata: Metadata = { title: "Seasons" };
@@ -31,20 +32,34 @@ async function Seasons() {
     );
   }
   const careers = new Set(seasons.map((s) => s.sourceId)).size;
-  const rows = await Promise.all(
+  const entries = await Promise.all(
     seasons.map(async (s) => {
-      const { results } = await loadFacts({ seasonId: s.id });
+      const [{ results }, calendar] = await Promise.all([loadFacts({ seasonId: s.id }), listRaces(s.id)]);
+      const won = results.filter((r) => r.session === "race" && r.finishPosition === 1);
       const [first, second] = driverStandings(results);
       const [team] = constructorStandings(results);
       const wins = driverStandings(results).map((d) => d.wins);
       const leaderTeam = first ? latestTeamOf(first.key, results) : undefined;
-      const [people, teams] = await Promise.all([getDriversByIds([first?.key, second?.key].filter((x) => x != null)), getTeamsByIds([team?.key, leaderTeam].filter((x) => x != null))]);
+      const [people, teams] = await Promise.all([getDriversByIds([first?.key, second?.key, ...won.map((r) => r.driverId)].filter((x) => x != null)), getTeamsByIds([team?.key, leaderTeam, ...won.map((r) => r.teamId)].filter((x) => x != null))]);
       const name = (id?: number) => {
         const d = people.find((p) => p.id === id);
         return d ? driverName(d) : null;
       };
       const t = teams.find((x) => x.id === team?.key);
-      return {
+      const ribbon: Ribbon = {
+        id: s.id,
+        year: s.year,
+        source: careers > 1 ? s.sourceName : null,
+        total: s.totalRaces,
+        finished: s.completedRaces >= s.totalRaces,
+        leader: first ? { name: name(first.key) ?? "—", color: teams.find((x) => x.id === leaderTeam)?.color ?? null, points: first.points, margin: second ? first.points - second.points : null } : null,
+        wins: won.flatMap((r) => {
+          const race = calendar.find((c) => c.race.id === r.raceId)?.race;
+          const by = teams.find((x) => x.id === r.teamId);
+          return race ? [{ round: race.round, race: race.name, driver: name(r.driverId) ?? "—", team: by?.name ?? "—", color: by?.color ?? null }] : [];
+        }),
+      };
+      const row = {
         id: s.id,
         href: `/seasons/${s.id}`,
         cells: {
@@ -60,11 +75,13 @@ async function Seasons() {
           balance: effectiveNumber(wins),
         },
       };
+      return { row, ribbon };
     }),
   );
   return (
     <>
       <PageHeader title="Seasons" description={`${seasons.length} imported`} />
+      <SeasonRibbons seasons={entries.map((e) => e.ribbon)} />
       <StatTable
         id="seasons"
         level="primary"
@@ -81,7 +98,7 @@ async function Seasons() {
           { key: "winners", label: "Winners", format: "int", title: "Different race winners", priority: 3 },
           { key: "balance", label: "Balance of wins", format: "dec1", title: "Number of equal winners that would give the same spread of wins: 1 divided by the sum of squared win shares", priority: 3 },
         ]}
-        rows={rows}
+        rows={entries.map((e) => e.row)}
         source="Champions are calculated from every stored result, sprints included. Seasons before the first import are complete because the game keeps their race results."
       />
     </>

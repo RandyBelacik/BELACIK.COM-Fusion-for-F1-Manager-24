@@ -100,6 +100,7 @@ async function PitStops({ searchParams }: { searchParams: PageProps<"/paddock/pi
       <Panel
         level="primary"
         title="Usual stops"
+        chart={{ id: "stops", marks: false }}
         subtitle="Stationary time in seconds, stops without an incident or wing change"
         source={`Each dot is one stop, the line is the median. The axis starts at ${(min / 1000).toFixed(1)} s${beyond ? `; ${beyond} slower stops lie beyond its end and are drawn at the edge` : ""}.`}
       >

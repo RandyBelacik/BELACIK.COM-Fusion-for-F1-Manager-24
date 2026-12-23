@@ -16,3 +16,4 @@ export * from "./parameters";
 export * from "./insights";
 export * from "./best";
 export * from "./definitions";
+export * from "./car";

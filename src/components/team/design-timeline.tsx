@@ -35,7 +35,7 @@ export function DesignTimeline({ designs, races, from, to }: { designs: Design[]
           {parts.map((p) => (
             <li key={p} className="grid grid-cols-[7.5rem_1fr] items-center gap-3 border-t border-line">
               <span className="text-fg-2">{humanize(p)}</span>
-              <span className="relative block h-9">
+              <span className="relative block h-[calc(2.25rem*var(--row,1))]">
                 {months.map((m) => (
                   <span key={m.at} className="absolute inset-y-0 w-px bg-line" style={{ left: `${m.at}%` }} aria-hidden />
                 ))}

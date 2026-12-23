@@ -16,6 +16,7 @@ self.onmessage = async (e: MessageEvent<ParseRequest>) => {
   const started = performance.now();
   try {
     const { file, careerName } = e.data;
+    post({ type: "progress", step: "opening" });
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (!looksLikeSave(bytes.subarray(0, 64))) {
       post({ type: "error", message: "Unrecognised file format. Expected an F1 Manager 24 save (.sav) or its SQLite database.", details: [] });
@@ -24,8 +25,8 @@ self.onmessage = async (e: MessageEvent<ParseRequest>) => {
     post({ type: "progress", step: "hashing" });
     const digest = await crypto.subtle.digest("SHA-256", bytes);
     const sha256 = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-    const dataset = await extractF1m24(bytes, file.name, { careerName }, { inflate: inflateWeb, openSqlite: openSqliteWeb }, (step, fraction) =>
-      post({ type: "progress", step, fraction }),
+    const dataset = await extractF1m24(bytes, file.name, { careerName }, { inflate: inflateWeb, openSqlite: openSqliteWeb }, (step, done, total) =>
+      post({ type: "progress", step, done, total }),
     );
     if (dataset.report) dataset.report.durationMs = Math.round(performance.now() - started);
     post({ type: "done", dataset, sha256 });

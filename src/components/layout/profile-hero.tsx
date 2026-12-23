@@ -1,8 +1,8 @@
 import clsx from "clsx";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { podiumChip } from "@/components/ui/misc";
 import { teamColor } from "@/lib/color";
-import { Facts, type MetaItem } from "./page-header";
+import { Figures, type MetaItem } from "./page-header";
 
 /** Identity band of one driver or constructor: team rule, name, facts, form, actions. */
 export function ProfileHero({
@@ -23,16 +23,14 @@ export function ProfileHero({
   children?: ReactNode;
 }) {
   return (
-    <header className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-3">
-      <div className="flex min-w-0 flex-1 items-stretch gap-3 max-sm:basis-full">
-        <span aria-hidden className="swatch w-1 shrink-0 rounded-full" style={{ background: color ? teamColor(color) : "var(--color-line-strong)" }} />
-        <div className="min-w-0 py-0.5">
-          <h1 className="display flex items-center gap-2 text-[20px] font-extrabold leading-6">
-            {title} {badge}
-          </h1>
-          <div className="mt-1">
-            <Facts items={meta} />
-          </div>
+    <header className="page-band is-profile" style={{ "--slab": color ? teamColor(color) : "var(--color-line-strong)" } as CSSProperties}>
+      <span aria-hidden className="page-slab" />
+      <div className="relative min-w-0 flex-1 max-sm:basis-full">
+        <h1 className="display flex flex-wrap items-center gap-x-3 gap-y-1 text-[32px] leading-9 sm:text-[40px] sm:leading-[44px]">
+          {title} {badge}
+        </h1>
+        <div className="mt-2">
+          <Figures items={meta} />
         </div>
       </div>
       {children}

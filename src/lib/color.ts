@@ -1,5 +1,5 @@
 /**
- * Colour helpers for team colours. The application is dark (graphite panels, #1c2128), the public site light.
+ * Colour helpers for team colours. The application is dark by default and light by choice, the public site light.
  * Distance maths (OKLab, Machado 2009 colour-vision simulation) follows the data-visualisation method
  * documented in docs/archive/design/team/05-dataviz.md.
  */
@@ -22,18 +22,29 @@ export function luminance(hex: string): number | null {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/**
- * A team colour that stays visible on a white surface: very light colours (white or pale liveries)
- * are darkened towards grey, everything else is returned unchanged.
- */
+/** WCAG contrast of two colours, 1 to 21. */
+export function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a) ?? 0, luminance(b) ?? 0];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+const mixHex = (hex: string, to: string, t: number) => {
+  const [a, b] = [hexToRgb(hex)!, hexToRgb(to)!];
+  return toHex(a.map((c, i) => c + (b[i] - c) * t));
+};
+/** The nearest shade of a colour that reaches `min`:1 on a surface, moving towards ink or white. */
+export function readableOn(hex: string, surface: string, min = 3): string {
+  const to = (luminance(surface) ?? 0) > 0.18 ? "#14181d" : "#ffffff";
+  for (let t = 0; t <= 1; t += 0.05) {
+    const c = mixHex(hex, to, t);
+    if (contrast(c, surface) >= min) return c;
+  }
+  return to;
+}
+
+/** A team colour that stays visible on paper: pale liveries are darkened until they reach 3:1 on white. */
 export function onLight(hex: string | null | undefined, fallback = "#5f6875"): string {
-  if (!hex) return fallback;
-  const l = luminance(hex);
-  if (l == null) return fallback;
-  if (l < 0.62) return hex;
-  const [r, g, b] = hexToRgb(hex)!;
-  const mix = (c: number, t: number) => c * 0.45 + t * 0.55;
-  return toHex([mix(r, 0x5f), mix(g, 0x68), mix(b, 0x75)]);
+  return hex && luminance(hex) != null ? readableOn(hex, "#ffffff") : fallback;
 }
 
 /**
@@ -49,8 +60,14 @@ export function onDark(hex: string | null | undefined, fallback = "#b4bcc7"): st
   return toHex([r, g, b].map((c) => c * 0.4 + 255 * 0.6));
 }
 
-/** Team colour for the application surface (dark). One place to change if the app surface changes. */
-export const teamColor = onDark;
+/**
+ * Team colour for CSS: readable on the surface it stands on, dark or light. A value that already is CSS (a chart colour
+ * from seriesCss) stays as it is. For SVG attributes use onDark or onLight.
+ */
+export const teamColor = (hex: string | null | undefined): string => (hex && !hex.startsWith("#") ? hex : `light-dark(${onLight(hex)}, ${onDark(hex)})`);
+
+/** Text on a filled team colour: whichever of ink and white contrasts more. */
+export const inkOn = (hex: string): "#0b1114" | "#ffffff" => ((luminance(hex) ?? 0) > 0.19 ? "#0b1114" : "#ffffff");
 
 /** The same hue, lighter: used for the second driver of a team so teammates stay related but distinct. */
 export function lighter(hex: string, amount = 0.35): string {
@@ -115,28 +132,26 @@ export function colorsClash(a: string, b: string): boolean {
 export type SeriesEntity = { color: string | null | undefined; team?: string | number | null };
 
 /**
- * Colours for a set of chart series. Team colours are used when every pair of different teams stays
- * distinguishable (including for protan/deutan vision); otherwise the whole chart switches to the validated
- * categorical palette, in entity order, and `fallback` is true so the chart can say so. Teammates also switch
- * the chart to the palette when it has a colour for every series (a lighter tint of one hue is too weak to compare
- * two series); only in crowded charts (more series than palette colours) do teammates keep the hue, the second lighter.
+ * Colours for a set of chart series, in the order they were chosen. Each entrant keeps its team colour as long as it can
+ * be told apart from the ones before it (also with protan or deutan vision). A teammate, or a team that looks too much
+ * like an earlier one, takes the palette colour farthest from all colours in the chart. Choosing one more
+ * entrant therefore never recolours the others. `fallback` is true when someone does not have the team colour.
  */
-export function resolveSeriesColors(
-  entities: SeriesEntity[],
-  palette: readonly string[],
-): { colors: string[]; fallback: boolean; reason: "clash" | "teammates" | null } {
-  const base = entities.map((e) => teamColor(e.color));
-  const teamOf = entities.map((e, i) => e.team ?? `#${i}`);
-  const firstIndex = new Map<string | number, number>();
-  teamOf.forEach((t, i) => firstIndex.has(t) || firstIndex.set(t, i));
-  const leaders = [...firstIndex.values()];
-  let clash = entities.some((e) => !e.color);
-  for (let i = 0; i < leaders.length && !clash; i++)
-    for (let j = i + 1; j < leaders.length && !clash; j++) clash = colorsClash(base[leaders[i]], base[leaders[j]]);
-  const paletteFor = (reason: "clash" | "teammates") => ({ colors: entities.map((_, i) => palette[i % palette.length]), fallback: true, reason });
-  if (clash) return paletteFor("clash");
-  if (leaders.length < entities.length && entities.length <= palette.length) return paletteFor("teammates");
-  return { colors: base.map((c, i) => (firstIndex.get(teamOf[i]) === i ? c : lighter(c))), fallback: false, reason: null };
+export function resolveSeriesColors(entities: SeriesEntity[], palette: readonly string[]): { colors: string[]; fallback: boolean; reason: "clash" | "teammates" | null } {
+  const own = entities.map((e) => (e.color ? onDark(e.color) : null));
+  const colors: string[] = [];
+  let reason: "clash" | "teammates" | null = null;
+  entities.forEach((e, i) => {
+    const mate = e.team != null && entities.findIndex((x) => x.team === e.team) < i;
+    const free = (c: string, others: (string | null)[]) => others.every((o) => o == null || !colorsClash(c, o));
+    if (own[i] && !mate && free(own[i]!, colors)) return colors.push(own[i]!);
+    reason ??= mate ? "teammates" : "clash";
+    // The palette colour farthest from everything drawn and from every team in the chart, so no line borrows an identity.
+    const far = (c: string) => Math.min(...[...colors, ...own].flatMap((o) => (o == null || o === c ? [] : [deltaE(c, o), 2 * deltaE(c, o, "protan"), 2 * deltaE(c, o, "deutan")])), 100);
+    const spare = palette.filter((c) => !colors.includes(c)).sort((a, b) => far(b) - far(a));
+    return colors.push(spare[0] ?? lighter(own[i] ?? palette[i % palette.length]));
+  });
+  return { colors, fallback: reason != null, reason };
 }
 
 /** Step 1 (lowest) to 5 (highest) of the sequential table shading; none when all values are equal. */

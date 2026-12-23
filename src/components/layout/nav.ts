@@ -3,6 +3,7 @@ import {
   BookOpen,
   Building2,
   CalendarRange,
+  CarFront,
   Coins,
   Database,
   FileClock,
@@ -17,6 +18,7 @@ import {
   Timer,
   Upload,
   Shield,
+  SwatchBook,
   ShieldCheck,
   TableProperties,
   UserRound,
@@ -66,8 +68,9 @@ export const APP_NAV: NavGroup[] = [
   {
     id: "operations",
     label: "Operations",
-    match: ["/paddock"],
+    match: ["/car", "/paddock"],
     children: [
+      { href: "/car", label: "Car engineering", icon: CarFront, description: "Every part of a car, its stored values and what they mean", keywords: "vehicle car parts front wing rear wing floor sidepods suspension engine ers gearbox downforce drag aerodynamics condition design compare exploded cutaway" },
       { href: "/paddock/market", label: "Contracts and market", icon: Users, description: "Driver contracts, salaries and the market", keywords: "salary salaries wages contract expiry transfer transfers release clause bonus retirement marketability staff" },
       { href: "/paddock/finances", label: "Finances", icon: Coins, description: "Balances, income and spend of every team", keywords: "money balance budget cost cap income spending ledger transactions prize sponsors cash bankrupt" },
       { href: "/paddock/development", label: "Car development", icon: Wrench, description: "Part designs, spend and stored part values", keywords: "upgrades parts design front wing rear wing floor suspension sidepods chassis expertise downforce drag research wind tunnel cfd" },
@@ -81,13 +84,14 @@ export const APP_NAV: NavGroup[] = [
 export const DATA_NAV: NavGroup = {
   id: "data",
   label: "Data",
-  match: ["/data"],
+  match: ["/data", "/settings"],
   children: [
     { href: "/data/import", label: "Import a save", icon: Upload, description: "Read a .sav file in your browser", keywords: "upload sav file new save add update" },
     { href: "/data/explorer", label: "Data explorer", icon: TableProperties, description: "Every table, field and record of a save", keywords: "raw tables sql database records fields staff_ races_ sqlite" },
     { href: "/data/coverage", label: "Field coverage", icon: ListChecks, description: "How far each field of the save is understood, stored and used", keywords: "fields registry unknown data completeness extraction lineage which fields are read" },
     { href: "/data/history", label: "Import history", icon: FileClock, description: "Every import with its checks and notes", keywords: "imports log warnings checks report duplicate" },
     { href: "/data/sources", label: "Workspace and careers", icon: Database, description: "Your private link, loaded careers, demo data", keywords: "private link share delete demo workspace careers remove data another device" },
+    { href: "/settings", label: "Appearance and charts", icon: SwatchBook, description: "Light or dark, accent, table rows, look of every chart", keywords: "settings theme dark light accent colour density motion preferences chart defaults customise" },
   ],
 };
 

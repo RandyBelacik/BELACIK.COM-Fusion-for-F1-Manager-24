@@ -123,7 +123,7 @@ async function RacePace({ seasonId, raceId, rows }: { seasonId: number; raceId: 
     .flatMap(({ driver, team }) => raceGaps(driver.id, facts).map((g) => ({ driver, team, g })))
     .sort((a, b) => a.g.gapPerLapMs - b.g.gapPerLapMs);
   return (
-    <Panel title="Average lap against the winner" subtitle="seconds per lap" source="Calculated: total time ÷ own laps, minus the winner's. Stops, tyres and safety cars are inside the value.">
+    <Panel chart="race-gaps" title="Average lap against the winner" subtitle="seconds per lap" source="Calculated: total time ÷ own laps, minus the winner's. Stops, tyres and safety cars are inside the value.">
       {gaps.length ? (
         <BarRows
           labelWidth="8rem"

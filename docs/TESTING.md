@@ -23,23 +23,29 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 | `registry` | Every field the adapter reads is described, every named column and page exists, the data dictionary is current |
 | `raw-explorer` | Profiles hold no text, paging, filters, search by readable name, names checked before SQL, read-only SQL, comparison of two states |
 | `analytics`, `metrics`, `parameters`, `best`, `definitions` | Every metric on hand-built results: retirements, non-starts, sprints, ties, missing data, small samples; the documented definitions match the code |
+| `car` | Figures of the car page: the design on each car, places with ties, no mixing of scales, unknown stays unknown; every part value has an explanation and a statement of what it cannot tell |
+| `preferences` | Anything in browser storage is tolerated, colours only as HEX, sizes inside limits, chart options follow the settings |
+| `import-stages` | The stages shown are those the adapter reports, in order and with its counts; a run that failed claims nothing after it |
 | `build-number` | The build number equals the number of changes in the changelog |
 | `analysis-workspace`, `context`, `search`, `color` | Analysis data equal the standings, season carried between pages, search and page links limited to the workspace, distinguishable team colours |
 
 ## Latest results
 
-22 December 2026, Build 0.1.30; the tests were run again for Build 0.1.98:
+23 December 2026, Build 0.1.131, on a production build:
 
 | Check | Result |
 |---|---|
-| Tests with a real save | 191 of 191 passed in 19 files |
+| Tests with a real save | 207 of 207 passed in 22 files |
 | Typecheck, ESLint, production build | No errors |
-| Upgrade from Build 0.1.28 on PostgreSQL 16 | Results, points and qualifying of an existing career unchanged; a real save then imported into the same workspace |
-| Import of two real careers | Points agree with the game's championship table |
-| Links followed from the overview | 144 pages, no error and none slow |
-| axe-core, 1440 px and 390 px | No finding on the pages checked |
-| Text contrast | At least 4.5:1 on the pages measured |
-| Season report | Two pages on A4 for both seasons printed |
+| Import in the browser | A file that is no save, cancelling, a lost connection, success and a duplicate each end as described |
+| Chart export | 17 charts on 16 pages saved as PNG and looked at, on dark, light and transparent ground |
+| Interaction script | Look, accent, chart settings after a reload, full screen, table view, reset, car address, search, print: 16 of 16 |
+| axe-core, WCAG 2.0 to 2.2 A and AA | 37 pages at 1440, 820 and 390 px in dark or light: no finding, except one button that the demo notice covers until the page is scrolled |
+| Sideways scrolling | None on these pages at the three widths |
+| Independent review | 8.6 of 10, target of 9 not met ([scores](archive/design/CRITIC_REVIEW_0.1.131.md)) |
+
+Upgrade from an older database, agreement of points with the game and the printed season report were last checked for Build 0.1.30;
+the database and the calculations of results have not changed since.
 
 ## Not covered
 

@@ -50,6 +50,10 @@ export default function DocsIndexPage() {
           search and <code>?</code> for keyboard shortcuts.
         </p>
         <p>
+          <Link href="/car" className="link">Car engineering</Link> shows the car part by part: what the save stores, how it compares and what it means on a real car. Every chart has its tools in the corner: change its look, save it as a PNG or copy its
+          values. The starting look of all charts, light or dark and the accent are under <Link href="/settings" className="link">Appearance and charts</Link>.
+        </p>
+        <p>
           Every table exports to CSV and lets you choose its columns. The Report button of a season opens a version made for paper or PDF.
         </p>
         <p>

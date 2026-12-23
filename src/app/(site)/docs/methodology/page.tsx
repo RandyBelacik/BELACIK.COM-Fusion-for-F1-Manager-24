@@ -22,7 +22,7 @@ export default function MethodologyPage() {
       <DocTitle title="Methodology" lead="How every figure is calculated, from which data, and what it does not say." />
       <nav aria-label="On this page" className="flex flex-wrap gap-x-5 gap-y-1 border-b border-line py-3 text-[13px]">
         {[...METRIC_GROUPS, { id: "parameters", title: "Analysis parameters" }].map((g) => (
-          <a key={g.id} href={`#${g.id}`} className="link">
+          <a key={g.id} href={`#${g.id}`} className="link inline-flex min-h-6 items-center">
             {g.title}
           </a>
         ))}

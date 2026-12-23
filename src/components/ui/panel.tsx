@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
+import { PanelTools } from "@/components/charts/panel-tools";
 
 export type PanelLevel = "primary" | "secondary" | "bare" | "well";
 
@@ -19,6 +20,7 @@ export function Panel({
   flush,
   level = "secondary",
   id,
+  chart,
 }: {
   title?: ReactNode;
   subtitle?: ReactNode;
@@ -32,7 +34,10 @@ export function Panel({
   flush?: boolean;
   level?: PanelLevel;
   id?: string;
+  /** The panel shows a chart made of rows: adds its look and export. The text names it in stored settings. */
+  chart?: string | { id: string; marks: boolean };
 }) {
+  const tools = chart && typeof title === "string" ? <PanelTools {...(typeof chart === "string" ? { id: chart } : chart)} title={title} subtitle={typeof subtitle === "string" ? subtitle : undefined} /> : null;
   return (
     <section
       id={id}
@@ -44,8 +49,8 @@ export function Panel({
         className,
       )}
     >
-      {(title || actions) && <PanelHeading title={title} subtitle={subtitle} actions={actions} level={level} />}
-      <div className={clsx("min-w-0 flex-1", !flush && "px-3 pb-3 pt-1", !flush && !title && !actions && "pt-3", bodyClassName)}>{children}</div>
+      {(title || actions) && <PanelHeading title={title} subtitle={subtitle} actions={tools ? <>{actions}{tools}</> : actions} level={level} />}
+      <div data-panel-body className={clsx("min-w-0 flex-1", !flush && "px-3 pb-3 pt-1", !flush && !title && !actions && "pt-3", bodyClassName)}>{children}</div>
       {source && <p className="px-3 pb-2 pt-1.5 text-[11px] leading-4 text-fg-3">{source}</p>}
     </section>
   );

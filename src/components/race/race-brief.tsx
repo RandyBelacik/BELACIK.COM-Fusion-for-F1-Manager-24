@@ -1,8 +1,11 @@
+import Link from "next/link";
+import type { CSSProperties } from "react";
 import { FactGrid } from "@/components/charts/rows";
 import { StatTable } from "@/components/tables/stat-table";
 import { EmptyState } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { driverStandings, mean } from "@/lib/analytics";
+import { teamColor } from "@/lib/color";
 import { driverName, fmtDate, fmtLapTime, fmtNumber, humanize } from "@/lib/format";
 import { getDriversByIds, getTeamsByIds, listCircuitRaces, loadFacts } from "@/services/data";
 import type { getRace } from "@/services/data";
@@ -29,7 +32,52 @@ export async function RaceBrief({ race, circuit, season, sourceId }: { race: Fou
     const finishes = own.flatMap((r) => (r.finishPosition != null ? [r.finishPosition] : []));
     return { id, own, standing: field.find((f) => f.key === id), avg: mean(finishes), best: finishes.length ? Math.min(...finishes) : null };
   });
+  const figures: [string, string, string][] = circuit
+    ? [
+        ...(circuit.raceLaps ? [["Race", String(circuit.raceLaps), "laps"] as [string, string, string]] : []),
+        ...(circuit.lengthKm ? [["Lap", fmtNumber(circuit.lengthKm, 3), "km"] as [string, string, string]] : []),
+        ...(circuit.raceLaps && circuit.lengthKm ? [["Distance", fmtNumber(circuit.raceLaps * circuit.lengthKm, 0), "km"] as [string, string, string]] : []),
+      ]
+    : [];
   return (
+    <>
+    <section aria-label={`${race.name}, what is known`} className="visits mb-6">
+      {figures.length > 0 && (
+        <dl className="visit num">
+          {figures.map(([k, v, unit]) => (
+            <div key={k} className="flex items-baseline justify-between gap-3 border-b border-line py-1 last:border-0">
+              <dt className="text-xs text-fg-3">{k}</dt>
+              <dd className="display text-[24px] font-extrabold leading-8">
+                {v} <span className="text-[13px] font-semibold text-fg-2">{unit}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {past.slice(0, 4).map((v) => {
+        const podium = here.filter((r) => r.raceId === v.race.id && r.finishPosition != null && r.finishPosition <= 3).sort((a, b) => a.finishPosition! - b.finishPosition!);
+        const won = podium[0] && team.get(podium[0].teamId);
+        return (
+          <Link key={v.race.id} href={`/races/${v.race.id}`} className="visit is-race" style={{ "--slab": teamColor(won?.color) } as CSSProperties}>
+            <span className="num block text-xs text-fg-3">
+              {v.year}
+              {podium[0]?.gridPosition != null && `, won from P${podium[0].gridPosition}`}
+            </span>
+            {podium.map((p) => (
+              <span key={p.driverId} className={p.finishPosition === 1 ? "brand-cut block truncate text-[24px] leading-8" : "flex items-baseline gap-2 text-[13px] leading-6"}>
+                {p.finishPosition !== 1 && <span className="num w-5 text-xs text-fg-3">P{p.finishPosition}</span>}
+                <span className="truncate">{driver.get(p.driverId)?.lastName}</span>
+              </span>
+            ))}
+            <span className="num mt-1 block text-xs text-fg-3">
+              {here.filter((r) => r.raceId === v.race.id && r.status === "dnf").length} retired
+              {v.race.safetyCars != null && `, ${v.race.safetyCars} ${v.race.safetyCars === 1 ? "safety car" : "safety cars"}`}
+            </span>
+          </Link>
+        );
+      })}
+      {!past.length && <p className="visit flex items-center text-[13px] text-fg-2">No race has been run here in this career yet, so there is nothing to compare.</p>}
+    </section>
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <StatTable
         id="brief-field"
@@ -41,9 +89,9 @@ export async function RaceBrief({ race, circuit, season, sourceId }: { race: Fou
         columns={[
           { key: "driver", label: "Driver" },
           { key: "pos", label: "Champ.", format: "pos", title: `Position in the ${season.year} championship` },
-          { key: "points", label: "Pts", format: "points" },
-          ...past.map((v) => ({ key: `y${v.race.id}`, label: String(v.year), align: "right" as const, firstDir: "asc" as const })),
-          { key: "best", label: "Best here", format: "int", firstDir: "asc", priority: 2 },
+          { key: "points", label: "Pts", format: "points", priority: 3 },
+          ...past.map((v) => ({ key: `y${v.race.id}`, label: String(v.year), align: "right" as const, firstDir: "asc" as const, priority: 2 as const })),
+          { key: "best", label: "Best here", format: "int", firstDir: "asc", priority: 1 },
           { key: "avg", label: "Avg here", format: "dec1", firstDir: "asc", priority: 2 },
           { key: "scored", label: "Pts here", format: "points", strong: true },
         ]}
@@ -74,8 +122,6 @@ export async function RaceBrief({ race, circuit, season, sourceId }: { race: Fou
               items={[
                 { label: "Country", value: race.country },
                 { label: "Race date", value: fmtDate(race.raceDate) },
-                { label: "Distance", value: circuit.raceLaps ? `${circuit.raceLaps} laps${circuit.lengthKm ? `, ${fmtNumber(circuit.raceLaps * circuit.lengthKm, 1)} km` : ""}` : null },
-                { label: "Lap length", value: circuit.lengthKm ? `${circuit.lengthKm} km` : null },
                 { label: "Circuit type", value: circuit.layout ? humanize(circuit.layout) : null },
                 { label: "Race lap record", value: circuit.lapRecordMs ? fmtLapTime(circuit.lapRecordMs) : null, note: circuit.lapRecordYear ?? undefined },
               ]}
@@ -84,35 +130,8 @@ export async function RaceBrief({ race, circuit, season, sourceId }: { race: Fou
             <EmptyState title="Circuit not stored" />
           )}
         </Panel>
-        <StatTable
-          id="brief-past"
-          title="Earlier races here"
-          noun={["race", "races"]}
-          columns={[
-            { key: "year", label: "Season" },
-            { key: "winner", label: "Winner" },
-            { key: "grid", label: "From grid", format: "int" },
-            { key: "ret", label: "Retired", format: "int", title: "Cars that did not finish" },
-            { key: "sc", label: "SC", format: "int", title: "Safety cars" },
-          ]}
-          rows={past.map((v) => {
-            const rs = here.filter((r) => r.raceId === v.race.id);
-            const w = rs.find((r) => r.finishPosition === 1);
-            return {
-              id: v.race.id,
-              href: `/races/${v.race.id}`,
-              cells: {
-                year: String(v.year),
-                winner: w ? { v: driver.get(w.driverId)?.lastName, color: team.get(w.teamId)?.color ?? null } : null,
-                grid: w?.gridPosition ?? null,
-                ret: rs.filter((r) => r.status === "dnf").length,
-                sc: v.race.safetyCars,
-              },
-            };
-          })}
-          empty="This is the first race at this circuit in the career."
-        />
       </div>
     </div>
+    </>
   );
 }

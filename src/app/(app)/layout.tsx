@@ -13,7 +13,7 @@ export const metadata: Metadata = { robots: { index: false } };
 /** Application chrome: dark workspace with a left rail, a breadcrumb/search bar and the demo-data notice. */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div data-theme="dark" data-shell="app" className="flex min-h-dvh flex-1 bg-bg text-fg">
+    <div data-shell="app" className="flex min-h-dvh flex-1 bg-bg text-fg">
       <Suspense fallback={<AppRailView pathname="" />}>
         <Rail />
       </Suspense>
@@ -21,12 +21,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Suspense fallback={<AppTopBarView pathname="" />}>
           <TopBar />
         </Suspense>
-        <Suspense fallback={null}>
-          <DemoNotice />
-        </Suspense>
         <main id="main" className="w-full flex-1 px-4 pb-10 pt-5 lg:px-6">
           {children}
         </main>
+        {/* Last in the column, stuck to the window: it appears without moving the page. */}
+        <Suspense fallback={null}>
+          <DemoNotice />
+        </Suspense>
       </div>
     </div>
   );

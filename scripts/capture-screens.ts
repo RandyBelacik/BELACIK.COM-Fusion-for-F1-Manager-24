@@ -15,15 +15,16 @@ import sharp from "sharp";
 import { buildSyntheticDb, wrapAsGvas } from "../tests/helpers/synthetic-save";
 import { resolveBuildInfo } from "./build-number.mjs";
 
-type Shot = { path: string; size: [number, number]; phone: [number, number]; clip?: string; phoneClip?: boolean; readme?: string; explorer?: boolean };
+type Shot = { path: string; size: [number, number]; phone: [number, number]; clip?: string; phoneClip?: boolean; readme?: string; /** Not shown on the site. */ readmeOnly?: boolean; explorer?: boolean };
 const SHOTS: Record<string, Shot> = {
+  dashboard: { path: "/dashboard", size: [1440, 900], phone: [390, 700], readme: "overview" },
+  car: { path: "/car?part=floor", size: [1440, 900], phone: [390, 700], readme: "car" },
   workspace: { path: "/analysis", size: [1440, 860], phone: [390, 660], readme: "analysis" },
   states: { path: "/career", size: [1100, 700], phone: [390, 620] },
   explorer: { path: "/data/explorer", size: [1180, 720], phone: [390, 620], explorer: true, readme: "explorer" },
   "results-grid": { path: "season?tab=results", size: [1440, 1000], phone: [390, 620], clip: "main .panel-primary" },
-  classification: { path: "race", size: [1100, 860], phone: [390, 660], readme: "race" },
+  classification: { path: "race", size: [1100, 860], phone: [390, 660], readme: "race", readmeOnly: true },
   gap: { path: "team", size: [1440, 1000], phone: [390, 900], clip: "#points-gap", phoneClip: true, readme: "gap" },
-  qualifying: { path: "/qualifying", size: [1100, 860], phone: [390, 660] },
 };
 const OUT = "src/app/(site)/screens";
 const [base, openId] = process.argv.slice(2);
@@ -41,6 +42,7 @@ type Page = {
   getAttribute(s: string, a: string): Promise<string | null>;
   screenshot(o?: object): Promise<Buffer>;
   locator(s: string): { first(): { screenshot(): Promise<Buffer> } };
+  waitForEvent(e: "download"): Promise<{ path(): Promise<string> }>;
   keyboard: { press(k: string): Promise<void> };
 };
 type Playwright = { chromium: { launch(): Promise<{ newContext(o: object): Promise<{ newPage(): Promise<Page> }>; close(): Promise<void> }> } };
@@ -81,10 +83,23 @@ for (const [name, s] of Object.entries(SHOTS)) {
     return clip ? page.locator(clip).first().screenshot() : page.screenshot();
   };
   const desktop = await take(s.size, s.clip);
-  const phone = await take(s.phone, s.phoneClip ? s.clip : undefined);
-  writeFileSync(`${OUT}/${name}.png`, await small(desktop));
-  writeFileSync(`${OUT}/${name}-m.png`, await small(phone));
+  if (!s.readmeOnly) {
+    const phone = await take(s.phone, s.phoneClip ? s.clip : undefined);
+    writeFileSync(`${OUT}/${name}.png`, await small(desktop));
+    writeFileSync(`${OUT}/${name}-m.png`, await small(phone));
+  }
   if (s.readme) writeFileSync(`docs/screenshots/${s.readme}.png`, await small(desktop));
+}
+
+// Two files made by the export of the application itself.
+await page.setViewportSize({ width: 1440, height: 1000 });
+await page.goto(`${base}/dashboard`);
+await page.waitForTimeout(1500);
+await page.click('.chart-frame button[aria-label="Export chart"]');
+for (const look of ["Dark", "Light"]) {
+  await page.click(`[role=dialog] label:has-text("${look}") >> nth=0`);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.click("text=Download PNG")]);
+  writeFileSync(`${OUT}/export-${look.toLowerCase()}.png`, await small(readFileSync(await file.path())));
 }
 
 // Link preview: the supplied lockup, uncropped, over the analysis workspace.

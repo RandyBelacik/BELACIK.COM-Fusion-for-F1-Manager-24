@@ -106,6 +106,18 @@ export const METRIC_GROUPS: MetricGroup[] = [
     ],
   },
   {
+    id: "car",
+    title: "Car engineering",
+    intro: "Figures of the car page. Each belongs to one part and one value. They are never added up into a rating of the car: neither the save nor the developer says how much a part counts.",
+    metrics: [
+      { name: "Game value", formula: "The value as the game shows it: stored raw value on a scale of 0 to 1,000, or the stored shown value where the save holds one.", unit: "game scale", reading: "An index of the game. Percentages are positions on that scale, not shares of a physical quantity, and nothing is converted into newtons, kilowatts or km/h.", missing: "— when no design is fitted to that car.", code: "designOn" },
+      { name: "Place among constructors", formula: "1 + number of constructors with a higher value on the car with the same number.", unit: "place", reading: "Ranked on the raw value, because the shown one is rounded. Equal values share a place. Not given where it is not known whether higher is better.", missing: "From three constructors with a value on.", code: "fieldStanding" },
+      { name: "Change against the design before", formula: "Value of the fitted design − value of the newest finished design with a smaller number.", unit: "game scale", reading: "What the design changed on paper. Its effect on results cannot be isolated.", missing: "No value for the first design of a season.", code: "referenceDesigns, designChange" },
+      { name: "Development by day", formula: "Value of the newest finished design on each day; it holds until the next one is finished.", unit: "game scale", reading: "The state of development, not of the car: a finished design may never be fitted.", missing: "The median of the field needs a finished design of every constructor.", code: "developmentByDay" },
+      { name: "Power unit allocation left", formula: "Allowed number of the season − components used.", unit: "components", reading: "Below zero when the limit was exceeded.", missing: "— when the save holds no limit.", code: "allocationLeft" },
+    ],
+  },
+  {
     id: "insights",
     title: "Season insights",
     intro: "Rule-based findings of the overview. Each appears only when its smallest sample is met and names it. They describe the season so far.",

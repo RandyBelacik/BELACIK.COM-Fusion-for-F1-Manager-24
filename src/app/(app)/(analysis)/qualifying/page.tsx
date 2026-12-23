@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
+import { DumbbellRows } from "@/components/charts/rows";
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { Panel } from "@/components/ui/panel";
 import { pickTab, Tabs } from "@/components/ui/tabs";
 import { mean, medianGap, poleGaps, QUALIFYING_MIN, qualifyingTrend, stageGaps, stageRates, teammateGaps } from "@/lib/analytics";
-import { driverName } from "@/lib/format";
+import { driverName, fmtSigned } from "@/lib/format";
 import { resolveSeason } from "@/services/data";
 import { seasonOverview } from "@/services/views";
 
@@ -170,9 +172,10 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
         )}
         {tab === "constructors" &&
           (byStage ? (
+            <div className="space-y-6">
+            <PaceChange teams={teamTable.map((t) => ({ key: t.key, name: t.team.name, color: t.team.color, rounds: qualifyingTrend(t.key, stages).rounds }))} seasonId={season.id} />
             <StatTable
               id="qualifying-teams"
-              level="primary"
               title="Car pace over the season"
               subtitle="Best Q1 lap of the team against the median team"
               noun={["constructor", "constructors"]}
@@ -207,10 +210,44 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
                 };
               })}
             />
+            </div>
           ) : (
             <EmptyState title="No stage laps stored">Import the save again: earlier versions of Fusion read the final classification only.</EmptyState>
           ))}
       </div>
     </>
+  );
+}
+
+/** The car at the start and at the end of the season so far, both against the median team: who gained on the field. */
+function PaceChange({ teams, seasonId }: { teams: { key: number; name: string; color: string | null; rounds: { gapPct: number }[] }[]; seasonId: number }) {
+  const rows = teams
+    .filter((t) => t.rounds.length >= 8)
+    .map((t) => ({ t, a: medianGap(t.rounds.slice(0, 5))!, b: medianGap(t.rounds.slice(-5))! }))
+    .sort((x, y) => x.b - y.b);
+  if (!rows.length) return null;
+  const all = rows.flatMap((r) => [r.a, r.b]);
+  const [min, max] = [Math.min(...all), Math.max(...all)];
+  const step = max - min > 2 ? 1 : 0.5;
+  const ticks = Array.from({ length: Math.floor(max / step) - Math.ceil(min / step) + 1 }, (_, i) => +((Math.ceil(min / step) + i) * step).toFixed(1));
+  return (
+    <Panel level="primary" title="Who gained on the field" chart="pace-change" subtitle="Gap to the median team in Q1, faster to the right" source="Hollow: median of the first five rounds. Filled: median of the last five. In percent of the lap.">
+      <DumbbellRows
+        invert
+        axis={{ min, max, ticks }}
+        rows={rows.map(({ t, a, b }) => ({
+          key: t.key,
+          label: t.name,
+          href: `/teams/${t.key}?season=${seasonId}`,
+          color: t.color,
+          a,
+          b,
+          aText: `${fmtSigned(a, 2)} %`,
+          bText: `${fmtSigned(b, 2)} %`,
+          note: fmtSigned(b - a, 2),
+          noteTone: b - a < -0.05 ? ("pos" as const) : b - a > 0.05 ? ("neg" as const) : undefined,
+        }))}
+      />
+    </Panel>
   );
 }

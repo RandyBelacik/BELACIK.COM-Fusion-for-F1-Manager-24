@@ -15,7 +15,7 @@ export function SavePicker({ x, onClose }: { x: Explorer; onClose?: () => void }
     await x.open(f, f.name, false);
   };
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-10">
+    <div className="w-full max-w-3xl px-4 py-5">
       <h2 className="text-[15px] font-semibold">{x.save ? "Open another save" : "Open a save to explore"}</h2>
       <p className="mt-1 text-[13px] leading-5 text-fg-2">
         The explorer shows every table and field of an F1 Manager 24 save as the game stored it. The file is read in this browser and is not uploaded.

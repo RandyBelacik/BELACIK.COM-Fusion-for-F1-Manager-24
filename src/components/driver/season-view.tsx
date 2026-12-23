@@ -41,6 +41,7 @@ export function DriverSeason({ driverId, ov, year, seasonId }: { driverId: numbe
   return (
     <div className="space-y-6">
       <Panel
+        chart={{ id: "grid-to-finish", marks: false }}
         level="primary"
         title={`${year} round by round`}
         actions={

@@ -80,9 +80,13 @@ export type RichCell = {
   /** Sequential fill 1–5, or diverging fill −2…2. The value is always printed on it. */
   heat?: number;
   div?: number;
+  /** Units used out of a limit, one mark each; those beyond the limit are red. */
+  pips?: { used: number; limit: number };
   /** Bar behind the figure, 0–1. */
   bar?: number;
   badge?: string;
+  /** What stands in the badge where the table is narrow. */
+  badgeShort?: string;
   title?: string;
   /** Where a value lies among all of its kind, each from 0 (worst) to 1 (best). `label` says it in words. */
   strip?: { field: number[]; own: number; ownColor?: string; rival?: number; label: string };
@@ -194,6 +198,13 @@ export function StatTable({
             const body = (
               <>
                 {x.color !== undefined && <TeamSwatch color={x.color} />}
+                {x.pips && (
+                  <span className="flex w-24 gap-0.5 max-sm:hidden" aria-hidden>
+                    {Array.from({ length: Math.max(x.pips.limit, x.pips.used) }, (_, i) => (
+                      <span key={i} className={clsx("h-2 max-w-6 flex-1", i >= x.pips!.limit ? "bg-neg" : i < x.pips!.used ? "bg-fg-2" : "bg-line-strong/60")} />
+                    ))}
+                  </span>
+                )}
                 {x.bar != null && (
                   <span className="h-1.5 w-14 overflow-hidden rounded-full bg-elevated max-sm:hidden" aria-hidden>
                     <span className="block h-full bg-data" style={{ width: `${Math.round(Math.max(0, Math.min(1, x.bar)) * 100)}%` }} />
@@ -201,10 +212,23 @@ export function StatTable({
                 )}
                 <span className="truncate">{text}</span>
                 {x.sub && <span className={clsx("shrink-0 text-xs font-normal text-fg-3", ci === identity && "max-sm:hidden")}>{x.sub}</span>}
-                {x.badge && <Badge>{x.badge}</Badge>}
+                {x.badge && (
+                  <Badge>
+                    {x.badgeShort ? (
+                      <>
+                        <span className="p2">{x.badge}</span>
+                        <abbr title={x.badge} className="only-narrow no-underline">
+                          {x.badgeShort}
+                        </abbr>
+                      </>
+                    ) : (
+                      x.badge
+                    )}
+                  </Badge>
+                )}
               </>
             );
-            const plain = x.color === undefined && x.bar == null && !x.sub && !x.badge;
+            const plain = x.color === undefined && x.bar == null && !x.pips && !x.sub && !x.badge;
             const href = x.href ?? (ci === identity ? r.href : undefined);
             // In the identity cell the strip stands under the name, on phones only: there its own column is hidden.
             const under = x.strip && <span className="block sm:hidden"><Strip {...x.strip} /></span>;

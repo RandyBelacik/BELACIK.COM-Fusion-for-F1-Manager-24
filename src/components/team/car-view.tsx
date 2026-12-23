@@ -47,6 +47,7 @@ export function TeamCar({
         <Panel
           level="primary"
           title={`Part designs ${year}`}
+          chart={{ id: "designs", marks: false }}
           flush
           source={`Stored start and completion dates up to ${fmtDate(asOf)}. The number is the design number.${undated ? ` ${undated} designs have no start date and are not drawn.` : ""} The effect of a single design on results cannot be isolated and is not shown.`}
         >

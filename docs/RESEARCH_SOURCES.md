@@ -94,6 +94,25 @@ here. Read them before quoting page numbers. Used in [MATURITNA_PRACA.md](../MAT
 Several product pages were read as stored copies. Vendor statements about performance were not checked and are not
 repeated.
 
+## Car engineering (Build 0.1.131, read 2026-12-23)
+
+| Source | Used for |
+|---|---|
+| Frontier Developments, car development and research guide, https://www.f1manager.com/2024/news/car-development-research-guide | Which car characteristics a part value feeds |
+| Community guide, https://steamcommunity.com/sharedfiles/filedetails/?id=3295235386 | The same, checked against the developer's guide; its weights are not used because other tools use different ones |
+| RacingGames, engines of F1 Manager 2022, https://racinggames.gg/f1/f1-manager-2022-engines-powertrain-prices-performances-efficiency-more | Meaning of the engine values |
+| NASA, lift equation, https://www.nasa.gov/aeronautics/aeronautics-stem/bga/lift-equation/ | The law behind downforce and drag, and what is missing for a number |
+| Mercedes-AMG F1, downforce explained, https://www.mercedesamgf1.com/news/feature-downforce-in-formula-one-explained | Role of floor and wings |
+| Autosport, how a Formula 1 car works, https://www.autosport.com/f1/news/how-does-a-formula-1-car-work-wings-diffusers-and-more-explained-4982275/4982275/ | Role of the parts |
+| The Race, DRS and aerodynamic losses in traffic, https://www.the-race.com/formula-1/what-is-drs-drag-reduction-system-explained.md and https://www.the-race.com/formula-1/exclusive-new-data-f1-aero-losses-ruining-close-racing.md | DRS effect and dirty air |
+
+The sentences on the car page are written for Fusion; no text, picture or model of the game or of these sources is used.
+
+## Interface technology (Build 0.1.131, read 2026-12-23)
+
+Listed with the decisions in [FRONTEND_TECHNOLOGY.md](FRONTEND_TECHNOLOGY.md). One reference named by the author,
+hycaffe.sk, refused automated access and could not be studied.
+
 ## Still to research
 
 Normal forms (a database textbook), sports statistics literature beyond the above.

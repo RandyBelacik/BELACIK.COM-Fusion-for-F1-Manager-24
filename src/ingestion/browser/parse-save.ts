@@ -8,18 +8,28 @@ export class SaveParseError extends Error {
   }
 }
 
-/** Parses a save in a Web Worker so the page stays responsive. Browser only. */
+export class ImportCancelled extends Error {}
+
+/** Parses a save in a Web Worker so the page stays responsive. Aborting stops the worker at once. Browser only. */
 export function parseSaveInBrowser(
   file: File,
   careerName: string | undefined,
   onProgress: (p: ParseProgress) => void,
+  signal?: AbortSignal,
 ): Promise<{ dataset: CanonicalDatasetInput; sha256: string }> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./parse-worker.ts", import.meta.url), { type: "module" });
+    const stop = () => {
+      worker.terminate();
+      reject(new ImportCancelled());
+    };
+    if (signal?.aborted) return stop();
+    signal?.addEventListener("abort", stop, { once: true });
     worker.onmessage = (e: MessageEvent<ParseMessage>) => {
       const m = e.data;
       if (m.type === "progress") return onProgress(m);
       worker.terminate();
+      signal?.removeEventListener("abort", stop);
       if (m.type === "done") resolve({ dataset: m.dataset, sha256: m.sha256 });
       else reject(new SaveParseError(m.message, m.details));
     };

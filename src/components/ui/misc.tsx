@@ -22,8 +22,8 @@ export function EntityLink({ href, color, children, className, sub }: { href: st
 export function podiumChip(position: number | null | undefined): string | null {
   if (position == null || position > 3) return null;
   return clsx(
-    "chip num inline-grid h-5 min-w-5 place-items-center rounded-sm px-1 font-semibold leading-none text-bg",
-    position === 1 ? "bg-gold" : position === 2 ? "bg-silver" : "bg-bronze",
+    "chip num inline-grid h-5 min-w-5 place-items-center rounded-sm px-1 font-semibold leading-none text-[#0b1114]",
+    position === 1 ? "bg-medal-1" : position === 2 ? "bg-medal-2" : "bg-medal-3",
   );
 }
 
@@ -66,8 +66,8 @@ export function buttonClass(variant: "primary" | "secondary" | "ghost" | "danger
     "inline-flex shrink-0 items-center justify-center gap-1.5 rounded font-medium transition-colors duration-100",
     "disabled:cursor-not-allowed disabled:border-transparent disabled:bg-elevated disabled:text-fg-disabled",
     size === "md" ? "h-8 px-3 text-[13px]" : "h-7 px-2.5 text-xs",
-    variant === "primary" && "bg-accent-fill text-white hover:bg-accent-fill-hover",
-    variant === "secondary" && "border border-line-strong bg-elevated text-fg hover:border-control",
+    variant === "primary" && "bg-plate font-semibold text-plate-ink hover:bg-plate-hover",
+    variant === "secondary" && "border border-line-strong bg-elevated text-fg hover:border-fg-3",
     variant === "ghost" && "text-fg-2 hover:bg-elevated hover:text-fg",
     variant === "danger" && "border border-neg/50 text-neg hover:bg-neg/10",
   );
@@ -89,7 +89,9 @@ export function PageSkeleton() {
     ));
   return (
     <div className="space-y-6" role="status" aria-label="Loading">
-      <Skeleton className="h-6 w-72 max-w-full" />
+      <div className="page-band">
+        <Skeleton className="my-1 h-7 w-72 max-w-full sm:h-8" />
+      </div>
       <div className="panel-primary">
         <div className="px-3 py-2.5">
           <Skeleton className="h-3.5 w-40" />

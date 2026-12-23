@@ -29,7 +29,7 @@ export function TeamMoney({ budgets, balances, txns, isPlayer }: { budgets: Budg
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Panel
+        <Panel chart="spending"
           level="primary"
           title={newest ? `Budget and spending ${newest.season}` : "Spending by category"}
           subtitle={newest ? "Bar: spent. Line: allotted for the season" : from && to ? `${fmtDate(from)} to ${fmtDate(to)}` : undefined}

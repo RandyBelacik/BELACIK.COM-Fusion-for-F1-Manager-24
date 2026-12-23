@@ -8,7 +8,7 @@ maturitná práca *Databázový a analytický systém pre spracovanie dát z mot
 
 1. Get the data out of the game's save through a transparent, checked import.
 2. Store it in a normalised database that keeps the history the game deletes.
-3. Show drivers, constructors, seasons and races in a professional interface.
+3. Show drivers, constructors, cars, seasons and races in a professional interface, with charts that can be changed and exported.
 4. Calculate documented statistics and comparisons, each traceable to its source.
 5. Later: machine learning, predictions and what-if scenarios (thesis chapters 2.6 and 2.7).
 
@@ -20,7 +20,7 @@ maturitná práca *Databázový a analytický systém pre spracovanie dát z mot
 | 2.1 Architecture | [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) | Implemented |
 | 2.2 Data extraction | [SAVE_FORMAT.md](SAVE_FORMAT.md), [DATA_DICTIONARY.md](DATA_DICTIONARY.md) | Implemented; checked on saves of two careers, one game build |
 | 2.3 Database | [DATABASE_DESIGN.md](DATABASE_DESIGN.md), [SNAPSHOTS.md](SNAPSHOTS.md) | Implemented |
-| 2.4 Interface and data management | [UI_DESIGN_SYSTEM.md](UI_DESIGN_SYSTEM.md), [DATA_EXPLORER.md](DATA_EXPLORER.md) | Implemented |
+| 2.4 Interface and data management | [UI_DESIGN_SYSTEM.md](UI_DESIGN_SYSTEM.md), [FRONTEND_TECHNOLOGY.md](FRONTEND_TECHNOLOGY.md), [DATA_EXPLORER.md](DATA_EXPLORER.md) | Implemented |
 | 2.5 Analytics | [ANALYTICS_METHODOLOGY.md](ANALYTICS_METHODOLOGY.md) | Implemented |
 | 2.6 AI and ML module | Design in the thesis | **Planned, not implemented** |
 | 2.7 Predictive analytics | Design in the thesis | **Planned, not implemented** |

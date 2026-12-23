@@ -67,7 +67,7 @@ export function FieldTable({ id, metrics, ranked = true, rival, color, subtitle,
         { key: "rank", label: "Rank", align: "right", firstDir: "asc", priority: rival ? 2 : undefined },
         { key: "strip", label: "Worst to best", noExport: true, title: `One dot per entrant. Filled: this one${rival ? `, ring: P${rival.position}` : ""}`, priority: 2 },
         ...(rival ? [{ key: "rival", label: `P${rival.position}`, align: "right" as const, title: `${rival.name}, next in the championship` }] : []),
-        { key: "median", label: "Field median", align: "right", mute: true, priority: rival ? 3 : 2 },
+        { key: "median", label: "Field median", align: "right", mute: true, priority: 3 },
         { key: "best", label: "Field best", align: "right", mute: true, priority: 3 },
       ]}
       rows={rows}

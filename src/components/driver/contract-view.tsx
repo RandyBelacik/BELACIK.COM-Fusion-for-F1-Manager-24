@@ -41,7 +41,7 @@ export function DriverContract({ driverId, contract, market, states, teams, asOf
         )}
       </Panel>
       {paid.length > 1 && (
-        <Panel title="Salaries of the race drivers" subtitle="Per year" source={contract ? "Stored contracts. The brighter bar is this driver." : "Stored contracts."}>
+        <Panel chart="salaries" title="Salaries of the race drivers" subtitle="Per year" source={contract ? "Stored contracts. The brighter bar is this driver." : "Stored contracts."}>
           <BarRows
             rows={paid.map((m) => ({
               key: m.driver.id,

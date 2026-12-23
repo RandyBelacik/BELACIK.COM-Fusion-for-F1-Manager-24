@@ -6,6 +6,7 @@ type Tone = "neutral" | "accent" | "pos" | "warn" | "neg";
 export function Badge({ children, tone = "neutral", className }: { children: ReactNode; tone?: Tone; className?: string }) {
   return (
     <span
+      data-badge
       className={clsx(
         "inline-flex items-center gap-1 rounded-sm border px-1.5 font-sans text-[11px] font-medium not-italic leading-4 tracking-normal [font-stretch:100%]",
         tone === "neutral" && "border-line-strong text-fg-2",

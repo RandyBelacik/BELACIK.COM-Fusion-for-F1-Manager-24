@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Archivo, JetBrains_Mono } from "next/font/google";
+import { AppearanceSync } from "@/components/appearance/appearance-sync";
+import { APPEARANCE_KEY, applyAppearance, DENSITY_KEY } from "@/lib/appearance";
 import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
@@ -7,8 +9,8 @@ import "./globals.css";
    JetBrains Mono: identifiers and timing values only. Both self-hosted at build time by next/font. */
 const sans = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-ui", display: "swap" });
 /* The heavy italic of the brand lockup, for page titles and the wordmark. */
-const cut = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], style: "italic", variable: "--font-cut", display: "swap" });
-const mono = JetBrains_Mono({ subsets: ["latin", "latin-ext"], variable: "--font-code", display: "swap" });
+const cut = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], style: "italic", variable: "--font-cut", display: "swap", preload: false });
+const mono = JetBrains_Mono({ subsets: ["latin", "latin-ext"], variable: "--font-code", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -19,11 +21,16 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
+const APPLY = `(${applyAppearance.toString()})(${JSON.stringify(APPEARANCE_KEY)},${JSON.stringify(DENSITY_KEY)})`;
+
 /** Document shell shared by the public site (route group "(site)") and the application ("(app)"). */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${cut.variable} ${mono.variable}`}>
+    <html lang="en" className={`${sans.variable} ${cut.variable} ${mono.variable}`} suppressHydrationWarning>
       <body className="flex min-h-dvh flex-col">
+        {/* Sets the chosen look before the first paint, so a reload never flashes the other one. */}
+        <script dangerouslySetInnerHTML={{ __html: APPLY }} />
+        <AppearanceSync />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-accent focus:px-3 focus:py-1.5 focus:text-sm">
           Skip to content
         </a>

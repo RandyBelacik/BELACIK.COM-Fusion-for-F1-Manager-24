@@ -3,27 +3,46 @@ import type { ReactNode } from "react";
 export type MetaItem = { label: string; value: ReactNode };
 
 /**
- * Page header in one line: condensed title, what it covers, facts and actions. Explanations belong in /docs.
+ * Page head: a band across the pane with the title, what it covers, a few headline facts and actions. Tabs that follow
+ * join the band. Explanations belong in /docs.
  */
 export function PageHeader({ title, description, actions, meta }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; meta?: MetaItem[] }) {
   return (
-    <header className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-        <h1 className="display text-[20px] font-extrabold leading-6 text-fg">{title}</h1>
-        {description && <p className="text-[13px] leading-5 text-fg-3">{description}</p>}
+    <header className="page-band">
+      <div className="min-w-0">
+        <h1 className="display text-[28px] leading-8 text-fg sm:text-[32px] sm:leading-9">{title}</h1>
+        {description && <p className="mt-0.5 text-[13px] leading-5 text-fg-3">{description}</p>}
       </div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <Facts items={meta} />
+      <div className="flex flex-wrap items-end gap-x-7 gap-y-2">
+        <Figures items={meta} />
         {actions && <div className="no-print flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
     </header>
   );
 }
 
+const present = (items?: MetaItem[]) => items?.filter((m) => m.value != null && m.value !== "" && m.value !== "—") ?? [];
+
+/** Headline facts of a page: label above, value in the display cut. */
+export function Figures({ items }: { items?: MetaItem[] }) {
+  const facts = present(items);
+  if (!facts.length) return null;
+  return (
+    <dl className="flex flex-wrap gap-x-7 gap-y-2">
+      {facts.map((m) => (
+        <div key={m.label} className="min-w-0">
+          <dt className="text-[11px] leading-4 text-fg-3">{m.label}</dt>
+          <dd className="num display text-[19px] font-bold leading-6 text-fg">{m.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** Facts in one line: quiet label, value. Missing ones are left out. */
 export function Facts({ items }: { items?: MetaItem[] }) {
-  const facts = items?.filter((m) => m.value != null && m.value !== "" && m.value !== "—");
-  if (!facts?.length) return null;
+  const facts = present(items);
+  if (!facts.length) return null;
   return (
     <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] leading-5">
       {facts.map((m) => (

@@ -4,6 +4,9 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Explorer } from "@/components/explorer/explorer";
 import { Skeleton } from "@/components/ui/misc";
+import { loadRegistry } from "@/ingestion/registry";
+import { coverage } from "@/ingestion/registry/coverage";
+import { DOMAINS } from "@/ingestion/registry/types";
 import { importedFiles } from "@/services/data";
 
 export const metadata: Metadata = { title: "Data explorer" };
@@ -23,5 +26,9 @@ export default function ExplorerPage() {
 async function OpenExplorer() {
   await connection();
   // The explorer needs no database, so it also works while that is unavailable.
-  return <Explorer imported={await importedFiles().catch(() => ({}))} />;
+  const [imported, registry] = await Promise.all([importedFiles().catch(() => ({})), loadRegistry()]);
+  const outline = coverage(registry, null)
+    .domains.map((d) => ({ id: d.domain, label: d.domain === "other" ? "Other" : DOMAINS[d.domain], tables: d.tables, fields: d.fields, read: d.stages.extracted / d.fields }))
+    .sort((a, b) => b.fields - a.fields);
+  return <Explorer imported={imported} outline={outline} />;
 }

@@ -13,7 +13,7 @@ export default function NotFound() {
   return (
     <>
       <SiteTopBar />
-      <main id="main" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-16 md:px-6">
+      <main id="main" className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-16 md:px-6">
         <p className="num text-[13px] font-medium text-fg-3">404</p>
         <h1 className="mt-1 text-[26px] font-semibold tracking-[-0.01em]">Page not found</h1>
         <p className="mt-2 max-w-xl text-[15px] leading-6 text-fg-2">

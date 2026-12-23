@@ -74,7 +74,7 @@ export function TeamHistory({ teamId, seasons, results, names, objectives, layou
       />
       <div className={shares.length > 1 && effects.length > 0 ? "grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2" : "space-y-6"}>
       {shares.length > 1 && (
-        <Panel title="Share of all points" subtitle="By season" source="Points of the team divided by all points awarded in the season. Unlike the points themselves, the share compares seasons with a different number of rounds.">
+        <Panel chart="point-share" title="Share of all points" subtitle="By season" source="Points of the team divided by all points awarded in the season. Unlike the points themselves, the share compares seasons with a different number of rounds.">
           <BarRows labelWidth="4rem" valueWidth="10rem" rows={shares.map((s) => ({ key: s.id, label: String(s.year), href: `/teams/${teamId}?season=${s.id}`, value: s.share, text: fmtPercent(s.share, 1), sub: `${fmtPoints(s.points)} of ${fmtPoints(s.all)}` }))} />
         </Panel>
       )}

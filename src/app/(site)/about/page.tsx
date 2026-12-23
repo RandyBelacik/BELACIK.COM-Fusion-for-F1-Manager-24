@@ -19,7 +19,7 @@ const Out = ({ href, children }: { href: string; children: ReactNode }) => (
 export default function AboutPage() {
   const version = process.env.NEXT_PUBLIC_BUILD_VERSION || "0.1.dev";
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-8 md:px-6">
+    <div className="mx-auto max-w-[1320px] px-4 py-8 md:px-6">
       <article className="max-w-3xl">
         <DocTitle eyebrow="About" title="About the project" lead="Fusion turns an F1 Manager 24 career save into a relational database and shows what is in it." />
         <DocSection title="Author and thesis">

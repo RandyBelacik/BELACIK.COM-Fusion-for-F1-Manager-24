@@ -603,8 +603,8 @@ o importe vypíše aj s príkladom jazdca.
 
 **Stránky.** Aplikácia obsahuje prehľad sezóny, zoznam sezón, kalendár a výsledky pretekov (odstupy, postup zo štartu
 do cieľa, kvalifikácia po fázach, tréningy, zastávky rozložené na fázy), stránky jazdcov a tímov, analytický pracovný
-priestor, stránky *Qualifying* a *Reliability*, porovnania, sekciu *Operations* (zmluvy a trh jazdcov, financie, vývoj
-auta, budovy, posádky v boxoch) a správu dát. Mimo aplikácie je verejná úvodná stránka (`/`), dokumentácia (`/docs`)
+priestor, stránky *Qualifying* a *Reliability*, porovnania, sekciu *Operations* (inžiniersky pohľad na auto, zmluvy a trh jazdcov,
+financie, vývoj auta, budovy, posádky v boxoch) a správu dát. Mimo aplikácie je verejná úvodná stránka (`/`), dokumentácia (`/docs`)
 a stránka o projekte (`/about`). Pojem *kolo šampionátu* v ďalšom texte označuje poradie podujatia v sezóne, *kolo* bez
 prívlastku jeden okruh trate.
 
@@ -615,15 +615,15 @@ prenáša v adrese, takže prechod zo šampionátu na tím, jazdca a konkrétne 
 s podrobnosťami sa začínajú súhrnom a ďalšie údaje majú na kartách. Navigácia je definovaná na jednom mieste
 (`src/components/layout/nav.ts`), z ktorého sa tvorí panel, mobilná ponuka, cesta aj vyhľadávanie.
 
-**Vizuálny štýl.** Verejná stránka a dokumentácia sú svetlé („papier“), samotná aplikácia je tmavá grafitová
-pracovná plocha, aby husté tabuľky a grafy pôsobili ako inžiniersky nástroj. Verzie 0.1.16–0.1.19 boli celé
+**Vizuálny štýl.** Dokumentácia je svetlá („papier“), samotná aplikácia je v predvolenom nastavení tmavá
+pracovná plocha, aby husté tabuľky a grafy pôsobili ako inžiniersky nástroj; používateľ môže zvoliť aj svetlý vzhľad. Verzie 0.1.16–0.1.19 boli celé
 svetlé s paletou prevzatou z témy Redwood (Oracle JET 21.1.1 [13]); verzia 0.1.20 ju po vizuálnom audite
 (`docs/archive/design/VISUAL_AUDIT.md`) nahradila súčasným riešením. Písmo Archivo sa používa
 v zúženom reze na nadpisy a čísla, v bežnom reze na text; číslice majú rovnakú šírku (tabuľkové číslice), aby
 boli stĺpce zarovnané. JetBrains Mono sa používa len na identifikátory. Kontrast každej farby textu voči každej tmavej
-ploche bol vypočítaný podľa WCAG 2.2 [14]; najnižší je 4,99 : 1, na svetlom webe 4,51 : 1. Farby majú pevné významy: modrozelená označuje len
-interaktívne prvky, fialová len najlepšiu hodnotu v porovnávanej skupine (zvyklosť z časomiery F1), zlatá,
-strieborná a bronzová len 1. až 3. miesto. Panely majú tenké okraje, bez tieňov a farebných prechodov.
+ploche bol vypočítaný podľa WCAG 2.2 [14] a je najmenej 4,5 : 1. Farby majú pevné významy: zvýrazňovacia farba označuje len
+interaktívne prvky, biela plocha zvolenú položku, fialová len najlepšiu hodnotu v porovnávanej skupine (zvyklosť z časomiery F1), zlatá,
+strieborná a bronzová len 1. až 3. miesto. Panely nemajú tiene ani farebné prechody.
 
 **Vizuálna identita.** Produkt BELACIK.COM Fusion vystupuje pod značkou BELACIK.COM. Úvodná stránka a
 README repozitára používajú dodané logotypy (biely variant pre tmavé plochy, svetlý a tmavý variant README
@@ -633,8 +633,19 @@ purpurová farba.
 
 **Farby v grafoch.** Farby tímov sa v grafe použijú, len ak sa dajú od seba rozlíšiť: pre každú dvojicu sa
 počíta vzdialenosť v percepčnom farebnom priestore OKLab [19] (najmenej 15) a aj po simulácii protanopie a
-deuteranopie podľa modelu Machada a kol. [20] (najmenej 8). Inak sa graf prepne na overenú kategorickú
-paletu a oznámi to. Porovnávaní kolegovia z jedného tímu dostanú vždy rôzne farby.
+deuteranopie podľa modelu Machada a kol. [20] (najmenej 8). Inak dostane neskôr
+zvolený jazdec alebo tím farbu z overenej palety, ktorá je od ostatných čiar najvzdialenejšia; farby ostatných sa nezmenia.
+To isté platí pre kolegov z jedného tímu.
+
+**Vlastný vzhľad a export grafov.** Pri každom grafe možno zmeniť farby, čiary, body, mriežku, osi, popisy, legendu, veľkosť písma a
+výšku, nastavenie uložiť alebo použiť pre všetky grafy. Graf sa dá uložiť ako obrázok PNG na tmavom, svetlom alebo priehľadnom
+podklade. Obrázok sa nevytvára kópiou obrazovky: graf sa nakreslí znova ako SVG s nadpisom a legendou a prehliadač ho prevedie na
+PNG. Nastavenia zostávajú v prehliadači používateľa.
+
+**Inžiniersky pohľad na auto.** Stránka *Car engineering* zobrazuje auto ako technický výkres vlastnej tvorby, na ktorom sa dá vybrať
+každá časť. Údaje sú rozdelené podľa pôvodu: hodnota uložená hrou, vypočítaná hodnota, vysvetlenie na skutočnom aute a to, čo sa
+zmerať alebo prepočítať nedá. Hodnoty častí sú polohou na stupnici hry, preto sa neprevádzajú na fyzikálne jednotky a nespájajú do
+jedného hodnotenia auta; na oboje v uloženej hre chýbajú údaje.
 
 **Práca s dátami.** Dlhé zoznamy majú panel nástrojov podľa vzoru podnikových dátových mriežok, napríklad
 Interactive Grid v Oracle APEX [15]: vyhľadávanie, filtre, výber stĺpcov, kompaktné riadky a export
@@ -683,7 +694,8 @@ skutočnosti.
 poradie, výsledky podľa kôl šampionátu, tím hráča a poznámky o pôvode údajov.
 
 **Stavy rozhrania.** Každá stránka má kostru pri načítaní v tvare stránky, prázdny stav s ďalším krokom a
-chybovú stránku s odkazmi späť do aplikácie. Animácie sú len pri otvorení ponuky a dialógu; ak má používateľ
+chybovú stránku s odkazmi späť do aplikácie. Import ukazuje skutočné kroky spracovania s nameraným časom, nie odhad v percentách;
+pri chybe pomenuje krok, v ktorom nastala, a do odoslania sa dá zrušiť. Animácie len potvrdzujú zmenu; ak má používateľ
 v systéme zapnuté obmedzenie pohybu (`prefers-reduced-motion`), vypnú sa.
 
 **Správa dát.** Sekcia *Data* obsahuje import uloženej hry so správou o overení, históriu importov (počty

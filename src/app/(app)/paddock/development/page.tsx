@@ -3,9 +3,11 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { PART_ORDER } from "@/components/extended/labels";
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
-import { PageSkeleton } from "@/components/ui/misc";
+import { StripRows } from "@/components/charts/rows";
+import { ButtonLink, PageSkeleton } from "@/components/ui/misc";
+import { Panel } from "@/components/ui/panel";
 import { pickTab, Tabs } from "@/components/ui/tabs";
-import { heatOf } from "@/lib/color";
+import { heatOf, teamColor } from "@/lib/color";
 import { humanize } from "@/lib/format";
 import { listTeamsOfSource } from "@/services/data";
 import { listDesigns, listExpertise } from "@/services/extended";
@@ -50,11 +52,11 @@ async function Development({ searchParams }: { searchParams: PageProps<"/paddock
     <>
       <StateHeader title="Car development" ctx={r.ctx} />
       <Tabs items={tabs} current={tab} label="Car development" href={(t) => `/paddock/development?season=${season.id}${t === "programme" ? "" : `&part=${t}`}`} />
-      <div className="mt-4">
+      <div className="mt-4 space-y-6">
+        {tab === "programme" && <Completions designs={designs} teams={teams} />}
         {tab === "programme" ? (
           <StatTable
             id="development"
-            level="primary"
             title="Development programme"
             noun={["constructor", "constructors"]}
             sort={{ key: "spend", dir: "desc" }}
@@ -96,6 +98,34 @@ async function Development({ searchParams }: { searchParams: PageProps<"/paddock
         )}
       </div>
     </>
+  );
+}
+
+/** Finished designs as dots on the season: who develops steadily and who in waves. */
+function Completions({ designs, teams }: { designs: Design[]; teams: { id: number; name: string; color: string | null }[] }) {
+  const day = (iso: string) => Date.parse(iso) / 86_400_000;
+  const done = designs.filter((d) => d.designNumber > 1 && d.completedDate);
+  if (done.length < 5) return null;
+  const days = done.map((d) => day(d.completedDate!));
+  const last = Math.max(...days);
+  const start = new Date(Math.min(...days) * 86_400_000);
+  start.setUTCDate(1);
+  const months: { at: number; label: string }[] = [];
+  for (const d = new Date(start); d.getTime() / 86_400_000 <= last; d.setUTCMonth(d.getUTCMonth() + 1)) months.push({ at: d.getTime() / 86_400_000, label: d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }) });
+  const rows = teams
+    .map((t) => ({ t, own: done.filter((d) => d.teamId === t.id) }))
+    .sort((a, b) => b.own.length - a.own.length)
+    .map(({ t, own }) => ({ key: t.id, label: t.name, href: `/teams/${t.id}?tab=car`, color: t.color, dot: teamColor(t.color), values: own.map((d) => day(d.completedDate!)), median: null, text: String(own.length), sub: own.length === 1 ? "design" : "designs" }));
+  return (
+    <Panel
+      level="primary"
+      title="Designs finished over the season"
+      chart={{ id: "completions", marks: false }}
+      actions={<ButtonLink href="/car">See the parts on the car</ButtonLink>}
+      source="One dot per finished design on its stored completion date. The design a part starts the season with is left out. A darker dot is several designs on one day."
+    >
+      <StripRows min={start.getTime() / 86_400_000} max={last} labelWidth="13rem" valueWidth="6rem" ticks={months} rows={rows} />
+    </Panel>
   );
 }
 

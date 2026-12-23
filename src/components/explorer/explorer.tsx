@@ -11,6 +11,7 @@ import { ChangesView } from "./changes-view";
 import { FieldsView } from "./fields-view";
 import { FieldInspector, RecordInspector } from "./inspector";
 import { RecordsView, type SelectedRow } from "./records-view";
+import { SaveOutline, type OutlineItem } from "./save-outline";
 import { SavePicker } from "./save-picker";
 import { SqlView } from "./sql-view";
 import { StatusMark } from "./status";
@@ -35,7 +36,7 @@ const readDev = () => {
   }
 };
 
-export function Explorer({ imported }: { imported: Record<string, number> }) {
+export function Explorer({ imported, outline }: { imported: Record<string, number>; outline: OutlineItem[] }) {
   const x = useExplorer(imported);
   const { loc, go, save, tables, registry } = x;
   const developer = useSyncExternalStore(subscribe, readDev, () => false);
@@ -65,8 +66,11 @@ export function Explorer({ imported }: { imported: Record<string, number> }) {
 
   if (!save || picking) {
     return (
-      <div className="panel">
-        <SavePicker x={x} onClose={() => setPicking(false)} />
+      <div className="space-y-6">
+        <div className="panel">
+          <SavePicker x={x} onClose={() => setPicking(false)} />
+        </div>
+        <SaveOutline items={outline} />
       </div>
     );
   }

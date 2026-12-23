@@ -18,7 +18,7 @@ function Label({ row, className }: { row: RowLabel; className?: string }) {
       <span className="truncate">{row.label}</span>
     </>
   );
-  const cls = clsx("flex min-w-0 items-center gap-2 text-[13px]", className);
+  const cls = clsx("flex min-h-6 min-w-0 items-center gap-2 text-[13px]", className);
   return row.href ? (
     <Link href={row.href} className={clsx(cls, "hover:text-accent")}>
       {body}
@@ -36,9 +36,9 @@ export function BarRows({ rows, labelWidth = "10rem", valueWidth = "7rem", max, 
   return (
     <ul className="text-[13px]">
       {rows.map((r) => (
-        <li key={r.key} className="grid h-6 items-center gap-3" style={{ gridTemplateColumns: `minmax(0,${labelWidth}) minmax(3rem,1fr) ${valueWidth}` }}>
+        <li key={r.key} className="grid h-[calc(1.5rem*var(--row,1))] items-center gap-3" style={{ gridTemplateColumns: `minmax(0,${labelWidth}) minmax(3rem,1fr) ${valueWidth}` }}>
           <Label row={r} />
-          <span className="relative h-2.5" aria-hidden>
+          <span className="relative h-[calc(0.625rem*var(--mark,1))]" aria-hidden>
             <span className={clsx("absolute inset-y-0 left-0 rounded-[1px]", r.tone === "strong" ? "bg-fg-2" : "bg-data")} style={{ width: pct(r.value / top) }} />
             {r.tick != null && r.value > r.tick && <span className="absolute inset-y-0 rounded-r-[1px] bg-neg" style={{ left: pct(r.tick / top), right: `calc(100% - ${pct(r.value / top)})` }} />}
             {r.tick != null && <span className="absolute -inset-y-1 w-0.5 bg-fg" style={{ left: pct(r.tick / top) }} />}
@@ -83,7 +83,7 @@ export function DumbbellRows({
         };
         const xs = [r.a, r.b].filter((v): v is number => v != null).map((v) => parseFloat(at(v)));
         return (
-          <li key={r.key} className="grid min-h-7 grid-cols-(--cols) items-center gap-x-3 border-b border-line last:border-0 @max-sm:grid-cols-[3.5rem_minmax(3rem,1fr)_3.5rem] @max-sm:py-1" style={cols}>
+          <li key={r.key} className="grid min-h-[calc(1.75rem*var(--row,1))] grid-cols-(--cols) items-center gap-x-3 border-b border-line last:border-0 @max-sm:grid-cols-[3.5rem_minmax(3rem,1fr)_3.5rem] @max-sm:py-1" style={cols}>
             <Label row={r} className="@max-sm:order-first @max-sm:col-span-2" />
             <span className={clsx("num text-right", r.best === "a" ? "best" : "text-fg-2")}>{r.aText}</span>
             <span className="relative mx-1.5 h-3" aria-hidden>
@@ -92,11 +92,11 @@ export function DumbbellRows({
               {xs.length === 2 && <span className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-context" style={{ left: `${Math.min(...xs)}%`, width: `${Math.abs(xs[0] - xs[1])}%` }} />}
               {r.a != null && (
                 <span
-                  className={clsx("absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-data", !r.aColor && "bg-bg")}
+                  className={clsx("absolute top-1/2 size-[calc(0.625rem*var(--mark,1))] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-data", !r.aColor && "bg-bg")}
                   style={{ left: at(r.a), ...(r.aColor ? { background: r.aColor, borderColor: r.aColor } : {}) }}
                 />
               )}
-              {r.b != null && <span className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-fg" style={{ left: at(r.b), ...(r.bColor ? { background: r.bColor } : {}) }} />}
+              {r.b != null && <span className="absolute top-1/2 size-[calc(0.625rem*var(--mark,1))] -translate-x-1/2 -translate-y-1/2 rounded-full bg-fg" style={{ left: at(r.b), ...(r.bColor ? { background: r.bColor } : {}) }} />}
             </span>
             <span className={clsx("num font-medium", r.best === "b" && "best")}>{r.bText}</span>
             <span className={clsx("num truncate text-right text-xs @max-sm:order-first", r.noteTone === "pos" ? "text-pos" : r.noteTone === "neg" ? "text-neg" : "text-fg-3")}>{r.note}</span>
@@ -110,7 +110,7 @@ export function DumbbellRows({
           <span className="relative mx-1.5 h-4">
             {axis.ticks.map((t) => (
               <span key={t} className="num absolute -translate-x-1/2" style={{ left: pct((invert ? hi - t : t - lo) / (hi - lo || 1)) }}>
-                {t}
+                {String(t).replace("-", "−")}
               </span>
             ))}
           </span>
@@ -133,15 +133,15 @@ export function StripRows({ rows, min, max, invert, labelWidth = "9rem", valueWi
     <div className="@container text-[13px]">
       <ul>
         {rows.map((r) => (
-          <li key={r.key} className={clsx(grid, "min-h-6 items-center @max-sm:pb-1.5")} style={cols}>
+          <li key={r.key} className={clsx(grid, "min-h-[calc(1.5rem*var(--row,1))] items-center @max-sm:pb-1.5")} style={cols}>
             <Label row={r} />
             <span className="relative mx-1.5 h-4 @max-sm:order-last @max-sm:col-span-2" aria-hidden>
               <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
               {r.values.map((v, i) => (
-                <span key={i} className="absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-data/45" style={{ left: at(v), ...(r.dot ? { background: `color-mix(in srgb, ${r.dot} 55%, transparent)` } : {}) }} />
+                <span key={i} className="absolute top-1/2 size-[calc(0.375rem*var(--mark,1))] -translate-x-1/2 -translate-y-1/2 rounded-full bg-data/45" style={{ left: at(v), ...(r.dot ? { background: `color-mix(in srgb, ${r.dot} 55%, transparent)` } : {}) }} />
               ))}
               {r.median != null && <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-fg" style={{ left: at(r.median) }} />}
-              {r.own != null && <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-bg" style={{ left: at(r.own), background: r.ownColor ?? "var(--color-fg)" }} />}
+              {r.own != null && <span className="absolute top-1/2 size-[calc(0.75rem*var(--mark,1))] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-bg" style={{ left: at(r.own), background: r.ownColor ?? "var(--color-fg)" }} />}
             </span>
             <span className="num text-right">
               <span className="font-medium">{r.text}</span>
@@ -177,7 +177,7 @@ export function GridToFinish({ results, cars, color }: { results: (RoundResult |
   return (
     <figure data-scroll className="relative overflow-x-auto px-3 pb-2 pt-3" tabIndex={0} aria-label="Grid and finishing position by round">
       <div className="flex min-w-[36rem] gap-0">
-        <div className="relative mr-1 h-44 w-7 shrink-0 text-[11px] text-fg-3" aria-hidden>
+        <div className="relative mr-1 h-[calc(11rem*var(--row,1))] w-7 shrink-0 text-[11px] text-fg-3" aria-hidden>
           {marks.map((p) => (
             <span key={p} className="num absolute right-1 -translate-y-1/2" style={{ top: at(p) }}>
               P{p}
@@ -185,7 +185,7 @@ export function GridToFinish({ results, cars, color }: { results: (RoundResult |
           ))}
         </div>
         <div className="relative min-w-0 flex-1">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-44" aria-hidden>
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[calc(11rem*var(--row,1))]" aria-hidden>
             {marks.map((p) => (
               <span key={p} className={clsx("absolute inset-x-0 h-px", p === 10 ? "bg-line-strong" : "bg-line")} style={{ top: at(p) }} />
             ))}
@@ -195,7 +195,7 @@ export function GridToFinish({ results, cars, color }: { results: (RoundResult |
               if ("missing" in r)
                 return (
                   <li key={r.round} className="text-center">
-                    <span className="block h-44" aria-hidden />
+                    <span className="block h-[calc(11rem*var(--row,1))]" aria-hidden />
                     <span className="mt-2 block text-[11px] leading-4 text-fg-3" title={`${r.name}: did not take part`}>
                       R{r.round}
                       <br />—
@@ -208,13 +208,13 @@ export function GridToFinish({ results, cars, color }: { results: (RoundResult |
                 <li key={r.round} className="group text-center">
                   <Link href={`/races/${r.raceId}`} title={describe} className="block hover:bg-elevated/60">
                     <span className="sr-only">{describe}</span>
-                    <span className="relative block h-44" aria-hidden>
+                    <span className="relative block h-[calc(11rem*var(--row,1))]" aria-hidden>
                       {grid != null && finish != null && (
                         <span className={clsx("absolute left-1/2 w-0.5 -translate-x-1/2", finish <= grid ? "bg-pos/70" : "bg-neg/70")} style={{ top: at(Math.min(grid, finish)), height: `calc(${at(Math.max(grid, finish))} - ${at(Math.min(grid, finish))})` }} />
                       )}
-                      {grid != null && <span className="absolute left-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-data bg-bg" style={{ top: at(grid) }} />}
+                      {grid != null && <span className="absolute left-1/2 size-[calc(0.625rem*var(--mark,1))] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-data bg-bg" style={{ top: at(grid) }} />}
                       {finish != null ? (
-                        <span className="absolute left-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ top: at(finish), background: color }} />
+                        <span className="absolute left-1/2 size-[calc(0.625rem*var(--mark,1))] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ top: at(finish), background: color }} />
                       ) : (
                         <span className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 text-[13px] font-semibold leading-none text-neg" style={{ top: grid != null ? `calc(${at(grid)} + 14px)` : "50%" }}>
                           ×
@@ -243,10 +243,10 @@ export function GridToFinish({ results, cars, color }: { results: (RoundResult |
 export function VersusBar({ label, a, b, note }: { label: string; a: number; b: number; note?: string }) {
   const total = a + b;
   return (
-    <div className="grid h-7 grid-cols-[6.5rem_1.5rem_minmax(3rem,1fr)_1.5rem_auto] items-center gap-2 text-[13px]">
+    <div className="grid h-[calc(1.75rem*var(--row,1))] grid-cols-[6.5rem_1.5rem_minmax(3rem,1fr)_1.5rem_auto] items-center gap-2 text-[13px]">
       <span className="text-fg-2">{label}</span>
       <span className="num text-right font-semibold">{a}</span>
-      <span className="flex h-2 gap-px" aria-hidden>
+      <span className="flex h-[calc(0.5rem*var(--mark,1))] gap-px" aria-hidden>
         <span className="rounded-l-[1px] bg-fg-2" style={{ width: `${total ? (a / total) * 100 : 50}%` }} />
         <span className="rounded-r-[1px] bg-context" style={{ width: `${total ? (b / total) * 100 : 50}%` }} />
       </span>

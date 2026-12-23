@@ -31,6 +31,7 @@ export function DriverAbility({ driverId, market, states, asOf }: { driverId: nu
       <Panel
         level="primary"
         title="Attributes"
+        chart="attributes"
         subtitle={`Among ${grid.length} drivers with a race seat`}
         source={`Stored values on ${fmtDate(asOf)}. Large dot: this driver. Small dots: the other race drivers. Line: their median.`}
       >

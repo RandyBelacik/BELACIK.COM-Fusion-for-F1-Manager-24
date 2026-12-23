@@ -1,0 +1,58 @@
+/**
+ * How the application looks for one person: kept in this browser only. The choices become attributes on <html>, set by a
+ * small script before the first paint, so a reload never flashes the other look and no page has to be dynamic.
+ */
+export type Look = "dark" | "light" | "system";
+export type Accent = "ice" | "green" | "amber" | "coral" | "blue";
+export type Density = "compact" | "default" | "comfortable";
+export type Motion = "system" | "off";
+export type Appearance = { look: Look; accent: Accent; motion: Motion };
+
+export const APPEARANCE_KEY = "fusion:appearance";
+/** Row height of every table. Shared with the button in the table toolbar. */
+export const DENSITY_KEY = "grid:density";
+export const DEFAULT_APPEARANCE: Appearance = { look: "dark", accent: "ice", motion: "system" };
+
+export const LOOKS: Look[] = ["dark", "light", "system"];
+export const ACCENTS: { id: Accent; label: string; dark: string; light: string }[] = [
+  { id: "ice", label: "Ice", dark: "#58c7e0", light: "#0d6f86" },
+  { id: "blue", label: "Blue", dark: "#82b1ff", light: "#1f5fc4" },
+  { id: "green", label: "Green", dark: "#6fcf83", light: "#23743a" },
+  { id: "amber", label: "Amber", dark: "#f0b34a", light: "#8a5a00" },
+  { id: "coral", label: "Coral", dark: "#ff9478", light: "#b23c1c" },
+];
+export const DENSITIES: Density[] = ["compact", "default", "comfortable"];
+
+const pick = <T extends string>(v: unknown, all: readonly T[], fallback: T): T => (all.includes(v as T) ? (v as T) : fallback);
+
+export function parseAppearance(raw: unknown, fallback: Appearance = DEFAULT_APPEARANCE): Appearance {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return {
+    look: pick(r.look, LOOKS, fallback.look),
+    accent: pick(r.accent, ACCENTS.map((a) => a.id), fallback.accent),
+    motion: pick(r.motion, ["system", "off"] as const, fallback.motion),
+  };
+}
+export const parseDensity = (raw: unknown, fallback: Density = "default"): Density => pick(raw, DENSITIES, fallback);
+
+/** Runs before the first paint and again whenever a choice changes. Self-contained, because its source is inlined. */
+export function applyAppearance(appearanceKey: string, densityKey: string) {
+  const read = (k: string) => {
+    try {
+      return JSON.parse(localStorage.getItem(k) || "null");
+    } catch {
+      return null;
+    }
+  };
+  const a = read(appearanceKey) || {};
+  const d = read(densityKey);
+  const h = document.documentElement;
+  const light = a.look === "light" || (a.look === "system" && matchMedia("(prefers-color-scheme: light)").matches);
+  h.dataset.look = light ? "light" : "dark";
+  if (["green", "amber", "coral", "blue"].includes(a.accent)) h.dataset.accent = a.accent;
+  else delete h.dataset.accent;
+  if (a.motion === "off") h.dataset.motion = "off";
+  else delete h.dataset.motion;
+  if (d === "compact" || d === "comfortable") h.dataset.density = d;
+  else delete h.dataset.density;
+}

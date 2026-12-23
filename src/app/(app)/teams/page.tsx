@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { SeasonInView } from "@/components/layout/season-in-view";
+import { Garage } from "@/components/team/garage";
 import { StatTable } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { resolveSeason } from "@/services/data";
@@ -44,6 +45,7 @@ async function Teams({ searchParams }: { searchParams: PageProps<"/teams">["sear
             <ButtonLink href={`/teams?${new URLSearchParams({ ...(season ? { season: String(season.id) } : {}), ...(every ? {} : { career: "all" }) })}`}>{every ? "This career only" : `All ${careers} careers`}</ButtonLink>
           )
         } />
+      {!every && <Garage teams={rows.map((r) => ({ id: r.id, name: r.name, color: r.color, lineup: r.lineup, points: r.stats.points }))} />}
       <StatTable
         key={every ? "all" : season?.sourceId}
         id="teams"

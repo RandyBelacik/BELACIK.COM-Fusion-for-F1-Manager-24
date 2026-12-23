@@ -19,12 +19,14 @@ export const metadata: Metadata = { title: "Workspace and careers" };
 
 export default function SourcesPage({ searchParams }: PageProps<"/data/sources">) {
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader title="Workspace and careers" />
       <Suspense fallback={<PageSkeleton />}>
-        <Sources searchParams={searchParams} />
+        <div className="space-y-6">
+          <Sources searchParams={searchParams} />
+        </div>
       </Suspense>
-    </div>
+    </>
   );
 }
 

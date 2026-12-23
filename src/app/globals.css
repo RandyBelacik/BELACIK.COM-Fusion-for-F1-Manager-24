@@ -1,12 +1,14 @@
 @import "tailwindcss";
+@import "../components/car/car.css";
 
 /*
  * BELACIK.COM Fusion design tokens. See docs/UI_DESIGN_SYSTEM.md.
  * Two surfaces, one system ("timing screen and classification sheet"):
- *  - the application (route group "(app)", [data-theme="dark"]) is a dark graphite workspace;
+ *  - the application (route group "(app)", [data-theme="dark"]) is a petrol-black workspace, or paper by choice;
  *  - the public site ("(site)") is light paper. The @theme values below are the light (paper) tokens;
  *    the dark block further down re-declares the same names, so every utility follows the surface.
- * Colour carries data (team colours, chart series, status). One teal accent is for interaction only;
+ * Colour carries data (team colours, chart series, status). One accent is for interaction only, the "plate" (ink on
+ * ivory, or the reverse on paper) marks what is chosen and the one primary action;
  * purple marks the single best value in a comparable column (src/lib/analytics/best.ts).
  * Contrast ratios for every text token on every surface: docs/archive/design/team/03-design-system.md.
  */
@@ -23,9 +25,10 @@
   --color-fg-2: #4a5360;
   --color-fg-3: #5f6875;
   --color-fg-disabled: #a2a9b2;
-  --color-accent: #0f7a93;
-  --color-accent-fill: #0f7a93;
-  --color-accent-fill-hover: #0c667b;
+  --color-accent: var(--user-accent, #0d6f86);
+  --color-plate: #14181d;
+  --color-plate-hover: #2c343e;
+  --color-plate-ink: #ffffff;
   --color-accent-dim: #e3f0f5;
   --color-best: #6a3fc8;
   --color-brand: #b5179e;
@@ -37,6 +40,11 @@
   --color-gold: #8a6a00;
   --color-silver: #5d6874;
   --color-bronze: #8e5326;
+  /* Fills under dark figures: the same metals in both looks. The three above are for text and marks. */
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='m2.5 6.2 2.4 2.4 4.600-5'/%3E%3C/svg%3E");
+  --color-medal-1: #e3b341;
+  --color-medal-2: #c3ccd6;
+  --color-medal-3: #d6925f;
   /* Data marks without an identity, unselected context lines, sequential and diverging table fills. */
   --color-data: #5d6874;
   --color-context: #b3bac4;
@@ -64,6 +72,7 @@
 
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-move: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Surfaces are separated by 1 px rules, not shadows; only floating layers (menus, dialogs) cast one. */
   --shadow-raised: 0 12px 32px -8px rgb(20 24 29 / 0.28);
@@ -74,66 +83,84 @@
   --section: var(--color-accent);
   --row-hover: color-mix(in oklab, var(--color-fg) 3.5%, var(--color-panel));
   --matrix-base: var(--color-panel);
+  --grid-paper: rgb(20 24 29 / 0.06);
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235f6875' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
 }
 
 /*
- * Application surface: dark graphite. Values verified for WCAG AA (text >= 4.5:1 on canvas, panel,
- * elevated and selected; controls >= 3:1 with the elevated fill as second cue). Screen only, so
- * printouts fall back to the light tokens.
+ * Application surface: petrol black, unless the person chose the light look (data-look on <html>, set before the first
+ * paint by lib/appearance.ts). Text is 5:1 or more on canvas, panel, elevated and selected; control borders 3.4:1.
+ * Screen only, so printouts fall back to the light tokens.
  */
 @media screen {
-  [data-theme="dark"] {
+  [data-theme="dark"],
+  html:not([data-look="light"]) [data-shell="app"] {
     color-scheme: dark;
-    --color-bg: #13171c;
-    --color-bg-2: #0f1317;
-    --color-panel: #1b2027;
-    --color-elevated: #242b34;
-    --color-selected: #20343e;
-    --color-line: #2a313b;
-    --color-line-strong: #3f4956;
-    --color-control: #6c7787;
-    --color-fg: #e6e9ed;
-    --color-fg-2: #b4bcc7;
-    --color-fg-3: #97a1ae;
-    --color-fg-disabled: #6b7584;
-    --color-accent: #4fb6d2;
-    --color-accent-fill: #1a7a96;
-    --color-accent-fill-hover: #17738e;
-    --color-accent-dim: #233640;
+    --color-bg: #0b1114;
+    --color-bg-2: #070b0d;
+    --color-panel: #111a1f;
+    --color-elevated: #1a262c;
+    --color-selected: #17343d;
+    --color-line: #24333b;
+    --color-line-strong: #425660;
+    --color-control: #708691;
+    --color-fg: #edf2f3;
+    --color-fg-2: #b7c4c9;
+    --color-fg-3: #93a4ac;
+    --color-fg-disabled: #65767e;
+    --color-accent: var(--user-accent, #58c7e0);
+    --color-accent-dim: #17323a;
+    --color-plate: #edf2f3;
+    --color-plate-hover: #ffffff;
+    --color-plate-ink: #0b1114;
     --color-best: #b9a3ff;
     --color-brand: #f04cc0;
-    --color-band: #0f1317;
-    --color-band-2: #232932;
+    --color-band: #080d10;
+    --color-band-2: #1a262c;
     --color-pos: #7cc47f;
     --color-warn: #e2a54a;
     --color-neg: #f2836f;
+    --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%230b1114' stroke-width='2'%3E%3Cpath d='m2.5 6.2 2.4 2.4 4.600-5'/%3E%3C/svg%3E");
     --color-gold: #e3b341;
     --color-silver: #c8d4e4;
     --color-bronze: #d6925f;
-    --color-data: #8b97a6;
-    --color-context: #56606d;
-    --color-heat-1: #1f2f37;
-    --color-heat-2: #21454f;
-    --color-heat-3: #235c6b;
-    --color-heat-4: #22687a;
-    --color-heat-5: #22768d;
+    --color-data: #8799a2;
+    --color-context: #52636c;
+    --color-heat-1: #18242a;
+    --color-heat-2: #22323a;
+    --color-heat-3: #2d424c;
+    --color-heat-4: #39545f;
+    --color-heat-5: #476672;
     --color-div-neg2: #a8503f;
     --color-div-neg1: #6e3f38;
-    --color-div-mid: #2a313b;
+    --color-div-mid: #24333b;
     --color-div-pos1: #2f5a47;
     --color-div-pos2: #357a52;
     --shadow-raised: 0 12px 32px -8px rgb(0 0 0 / 0.6);
     /* Variables built from other variables resolve where declared, so they are re-declared per surface. */
-    --section: #4fb6d2;
-    --row-hover: #20262e;
-    --matrix-base: #13171c;
-    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2397a1ae' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+    --section: var(--color-accent);
+    --row-hover: #17232a;
+    --matrix-base: #0b1114;
+    --grid-paper: rgb(147 164 172 / 0.07);
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2393a4ac' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
   }
-  html:has([data-shell="app"]) {
-    background: #13171c;
+  html:not([data-look="light"]):has([data-shell="app"]) {
+    background: #0b1114;
     color-scheme: dark;
   }
+  /* The light application is the paper of the public site, not an inversion: white panes on cool grey. */
+  html[data-look="light"] [data-shell="app"] {
+    --color-band: #ffffff;
+    --color-bg-2: #ffffff;
+  }
+  /*
+   * Interaction accents a person can choose. Each has a value per surface: 4.5:1 or more on panes of both. The
+   * unregistered variable is resolved where it is used, so light-dark() follows the surface.
+   */
+  html[data-accent="green"] { --user-accent: light-dark(#23743a, #6fcf83); }
+  html[data-accent="amber"] { --user-accent: light-dark(#8a5a00, #f0b34a); }
+  html[data-accent="coral"] { --user-accent: light-dark(#b23c1c, #ff9478); }
+  html[data-accent="blue"] { --user-accent: light-dark(#1f5fc4, #82b1ff); }
 }
 
 @layer base {
@@ -283,7 +310,7 @@
   }
   .table-data tbody td,
   .table-data tbody th {
-    height: 1.75rem;
+    height: var(--row, 1.75rem);
     padding: 0 0.75rem;
     border-bottom: 1px solid var(--color-line);
     vertical-align: middle;
@@ -339,6 +366,10 @@
     position: absolute;
     inset: 0;
   }
+  a.row-main {
+    min-height: 1.5rem;
+    align-content: center;
+  }
   .row-link a:not(.row-main),
   .row-link input,
   .row-link button {
@@ -371,9 +402,18 @@
       display: none;
     }
   }
+  .only-narrow {
+    display: none;
+  }
   @container (max-width: 520px) {
     .p2 {
       display: none;
+    }
+    .only-narrow {
+      display: inline;
+    }
+    .cq .table-data :is(td, th) {
+      padding-inline: 0.375rem;
     }
   }
   .resizer {
@@ -413,7 +453,7 @@
   .div-pos1 { background: var(--color-div-pos1); }
   .div-pos2 { background: var(--color-div-pos2); }
   @media screen {
-    [data-theme="dark"] :is(.heat-4, .heat-5, .div-neg2, .div-pos2) {
+    :is([data-theme="dark"], html:not([data-look="light"]) [data-shell="app"]) :is(.heat-4, .heat-5, .div-neg2, .div-pos2) {
       color: #fff !important;
     }
   }
@@ -507,19 +547,19 @@
     color: var(--color-neg);
   }
   @media screen {
-    [data-theme="dark"] :is(.m-p1, .m-p2, .m-p3) {
+    :is([data-theme="dark"], html:not([data-look="light"]) [data-shell="app"]) :is(.m-p1, .m-p2, .m-p3) {
       color: #fff;
     }
-    [data-theme="dark"] .m-p1 {
+    :is([data-theme="dark"], html:not([data-look="light"]) [data-shell="app"]) .m-p1 {
       background: #77653d;
     }
-    [data-theme="dark"] .m-p2 {
+    :is([data-theme="dark"], html:not([data-look="light"]) [data-shell="app"]) .m-p2 {
       background: #5d6570;
     }
-    [data-theme="dark"] .m-p3 {
+    :is([data-theme="dark"], html:not([data-look="light"]) [data-shell="app"]) .m-p3 {
       background: #644535;
     }
-    [data-theme="dark"] .m-pts {
+    :is([data-theme="dark"], html:not([data-look="light"]) [data-shell="app"]) .m-pts {
       background: #2c4139;
     }
   }
@@ -545,7 +585,10 @@
   }
 }
 
-/* Dialogs and menus fade in (100 ms); nothing scales or slides. */
+html[data-density="comfortable"] { --row: 2.25rem; }
+html[data-density="compact"] { --row: 1.5rem; }
+
+/* Dialogs and menus fade in (100 ms). */
 dialog[open],
 dialog[open]::backdrop,
 .menu-pop {
@@ -570,16 +613,81 @@ dialog[open]::backdrop,
   opacity: 0.8;
 }
 
+/*
+ * Motion shows cause or continuity: what was chosen, where a page came from, how far an import is. Nothing loops except
+ * a pending mark, nothing delays content. "Off" in the appearance settings and the system preference do the same.
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.rise {
+  animation: rise 0.28s var(--ease-move) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+.wipe {
+  animation: wipe 0.6s var(--ease-move) both;
+}
+/* Tab panels and page bodies cross-fade; the marker of the active page and tab moves to its new place. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(.swap) {
+  animation: fade 0.09s ease-out reverse both;
+}
+::view-transition-new(.swap) {
+  animation: rise 0.24s var(--ease-move) 0.05s both;
+}
+::view-transition-group(.slide) {
+  animation-duration: 0.24s;
+  animation-timing-function: var(--ease-move);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .menu-pop,
-  dialog[open],
-  dialog[open]::backdrop,
-  .pending-line::after {
-    animation: none;
-  }
-  * {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
     transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
   }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+html[data-motion="off"] {
+  &::view-transition-group(*),
+  &::view-transition-old(*),
+  &::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  animation: none !important;
+  transition-duration: 0ms !important;
 }
 
 @layer components {
@@ -714,5 +822,308 @@ dialog[open]::backdrop,
   /* Cut between qualifying stages. */
   .table-data tbody tr.cut > * {
     border-bottom: 2px solid var(--color-control);
+  }
+}
+
+/* Chart frame: tools, plot and the look panel beside it (below it when the frame is narrow). */
+@layer components {
+  .chart-frame {
+    container-type: inline-size;
+    min-width: 0;
+  }
+  .chart-frame.is-large {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow: auto;
+    background: var(--color-bg);
+    padding: 1rem;
+  }
+  /* A checkbox whose target is 24 px while the box stays the size of the text beside it. */
+  .tick {
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
+    appearance: none;
+    cursor: pointer;
+    background: linear-gradient(var(--color-panel), var(--color-panel)) center / 0.75rem 0.75rem no-repeat, linear-gradient(var(--color-control), var(--color-control)) center / 0.875rem 0.875rem no-repeat;
+  }
+  .tick:checked { background: var(--tick) center / 0.75rem no-repeat, linear-gradient(var(--color-accent), var(--color-accent)) center / 0.875rem 0.875rem no-repeat; }
+  .tick:disabled { opacity: 0.4; cursor: not-allowed; }
+  .chart-frame { scroll-margin-top: 3rem; }
+  /* A dialog from the lower edge, for lists that stand beside the content on a wide screen. */
+  .sheet {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 70dvh;
+    overflow-y: auto;
+    border: 0;
+    border-top: 1px solid var(--color-line-strong);
+    background: var(--color-panel);
+    color: var(--color-fg);
+    padding: 0;
+  }
+  .sheet[open] { animation: rise 0.2s var(--ease-move) both; }
+  .sheet::backdrop { background: rgb(0 0 0 / 0.45); }
+  /* The look of a chart: beside the page on a wide screen, over its lower part on a phone, so the chart stays in view. */
+  .look-panel {
+    position: fixed;
+    inset: auto 0 0;
+    width: auto;
+    max-width: none;
+    max-height: 46dvh;
+    margin: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 0 solid var(--color-line-strong);
+    border-top-width: 1px;
+    background: var(--color-panel);
+    color: var(--color-fg);
+    padding: 0.75rem 1rem 1.25rem;
+    box-shadow: var(--shadow-raised);
+    outline: none;
+    animation: rise 0.2s var(--ease-move) both;
+  }
+  @media (width >= 70rem) {
+    .look-panel {
+      inset: 2.75rem 0 0 auto;
+      width: 20rem;
+      max-height: none;
+      border-top-width: 0;
+      border-left-width: 1px;
+    }
+  }
+  .icon-btn.is-on {
+    background: var(--color-plate);
+    color: var(--color-plate-ink);
+  }
+  @media (pointer: coarse) {
+    .icon-btn {
+      width: 2.25rem;
+      height: 2.25rem;
+    }
+  }
+  /* One choice out of a few. The chosen one is a plate. */
+  .seg {
+    display: inline-flex;
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius);
+    padding: 1px;
+  }
+  .seg > button {
+    flex: 1 0 auto;
+    height: 1.5rem;
+    border-radius: var(--radius-sm);
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    color: var(--color-fg-2);
+    transition: background-color 0.12s, color 0.12s;
+  }
+  .seg > button:hover:not(:disabled) {
+    color: var(--color-fg);
+    background: var(--color-elevated);
+  }
+  .seg > button:disabled {
+    color: var(--color-fg-disabled);
+    cursor: not-allowed;
+  }
+  .seg > button[aria-pressed="true"] {
+    background: var(--color-plate);
+    color: var(--color-plate-ink);
+    font-weight: 600;
+  }
+  @media (pointer: coarse) {
+    .seg > button {
+      height: 2.125rem;
+    }
+  }
+  .switch {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 1.875rem;
+    height: 1rem;
+    border: 1px solid var(--color-control);
+    border-radius: 2px;
+    cursor: pointer;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    inset: 2px auto 2px 2px;
+    width: 0.75rem;
+    background: var(--color-control);
+    transition: translate 0.14s var(--ease-move);
+  }
+  .switch:checked {
+    background: var(--color-plate);
+    border-color: var(--color-plate);
+  }
+  .switch:checked::after {
+    translate: 0.75rem 0;
+    background: var(--color-plate-ink);
+  }
+  .color-well {
+    appearance: none;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 1px solid var(--color-control);
+    border-radius: 2px;
+    padding: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .color-well::-webkit-color-swatch-wrapper { padding: 2px; }
+  .color-well::-webkit-color-swatch { border: 0; }
+  .color-well::-moz-color-swatch { border: 0; }
+  .checker {
+    background: conic-gradient(#9aa3ad 25%, #fff 0 50%, #9aa3ad 0 75%, #fff 0) 0 0 / 8px 8px;
+  }
+}
+/* The frame is a stacking context of its own, so its open menu has to rise above what follows it. */
+.chart-frame:has(.menu-pop) {
+  position: relative;
+  z-index: 35;
+}
+
+/* Page head: a band from edge to edge. Tabs that follow stand on its lower edge. */
+@layer components {
+  .page-band {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem 1.75rem;
+    margin: -1.25rem -1rem 1.25rem;
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-bg-2);
+    padding: 1.125rem 1rem 1rem;
+  }
+  .page-band.is-profile {
+    overflow: hidden;
+    padding-left: 3.75rem;
+  }
+  /* The constructor's colour as a slab cut at the angle of the wordmark. */
+  .page-slab {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 2.75rem;
+    background: var(--slab);
+    clip-path: polygon(0 0, 100% 0, 55% 100%, 0 100%);
+  }
+  .tabs {
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -1rem;
+    border-bottom: 1px solid var(--color-line-strong);
+    background: var(--color-bg-2);
+    padding-inline: 1rem;
+  }
+  .page-band:has(+ .tabs) {
+    margin-bottom: 0;
+    border-bottom: 0;
+    padding-bottom: 0.625rem;
+  }
+  .tab {
+    position: relative;
+    display: flex;
+    height: 2.125rem;
+    align-items: center;
+    padding-inline: 0.875rem;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    color: var(--color-fg-2);
+  }
+  .tab:first-child { margin-left: -0.125rem; }
+  .tab:hover:not(.is-on) { background: var(--color-elevated); color: var(--color-fg); }
+  .tab.is-on { font-weight: 600; color: var(--color-plate-ink); }
+  .tab:focus-visible { outline-offset: -2px; }
+  .tab-plate { position: absolute; inset: 0; background: var(--color-plate); }
+  @media (pointer: coarse) { .tab { height: 2.75rem; } }
+  @media (width >= 64rem) {
+    .page-band { margin-inline: -1.5rem; padding-inline: 1.5rem; }
+    .page-band.is-profile { padding-left: 4.5rem; }
+    .tabs { margin-inline: -1.5rem; padding-inline: 1.5rem; }
+  }
+  @media print {
+    .page-band { margin: 0 0 0.75rem; padding: 0; background: none; }
+    .page-band.is-profile { padding-left: 1rem; }
+    .page-slab { width: 0.375rem; clip-path: none; print-color-adjust: exact; }
+  }
+
+  /* Season strip: one cell per round. A raced one carries the winner in the colour of the car. */
+  .season-strip {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(2.75rem, 1fr);
+    gap: 3px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .season-cell {
+    position: relative;
+    display: flex;
+    height: 3.5rem;
+    flex-direction: column;
+    justify-content: space-between;
+    border: 1px solid var(--color-line);
+    padding: 0.25rem 0.3125rem;
+    font-size: 11px;
+    line-height: 14px;
+    color: var(--color-fg-3);
+    transition: background-color 0.12s;
+  }
+  .season-cell:hover { background: var(--color-elevated); color: var(--color-fg); }
+  .season-cell.is-run { border-color: transparent; background: var(--color-panel); color: var(--color-fg-2); }
+  .season-cell.is-run::before { content: ""; position: absolute; inset: auto 0 0; height: 5px; background: var(--slab); }
+  .season-cell.is-run:hover { background: var(--color-elevated); }
+  .season-cell.is-next { border-color: var(--color-plate); background: var(--color-plate); color: var(--color-plate-ink); }
+
+  /* Earlier races at the circuit of a round that is still to come. */
+  .visits { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 3px; }
+  .visit { position: relative; min-width: 0; background: var(--color-panel); padding: 0.75rem 1rem; }
+  .visit.is-race { overflow: hidden; padding-left: 3.25rem; }
+  .visit.is-race::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 2.25rem; background: var(--slab); clip-path: polygon(0 0, 100% 0, 40% 100%, 0 100%); }
+  .visit.is-race:hover { background: var(--color-elevated); }
+
+  /* Constructors as cars, seasons as ribbons. */
+  .garage { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 3px; }
+  .garage-bay { display: block; height: 100%; background: linear-gradient(var(--slab), var(--slab)) top / 100% 3px no-repeat var(--color-panel); padding: 0.75rem 0.75rem 0.625rem; transition: background-color 0.12s; }
+  .garage-bay:hover { background-color: var(--color-elevated); }
+  .garage-bay:hover svg { translate: 6px 0; }
+  .garage-bay svg { transition: translate 0.24s var(--ease-move); }
+  .ribbon { display: grid; grid-template-columns: 7rem 15rem minmax(0, 1fr); align-items: center; gap: 1.25rem; background: var(--color-panel); padding: 0.75rem 1rem; transition: background-color 0.12s; }
+  .ribbon:hover { background: var(--color-elevated); }
+  .ribbon-cells { display: flex; gap: 3px; height: 2.75rem; }
+  .ribbon-cells > span { flex: 1; min-width: 0; border: 1px solid var(--color-line); clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); }
+  .ribbon-cells > .is-run { border: 0; background: var(--slab); }
+  @media (width < 56rem) {
+    .ribbon { grid-template-columns: 5.5rem minmax(0, 1fr); }
+    .ribbon-cells { grid-column: 1 / -1; height: 1.5rem; }
+  }
+
+  .fight {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: stretch;
+    background: var(--color-panel);
+  }
+  .fight-side { position: relative; overflow: hidden; padding: 1rem 1rem 0.875rem 3.25rem; }
+  .fight-side.is-second { padding: 1rem 3.25rem 0.875rem 1rem; text-align: right; }
+  .fight-side::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 2.25rem; background: var(--slab); clip-path: polygon(0 0, 100% 0, 40% 100%, 0 100%); }
+  .fight-side.is-second::before { inset: 0 0 0 auto; clip-path: polygon(60% 0, 100% 0, 100% 100%, 0 100%); }
+  @media (width < 40rem) {
+    .fight { grid-template-columns: minmax(0, 1fr); }
+    .fight-side.is-second { padding: 1rem 1rem 0.875rem 3.25rem; text-align: left; }
+    .fight-side.is-second::before { inset: 0 auto 0 0; clip-path: polygon(0 0, 100% 0, 40% 100%, 0 100%); }
   }
 }

@@ -20,8 +20,9 @@ export function fmtPercent(v: number | null | undefined, digits = 1): string {
 
 export function fmtSigned(v: number | null | undefined, digits = 1): string {
   if (v == null || Number.isNaN(v)) return DASH;
-  const s = v.toFixed(digits);
-  return Number(s) > 0 ? `+${s}` : Number(s) === 0 ? s.replace("-", "") : minus(s);
+  const n = Number(v.toFixed(digits));
+  const s = Math.abs(n).toLocaleString("en-GB", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return n > 0 ? `+${s}` : n === 0 ? s : `−${s}`;
 }
 
 /** "1 place ahead", "0.12 % behind": a margin as seen by the first of two, below zero = better. */

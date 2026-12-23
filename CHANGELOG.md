@@ -4,6 +4,51 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Car engineering, own charts and a new look (Build 0.1.131)
+
+Added
+- **Car engineering.** A drawing of the car whose parts can be selected, in three views, with every value the save holds
+  for each part, its place in the field, the change against the design before and the development over the season.
+- What the game stores, what is calculated, what it means on a real car and what cannot be measured are labelled apart.
+- Comparison of two constructors part by part, and the car coloured by any value.
+- **Look of every chart**: colours with picker and HEX, line, points, area, grid, axes, labels, legend, tooltip, text size,
+  background, height and, where it makes sense, the type. Saved looks, one starting point for all charts, reset.
+- **Export of every chart as PNG** in three sizes on dark, light or transparent ground, with title and legend; copy as
+  picture or values.
+- Full screen, a table of the values and keyboard cursor for drawn charts.
+- Light and system look, five accents, density of tables and motion on the page *Appearance and charts*.
+- Import in stages: what runs, how long each stage took, how many databases and states were found.
+- Import can be cancelled until the career is sent, and repeated after a failure without choosing the file again.
+- Seasons as ribbons in the colours of the winning cars.
+- Constructors as a row of cars in their colours.
+- Car development shows when each constructor finished its designs.
+- Overview: calendar strip with the winner of every round, state of the title fight and your car.
+- Icons for the parts of the car, drawn for Fusion.
+- A round still to come opens with the podiums of earlier races at its circuit.
+- Data explorer: what a save holds, subject by subject, before a file is open.
+- Search finds the parts of the car.
+- Season statistics draw the lead against the points still available.
+- Qualifying shows which constructor gained on the field between the first and the last five rounds.
+- Reliability shows used components as marks up to the limit of the season.
+
+Changed
+- The application is petrol black with white plates for what is chosen, instead of grey panes with outlined controls.
+- Pages open with a title band; drivers and constructors with a slab in the colour of their team.
+- Landing page: opens with the car, shows the product in six captures and two exported charts.
+- Team colours stay in a chart when two of them clash; only the later line takes a colour of the palette.
+- Analysis workspace on a phone: parameters open from a button above the chart instead of standing under the page.
+- Events of one round stand above each other, so they stay readable in a long season.
+- The chart engine, the export and the settings are loaded when they are needed, and pages of the rail when the pointer
+  reaches them.
+
+Fixed
+- A lost connection during an import ended on the general error page. It now says what happened and that nothing is
+  stored by halves.
+- The notice of the demo career moved the page down while it loaded.
+- On a phone the points were outside the screen in race classifications.
+- Medal chips were olive and brown on the light look.
+- The table against the field on the driver page was cut off at 1440 px.
+
 ## README (Build 0.1.99)
 
 Changed

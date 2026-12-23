@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SERIES_COLORS, SERIES_COLORS_PRINT } from "@/components/charts/palette";
-import { colorsClash, deltaE, lighter, onDark, resolveSeriesColors } from "@/lib/color";
+import { colorsClash, contrast, deltaE, inkOn, onDark, onLight, resolveSeriesColors, teamColor } from "@/lib/color";
 
 describe("team colour handling on the dark workspace", () => {
   it("lightens dark liveries and leaves bright ones unchanged", () => {
@@ -28,33 +28,21 @@ describe("team colour handling on the dark workspace", () => {
     expect(r.colors).toEqual(["#3685ff", "#e8b45c"]);
   });
 
-  it("uses the palette for teammates when it has a colour for every series", () => {
-    const r = resolveSeriesColors(
-      [
-        { color: "#3685ff", team: 1 },
-        { color: "#3685ff", team: 1 },
-      ],
-      SERIES_COLORS,
-    );
+  it("gives a teammate a palette colour far from every other line and keeps the rest", () => {
+    const three = [
+      { color: "#3685ff", team: 1 },
+      { color: "#3685ff", team: 1 },
+      { color: "#e8b45c", team: 2 },
+    ];
+    const r = resolveSeriesColors(three, SERIES_COLORS);
     expect(r).toMatchObject({ fallback: true, reason: "teammates" });
-    expect(r.colors).toEqual([SERIES_COLORS[0], SERIES_COLORS[1]]);
+    expect([r.colors[0], r.colors[2]]).toEqual(["#3685ff", "#e8b45c"]);
+    expect(SERIES_COLORS).toContain(r.colors[1]);
+    expect(colorsClash(r.colors[0], r.colors[1])).toBe(false);
+    expect(colorsClash(r.colors[2], r.colors[1])).toBe(false);
   });
 
-  it("keeps the hue for teammates in crowded charts, the second lighter", () => {
-    const palette = ["#338ced", "#e76624"];
-    const r = resolveSeriesColors(
-      [
-        { color: "#3685ff", team: 1 },
-        { color: "#3685ff", team: 1 },
-        { color: "#e8b45c", team: 2 },
-      ],
-      palette,
-    );
-    expect(r.fallback).toBe(false);
-    expect(r.colors).toEqual(["#3685ff", lighter("#3685ff"), "#e8b45c"]);
-  });
-
-  it("switches the whole chart to the palette when two teams clash", () => {
+  it("replaces only the later of two teams that clash", () => {
     const r = resolveSeriesColors(
       [
         { color: "#3685ff", team: 1 },
@@ -62,8 +50,16 @@ describe("team colour handling on the dark workspace", () => {
       ],
       SERIES_COLORS,
     );
-    expect(r.fallback).toBe(true);
-    expect(r.colors).toEqual([SERIES_COLORS[0], SERIES_COLORS[1]]);
+    expect(r).toMatchObject({ fallback: true, reason: "clash" });
+    expect(r.colors[0]).toBe("#3685ff");
+    expect(colorsClash(r.colors[0], r.colors[1])).toBe(false);
+  });
+
+  it("keeps every livery at 3:1 on white and gives CSS both shades", () => {
+    for (const c of ["#ffffff", "#e8d36a", "#1ff3d0", "#0a0a0a"]) expect(contrast(onLight(c), "#ffffff")).toBeGreaterThanOrEqual(3);
+    expect(teamColor("#ffffff")).toBe(`light-dark(${onLight("#ffffff")}, #ffffff)`);
+    expect(teamColor("var(--c-team-3, red)")).toBe("var(--c-team-3, red)");
+    expect(contrast(inkOn("#ffe000"), "#ffe000")).toBeGreaterThan(4.5);
   });
 });
 

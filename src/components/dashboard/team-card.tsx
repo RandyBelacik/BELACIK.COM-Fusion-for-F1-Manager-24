@@ -1,0 +1,69 @@
+import Link from "next/link";
+import type { CSSProperties } from "react";
+import { ArrowRight } from "lucide-react";
+import { CarTop } from "@/components/car/car-drawing";
+import { onDark, teamColor } from "@/lib/color";
+import { fmtPoints } from "@/lib/format";
+import type { SeasonOverview } from "@/services/views";
+
+/** The player's own team, or the leading one when a career has none: its place, its drivers and the way to its car. */
+export function TeamCard({ ov, seasonId, hasCars }: { ov: SeasonOverview; seasonId: number; hasCars: boolean }) {
+  const row = ov.teamTable.find((t) => t.key === ov.playerTeamId) ?? ov.teamTable[0];
+  if (!row) return null;
+  const own = row.key === ov.playerTeamId;
+  const above = ov.teamTable.find((t) => t.position === row.position - 1);
+  const drivers = ov.driverTable.filter((d) => d.team?.id === row.key).slice(0, 2);
+  const car = `/car?season=${seasonId}&team=${row.key}`;
+  const best = Math.min(...ov.results.filter((r) => r.teamId === row.key && r.session === "race" && r.finishPosition != null).map((r) => r.finishPosition!));
+  return (
+    <section aria-label={own ? "Your team" : "Leading constructor"} className="flex min-w-0 flex-col bg-panel" style={{ "--slab": teamColor(row.team.color) } as CSSProperties}>
+      <div className="flex items-start justify-between gap-3 px-4 pt-3.5">
+        <div className="min-w-0">
+          <p className="text-xs text-fg-3">{own ? "Your team" : "Leading constructor"}</p>
+          <Link href={`/teams/${row.key}?season=${seasonId}`} className="brand-cut block truncate text-[22px] leading-7 hover:text-accent">
+            {row.team.name}
+          </Link>
+        </div>
+        <p className="num shrink-0 text-right">
+          <span className="display block text-[28px] font-extrabold leading-7">P{row.position}</span>
+          <span className="text-xs text-fg-2">{fmtPoints(row.points)} pts</span>
+        </p>
+      </div>
+      <div className="grid min-h-64 flex-1 grid-cols-[minmax(0,1fr)_minmax(7rem,42%)] gap-2 pb-3">
+        <div className="flex flex-col justify-end px-4 text-[13px]">
+          <dl className="num">
+            {drivers.map((d) => (
+              <Fact key={d.key} label={ov.short.get(d.key)!} value={`P${d.position}`} note={`${fmtPoints(d.points)} pts`} />
+            ))}
+            {above ? <Fact label={`To P${above.position}, ${above.team.name}`} value={fmtPoints(above.points - row.points)} note="pts" /> : <Fact label="Ahead of second" value={fmtPoints(row.points - (ov.teamTable[1]?.points ?? 0))} note="pts" />}
+            <Fact label="Best result this season" value={Number.isFinite(best) ? `P${best}` : "—"} />
+          </dl>
+          {hasCars && (
+            <Link href={car} className="mt-3 flex items-center gap-1 self-start text-[13px] font-semibold text-accent hover:underline">
+              Inspect the car <ArrowRight className="size-3.5" />
+            </Link>
+          )}
+        </div>
+        <Link href={hasCars ? car : `/teams/${row.key}?season=${seasonId}`} tabIndex={-1} aria-hidden className="relative">
+          <svg viewBox="-212 -1130 424 1130" className="car absolute inset-0 size-full" style={{ "--car-base": onDark(row.team.color) } as CSSProperties}>
+            {/* Nose up: x of the drawing runs down the picture. */}
+            <g transform="translate(0 -1125) rotate(90)">
+              <CarTop />
+            </g>
+          </svg>
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+function Fact({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b border-line py-1.5">
+      <dt className="truncate text-xs text-fg-3">{label}</dt>
+      <dd className="shrink-0 font-semibold">
+        {value} {note && <span className="font-normal text-fg-2">{note}</span>}
+      </dd>
+    </div>
+  );
+}

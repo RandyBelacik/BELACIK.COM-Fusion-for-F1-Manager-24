@@ -1,15 +1,18 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import Link from "next/link";
-import { Check, Download, Info, Link2, Plus, RotateCcw, Search, X } from "lucide-react";
-import { chartTheme, EChart, type EChartInstance } from "@/components/charts/echart";
-import { SERIES_COLORS } from "@/components/charts/palette";
+import { Check, Download, Info, Link2, ListPlus, Plus, Search, X } from "lucide-react";
+import { ChartFrame, type FrameEntity } from "@/components/charts/chart-frame";
+import type { EChartInstance } from "@/components/charts/echart";
+import { axisStyle, baseOption, lineSeries, type ChartCaps, type ChartEnv } from "@/components/charts/style";
+import { FONT, MONO, type ChartTheme } from "@/components/charts/theme";
+import { SERIES_COLORS, seriesCss } from "@/components/charts/palette";
 import { Panel } from "@/components/ui/panel";
 import { FactGrid, StripRows } from "@/components/charts/rows";
-import { TableWrap } from "@/components/ui/misc";
+import { buttonClass, TableWrap } from "@/components/ui/misc";
 import {
   EVENT_LABELS,
   PARAMETERS,
@@ -22,6 +25,7 @@ import {
   type ParameterId,
   type RoundEvent,
 } from "@/lib/analytics";
+import { CHART_DEFAULTS, type ChartPrefs } from "@/lib/chart-prefs";
 import { resolveSeriesColors } from "@/lib/color";
 import type { SeasonCoverage } from "@/services/extended";
 import { downloadCsv } from "@/lib/csv";
@@ -54,30 +58,34 @@ export const MAX_PARAMS = 4;
 const DEFAULT_PARAMS: ParameterId[] = ["gap_leader", "finish", "pole_gap_pct"];
 
 /* Shape carries the meaning; colour only separates results (ink) from non-finishes (red) and absences (grey). */
-// Shapes carry the meaning (colour is a second cue: a win is gold like P1 in the tables). `dx` places each kind at its own
-// slot inside the round, so a win, pole and fastest lap in one round sit side by side instead of on top of each other.
-const EVENT_STYLE: Record<EventType, { color: string; symbol: string; size: number; dx: number }> = {
-  win: { color: "#e3b341", symbol: "circle", size: 10, dx: 0 },
-  podium: { color: "#e6e9ed", symbol: "emptyCircle", size: 9, dx: 0 },
-  pole: { color: "#e6e9ed", symbol: "diamond", size: 10, dx: -14 },
-  fastest_lap: { color: "#b9a3ff", symbol: "triangle", size: 9, dx: 14 },
-  sprint_win: { color: "#e3b341", symbol: "emptyDiamond", size: 10, dx: 28 },
-  dnf: { color: "#f2836f", symbol: "path://M2,0 L5,3 L8,0 L10,2 L7,5 L10,8 L8,10 L5,7 L2,10 L0,8 L3,5 L0,2 Z", size: 10, dx: 0 },
-  dsq: { color: "#f2836f", symbol: "rect", size: 9, dx: 0 },
-  dns: { color: "#97a1ae", symbol: "emptyRect", size: 9, dx: 0 },
+// Shapes carry the meaning (colour is a second cue: a win is gold like P1 in the tables).
+const CROSS = "M2,0 L5,3 L8,0 L10,2 L7,5 L10,8 L8,10 L5,7 L2,10 L0,8 L3,5 L0,2 Z";
+const EVENT_STYLE: Record<EventType, { color: keyof ChartTheme; symbol: string; size: number }> = {
+  win: { color: "gold", symbol: "circle", size: 9 },
+  podium: { color: "ink", symbol: "emptyCircle", size: 8 },
+  pole: { color: "ink", symbol: "diamond", size: 9 },
+  fastest_lap: { color: "best", symbol: "triangle", size: 8 },
+  sprint_win: { color: "gold", symbol: "emptyDiamond", size: 9 },
+  dnf: { color: "neg", symbol: `path://${CROSS}`, size: 9 },
+  dsq: { color: "neg", symbol: "rect", size: 8 },
+  dns: { color: "muted", symbol: "emptyRect", size: 8 },
 };
-/** Fill of hollow markers: the console surface, so "empty" shapes really read as outlines. */
-const HOLLOW_FILL = "#101317";
+/** The same shapes as SVG around 0,0, for the legend of an exported picture. */
+function eventMark(type: EventType, theme: ChartTheme): string {
+  const s = EVENT_STYLE[type];
+  const color = theme[s.color] as string;
+  const paint = s.symbol.startsWith("empty") ? `fill="none" stroke="${color}" stroke-width="1.5"` : `fill="${color}"`;
+  const kind = s.symbol.replace("empty", "").toLowerCase();
+  if (kind.startsWith("path:")) return `<path d="${CROSS}" transform="translate(-4.5 -4.5) scale(.9)" ${paint}/>`;
+  if (kind === "circle") return `<circle r="4.2" ${paint}/>`;
+  if (kind === "rect") return `<rect x="-4" y="-4" width="8" height="8" ${paint}/>`;
+  return `<path d="${kind === "triangle" ? "M0 -4.500L4.500 4H-4.500Z" : "M0 -5L5 0L0 5L-5 0Z"}" ${paint}/>`;
+}
+/** The same colours for the legend in the page. */
+const EVENT_CSS: Partial<Record<keyof ChartTheme, string>> = { gold: "var(--color-gold)", ink: "var(--color-fg)", best: "var(--color-best)", neg: "var(--color-neg)", muted: "var(--color-fg-3)" };
+/** Height of one event in the lane; a round holds four at most (win, pole, fastest lap, sprint win). */
+const EVENT_STEP = 9;
 const EVENT_ORDER: EventType[] = ["win", "podium", "pole", "fastest_lap", "sprint_win", "dnf", "dsq", "dns"];
-
-const C = {
-  text: chartTheme.text,
-  muted: chartTheme.muted,
-  ink: chartTheme.ink,
-  grid: chartTheme.line,
-  axis: chartTheme.axis,
-  font: chartTheme.font,
-};
 
 /** True when a series has a value at i and no value on either side (it would be invisible without a marker). */
 function isolated(values: (number | null)[], i: number): boolean {
@@ -153,7 +161,6 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
   const n = data.rounds.length;
   const [cursor, setCursor] = useState(n - 1);
   const [range, setRange] = useState<[number, number]>([0, n - 1]);
-  const chartRef = useRef<EChartInstance | null>(null);
 
   const drivers = useMemo(() => selected.map((id) => driverById.get(id)!), [selected, driverById]);
   const defs = useMemo(() => paramIds.map((id) => PARAMETER_BY_ID.get(id)!), [paramIds]);
@@ -164,20 +171,12 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
       ds.map((d) => ({ color: d.color, team: d.team ?? d.id })),
       SERIES_COLORS,
     );
-    return cs.map((color) => ({ color }));
+    return cs.map((color, i) => ({ hex: color, color: seriesCss(color, `driver-${ds[i].id}`) }));
   }, [selected, driverById]);
 
-  const option = useMemo(() => buildOption(data, drivers, defs, colors), [data, drivers, defs, colors]);
-  // A new option replaces the chart (zoom included), so the remembered range resets with it.
-  const [optionSeen, setOptionSeen] = useState(option);
-  if (optionSeen !== option) {
-    setOptionSeen(option);
-    setRange([0, n - 1]);
-  }
-  const chartHeight = useMemo(() => layout(defs.length, drivers.length).total, [defs.length, drivers.length]);
-
+  const build = useCallback((env: ChartEnv) => buildOption(env, data, drivers, defs, colors), [data, drivers, defs, colors]);
+  const entities = useMemo<FrameEntity[]>(() => drivers.map((d, i) => ({ key: `driver-${d.id}`, name: d.lastName, color: colors[i].hex })), [drivers, colors]);
   const onInit = useCallback((chart: EChartInstance) => {
-    chartRef.current = chart;
     chart.on("updateAxisPointer", (e: unknown) => {
       const info = (e as { axesInfo?: { axisDim: string; value: number }[] }).axesInfo?.find((a) => a.axisDim === "x");
       if (info && Number.isInteger(info.value)) setCursor(info.value);
@@ -187,29 +186,13 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
       if (dz?.startValue != null && dz.endValue != null) setRange([dz.startValue, dz.endValue]);
     });
   }, []);
-
-  const moveCursor = (to: number) => {
-    const chart = chartRef.current;
-    const i = Math.max(0, Math.min(n - 1, to));
-    setCursor(i);
-    if (!chart) return;
-    const x = chart.convertToPixel({ xAxisIndex: 0 }, i) as unknown as number;
-    if (!Number.isFinite(x)) return;
-    chart.dispatchAction({ type: "showTip", x, y: layout(defs.length, drivers.length).tops[0] + 40 });
-  };
-  const onConsoleKey = (e: KeyboardEvent) => {
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-      e.preventDefault();
-      moveCursor(cursor + (e.key === "ArrowRight" ? 1 : -1));
-    } else if (e.key === "Home" || e.key === "End") {
-      e.preventDefault();
-      moveCursor(e.key === "Home" ? 0 : n - 1);
-    }
-  };
-  const resetZoom = () => {
-    chartRef.current?.dispatchAction({ type: "dataZoom", start: 0, end: 100 });
-    setRange([0, n - 1]);
-  };
+  const plotted = () => ({
+    head: ["Round", "Grand Prix", ...drivers.flatMap((d) => defs.map((def) => `${d.lastName}, ${def.label}`))],
+    rows: data.rounds.slice(range[0], range[1] + 1).map((r, k) => [r, data.roundNames[range[0] + k], ...drivers.flatMap((d) => defs.map((def) => {
+      const v = data.channels[def.id][d.id]?.[range[0] + k];
+      return v == null ? null : +v.toFixed(3);
+    }))]),
+  });
 
   const exportCsv = () => {
     const head = ["round", "grand_prix", "driver", "team", "parameter", "unit", "provenance", "value"];
@@ -223,6 +206,11 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
     downloadCsv(`fusion-analysis-${data.year}-R${data.rounds[range[0]]}-R${data.rounds[range[1]]}`, head, rows);
   };
 
+  const marks = useCallback(
+    (theme: ChartTheme) => EVENT_ORDER.filter((t) => data.events.some((e) => e.type === t && selected.includes(e.driverId))).map((t) => ({ name: EVENT_LABELS[t], color: "", mark: eventMark(t, theme) })),
+    [data.events, selected],
+  );
+  const sheet = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState(false);
   const copyLink = () => {
     navigator.clipboard?.writeText(window.location.href).then(
@@ -239,41 +227,62 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[17.5rem_minmax(0,1fr)]">
-      <aside className="order-2 space-y-4 xl:sticky xl:top-14 xl:order-1 xl:self-start">
+      <aside className="order-2 hidden space-y-4 xl:block xl:sticky xl:top-14 xl:order-1 xl:self-start">
         <ParameterBrowser selected={paramIds} hasData={hasData} onChange={(p) => update({ p })} />
       </aside>
+      <dialog ref={sheet} aria-label="Parameters" className="sheet xl:hidden" onClick={(e) => e.target === sheet.current && sheet.current?.close()}>
+        <form method="dialog" className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-panel px-3 py-2">
+          <span className="text-[13px] text-fg-2">The chart follows every tick.</span>
+          <button className={buttonClass("primary", "sm")}>Done</button>
+        </form>
+        <ParameterBrowser selected={paramIds} hasData={hasData} onChange={(p) => update({ p })} />
+      </dialog>
 
       <div className="order-1 min-w-0 space-y-6 xl:order-2">
         <section className="console" aria-label="Analysis console">
-          <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-            <DriverBar data={data} selected={selected} colors={colors} onChange={(d) => update({ d })} />
-            <div className="ml-auto flex items-center gap-1">
-              <ConsoleButton label="Reset zoom" onClick={resetZoom} disabled={!zoomed}>
-                <RotateCcw className="size-3.5" />
-              </ConsoleButton>
-              <ConsoleButton label="Download the plotted values as CSV" onClick={exportCsv}>
-                <Download className="size-3.5" />
-              </ConsoleButton>
-              <ConsoleButton label={copied ? "Link copied" : "Copy a link to this view"} onClick={copyLink}>
-                {copied ? <Check className="size-3.5" /> : <Link2 className="size-3.5" />}
-              </ConsoleButton>
-            </div>
-          </div>
-          <div
-            tabIndex={0}
-            onKeyDown={onConsoleKey}
-            className="rounded-b-[inherit] px-1 pt-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
-            aria-describedby="console-help"
-          >
+          <div className="px-3 pb-1 pt-2">
             {defs.length && drivers.length ? (
-              <EChart
-                option={option}
-                height={chartHeight}
+              <ChartFrame
+                id="analysis"
+                title={`${defs.map((d) => d.label).join(", ")}, ${data.year}`}
+                subtitle={`${drivers.map((d) => d.name).join(", ")}, by round`}
+                build={build}
+                height={(p) => layout(defs.length, drivers.length, p).total}
+                caps={CONSOLE_CAPS}
+                entities={entities}
+                marks={marks}
+                steps={n}
+                zoomKey={`${data.seasonId}`}
+                cursorY={90}
                 onInit={onInit}
                 ariaLabel={`${defs.map((d) => d.label).join(", ")} by round for ${drivers.map((d) => d.lastName).join(", ")}`}
+                describe={(i) => `${data.roundNames[i]}: ${drivers.map((d) => `${d.lastName} ${defs.map((def) => `${def.short} ${fmtParam(def, data.channels[def.id][d.id]?.[i])}`).join(", ")}`).join("; ")}`}
+                table={plotted}
+                toolbar={
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <DriverBar data={data} selected={selected} colors={colors} onChange={(d) => update({ d })} />
+                    <button type="button" onClick={() => sheet.current?.showModal()} className={clsx(buttonClass("secondary", "sm"), "xl:hidden")}>
+                      <ListPlus className="size-3.5" /> Parameters, {paramIds.length} of {MAX_PARAMS}
+                    </button>
+                    <ConsoleButton label="Download the plotted values as CSV, one row per value" onClick={exportCsv}>
+                      <Download className="size-3.5" />
+                    </ConsoleButton>
+                    <ConsoleButton label={copied ? "Link copied" : "Copy a link to this view"} onClick={copyLink}>
+                      {copied ? <Check className="size-3.5" /> : <Link2 className="size-3.5" />}
+                    </ConsoleButton>
+                  </div>
+                }
               />
             ) : (
-              <div className="flex h-64 items-center justify-center text-sm text-fg-3">Choose at least one driver and one parameter.</div>
+              <>
+                <div className="flex flex-wrap gap-1.5">
+                  <DriverBar data={data} selected={selected} colors={colors} onChange={(d) => update({ d })} />
+                  <button type="button" onClick={() => sheet.current?.showModal()} className={clsx(buttonClass("secondary", "sm"), "xl:hidden")}>
+                    <ListPlus className="size-3.5" /> Parameters
+                  </button>
+                </div>
+                <div className="flex h-64 items-center justify-center text-sm text-fg-3">Choose at least one driver and one parameter.</div>
+              </>
             )}
           </div>
           <div id="console-help" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-4 py-2 text-[11px] text-fg-3">
@@ -333,22 +342,36 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
 // share one x axis cursor and one zoom range (linked axis pointers and data zoom).
 // ------------------------------------------------------------------------------------------------
 
-function layout(params: number, drivers: number) {
-  const top = 46;
-  const gap = 50;
-  const h = params <= 1 ? 250 : params === 2 ? 170 : 140;
-  const lane = Math.max(56, drivers * 20 + 12);
+/** Text grows with the chosen size, so the plots move apart with it. A chosen height is shared out among the plots. */
+function layout(params: number, drivers: number, prefs: ChartPrefs) {
+  const extra = prefs.fontSize - CHART_DEFAULTS.fontSize;
+  const top = 46 + extra * 2;
+  const gap = 50 + extra * 3;
+  const lane = Math.max(56, drivers * (EVENT_STEP * 4 + extra) + 4);
+  const natural = params <= 1 ? 250 : params === 2 ? 170 : 140;
+  const h = prefs.height ? Math.max(70, (prefs.height - top - lane - 62) / Math.max(1, params) - gap) : natural;
   const tops = Array.from({ length: params }, (_, i) => top + i * (h + gap));
   const laneTop = top + params * (h + gap);
   return { h, lane, tops, laneTop, total: laneTop + lane + 62 };
 }
 
-function buildOption(data: WorkspaceData, drivers: WorkspaceDriver[], defs: ParameterDef[], colors: { color: string }[]) {
-  const L = layout(defs.length, drivers.length);
+const CONSOLE_CAPS: ChartCaps = { step: true, labels: true, zoom: true };
+
+function buildOption(env: ChartEnv, data: WorkspaceData, drivers: WorkspaceDriver[], defs: ParameterDef[], colors: { hex: string }[]): Record<string, unknown> {
+  const { theme, prefs } = env;
+  const C = { text: theme.text, muted: theme.muted, ink: theme.ink, font: FONT };
+  const size = prefs.fontSize;
+  const L = layout(defs.length, drivers.length, { ...prefs, height: env.height });
+  const paint = drivers.map((d, i) => env.color(colors[i].hex, `driver-${d.id}`));
+  const base = baseOption(env);
+  const xStyle = axisStyle(env, "x");
+  const yStyle = axisStyle(env, "y");
+  const rule = { show: prefs.grid, lineStyle: yStyle.splitLine.lineStyle };
+  const left = Math.round(58 + (size - 11) * 4);
   const labels = data.rounds.map((r) => `R${r}`);
   const grids = [...L.tops.map((top) => ({ top, height: L.h })), { top: L.laneTop, height: L.lane }].map((g) => ({
     ...g,
-    left: 58,
+    left,
     right: 22,
     containLabel: false,
   }));
@@ -358,11 +381,10 @@ function buildOption(data: WorkspaceData, drivers: WorkspaceDriver[], defs: Para
     gridIndex: i,
     data: labels,
     boundaryGap: true,
-    axisLine: { lineStyle: { color: C.axis } },
-    axisTick: { show: false },
-    axisLabel: { show: i === grids.length - 1, color: C.muted, fontSize: 11, fontFamily: C.font },
-    splitLine: { show: true, lineStyle: { color: C.grid } },
-    axisPointer: { show: true, type: "line", lineStyle: { color: chartTheme.pointer, width: 1 }, label: { show: false } },
+    ...xStyle,
+    axisLabel: { ...xStyle.axisLabel, show: xStyle.axisLabel.show && i === grids.length - 1 },
+    splitLine: rule,
+    axisPointer: { show: true, type: "line", lineStyle: { color: theme.pointer, width: 1 }, label: { show: false } },
   }));
   // Position axes get the ticks a results sheet uses (P1, then every 5th; every place on short ranges) instead of
   // ECharts' multiples of 3, which put P1 next to P3.
@@ -370,7 +392,9 @@ function buildOption(data: WorkspaceData, drivers: WorkspaceDriver[], defs: Para
     const vals = drivers.flatMap((dr) => (data.channels[def.id][dr.id] ?? []).filter((v): v is number => v != null));
     const max = Math.max(1, ...vals);
     if (max <= 8) return Array.from({ length: Math.ceil(max) }, (_, k) => k + 1);
-    return [1, ...Array.from({ length: Math.floor(max / 5) }, (_, k) => (k + 1) * 5)];
+    const ticks = [1, ...Array.from({ length: Math.floor(max / 5) }, (_, k) => (k + 1) * 5)];
+    // The lowest place reached is named as well, unless it would touch the tick above it.
+    return max - ticks.at(-1)! >= 2 ? [...ticks, Math.ceil(max)] : ticks;
   };
   const yAxis = [
     ...defs.map((d, i) => ({
@@ -385,13 +409,11 @@ function buildOption(data: WorkspaceData, drivers: WorkspaceDriver[], defs: Para
       axisLine: { show: false },
       axisTick: { show: false, ...(d.unit === "pos" && !d.decimals ? { customValues: posTicks(d) } : {}) },
       axisLabel: {
-        color: C.muted,
-        fontSize: 11,
-        fontFamily: C.font,
+        ...yStyle.axisLabel,
         ...(d.unit === "pos" && !d.decimals ? { customValues: posTicks(d) } : {}),
         formatter: (v: number) => (d.unit === "pos" && !d.decimals ? `P${v}` : d.unit === "stage" ? `Q${v}` : `${String(+v.toFixed(2)).replace("-", "−")}${d.unit === "%" ? " %" : ""}`),
       },
-      splitLine: { lineStyle: { color: C.grid } },
+      splitLine: rule,
     })),
     {
       type: "category",
@@ -400,58 +422,58 @@ function buildOption(data: WorkspaceData, drivers: WorkspaceDriver[], defs: Para
       inverse: true,
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: C.text, fontSize: 11, fontFamily: "var(--font-mono)" },
-      splitLine: { show: true, lineStyle: { color: C.grid } },
+      axisLabel: { color: C.text, fontSize: size, fontFamily: MONO },
+      splitLine: rule,
     },
   ];
   const title = [
     ...defs.map((d, i) => ({
       text: d.label,
       subtext: `${d.provenance === "measured" ? "Stored" : "Calculated"}, ${d.unit === "pos" ? "position" : d.unit === "stage" ? "last stage reached" : d.unit === "pts" ? "points" : d.unit}`,
-      left: 58,
-      top: L.tops[i] - 42,
+      left,
+      top: L.tops[i] - 42 - (size - 11) * 2,
       itemGap: 2,
-      textStyle: { color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: C.font },
-      subtextStyle: { color: C.muted, fontSize: 11, fontFamily: C.font },
+      textStyle: { color: C.ink, fontSize: size + 1, fontWeight: 600, fontFamily: C.font },
+      subtextStyle: { color: C.muted, fontSize: size, fontFamily: C.font },
     })),
     {
       text: "Events",
-      left: 58,
-      top: L.laneTop - 24,
-      textStyle: { color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: C.font },
+      left,
+      top: L.laneTop - 24 - (size - 11),
+      textStyle: { color: C.ink, fontSize: size + 1, fontWeight: 600, fontFamily: C.font },
     },
   ];
 
   const series: object[] = [];
   defs.forEach((def, gi) => {
     drivers.forEach((d, di) => {
+      const look = lineSeries(env, CONSOLE_CAPS, { color: paint[di], points: data.rounds.length, onlyPoint: (i) => isolated(data.channels[def.id][d.id] ?? [], i) });
       series.push({
+        ...look,
+        id: `${def.id}-${d.id}`,
         name: d.code,
-        type: "line",
         xAxisIndex: gi,
         yAxisIndex: gi,
         data: data.channels[def.id][d.id] ?? [],
-        connectNulls: false,
-        // No markers at rest; a value with gaps on both sides gets a dot so it cannot disappear.
-        showSymbol: true,
-        symbol: "circle",
-        symbolSize: (_: unknown, p: { dataIndex: number }) => (isolated(data.channels[def.id][d.id] ?? [], p.dataIndex) ? 6 : 0),
-        lineStyle: { width: 2, type: "solid" },
-        color: colors[di].color,
-        emphasis: { focus: "series" },
+        label: look.label && { ...look.label, formatter: (p: { value: number }) => fmtParam(def, p.value, { unit: false }) },
         animation: false,
         ...(def.unit === "places" || def.id === "teammate_gap_pct"
-          ? { markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: chartTheme.zero, type: "solid" }, data: [{ yAxis: 0 }] } }
+          ? { markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: theme.zero, type: "solid" }, data: [{ yAxis: 0 }] } }
           : {}),
       });
     });
   });
   const roundIdx = new Map(data.rounds.map((r, i) => [r, i]));
   const driverIdx = new Map(drivers.map((d, i) => [d.id, i]));
+  const shownEvents = data.events.filter((e) => driverIdx.has(e.driverId) && roundIdx.has(e.round));
   for (const type of EVENT_ORDER) {
-    const pts = data.events
-      .filter((e) => e.type === type && driverIdx.has(e.driverId) && roundIdx.has(e.round))
-      .map((e) => [roundIdx.get(e.round)!, driverIdx.get(e.driverId)!]);
+    const pts = shownEvents
+      .filter((e) => e.type === type)
+      .map((e) => {
+        // Events of one round stand above each other, so they stay apart however narrow a round is.
+        const same = EVENT_ORDER.filter((t) => shownEvents.some((o) => o.type === t && o.driverId === e.driverId && o.round === e.round));
+        return { value: [roundIdx.get(e.round)!, driverIdx.get(e.driverId)!], symbolOffset: [0, (same.indexOf(type) - (same.length - 1) / 2) * EVENT_STEP] };
+      });
     if (!pts.length) continue;
     const s = EVENT_STYLE[type];
     series.push({
@@ -462,17 +484,15 @@ function buildOption(data: WorkspaceData, drivers: WorkspaceDriver[], defs: Para
       data: pts,
       symbol: s.symbol.replace(/^empty(\w)/, (_, c: string) => c.toLowerCase()),
       symbolSize: s.size,
-      symbolOffset: [s.dx, 0],
-      itemStyle: s.symbol.startsWith("empty") ? { color: HOLLOW_FILL, borderColor: s.color, borderWidth: 1.5 } : { color: s.color, borderColor: s.color },
+      itemStyle: s.symbol.startsWith("empty") ? { color: theme.surface, borderColor: theme[s.color], borderWidth: 1.5 } : { color: theme[s.color], borderColor: theme[s.color] },
       animation: false,
       z: 5,
     });
   }
 
   return {
-    backgroundColor: "transparent",
+    ...base,
     animation: false,
-    textStyle: { fontFamily: C.font, color: C.text },
     title,
     grid: grids,
     xAxis,
@@ -483,32 +503,30 @@ function buildOption(data: WorkspaceData, drivers: WorkspaceDriver[], defs: Para
       { type: "inside", xAxisIndex: all, zoomOnMouseWheel: "shift", moveOnMouseWheel: false, moveOnMouseMove: true },
       {
         type: "slider",
+        show: !env.exporting,
         xAxisIndex: all,
         bottom: 10,
         height: 18,
-        left: 58,
+        left,
         right: 22,
-        borderColor: chartTheme.axis,
+        borderColor: theme.axis,
         backgroundColor: "transparent",
         fillerColor: "rgba(140,152,168,0.16)",
-        dataBackground: { lineStyle: { color: chartTheme.dimmed }, areaStyle: { color: "transparent" } },
-        selectedDataBackground: { lineStyle: { color: chartTheme.muted }, areaStyle: { color: "transparent" } },
-        handleStyle: { color: chartTheme.line, borderColor: chartTheme.muted },
-        moveHandleStyle: { color: chartTheme.dimmed },
+        dataBackground: { lineStyle: { color: theme.dimmed }, areaStyle: { color: "transparent" } },
+        selectedDataBackground: { lineStyle: { color: theme.muted }, areaStyle: { color: "transparent" } },
+        handleStyle: { color: theme.line, borderColor: theme.muted },
+        moveHandleStyle: { color: theme.dimmed },
         textStyle: { color: C.muted, fontSize: 11 },
         labelFormatter: (i: number) => labels[i] ?? "",
         brushSelect: true,
       },
     ],
     tooltip: {
-      trigger: "axis",
-      confine: true,
-      backgroundColor: chartTheme.tooltipBg,
-      borderColor: chartTheme.tooltipBorder,
-      padding: [8, 10],
-      textStyle: { color: C.ink, fontSize: 11, fontFamily: C.font },
-      extraCssText: "border-radius:4px;",
-      formatter: (items: { axisValue?: string }[]) => tooltipHtml(data, drivers, defs, colors, labels.indexOf(items[0]?.axisValue ?? "")),
+      ...base.tooltip,
+      formatter: (p: { dataIndex: number; value?: unknown } | { dataIndex: number; axisValue?: string }[]) => {
+        const i = Array.isArray(p) ? labels.indexOf(p[0]?.axisValue ?? "") : Array.isArray(p.value) ? (p.value[0] as number) : p.dataIndex;
+        return tooltipHtml(theme, data, drivers, defs, paint, i);
+      },
     },
   };
 }
@@ -518,10 +536,10 @@ function esc(s: string): string {
 }
 
 /** Cursor readout: every plotted parameter for every selected driver at one round. */
-function tooltipHtml(data: WorkspaceData, drivers: WorkspaceDriver[], defs: ParameterDef[], colors: { color: string }[], i: number) {
-  if (i < 0) return "";
+function tooltipHtml(theme: ChartTheme, data: WorkspaceData, drivers: WorkspaceDriver[], defs: ParameterDef[], paint: string[], i: number) {
+  if (i < 0 || data.rounds[i] == null) return "";
   const head = `<div style="font-weight:600;margin-bottom:4px">R${data.rounds[i]} ${esc(data.roundNames[i])}</div>`;
-  const th = defs.map((d) => `<th style="text-align:right;padding:0 0 3px 10px;color:${chartTheme.muted};font-weight:500">${esc(d.short)}</th>`).join("");
+  const th = defs.map((d) => `<th style="text-align:right;padding:0 0 3px 10px;color:${theme.muted};font-weight:500">${esc(d.short)}</th>`).join("");
   const rows = drivers
     .map((d, di) => {
       const ev = data.events
@@ -534,7 +552,7 @@ function tooltipHtml(data: WorkspaceData, drivers: WorkspaceDriver[], defs: Para
             `<td style="text-align:right;padding:1px 0 1px 10px;font-variant-numeric:tabular-nums">${esc(fmtParam(def, data.channels[def.id][d.id]?.[i], { unit: false }))}</td>`,
         )
         .join("");
-      return `<tr><td style="padding:1px 0"><span style="display:inline-block;width:8px;height:2px;margin-right:6px;vertical-align:middle;background:${colors[di].color}"></span>${esc(d.code)}</td>${tds}<td style="padding-left:10px;color:${chartTheme.muted}">${esc(ev)}</td></tr>`;
+      return `<tr><td style="padding:1px 0"><span style="display:inline-block;width:8px;height:2px;margin-right:6px;vertical-align:middle;background:${paint[di]}"></span>${esc(d.code)}</td>${tds}<td style="padding-left:10px;color:${theme.muted}">${esc(ev)}</td></tr>`;
     })
     .join("");
   return `${head}<table style="border-collapse:collapse"><thead><tr><th></th>${th}<th></th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -568,6 +586,7 @@ function ParameterBrowser({
   hasData: Map<ParameterId, boolean>;
   onChange: (p: ParameterId[]) => void;
 }) {
+  const uid = useId();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<ParameterId | null>(null);
   const terms = q.trim().toLowerCase();
@@ -608,14 +627,14 @@ function ParameterBrowser({
                 <div key={p.id} className="rounded-md">
                   <div className={clsx("flex items-center gap-2 rounded-md px-2 py-1", !disabled && "hover:bg-elevated", on && "bg-accent-dim/60")}>
                     <input
-                      id={`param-${p.id}`}
+                      id={`${uid}${p.id}`}
                       type="checkbox"
                       checked={on}
                       disabled={disabled}
                       onChange={() => toggle(p.id)}
                       className="size-3.5 accent-[var(--color-accent)]"
                     />
-                    <label htmlFor={`param-${p.id}`} className={clsx("min-w-0 flex-1 truncate text-[13px]", disabled ? "text-fg-3" : "cursor-pointer")}>
+                    <label htmlFor={`${uid}${p.id}`} className={clsx("min-w-0 flex-1 truncate text-[13px]", disabled ? "text-fg-3" : "cursor-pointer")}>
                       {p.label}
                     </label>
                     {(!available || p.provenance === "measured") && <span className="shrink-0 text-[11px] text-fg-3">{available ? "stored" : "no data"}</span>}
@@ -761,7 +780,7 @@ function EventLegend() {
   return (
     <ul className="flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="Event markers">
       {EVENT_ORDER.map((t) => {
-        const s = EVENT_STYLE[t];
+        const s = { ...EVENT_STYLE[t], color: EVENT_CSS[EVENT_STYLE[t].color]! };
         const isPath = s.symbol.startsWith("path:");
         return (
           <li key={t} className="inline-flex items-center gap-1.5">

@@ -23,7 +23,7 @@ export function Classification({ id, title, rows, stops, exportName }: { id: str
     { key: "pos", label: "Pos", format: "pos" },
     { key: "driver", label: "Driver" },
     { key: "team", label: "Constructor", priority: 3, mute: true },
-    { key: "grid", label: "Grid", format: "int", mute: true, firstDir: "asc" },
+    { key: "grid", label: "Grid", format: "int", mute: true, firstDir: "asc", priority: 2 },
     { key: "gain", label: "+/−", format: "signed", title: "Places between grid and finish, classified finishers", priority: 2 },
     { key: "laps", label: "Laps", format: "int", mute: true, priority: 3 },
     ...(timed ? [{ key: "time", label: "Time or gap", align: "right", firstDir: "asc", title: "Total time of the winner, then the gap in seconds. A lapped car shows its laps down." } satisfies StatColumn] : []),
@@ -70,7 +70,7 @@ export function Classification({ id, title, rows, stops, exportName }: { id: str
           id: driver.id,
           href: `/drivers/${driver.id}`,
           cells: {
-            driver: { v: driverName(driver), color: team.color, badge: r.fastestLap ? "Fastest lap" : undefined },
+            driver: { v: driverName(driver), color: team.color, badge: r.fastestLap ? "Fastest lap" : undefined, badgeShort: "FL" },
             pos: out && !timed ? { v: null, t: formText({ status: r.status, finishPosition: null }), tone: "neg" } : r.finishPosition,
             team: { v: team.name, href: `/teams/${team.id}` },
             grid: r.gridPosition,

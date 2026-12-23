@@ -131,8 +131,9 @@ function FittedParts({ ov, parts }: { ov: Overview; parts: Awaited<ReturnType<ty
       columns={[
         { key: "car", label: "Car" },
         { key: "lowest", label: "Most worn", format: "pct", firstDir: "asc", strong: true },
-        ...types.map((p) => ({ key: p, label: humanize(p), format: "pct" as const, firstDir: "asc" as const })),
-        { key: "fault", label: "Fault" },
+        ...types.map((p) => ({ key: p, label: humanize(p), format: "pct" as const, firstDir: "asc" as const, priority: 2 as const })),
+        { key: "worst", label: "Part", mute: true, title: "The most worn part of the car" },
+        { key: "fault", label: "Fault", priority: 2 },
       ]}
       rows={cars.map(({ t, car, own }) => ({
         id: `${t.key}-${car}`,
@@ -146,6 +147,7 @@ function FittedParts({ ov, parts }: { ov: Overview; parts: Awaited<ReturnType<ty
               return [p, x?.condition == null ? null : { v: x.condition, heat: wear(x.condition), title: x.designNumber != null ? `Design ${x.designNumber}` : undefined }];
             }),
           ),
+          worst: humanize([...own].filter((p) => p.condition != null).sort((a, b) => a.condition! - b.condition!)[0]?.partType ?? ""),
           fault: own.filter((p) => p.fault).map((p) => `${humanize(p.partType)}, ${p.fault}`).join("; ") || null,
         },
       }))}
@@ -157,9 +159,9 @@ function PowerUnits({ ov, usage, limits }: { ov: Overview; usage: Awaited<Return
   if (!usage.length) return <EmptyState title="No component use stored">The game keeps it for the current season. Import a save of this season with the current version of Fusion to add it.</EmptyState>;
   const last = Math.max(...usage.map((u) => u.round));
   const kinds = [
-    { key: "engines", label: "Engines", limit: limits?.engineLimit },
-    { key: "ers", label: "ERS units", limit: limits?.ersLimit },
-    { key: "gearboxes", label: "Gearboxes", limit: limits?.gearboxLimit },
+    { key: "engines", label: "Engine", limit: limits?.engineLimit },
+    { key: "ers", label: "ERS", limit: limits?.ersLimit },
+    { key: "gearboxes", label: "Gearbox", limit: limits?.gearboxLimit },
   ] as const;
   const left = ov.calendar.filter((r) => !r.completed).length;
   return (
@@ -171,7 +173,7 @@ function PowerUnits({ ov, usage, limits }: { ov: Overview; usage: Awaited<Return
       noun={["car", "cars"]}
       sort={{ key: "engines", dir: "desc" }}
       source={`Stored use per car and the limits of the season's regulations${limits ? "" : " (not stored for this season)"}. Amber: the limit is reached, so another unit exceeds it.`}
-      columns={[{ key: "car", label: "Car" }, ...kinds.map((k) => ({ key: k.key, label: k.limit ? `${k.label}, limit ${k.limit}` : k.label, format: "int" as const })), { key: "change", label: "Last change", mute: true, priority: 2 }]}
+      columns={[{ key: "car", label: "Car" }, ...kinds.map((k) => ({ key: k.key, label: k.label, title: k.limit ? `Used of ${k.limit} allowed` : undefined, format: "int" as const })), { key: "change", label: "Last change", mute: true, priority: 2 }]}
       rows={ov.teamTable.flatMap((t) =>
         [1, 2].flatMap((car) => {
           const own = usage.filter((u) => u.teamId === t.key && u.car === car);
@@ -185,7 +187,7 @@ function PowerUnits({ ov, usage, limits }: { ov: Overview; usage: Awaited<Return
               href: `/teams/${t.key}?tab=car`,
               cells: {
                 car: { v: `${t.team.name} ${car}`, color: t.team.color },
-                ...Object.fromEntries(kinds.map((k) => [k.key, { v: now[k.key], tone: k.limit && now[k.key] >= k.limit ? ("warn" as const) : undefined }])),
+                ...Object.fromEntries(kinds.map((k) => [k.key, { v: now[k.key], t: k.limit ? `${now[k.key]}/${k.limit}` : undefined, pips: k.limit ? { used: now[k.key], limit: k.limit } : undefined, tone: k.limit && now[k.key] >= k.limit ? ("warn" as const) : undefined }])),
                 change: race ? { v: `R${race.round} ${race.name}`, href: `/races/${race.id}` } : null,
               },
             },

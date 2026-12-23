@@ -2,14 +2,13 @@
 
 import { useMemo, useState } from "react";
 import clsx from "clsx";
-import { Download } from "lucide-react";
 import { MAX_LINES, RoundChart, type RoundMode } from "@/components/charts/round-chart";
-import { SERIES_COLORS } from "@/components/charts/palette";
+import { SERIES_COLORS, seriesCss } from "@/components/charts/palette";
+import { Segmented } from "@/components/ui/popover";
 import { formText, formTone, type FormResult } from "@/components/layout/profile-hero";
 import { EntityLink, PositionCell } from "@/components/ui/misc";
 import { MovementCell } from "@/components/ui/movement";
 import { resolveSeriesColors } from "@/lib/color";
-import { downloadCsv } from "@/lib/csv";
 import { fmtPoints } from "@/lib/format";
 
 export type LinkedRow = {
@@ -47,7 +46,7 @@ const MODES: { id: RoundMode; label: string }[] = [
  * Standings linked to the championship chart. Ticked rows are coloured lines, everyone else is grey; the row under
  * the pointer lights up in the chart. The table is the legend, so the chart needs none.
  */
-export function LinkedStandings({ rows, rounds, kind, exportName, limit }: { rows: LinkedRow[]; rounds: number[]; kind: "driver" | "constructor"; exportName: string; limit?: number }) {
+export function LinkedStandings({ rows, rounds, kind, title, limit }: { rows: LinkedRow[]; rounds: number[]; kind: "driver" | "constructor"; /** Heads exported pictures. */ title: string; limit?: number }) {
   const [mode, setMode] = useState<RoundMode>("gap");
   const [all, setAll] = useState(false);
   const [selected, setSelected] = useState<number[]>(() => {
@@ -60,7 +59,8 @@ export function LinkedStandings({ rows, rounds, kind, exportName, limit }: { row
 
   const { series, colorOf } = useMemo(() => {
     const best = rounds.map((_, i) => Math.max(0, ...rows.map((r) => r.cumulative[i] ?? 0)));
-    const picked = rows.filter((r) => selected.includes(r.key));
+    // In the order of choice, so that ticking one more row recolours nobody.
+    const picked = selected.flatMap((k) => rows.find((r) => r.key === k) ?? []);
     const { colors } = resolveSeriesColors(
       picked.map((r) => ({ color: r.color, team: kind === "driver" ? (r.teamName ?? r.key) : r.key })),
       SERIES_COLORS,
@@ -68,38 +68,31 @@ export function LinkedStandings({ rows, rounds, kind, exportName, limit }: { row
     const colorOf = new Map(picked.map((r, i) => [r.key, colors[i]]));
     const valuesOf = (r: LinkedRow) =>
       mode === "position" ? r.positions : mode === "points" ? r.cumulative : r.cumulative.map((v, i) => (r.positions[i] == null ? null : Math.round((v - best[i]) * 10) / 10));
-    return { series: rows.map((r) => ({ name: r.shortName, color: colorOf.get(r.key), values: valuesOf(r) })), colorOf };
+    return { series: rows.map((r) => ({ id: `${kind === "driver" ? "driver" : "team"}-${r.key}`, name: r.shortName, color: colorOf.get(r.key), values: valuesOf(r) })), colorOf };
   }, [rows, rounds, selected, mode, kind]);
 
   const toggle = (key: number) => setSelected((s) => (s.includes(key) ? s.filter((k) => k !== key) : s.length >= MAX_LINES ? s : [...s, key]));
   const shown = all || !limit ? rows : rows.filter((r) => r.position <= limit || r.own);
   const height = Math.min(620, Math.max(300, shown.length * 28 - 8));
-  const hovered = rows.find((r) => r.key === hover)?.shortName ?? null;
-  const exportCsv = () =>
-    downloadCsv(
-      exportName,
-      ["Position", kind === "driver" ? "Driver" : "Constructor", ...(kind === "driver" ? ["Team"] : []), "Wins", "Podiums", "Points", ...rounds.map((r) => `After R${r}`)],
-      rows.map((r) => [r.position, r.name, ...(kind === "driver" ? [r.teamName] : []), r.wins, r.podiums, r.points, ...r.cumulative]),
-    );
+  const hovered = hover == null ? null : `${kind === "driver" ? "driver" : "team"}-${hover}`;
+  const what = mode === "position" ? "Championship position after each round" : mode === "gap" ? "Points behind the leader after each round" : "Points after each round";
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-2">
       <div className="min-w-0 px-3 pb-3 xl:sticky xl:top-11 xl:self-start">
-        <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <div className="no-print flex rounded border border-line-strong p-px" role="group" aria-label="What the chart shows">
-            {MODES.map((m) => (
-              <button key={m.id} type="button" aria-pressed={mode === m.id} onClick={() => setMode(m.id)} className={clsx("h-6 rounded-sm px-2 text-xs", mode === m.id ? "bg-elevated font-medium text-fg" : "text-fg-2 hover:text-fg")}>
-                {m.label}
-              </button>
-            ))}
-          </div>
-          <span className="text-xs text-fg-3">{mode === "position" ? "Championship position after each round" : mode === "gap" ? "Points behind the leader after each round" : "Points after each round"}</span>
-          <button type="button" className="icon-btn no-print ml-auto" onClick={exportCsv} title="Download as CSV with the points after every round" aria-label="Download standings as CSV">
-            <Download className="size-4" />
-          </button>
-        </div>
         {rounds.length ? (
-          <RoundChart ariaLabel={`${MODES.find((m) => m.id === mode)!.label} by round, ${selected.length} of ${rows.length} ${kind}s highlighted`} rounds={rounds} series={series} mode={mode} highlight={hovered} height={height} />
+          <RoundChart
+            id={`standings-${kind}`}
+            title={title}
+            subtitle={what}
+            ariaLabel={`${what}, ${selected.length} of ${rows.length} ${kind}s highlighted`}
+            rounds={rounds}
+            series={series}
+            mode={mode}
+            highlight={hovered}
+            height={height}
+            toolbar={<Segmented label="What the chart shows" value={mode} options={MODES} onChange={setMode} />}
+          />
         ) : (
           <p className="py-8 text-[13px] text-fg-3">No completed rounds yet.</p>
         )}
@@ -108,7 +101,7 @@ export function LinkedStandings({ rows, rounds, kind, exportName, limit }: { row
         <table className="table-data">
           <thead>
             <tr>
-              <th scope="col" className="w-7 pr-0!">
+              <th scope="col" className="w-9 pr-0!">
                 <span className="sr-only">Highlight in the chart</span>
               </th>
               <th scope="col" className="r w-9">Pos</th>
@@ -131,18 +124,20 @@ export function LinkedStandings({ rows, rounds, kind, exportName, limit }: { row
               const on = selected.includes(r.key);
               return (
                 <tr key={r.key} onMouseEnter={() => setHover(r.key)} onMouseLeave={() => setHover(null)} className={clsx("row-link", r.alive === false && "text-fg-2")}>
-                  <td className="w-7 pr-0!" style={{ boxShadow: on ? `inset 3px 0 0 ${colorOf.get(r.key)}` : undefined }}>
-                    <input
-                      type="checkbox"
-                      checked={on}
-                      disabled={!on && selected.length >= MAX_LINES}
-                      onChange={() => toggle(r.key)}
-                      onFocus={() => setHover(r.key)}
-                      onBlur={() => setHover(null)}
-                      title={!on && selected.length >= MAX_LINES ? `${MAX_LINES} lines at most` : undefined}
-                      aria-label={`Highlight ${r.name} in the chart`}
-                      className="block size-3.5 accent-[var(--color-accent)]"
-                    />
+                  <td className="relative w-9 pr-0!" style={{ boxShadow: on ? `inset 3px 0 0 ${seriesCss(colorOf.get(r.key)!, `${kind === "driver" ? "driver" : "team"}-${r.key}`)}` : undefined }}>
+                    <label className="absolute inset-0 z-1 grid cursor-pointer place-items-center pl-1">
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        disabled={!on && selected.length >= MAX_LINES}
+                        onChange={() => toggle(r.key)}
+                        onFocus={() => setHover(r.key)}
+                        onBlur={() => setHover(null)}
+                        title={!on && selected.length >= MAX_LINES ? `${MAX_LINES} lines at most` : undefined}
+                        aria-label={`Highlight ${r.name} in the chart`}
+                        className="tick"
+                      />
+                    </label>
                   </td>
                   <td className="r">
                     <PositionCell position={r.position} />

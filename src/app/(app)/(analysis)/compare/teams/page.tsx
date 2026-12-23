@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { RoundChart } from "@/components/charts/round-chart";
-import { SERIES_COLORS } from "@/components/charts/palette";
+import { SERIES_COLORS, seriesCss } from "@/components/charts/palette";
 import { PageHeader } from "@/components/layout/page-header";
 import { MetricMatrix, type MetricDef } from "@/components/tables/metric-matrix";
 import { StatTable } from "@/components/tables/stat-table";
@@ -49,8 +49,9 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
   const ids = (requested ?? constructorStandings(results).slice(0, 2).map((r) => r.key)).filter((id) => raced.has(id));
   const selected = ids.map((id) => candidates.find((t) => t.id === id)!);
   const { colors, fallback } = resolveSeriesColors(selected.map((t) => ({ color: t.color, team: t.id })), SERIES_COLORS);
-  const entrants = selected.map((t, i) => ({ id: t.id, name: t.name, color: colors[i] }));
-  const options = candidates.map((t) => ({ id: t.id, label: t.name, color: ids.includes(t.id) ? colors[ids.indexOf(t.id)] : t.color }));
+  const css = colors.map((c, i) => seriesCss(c, `team-${ids[i]}`));
+  const entrants = selected.map((t, i) => ({ id: t.id, name: t.name, color: css[i] }));
+  const options = candidates.map((t) => ({ id: t.id, label: t.name, color: ids.includes(t.id) ? css[ids.indexOf(t.id)] : t.color }));
 
   const stats = ids.map((id) => computeTeamStats(id, results));
   const pairs = ids.map((id) => bothCars(id, results));
@@ -108,14 +109,14 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
                   {selected.map((t, i) => (
                     <div key={t.id}>
                       <div className="mb-1.5 flex items-center gap-2 text-[13px] font-medium">
-                        <TeamSwatch color={colors[i]} />
+                        <TeamSwatch color={css[i]} />
                         {t.name}
                       </div>
                       <div className="flex h-2.5 gap-px" aria-hidden>
                         {stats[i].driverContribution
                           .filter((c) => c.points > 0)
                           .map((c, k) => (
-                            <span key={c.driverId} className="first:rounded-l-[1px] last:rounded-r-[1px]" style={{ width: `${(c.share ?? 0) * 100}%`, background: colors[i], opacity: k === 0 ? 1 : k === 1 ? 0.6 : 0.35 }} />
+                            <span key={c.driverId} className="first:rounded-l-[1px] last:rounded-r-[1px]" style={{ width: `${(c.share ?? 0) * 100}%`, background: css[i], opacity: k === 0 ? 1 : k === 1 ? 0.6 : 0.35 }} />
                           ))}
                       </div>
                       <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-fg-2">
@@ -133,11 +134,13 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
             {prog && prog.rounds.length > 1 && (
               <Panel title="Points, round by round" source="Race and sprint points. Grey lines are the other constructors." flush>
                 <RoundChart
+                  id="compare-teams"
+                  title={`Points after each round, ${entrants.map((e) => e.name).join(", ")}`}
                   mode="points"
                   height={340}
                   rounds={prog.rounds}
                   ariaLabel={`Points of ${entrants.map((e) => e.name).join(", ")} after each round`}
-                  series={prog.series.map((s) => ({ name: candidates.find((t) => t.id === s.key)!.name, values: s.cumulative, color: colors[ids.indexOf(s.key)] }))}
+                  series={prog.series.map((s) => ({ id: `team-${s.key}`, name: candidates.find((t) => t.id === s.key)!.name, values: s.cumulative, color: colors[ids.indexOf(s.key)] }))}
                 />
               </Panel>
             )}
@@ -170,7 +173,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
                   id: t.id,
                   href: `/teams/${t.id}?season=${season.id}`,
                   cells: {
-                    team: { v: t.name, color: colors[i] },
+                    team: { v: t.name, color: css[i] },
                     ...Object.fromEntries(
                       kinds.map((k) => {
                         const e = effects[i].find((x) => x.layout === k);

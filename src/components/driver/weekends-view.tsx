@@ -45,7 +45,7 @@ export function DriverWeekends({ driverId, seasons, results, qualifying, races, 
           id: r.raceId,
           href: `/races/${r.raceId}`,
           cells: {
-            race: { v: races.get(r.raceId)?.name ?? `Round ${r.round}`, badge: r.fastestLap ? "Fastest lap" : undefined },
+            race: { v: races.get(r.raceId)?.name ?? `Round ${r.round}`, badge: r.fastestLap ? "Fastest lap" : undefined, badgeShort: "FL" },
             year: years.get(r.seasonId) ?? null,
             round: r.round,
             team: team ? { v: team.name, color: team.color } : null,

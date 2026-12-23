@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import Link from "next/link";
+import { ViewTransition } from "react";
 
 export type TabItem = { id: string; label: string; count?: number };
 
@@ -12,19 +13,20 @@ export function pickTab<T extends TabItem>(items: T[], requested: string | strin
 /** Views of one entity. Each tab is a link, so a view can be shared, opened in a new tab and reached with Back. */
 export function Tabs({ items, current, href, label }: { items: TabItem[]; current: string; href: (id: string) => string; label: string }) {
   return (
-    <nav aria-label={label} className="no-print -mx-1 flex gap-1 overflow-x-auto border-b border-line">
+    <nav aria-label={label} className="tabs no-print">
       {items.map((t) => {
         const on = t.id === current;
         return (
-          <Link
-            key={t.id}
-            href={href(t.id)}
-            scroll={false}
-            aria-current={on ? "page" : undefined}
-            className={clsx("-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-[13px]", on ? "border-accent font-medium text-fg" : "border-transparent text-fg-2 hover:border-line-strong hover:text-fg")}
-          >
-            {t.label}
-            {t.count != null && <span className="num ml-1.5 text-xs text-fg-3">{t.count}</span>}
+          <Link key={t.id} href={href(t.id)} scroll={false} aria-current={on ? "page" : undefined} className={clsx("tab", on && "is-on")}>
+            {on && (
+              <ViewTransition name="tab-plate" share="slide" default="none">
+                <span aria-hidden className="tab-plate" />
+              </ViewTransition>
+            )}
+            <span className="relative">
+              {t.label}
+              {t.count != null && <span className="num ml-1.5 text-xs opacity-85">{t.count}</span>}
+            </span>
           </Link>
         );
       })}

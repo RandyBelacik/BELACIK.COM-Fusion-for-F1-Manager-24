@@ -22,7 +22,7 @@ export default function ImportPage() {
   return (
     <>
       <PageHeader title="Import a save" />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:not-has-data-report:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Suspense fallback={<Skeleton className="h-56" />}>
           <Upload />
         </Suspense>

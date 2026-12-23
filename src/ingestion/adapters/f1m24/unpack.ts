@@ -51,7 +51,7 @@ export async function findSqliteDatabases(
   input: Uint8Array,
   inflate: InflateFn,
   limits: UnpackLimits = DEFAULT_LIMITS,
-  onProgress?: (fraction: number) => void,
+  onProgress?: (found: number) => void,
 ): Promise<FoundDatabase[]> {
   if (startsWith(input, SQLITE_MAGIC)) {
     return [{ bytes: sliceSqlite(input, 0), container: "raw", streamOffset: null }];
@@ -68,7 +68,6 @@ export async function findSqliteDatabases(
     pos = off + 1;
     if (!isZlibHeader(input[off], input[off + 1])) continue;
     tried++;
-    onProgress?.(off / input.length);
     const inflated = await inflate(input.subarray(off), limits.maxInflatedBytes);
     if (!inflated) continue;
     let dbStart = indexOf(inflated, SQLITE_MAGIC);
@@ -80,6 +79,7 @@ export async function findSqliteDatabases(
         break; // a truncated or garbage match (e.g. a stream decoded from a wrong offset)
       }
       found.push({ bytes: db, container: "zlib", streamOffset: off });
+      onProgress?.(found.length);
       dbStart = indexOf(inflated, SQLITE_MAGIC, dbStart + db.length);
     }
   }

@@ -120,6 +120,18 @@ Contracts, money, facilities and parts are the state on a date. Older dates are 
 | Income and spending | Sum of ledger entries by type. Positive entries for power units are credits against the cost cap, not cash, and left out. | $ | The ledger covers the current year only. | — | `financeByCategory` |
 | Mean of attributes | Mean of a person's stored attributes on a scale of 0 to 100. | 0 to 100 | A summary of Fusion, not the game's overall rating, whose weights are not in the save. | No value without attributes. | `attributeAverage, ratingOf` |
 
+## Car engineering
+
+Figures of the car page. Each belongs to one part and one value. They are never added up into a rating of the car: neither the save nor the developer says how much a part counts.
+
+| Metric | Calculation | Unit | How to read it | Without data | Code |
+|---|---|---|---|---|---|
+| Game value | The value as the game shows it: stored raw value on a scale of 0 to 1,000, or the stored shown value where the save holds one. | game scale | An index of the game. Percentages are positions on that scale, not shares of a physical quantity, and nothing is converted into newtons, kilowatts or km/h. | — when no design is fitted to that car. | `designOn` |
+| Place among constructors | 1 + number of constructors with a higher value on the car with the same number. | place | Ranked on the raw value, because the shown one is rounded. Equal values share a place. Not given where it is not known whether higher is better. | From three constructors with a value on. | `fieldStanding` |
+| Change against the design before | Value of the fitted design − value of the newest finished design with a smaller number. | game scale | What the design changed on paper. Its effect on results cannot be isolated. | No value for the first design of a season. | `referenceDesigns, designChange` |
+| Development by day | Value of the newest finished design on each day; it holds until the next one is finished. | game scale | The state of development, not of the car: a finished design may never be fitted. | The median of the field needs a finished design of every constructor. | `developmentByDay` |
+| Power unit allocation left | Allowed number of the season − components used. | components | Below zero when the limit was exceeded. | — when the save holds no limit. | `allocationLeft` |
+
 ## Season insights
 
 Rule-based findings of the overview. Each appears only when its smallest sample is met and names it. They describe the season so far.

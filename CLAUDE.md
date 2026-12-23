@@ -41,8 +41,8 @@ Without `DATABASE_URL`, the app and scripts use PGlite in `./.data/pglite` (sing
 ## Layout
 
 ```
-src/app/            (site)/ landing, docs, about; (app)/ (championship) (analysis) drivers teams paddock/* data/*; (report)/ printable report; api/search
-src/components/     layout/, ui/, tables/, charts/, driver/ team/ race/ (one view per tab), explorer/, data/, report/
+src/app/            (site)/ landing, docs, about; (app)/ (championship) (analysis) drivers teams car paddock/* data/* settings; (report)/ printable report; api/search
+src/components/     layout/, ui/, tables/, charts/, car/, appearance/, driver/ team/ race/ (one view per tab), explorer/, data/, report/
 src/services/       server-only data access + view models (UI never queries the DB directly)
 src/lib/analytics/  pure metric functions (single source of truth for definitions)
 src/lib/format/     formatting; missing values render as "—"
@@ -107,13 +107,13 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
   `public/brand/belacik-com-light.png` (site footer); README uses the theme pair in `docs/assets/brand/` with the
   `#gh-light-mode-only` / `#gh-dark-mode-only` URL fragments (they follow the GitHub theme setting; `<picture>` with
   `prefers-color-scheme` showed the wrong variant for a light GitHub theme). Never recolour, crop or redraw them, and never place the white lockups on paper. Inside the app the
-  brand stays the name in type (`layout/Wordmark`), because the lockup is unreadable at rail size. Dark graphite application
-  (`app/(app)/layout.tsx` sets `data-theme="dark"`), light paper site; tokens in `globals.css` (dark values re-declare
-  derived variables such as `--section`, `--matrix-base`). Archivo (condensed `.display` for titles and figures) and
+  brand stays the name in type (`layout/Wordmark`), because the lockup is unreadable at rail size. Petrol-black application by default,
+  light or system by choice (`data-look` on `<html>`, set before the first paint, `lib/appearance.ts`); light paper docs, dark landing hero and
+  header; tokens in `globals.css` (dark values re-declare derived variables such as `--section`, `--matrix-base`). Chosen items are white plates (`plate`). Archivo (condensed `.display` for titles and figures) and
   JetBrains Mono only for identifiers. 1 px borders, no gradients/glass/glows/shadows on panels (the brand lockup's own gradient is artwork, not a UI style), one teal accent,
   brand magenta (from the lockup) only for "Fusion" in the wordmark and the active nav marker; `h1`/`h2` titles in Archivo 800 italic, the lockup's cut. Purple (`.best`, `lib/analytics/best.ts`) only for
   the best value of a comparable set; P1–P3 use medal chips (`podiumChip()`). Icons: lucide, 16 px, stroke 1.75, never decorative.
-  Motion only for menus and dialogs; off under reduced motion. Inputs/selects use `.field`. See docs/UI_DESIGN_SYSTEM.md
+  Motion only confirms a change (tabs, menus, exploded view, finished import stage); off under reduced motion or by setting. Inputs/selects use `.field`. See docs/UI_DESIGN_SYSTEM.md
   and docs/archive/ (audits and studies of earlier builds).
 - Route groups: `app/(site)` = public landing, `/docs/*`, `/about` (own header/footer, static, no DB); `app/(app)` = the
   application with a left rail and breadcrumb top bar (`layout/app-shell.tsx`, no footer). Nav lives only in
@@ -124,9 +124,16 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
   provenance measured/calculated, formula); /docs/methodology renders them from there. Never add an estimated or
   predicted parameter; no lap or telemetry data was found in any save (see docs/archive/research/motorsport-software-analysis.md).
 - Colour: team colours go through `teamColor()` (`lib/color.ts`, readable on the dark surface); charts with several
-  series use `resolveSeriesColors()` (ΔE check incl. protan/deutan; palette for clashes and compared teammates).
+  series use `resolveSeriesColors()` (ΔE check incl. protan/deutan; the later of two clashing lines takes a palette colour).
   SERIES_COLORS live in `charts/palette.ts` so server components can import them (importing values from a
-  "use client" module yields a reference). ECharts SVG needs literal hex values (`chartTheme`), not `var()`.
+  "use client" module yields a reference). ECharts SVG needs literal hex values (`charts/theme.ts`), not `var()`.
+- Charts: a drawn chart is a `ChartFrame` with `build(env)`; use `baseOption`/`axisStyle`/`lineSeries` (`charts/style.ts`) so that the
+  settings of the user apply and the PNG is the same drawing. A chart made of rows gets `chart="id"` on its `Panel` (`charts/panel-tools`).
+  Settings live in localStorage (`lib/chart-prefs.ts`, parsed strictly). ECharts, export and settings are loaded on demand: never import `engine`,
+  `export` or `look-panel` statically from a page.
+- Car page (`app/(app)/car`, `components/car`, `lib/analytics/car.ts`, `lib/car-knowledge.ts`): label the origin of every statement (`car/tags`), never
+  sum part values, never convert them to physical units, never rank a value whose direction is unknown.
+- Import stages (`ingestion/browser/stages.ts`) show only what the worker reported; no percentages.
 - Saves are parsed in the browser (`src/ingestion/browser`, Web Worker); the server only receives the
   canonical dataset (Vercel Hobby: 4.5 MB request limit). Adapter code must stay platform-neutral
   (Uint8Array, no Buffer/node: imports); platform pieces live in `src/ingestion/platform`.

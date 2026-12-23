@@ -21,7 +21,9 @@ import { findSqliteDatabases, type InflateFn } from "./unpack";
 export const F1M24_ADAPTER_VERSION = 2;
 
 export type SavePlatform = { inflate: InflateFn; openSqlite: SqliteOpener };
-export type ExtractProgress = (step: "unpacking" | "reading", fraction?: number) => void;
+/** Steps of the extraction as they start; `done` and `total` count databases and career states. */
+export type ExtractStep = "unpacking" | "states" | "reading";
+export type ExtractProgress = (step: ExtractStep, done?: number, total?: number) => void;
 
 type Cols<T extends Record<string, readonly string[]>> = { [K in keyof T]: string | null };
 
@@ -59,16 +61,17 @@ export async function extractF1m24(
   platform: SavePlatform,
   onProgress?: ExtractProgress,
 ): Promise<CanonicalDatasetInput> {
-  onProgress?.("unpacking", 0);
-  const candidates = await findSqliteDatabases(bytes, platform.inflate, undefined, (f) => onProgress?.("unpacking", f));
+  onProgress?.("unpacking");
+  const candidates = await findSqliteDatabases(bytes, platform.inflate, undefined, (found) => onProgress?.("unpacking", found));
   const offset = candidates[0]?.streamOffset;
   const meta = offset ? readSaveMetadata(bytes.subarray(0, offset)) : null;
-  onProgress?.("reading");
+  onProgress?.("states", 0, candidates.length);
   const problems: string[] = [];
   const opened: Opened[] = [];
   try {
     for (const [i, c] of candidates.entries()) {
       const db = await platform.openSqlite(c.bytes);
+      onProgress?.("states", i + 1, candidates.length);
       const entry: Opened = { db, tables: listTables(db), results: 0, day: 0, index: i };
       opened.push(entry);
       const missing = Object.values(F1M24_TABLES)
@@ -85,7 +88,12 @@ export async function extractF1m24(
     // The current state is the latest in-game day; the number of results decides when there is no day.
     const usable = opened.filter((o) => o.day >= 0).sort((a, b) => b.day - a.day || b.results - a.results || a.index - b.index);
     if (!usable.length) throw new SchemaMismatchError("No embedded database matches the expected F1 Manager 24 tables.", problems);
-    const mapped = usable.map((o) => ({ o, ds: mapDatabase(o.db, o.tables, filename, options), raw: profileDatabase(o.db) }));
+    onProgress?.("reading", 0, usable.length);
+    const mapped = usable.map((o, i) => {
+      const read = { o, ds: mapDatabase(o.db, o.tables, filename, options), raw: profileDatabase(o.db) };
+      onProgress?.("reading", i + 1, usable.length);
+      return read;
+    });
     const main = mapped[0];
     const ds = main.ds;
     if (problems.length) ds.warnings!.push(`${problems.length} embedded database(s) could not be used: ${problems.join("; ")}.`);

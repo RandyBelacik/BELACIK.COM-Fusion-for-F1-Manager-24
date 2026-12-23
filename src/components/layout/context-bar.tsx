@@ -53,7 +53,7 @@ export function ContextBar({ seasons, current }: { seasons: ContextSeason[]; cur
   };
   const state = showsState(pathname);
   return (
-    <div className={clsx("flex min-w-0 items-center gap-2 transition-opacity", pending && "opacity-60")} role="group" aria-label="Career and season" aria-busy={pending || undefined}>
+    <div className={clsx("flex min-w-0 items-center gap-2 transition-opacity", pending && "opacity-60")} role="group" data-season-shown={state ? (season.asOf ? fmtDate(season.asOf) : "") : season.year} aria-label="Career and season" aria-busy={pending || undefined}>
       {careers.length > 1 ? (
         <select
           aria-label="Career"

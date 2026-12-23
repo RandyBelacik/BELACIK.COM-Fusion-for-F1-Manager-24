@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LinkedStandings } from "@/components/analysis/linked-standings";
+import { RoundChart } from "@/components/charts/round-chart";
 import { BarRows, FactGrid } from "@/components/charts/rows";
 import { PageHeader } from "@/components/layout/page-header";
 import { RecordVisit } from "@/components/layout/record-visit";
@@ -14,6 +15,7 @@ import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { pickTab, Tabs } from "@/components/ui/tabs";
 import { effectiveNumber, startConversion, wonFromP1, type EntrantKind } from "@/lib/analytics";
+import { onDark } from "@/lib/color";
 import { fmtNumber, fmtPercent, fmtPoints } from "@/lib/format";
 import { listSeasons } from "@/services/data";
 import { seasonOverview, type SeasonOverview } from "@/services/views";
@@ -98,7 +100,7 @@ function Championship({ ov, kind, year }: { ov: SeasonOverview; kind: EntrantKin
         source={`Calculated from every stored result, sprints included; ties by countback.${ov.rules?.derived ? " The points scale was read from the results, because no save of this season with its rules was imported." : ""}`}
         flush
       >
-        <LinkedStandings key={kind} rows={ov.rowsOf(kind)} rounds={ov.rounds} kind={kind} exportName={`${kind === "driver" ? "drivers" : "constructors"}-${year}`} />
+        <LinkedStandings key={kind} rows={ov.rowsOf(kind)} rounds={ov.rounds} kind={kind} title={`${kind === "driver" ? "Drivers'" : "Constructors'"} championship ${year}`} />
       </Panel>
       {t && h && (
         <Panel className="mt-6" title="Title fight">
@@ -134,13 +136,58 @@ function Statistics({ ov }: { ov: SeasonOverview }) {
   const known = ov.completed.filter((r) => r.race.safetyCars != null);
   const sum = (f: (r: (typeof known)[number]["race"]) => number | null) => known.reduce((a, r) => a + (f(r.race) ?? 0), 0);
   const h = ov.title.drivers?.history;
+  const leaderColor = onDark(ov.driverTable[0]?.team?.color ?? null);
   const rain = ov.completed.filter((r) => r.race.raceRain).length;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       {h && (
+        <div className="min-w-0">
+        {h.rounds.length > 1 && (
+          <Panel level="primary" title="Lead against the points still available" source="Calculated. Where the lines meet, the title is decided.">
+            <RoundChart
+              id="title-margin"
+              title="Lead against the points still available"
+              subtitle="Drivers' championship"
+              mode="points"
+              height={300}
+              rounds={h.rounds.map((r) => r.round)}
+              ariaLabel="Lead of the championship and points one driver could still score, after each round"
+              series={[
+                { id: "title-1", name: "Lead", color: leaderColor, values: h.rounds.map((r) => r.lead) },
+                { id: "title-2", name: "Still available", color: "#8fa1ab", values: h.rounds.map((r) => r.available) },
+              ]}
+            />
+          </Panel>
+        )}
+        </div>
+      )}
+      <div className="space-y-6">
+        <Panel chart="winners" title="Race winners" subtitle={`${races} races`}>
+          <BarRows
+            rows={wins.map((d) => ({ key: d.key, label: ov.short.get(d.key)!, color: d.team?.color ?? null, href: `/drivers/${d.key}`, value: d.wins, text: String(d.wins), sub: `${startConversion(d.key, ov.results).p1ToWin.hit} from P1` }))}
+          />
+        </Panel>
+        <Panel title="Season facts" source={known.length && known.length < races ? `Conditions are stored for ${known.length} of ${races} races.` : undefined}>
+          <FactGrid
+            cols={1}
+            items={[
+              { label: "Won from P1", value: `${p1.converted} of ${p1.races}`, note: "the first car on the grid won" },
+              { label: "Balance of wins", value: fmtNumber(effectiveNumber(wins.map((d) => d.wins)), 1), note: "equal winners with the same spread" },
+              ...(poles ? [{ label: "Pole sitters", value: poles }] : []),
+              { label: "Retirements", value: `${out} of ${main.length}`, note: `${fmtPercent(out / main.length)} of starts` },
+              ...(known.length
+                ? [
+                    { label: "Safety cars", value: sum((r) => r.safetyCars), note: `${sum((r) => r.virtualSafetyCars)} virtual` },
+                    { label: "Races with rain", value: rain },
+                  ]
+                : []),
+            ]}
+          />
+        </Panel>
+      </div>
+      {h && <div className="min-w-0 xl:col-span-2">
         <StatTable
           id="title-history"
-          level="primary"
           title="Championship round by round"
           noun={["round", "rounds"]}
           columns={[
@@ -167,33 +214,9 @@ function Statistics({ ov }: { ov: SeasonOverview }) {
               },
             };
           })}
-          source="Calculated. The lead can be compared with the points still available: once it is larger, the title is decided."
+          source="Calculated. Can still win: drivers who could still finish first if they won everything that is left."
         />
-      )}
-      <div className="space-y-6">
-        <Panel title="Race winners" subtitle={`${races} races`}>
-          <BarRows
-            rows={wins.map((d) => ({ key: d.key, label: ov.short.get(d.key)!, color: d.team?.color ?? null, href: `/drivers/${d.key}`, value: d.wins, text: String(d.wins), sub: `${startConversion(d.key, ov.results).p1ToWin.hit} from P1` }))}
-          />
-        </Panel>
-        <Panel title="Season facts" source={known.length && known.length < races ? `Conditions are stored for ${known.length} of ${races} races.` : undefined}>
-          <FactGrid
-            cols={1}
-            items={[
-              { label: "Won from P1", value: `${p1.converted} of ${p1.races}`, note: "the first car on the grid won" },
-              { label: "Balance of wins", value: fmtNumber(effectiveNumber(wins.map((d) => d.wins)), 1), note: "equal winners with the same spread" },
-              ...(poles ? [{ label: "Pole sitters", value: poles }] : []),
-              { label: "Retirements", value: `${out} of ${main.length}`, note: `${fmtPercent(out / main.length)} of starts` },
-              ...(known.length
-                ? [
-                    { label: "Safety cars", value: sum((r) => r.safetyCars), note: `${sum((r) => r.virtualSafetyCars)} virtual` },
-                    { label: "Races with rain", value: rain },
-                  ]
-                : []),
-            ]}
-          />
-        </Panel>
-      </div>
+      </div>}
     </div>
   );
 }

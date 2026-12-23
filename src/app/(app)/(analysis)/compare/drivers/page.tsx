@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { RoundChart } from "@/components/charts/round-chart";
 import { StripRows, VersusBar } from "@/components/charts/rows";
-import { SERIES_COLORS } from "@/components/charts/palette";
+import { SERIES_COLORS, seriesCss } from "@/components/charts/palette";
 import { PageHeader } from "@/components/layout/page-header";
 import { MetricMatrix, type MetricDef } from "@/components/tables/metric-matrix";
 import { EntityPicker } from "@/components/ui/entity-picker";
@@ -76,10 +76,11 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
   const ids = (requested ?? table.slice(0, 2).map((r) => r.key)).filter((id) => raced.has(id));
   const selected = ids.map((id) => candidates.find((d) => d.id === id)!);
   const { colors, fallback } = resolveSeriesColors(ids.map((id) => ({ color: teamOf(id)?.color, team: teamOf(id)?.id })), SERIES_COLORS);
-  const entrants = ids.map((id, i) => ({ id, name: short.get(id)!, color: colors[i] }));
+  const css = colors.map((c, i) => seriesCss(c, `driver-${ids[i]}`));
+  const entrants = ids.map((id, i) => ({ id, name: short.get(id)!, color: css[i] }));
   const options = candidates.map((d) => {
     const i = ids.indexOf(d.id);
-    return { id: d.id, label: driverName(d), sublabel: active.has(d.id) ? teamOf(d.id)?.name : "did not race in this scope", color: i < 0 ? (teamOf(d.id)?.color ?? null) : colors[i] };
+    return { id: d.id, label: driverName(d), sublabel: active.has(d.id) ? teamOf(d.id)?.name : "did not race in this scope", color: i < 0 ? (teamOf(d.id)?.color ?? null) : css[i] };
   });
 
   const stats = ids.map((id) => computeDriverStats(id, results, qualifying));
@@ -166,7 +167,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
                   </Panel>
                 )}
                 {spread.some(Boolean) && (
-                  <Panel title="Where they finish" source="One dot per classified finish, the line is the median. From five finishes on.">
+                  <Panel chart={{ id: "finish-spread", marks: false }} title="Where they finish" source="One dot per classified finish, the line is the median. From five finishes on.">
                     <StripRows
                       invert
                       min={1}
@@ -177,7 +178,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
                       rows={ids.flatMap((id, i) => {
                         const d = spread[i];
                         const values = results.filter((r) => r.driverId === id && r.session === "race" && r.finishPosition != null).map((r) => r.finishPosition!);
-                        return d ? [{ key: id, label: short.get(id)!, color: colors[i], dot: colors[i], values, median: d.median, text: `P${fmtNumber(d.median, Number.isInteger(d.median) ? 0 : 1)}`, sub: `${d.classified} of ${d.starts}` }] : [];
+                        return d ? [{ key: id, label: short.get(id)!, color: css[i], dot: css[i], values, median: d.median, text: `P${fmtNumber(d.median, Number.isInteger(d.median) ? 0 : 1)}`, sub: `${d.classified} of ${d.starts}` }] : [];
                       })}
                     />
                   </Panel>
@@ -187,11 +188,13 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
             {prog && prog.rounds.length > 1 && (
               <Panel title="Points, round by round" source="Race and sprint points. Grey lines are the other drivers." flush>
                 <RoundChart
+                  id="compare-drivers"
+                  title={`Points after each round, ${entrants.map((e) => e.name).join(", ")}`}
                   mode="points"
                   height={340}
                   rounds={prog.rounds}
                   ariaLabel={`Points of ${entrants.map((e) => e.name).join(", ")} after each round`}
-                  series={prog.series.map((s) => ({ name: short.get(s.key)!, values: s.cumulative, color: colors[ids.indexOf(s.key)] }))}
+                  series={prog.series.map((s) => ({ id: `driver-${s.key}`, name: short.get(s.key)!, values: s.cumulative, color: colors[ids.indexOf(s.key)] }))}
                 />
               </Panel>
             )}
