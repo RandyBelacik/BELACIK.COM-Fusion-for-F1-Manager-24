@@ -32,6 +32,7 @@ export async function buildReport(ds: CanonicalDataset, career: CareerMatch): Pr
     missing: ds.report?.missing ?? [],
     checks: ds.report?.checks ?? [],
     match: career.match,
+    ...(career.replaced ? { replaced: career.replaced } : {}),
     older: !career.head,
   };
 }

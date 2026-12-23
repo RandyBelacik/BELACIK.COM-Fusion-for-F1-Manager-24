@@ -12,19 +12,46 @@ rules; the code is `src/ingestion/career.ts`, `persist.ts` and `persist-extras.t
 2. **Which state of it?** Decided by the in-game date and the number of completed races.
 3. **When was it uploaded?** Recorded in the import history. It never decides which data is newer.
 
+## What an import does with what is there
+
+The import page asks before it reads a file. The first choice is the default.
+
+| Choice | What happens |
+|---|---|
+| Replace a career | The save takes the place of one stored career, which is removed with all of its data. The career in view is offered; another one can be picked. If it was put together from several saves, the page says so first |
+| Add to its career | The save completes the career it belongs to, by the rules below. This is how several saves of one career become one history |
+| Keep as another career | The save becomes a career of its own beside the others, whatever its id says |
+
+Several files can be chosen at once. They are read oldest first: the first follows the choice, the others are added to
+its career by the same rules.
+
+A career that is replaced by another state of itself keeps the database ids of its drivers, constructors, circuits, seasons and races,
+so links, pins and the chosen season stay valid. The entry in the import history stays and says *Replaced since*.
+Until Build 0.1.190 every import was added, which filled a new save up with the remains of the old one.
+
+The command line adds by default, because scripts read many saves in a row: `npm run import:save -- file.sav --replace`
+and `--separate` choose otherwise.
+
 ## Which career
 
-Names are never compared: two careers can run the same team, and one career can rename it.
+These rules apply when a save is added. Names are never compared: two careers can run the same team, and one career can rename it.
 
 | Order | Rule | Result shown in the import report |
 |---|---|---|
 | 1 | Same `CareerID` from the file header, results of shared races equal | Same career |
 | 2 | No id (a bare database): same `Player.UniqueSeed` and `Player.FirstGameDay`, results equal | Same career |
 | 3 | A career stored before ids were read: at least one shared race and none that differs | Adopted: the id is added to it |
-| 4 | Same id, but a shared race has a different result | New timeline of that career |
-| 5 | Anything else | New career |
+| 4 | Same id, no race in common, and a season or a finished round that holds different races | Another career that began from the same file |
+| 5 | Same id, but a shared race has a different result | New timeline of that career |
+| 6 | Anything else | New career |
 
-Rule 4 covers a save that was loaded again and played differently. Mixing the two would produce a season that never
+Rule 4 exists because **the id is not unique**. Careers that were started from one shared file, such as a season mod that
+is passed on as a save, all carry the id, the seed and the first day of that file. In a tester's workspace two of them were
+taken for one career until Build 0.1.190: the eleventh constructor of the second kept the name of the first, and
+one order of import failed. Which races were run tells them apart. Two such careers that have not finished a race yet cannot be
+told apart; *Keep as another career* is meant for them.
+
+Rule 5 covers a save that was loaded again and played differently. Mixing the two would produce a season that never
 happened, so the second becomes a career of its own, linked to the first with the date of the first different race.
 
 ## What an import may change
@@ -39,7 +66,7 @@ The newest state, by date and then by completed races, is the **head**. Only the
 | Present state (ratings, contracts, staff, balances, facilities, fitted parts) | Replaces it | Not touched; kept as a snapshot |
 | The time before the career (final tables, results, totals) | Adds what is missing | Adds what is missing |
 
-Data that a newer save no longer contains is never deleted for that reason. The one exception: a race that was still
+This table holds for a save that is added. Data that a newer save no longer contains is never deleted for that reason. The one exception: a race that was still
 to come and has left the calendar is removed.
 
 Before this build the import did delete it: loading a save of the second season emptied the qualifying of the first.

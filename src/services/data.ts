@@ -76,8 +76,9 @@ export const listSeasons = cache(async (): Promise<SeasonSummary[]> => {
 });
 
 /** The season shown when the visitor has not chosen one: most recently imported, then most recent year. */
+/** The newest season of the last import that has a finished race: a season that has only just begun shows empty pages. */
 export function pickDefaultSeason(list: SeasonSummary[]): SeasonSummary | undefined {
-  return [...list].sort((a, b) => (b.lastImportId ?? 0) - (a.lastImportId ?? 0) || b.year - a.year)[0];
+  return [...list].sort((a, b) => (b.lastImportId ?? 0) - (a.lastImportId ?? 0) || Number(b.completedRaces > 0) - Number(a.completedRaces > 0) || b.year - a.year)[0];
 }
 
 /** Season a page works in: its `?season=`, else the remembered context (lib/context.ts), else the newest. */

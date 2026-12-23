@@ -69,8 +69,9 @@ docs/               thesis-grade documentation
   dataset. Report assumptions as `warnings`; fail with `SchemaMismatchError` rather than guessing. Every raw field read
   needs a registry entry and a lineage entry (tests fail otherwise). Bump `F1M24_ADAPTER_VERSION` when more is read, so that
   the same file is accepted again.
-- History: an import never deletes what a save merely lacks; an older save only fills gaps; careers are matched by id, never
-  by name (`docs/SNAPSHOTS.md`).
+- History: the import page replaces a stored career by default; adding to a career (`merge`, the default of the CLI) and keeping apart are choices
+  (`IMPORT_MODES` in `career.ts`). When adding, an import never deletes what a save merely lacks and an older save only fills gaps. Careers are
+  matched by id and by their races, never by name: careers from one shared base save carry the same id (`docs/SNAPSHOTS.md`).
 - Before the career: history lives in `past_*` tables (`adapters/f1m24/before.ts`, `services/before.ts`, `/before`), is never joined to a figure of the
   career, and everything that shows it carries `.past-only` (one switch, `BEFORE_KEY` in `lib/appearance.ts`; family `before` in the Core).
 - Real data only: the dev fixture is fictional and must stay labelled (`kind = 'dev_fixture'`, banner,

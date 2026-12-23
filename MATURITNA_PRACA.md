@@ -579,11 +579,14 @@ pozícia ocenenia len raz.
 
 **Identita kariéry.** Názov kariéry na jej rozpoznanie nestačí, pretože dve rôzne kariéry môžu mať rovnaký tím aj
 názov. Aplikácia preto používa identifikátor, ktorý hra ukladá do hlavičky súboru (`CareerID`); ak chýba, použije
-dvojicu hodnôt `Player.UniqueSeed` a `Player.FirstGameDay`. Ak má súbor rovnaký identifikátor, ale odlišný výsledok už
+dvojicu hodnôt `Player.UniqueSeed` a `Player.FirstGameDay`. Ani identifikátor však nie je jedinečný: kariéry založené
+z toho istého zdieľaného súboru (napríklad z úpravy hry pre inú sezónu) ho majú spoločný. Aplikácia preto porovnáva aj
+kalendár a odjazdené preteky; ak dve kariéry nemajú spoločné preteky, ostanú oddelené. Ak má súbor rovnaký identifikátor, ale odlišný výsledok už
 uložených pretekov, hráč načítal staršiu uloženú hru a pokračoval inak. Taký súbor sa uloží ako samostatná časová línia,
 aby nevznikla sezóna, ktorá sa v skutočnosti neodohrala.
 
-**Import a aktualizácia.** Výsledky pretekov sa ukladajú operáciou upsert (vloženie alebo aktualizácia podľa kľúča zo
+**Import a aktualizácia.** Používateľ pri importe volí jednu z troch možností: nová uložená hra nahradí uloženú kariéru
+(predvolená možnosť), doplní kariéru, do ktorej patrí, alebo ostane ako samostatná kariéra. Pri dopĺňaní sa výsledky pretekov ukladajú operáciou upsert (vloženie alebo aktualizácia podľa kľúča zo
 zdroja); aplikácia pritom spočíta vložené, zmenené a nezmenené riadky. Údaje opisujúce stav sa ukladajú ako snímka
 s dátumom v hre. Jeden import môže pridať viac snímok, pretože uložená hra obsahuje aj staršie stavy kariéry. Pre
 opakovaný import platia tri pravidlá:

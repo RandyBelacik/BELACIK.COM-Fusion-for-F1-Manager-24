@@ -39,6 +39,9 @@ const MATCH = {
   same: "The save belongs to a career you already have.",
   adopted: "Recognised as a career imported before saves carried an identity: its races agree with yours.",
   timeline: "The save starts like a career you have but its results differ, so it was kept apart as its own career.",
+  apart: "The save carries the same number as a career you have, but the two share no race: both were started from the same file, such as a season mod. It was kept as a career of its own.",
+  separate: "Stored as a career of its own, beside the others.",
+  replaced: "The save took the place of the career that was here.",
 } as const;
 
 /** What an import read, checked and changed. The status word stands above it; nothing here repeats it. */
@@ -56,7 +59,7 @@ export function ImportReportView({ summary, importId }: { summary: ImportSummary
         {r && (
           <Panel title="The save">
             <p className="text-[13px] text-fg-2">
-              {r.match && MATCH[r.match]} {r.older && "It is older than the newest state of the career, so it only filled gaps."}
+              {r.match === "replaced" && r.replaced ? `The save took the place of ${r.replaced}.` : r.match && MATCH[r.match]} {r.older && "It is older than the newest state of the career, so it only filled gaps."}
             </p>
             <div className="mt-2">
             <TableWrap>

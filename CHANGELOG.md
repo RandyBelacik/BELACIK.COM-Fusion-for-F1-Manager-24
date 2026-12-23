@@ -4,6 +4,21 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## A new save replaces the old one (Build 0.1.196)
+
+Added
+- Choice on the import page: replace a career, add to its career, or keep as another career.
+- Several saves of one career can be chosen at once; they are read oldest first.
+- Careers can be renamed under *Workspace and careers*, which also shows the date and the number of saves behind each.
+
+Changed
+- A save replaces the stored career by default. Until now it was added to it.
+
+Fixed
+- Careers started from one shared save, such as a season mod, were taken for one career, so the eleventh constructor kept the name of the
+  first one imported. They are told apart by the races they have run.
+- Importing the older of two such saves failed with an internal error.
+
 ## The time before the career (Build 0.1.190)
 
 Added

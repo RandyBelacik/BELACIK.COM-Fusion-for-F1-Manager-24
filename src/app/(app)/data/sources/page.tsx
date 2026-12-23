@@ -6,12 +6,14 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass, EmptyState, PageSkeleton, TableWrap } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
-import { fmtDateTime } from "@/lib/format";
+import { fmtDate, fmtDateTime } from "@/lib/format";
 import { webMutationsEnabled } from "@/lib/mutations";
 import { WORKSPACE_RETENTION_DAYS } from "@/ingestion/workspaces";
 import { getCurrentWorkspace } from "@/lib/workspace";
 import { listSeasons, listSources } from "@/services/data";
-import { deleteSourceAction, deleteWorkspaceAction, loadFixtureAction, removeFixtureAction } from "../actions";
+import { getDb } from "@/db/client";
+import { listCareers } from "@/ingestion/career";
+import { deleteSourceAction, deleteWorkspaceAction, loadFixtureAction, removeFixtureAction, renameSourceAction } from "../actions";
 import { ConfirmSubmit } from "./confirm-submit";
 import { CopyLink } from "./copy-link";
 
@@ -33,6 +35,7 @@ export default function SourcesPage({ searchParams }: PageProps<"/data/sources">
 async function Sources({ searchParams }: { searchParams: PageProps<"/data/sources">["searchParams"] }) {
   await connection();
   const [sources, seasons, ws, sp, h] = await Promise.all([listSources(), listSeasons(), getCurrentWorkspace(), searchParams, headers()]);
+  const careers = new Map((ws ? await listCareers(await getDb(), ws.id) : []).map((c) => [c.id, c]));
   const enabled = webMutationsEnabled();
   const hasFixture = sources.some((s) => s.kind === "dev_fixture");
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000"}`;
@@ -70,6 +73,8 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
                 <tr>
                   <th>Name</th>
                   <th>Seasons</th>
+                  <th>State of</th>
+                  <th className="r">Saves</th>
                   <th>Created</th>
                   <th className="r" aria-label="Actions" />
                 </tr>
@@ -78,7 +83,17 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
                 {sources.map((s) => (
                   <tr key={s.id}>
                     <td className="font-medium">
-                      {s.name} {s.kind === "dev_fixture" && <Badge tone="warn">Demo</Badge>}
+                      {s.kind === "dev_fixture" ? (
+                        <>
+                          {s.name} <Badge tone="warn">Demo</Badge>
+                        </>
+                      ) : (
+                        <form action={renameSourceAction} className="flex min-w-56 gap-2">
+                          <input type="hidden" name="slug" value={s.slug} />
+                          <input name="name" key={s.name} defaultValue={s.name} maxLength={100} required aria-label={`Name of ${s.name}`} className="field h-8 min-w-0 flex-1 font-medium" />
+                          <button className={buttonClass("ghost", "sm")}>Rename</button>
+                        </form>
+                      )}
                     </td>
                     <td className="num text-fg-2">
                       {seasons
@@ -87,6 +102,8 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
                         .sort()
                         .join(", ") || "—"}
                     </td>
+                    <td className="num text-fg-2">{fmtDate(careers.get(s.id)?.date ?? null)}</td>
+                    <td className="r num text-fg-2">{careers.get(s.id)?.files ?? "—"}</td>
                     <td className="text-fg-3">{fmtDateTime(s.createdAt)}</td>
                     <td className="r">
                       <form action={deleteSourceAction}>

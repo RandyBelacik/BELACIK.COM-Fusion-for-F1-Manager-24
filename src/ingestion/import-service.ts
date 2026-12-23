@@ -4,7 +4,7 @@
  * one transaction under a lock per workspace, so two uploads at once cannot double a career or a limit.
  */
 import { createHash } from "node:crypto";
-import { and, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
+import { and, countDistinct, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db/client";
 import { imports, type ImportSummaryJson } from "@/db/schema";
@@ -12,7 +12,7 @@ import { detectAdapter } from "./adapters";
 import { F1M24_ADAPTER_VERSION } from "./adapters/f1m24/adapter";
 import { SchemaMismatchError, type AdapterOptions } from "./adapters/types";
 import { canonicalDataset, findConsistencyErrors, type CanonicalDatasetInput } from "./canonical";
-import { ImportLimitError, importsToday, lockWorkspace, writeProfile } from "./career";
+import { ImportLimitError, importsToday, lockWorkspace, writeProfile, type ImportChoice } from "./career";
 import { persistDataset } from "./persist";
 import { buildReport, schemaHash } from "./report";
 import { UnsupportedFileError } from "./adapters/f1m24/unpack";
@@ -79,6 +79,7 @@ export async function importFile(
   workspaceId: number,
   file: { name: string; bytes: Uint8Array },
   options: AdapterOptions = {},
+  choice?: ImportChoice,
 ): Promise<ImportOutcome> {
   const filename = cleanName(file.name);
   if (file.bytes.byteLength === 0) return { status: "failed", importId: null, error: "The file is empty.", details: [] };
@@ -90,7 +91,7 @@ export async function importFile(
     return { status: "failed", importId: null, error: "Unrecognised file format. Expected an F1 Manager 24 save (.sav) or its SQLite database.", details: [] };
   }
   const sha = createHash("sha256").update(file.bytes).digest("hex");
-  return runImport(db, { workspaceId, adapter: adapter.id, version: adapter.version, filename, sha, bytes: file.bytes.byteLength }, () => adapter.extract(file.bytes, filename, options));
+  return runImport(db, { workspaceId, adapter: adapter.id, version: adapter.version, filename, sha, bytes: file.bytes.byteLength, choice }, () => adapter.extract(file.bytes, filename, options));
 }
 
 /**
@@ -103,6 +104,7 @@ export async function importParsedDataset(
   workspaceId: number,
   dataset: unknown,
   meta: { filename: string; fileSha256: string; fileBytes: number },
+  choice?: ImportChoice,
 ): Promise<ImportOutcome> {
   const filename = cleanName(meta.filename);
   if (!/^[0-9a-f]{64}$/.test(meta.fileSha256) || !Number.isSafeInteger(meta.fileBytes) || meta.fileBytes <= 0 || meta.fileBytes > MAX_IMPORT_BYTES) {
@@ -112,7 +114,7 @@ export async function importParsedDataset(
     return { status: "failed", importId: null, error: `Import limit reached (${LIMITS.importsPerWorkspacePerDay} per day). Try again tomorrow.`, details: [] };
   }
   // Read inside the recorded import, so that rejected uploads count towards the daily limit too.
-  return runImport(db, { workspaceId, adapter: "f1m24", version: F1M24_ADAPTER_VERSION, filename, sha: meta.fileSha256, bytes: meta.fileBytes, limited: true }, async () => {
+  return runImport(db, { workspaceId, adapter: "f1m24", version: F1M24_ADAPTER_VERSION, filename, sha: meta.fileSha256, bytes: meta.fileBytes, limited: true, choice }, async () => {
     const input = dataset as CanonicalDatasetInput | null;
     if (input?.source?.game !== "f1m24") throw new ImportValidationError("The extracted data is not a valid F1 Manager 24 dataset.", []);
     return { ...input, source: { ...input.source, kind: "game_save" } };
@@ -126,17 +128,22 @@ export async function importDataset(db: Db, workspaceId: number, dataset: Canoni
   return runImport(db, { workspaceId, adapter: dataset.source.game, version: 1, filename: label, sha, bytes: Buffer.byteLength(json) }, async () => dataset);
 }
 
-type Meta = { workspaceId: number; adapter: string; version: number; filename: string; sha: string; bytes: number; /** Public upload: the career limit applies. */ limited?: boolean };
+type Meta = { workspaceId: number; adapter: string; version: number; filename: string; sha: string; bytes: number; /** Public upload: the career limit applies. */ limited?: boolean; /** Without one, a file is added to the career it belongs to. */ choice?: ImportChoice };
 
-/** An earlier import of the same bytes, read by the same or a newer version of the adapter. */
+/** An earlier import of the same bytes, read by the same or a newer version of the adapter, that makes this one needless. */
 async function findPrior(db: Db, meta: Meta): Promise<number | undefined> {
-  const [prior] = await db
-    .select({ id: imports.id })
+  const priors = await db
+    .select({ id: imports.id, sourceId: imports.sourceId })
     .from(imports)
-    // A prior import only counts while its source still exists (a deleted source nulls sourceId).
-    .where(and(eq(imports.workspaceId, meta.workspaceId), eq(imports.fileSha256, meta.sha), eq(imports.status, "succeeded"), isNotNull(imports.sourceId), gte(imports.adapterVersion, meta.version)))
-    .limit(1);
-  return prior?.id;
+    // A prior import only counts while its source still exists (a deleted or replaced source nulls sourceId).
+    .where(and(eq(imports.workspaceId, meta.workspaceId), eq(imports.fileSha256, meta.sha), eq(imports.status, "succeeded"), isNotNull(imports.sourceId), gte(imports.adapterVersion, meta.version)));
+  if (!priors.length || !meta.choice || meta.choice.mode === "merge") return priors[0]?.id;
+  // To replace or to keep apart asks for a career made of this file alone. A career that other files were added to is not that.
+  for (const p of priors) {
+    const [{ files }] = await db.select({ files: countDistinct(imports.fileSha256) }).from(imports).where(and(eq(imports.sourceId, p.sourceId!), eq(imports.status, "succeeded")));
+    if (files === 1) return p.id;
+  }
+  return undefined;
 }
 const duplicateNote = (id: number) => ({ status: "duplicate" as const, finishedAt: new Date(), error: `Identical to import #${id}; nothing changed.` });
 
@@ -165,7 +172,7 @@ async function runImport(db: Db, meta: Meta, extract: () => Promise<CanonicalDat
         await tx.update(imports).set(duplicateNote(same)).where(eq(imports.id, rec.id));
         return { status: "duplicate", importId: rec.id, duplicateOf: same };
       }
-      const { career, entities, totals } = await persistDataset(tx, dataset, rec.id, meta.workspaceId, meta.limited ? LIMITS.sourcesPerWorkspace : null);
+      const { career, entities, totals } = await persistDataset(tx, dataset, rec.id, meta.workspaceId, meta.limited ? LIMITS.sourcesPerWorkspace : null, meta.choice);
       const report = await buildReport(dataset, career);
       const summary: ImportSummaryJson = { entities, warnings: dataset.warnings, ...(report ? { report } : {}) };
       await tx

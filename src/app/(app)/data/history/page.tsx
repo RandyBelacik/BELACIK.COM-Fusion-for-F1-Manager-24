@@ -53,7 +53,7 @@ async function HistoryTable() {
           cells: {
             file: imp.filename,
             status: { v: notes && imp.status === "succeeded" ? "Imported with warnings" : STATUS[imp.status as keyof typeof STATUS], tone: imp.status === "failed" ? "neg" : notes ? "warn" : imp.status === "succeeded" ? "pos" : "mute" },
-            career: sourceName?.replace(/^F1 Manager 24 · /, ""),
+            career: sourceName?.replace(/^F1 Manager 24 · /, "") ?? (imp.status === "succeeded" ? "Replaced since" : null),
             state: state ? { v: state, t: fmtDate(state) } : null,
             read: imp.status === "succeeded" ? imp.recordsExtracted : null,
             added: imp.status === "succeeded" ? imp.recordsInserted : null,

@@ -6,16 +6,16 @@ import { and, asc, count, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { closeDb, getDb, type Db } from "@/db/client";
 import { runMigrations } from "@/db/migrate";
-import { careerSnapshots, contracts, dataSources, driverSnapshotStates, financeTransactions, importProfiles, imports, partDesigns, pitStops, qualifyingResults, raceResults, races, seasons, sourceSnapshots } from "@/db/schema";
+import { careerSnapshots, contracts, dataSources, drivers, driverSnapshotStates, financeTransactions, importProfiles, imports, partDesigns, pitStops, qualifyingResults, raceResults, races, seasons, sourceSnapshots, teams } from "@/db/schema";
 import type { CanonicalDatasetInput } from "@/ingestion/canonical";
-import { MAX_SNAPSHOTS } from "@/ingestion/career";
+import { listCareers, MAX_SNAPSHOTS, type ImportChoice } from "@/ingestion/career";
 import { importParsedDataset, LIMITS } from "@/ingestion/import-service";
 import { createWorkspace, type Workspace } from "@/ingestion/workspaces";
 
 const GUID_A = "A".repeat(32);
 const GUID_B = "B".repeat(32);
 
-type Options = { guid?: string | null; fingerprint?: string | null; seasons?: Record<number, number>; date: string; name?: string; named?: boolean; winner?: Record<string, string>; keepDetail?: (year: number) => boolean; salary?: number; calendar?: (year: number) => number[] };
+type Options = { guid?: string | null; fingerprint?: string | null; seasons?: Record<number, number>; date: string; name?: string; named?: boolean; winner?: Record<string, string>; keepDetail?: (year: number) => boolean; salary?: number; calendar?: (year: number) => number[]; teamTwo?: string };
 
 /** A two-driver career. `seasons` maps a year to its completed races out of three. */
 function save(o: Options): CanonicalDatasetInput {
@@ -38,8 +38,8 @@ function save(o: Options): CanonicalDatasetInput {
   return {
     source: { slug: "my-career", name: o.name ?? "My career", named: o.named, game: "f1m24", kind: "game_save", careerGuid: o.guid === undefined ? GUID_A : o.guid, careerFingerprint: o.fingerprint === undefined ? "42:45292" : o.fingerprint },
     drivers: [{ ref: "d1", firstName: "Ann", lastName: "One" }, { ref: "d2", firstName: "Bob", lastName: "Two" }],
-    teams: [{ ref: "t1", name: "Team one" }, { ref: "t2", name: "Team two" }],
-    circuits: [1, 2, 3].map((n) => ({ ref: `c${n}`, name: `Circuit ${n}` })),
+    teams: [{ ref: "t1", name: "Team one" }, { ref: "t2", name: o.teamTwo ?? "Team two" }],
+    circuits: [1, 2, 3, 4, 5, 6].map((n) => ({ ref: `c${n}`, name: `Circuit ${n}` })),
     seasons: seasonsIn.map(({ year: y, done }) => ({
       year: y,
       status: done === 3 ? "completed" as const : "in_progress" as const,
@@ -83,8 +83,8 @@ let db: Db;
 let ws: Workspace;
 let serial = 0;
 const sha = () => (++serial).toString(16).padStart(64, "0");
-const load = async (ds: CanonicalDatasetInput, hash = sha()) => {
-  const out = await importParsedDataset(db, ws.id, ds, { filename: "x.sav", fileSha256: hash, fileBytes: 10 });
+const load = async (ds: CanonicalDatasetInput, hash = sha(), choice?: ImportChoice) => {
+  const out = await importParsedDataset(db, ws.id, ds, { filename: "x.sav", fileSha256: hash, fileBytes: 10 }, choice);
   if (out.status === "failed") throw new Error([out.error, ...out.details].join("\n"));
   return out;
 };
@@ -147,6 +147,104 @@ describe("career identity", () => {
     expect(match(await load(save({ date: "2024-05-11", seasons: { 2024: 3 }, winner: { "2024-2": "d2" } })))).toBe("same");
     expect(await rows(raceResults, main.id, 2024)).toBe(4);
     expect(await rows(raceResults, other.id, 2024)).toBe(6);
+  });
+});
+
+describe("careers started from one shared file", () => {
+  // Two players start from the same season mod: both saves carry its CareerID and seed, but nothing else is shared.
+  const mine = () => save({ date: "2025-04-11", seasons: { 2024: 3, 2025: 2 }, name: "Mine", teamTwo: "Praga" });
+  const theirs = () => save({ date: "2025-03-11", seasons: { 2024: 3, 2025: 1 }, name: "Theirs", teamTwo: "Cadillac", calendar: () => [4, 5, 6] });
+  const eleventh = async (sourceId: number) => (await db.select({ name: teams.name }).from(teams).where(and(eq(teams.sourceId, sourceId), eq(teams.sourceRef, "t2"))))[0].name;
+
+  it("keeps them apart although the id is the same, whichever comes first", async () => {
+    for (const [first, second] of [[mine, theirs], [theirs, mine]]) {
+      ws = await createWorkspace(db);
+      await load(first());
+      expect(match(await load(second()))).toBe("apart");
+      const list = await sources();
+      expect(list.map((s) => [s.branch, s.parentSourceId, s.name.includes("timeline")])).toEqual([[0, null, false], [1, null, false]]);
+      expect((await Promise.all(list.map((s) => eleventh(s.id)))).sort()).toEqual(["Cadillac", "Praga"]);
+      // Later saves find their own career again.
+      expect(match(await load({ ...first(), profile: null }))).toBe("same");
+      expect(match(await load({ ...second(), profile: null }))).toBe("same");
+      expect(await sources()).toHaveLength(2);
+    }
+  });
+
+  it("does not stop at an older plan of the calendar", async () => {
+    await load(save({ date: "2024-04-11", seasons: { 2024: 2 }, calendar: () => [1, 3, 2] }));
+    const out = await load(save({ date: "2024-03-11", seasons: { 2024: 1 }, calendar: () => [1, 4, 5] }));
+    expect(match(out)).toBe("same");
+    const [src] = await sources();
+    expect(await rows(raceResults, src.id, 2024)).toBe(4);
+  });
+});
+
+describe("what a new save does with the career that is there", () => {
+  const replace = (target: number | null): ImportChoice => ({ mode: "replace", target });
+  it("replaces it and leaves nothing of it behind", async () => {
+    await load(save({ date: "2025-04-11", seasons: { 2024: 3, 2025: 2 }, teamTwo: "Praga" }));
+    const [old] = await sources();
+    const out = await load(save({ date: "2024-03-11", guid: GUID_B, fingerprint: "7:7", name: "Other" }), undefined, replace(old.id));
+    expect(out.status === "succeeded" && out.summary.report).toMatchObject({ match: "replaced", replaced: "My career", older: false });
+    const [now, ...rest] = await sources();
+    expect(rest).toHaveLength(0);
+    expect(now).toMatchObject({ name: "Other", careerGuid: GUID_B, branch: 0, slug: "my-career" });
+    expect(now.id).not.toBe(old.id);
+    expect((await db.select().from(seasons).where(eq(seasons.sourceId, now.id))).map((s) => s.year)).toEqual([2024]);
+    expect(await db.select().from(seasons).where(eq(seasons.sourceId, old.id))).toHaveLength(0);
+    // The record of the first import stays, without a career.
+    expect((await db.select().from(imports).where(eq(imports.workspaceId, ws.id))).map((i) => i.sourceId).sort()).toEqual([now.id, null]);
+  });
+
+  it("keeps the addresses of a career that is replaced by another state of itself", async () => {
+    const years = { 2024: 3, 2025: 1 };
+    await load(save({ date: "2024-12-01", seasons: { 2024: 3 } }));
+    await load(save({ date: "2025-03-11", seasons: years }), undefined);
+    const [old] = await sources();
+    const ids = async () => ({
+      drivers: (await db.select().from(drivers).where(eq(drivers.sourceId, old.id)).orderBy(asc(drivers.sourceRef))).map((d) => d.id),
+      seasons: (await db.select().from(seasons).where(eq(seasons.sourceId, old.id)).orderBy(asc(seasons.year))).map((d) => d.id),
+      races: (await db.select({ id: races.id }).from(races).innerJoin(seasons, eq(seasons.id, races.seasonId)).where(eq(seasons.sourceId, old.id)).orderBy(asc(races.raceDate))).map((d) => d.id),
+    });
+    const before = await ids();
+    expect((await listCareers(db, ws.id))[0]).toMatchObject({ files: 2, years: [2024, 2025], date: "2025-03-11" });
+    await load(save({ date: "2025-04-11", seasons: { 2024: 3, 2025: 2 }, salary: 5 }), undefined, replace(old.id));
+    expect((await sources()).map((s) => [s.id, s.branch])).toEqual([[old.id, 0]]);
+    expect(await ids()).toEqual(before);
+    // Only what the new file holds is there: the qualifying of 2024 came from the older save.
+    expect(await rows(qualifyingResults, old.id, 2024)).toBe(0);
+    expect(await rows(qualifyingResults, old.id, 2025)).toBe(4);
+    expect((await listCareers(db, ws.id))[0].files).toBe(1);
+  });
+
+  it("takes a file again that was mixed into another career, and only then", async () => {
+    const file = sha();
+    await load(save({ date: "2024-03-11" }), file);
+    const [src] = await sources();
+    expect((await load(save({ date: "2024-03-11" }), file, replace(src.id))).status).toBe("duplicate");
+    await load(save({ date: "2024-04-11", seasons: { 2024: 2 } }));
+    expect(match(await load(save({ date: "2024-03-11" }), file, replace(src.id)))).toBe("replaced");
+    expect(await rows(raceResults, src.id, 2024)).toBe(2);
+  });
+
+  it("keeps a save as another career on request", async () => {
+    await load(save({ date: "2024-03-11" }));
+    expect(match(await load(save({ date: "2024-04-11", seasons: { 2024: 2 } }), undefined, { mode: "separate" }))).toBe("separate");
+    expect((await sources()).map((s) => [s.branch, s.parentSourceId])).toEqual([[0, null], [1, null]]);
+  });
+
+  it("replaces only a career of this workspace and changes nothing otherwise", async () => {
+    await load(save({ date: "2024-03-11" }));
+    const [foreign] = await sources();
+    const other = ws;
+    ws = await createWorkspace(db);
+    await load(save({ date: "2024-03-11" }));
+    const out = await importParsedDataset(db, ws.id, save({ date: "2024-04-11" }), { filename: "x.sav", fileSha256: sha(), fileBytes: 1 }, replace(foreign.id));
+    expect(out).toMatchObject({ status: "failed", error: expect.stringContaining("no longer in this workspace") });
+    expect(await sources()).toHaveLength(1);
+    ws = other;
+    expect((await sources()).map((s) => s.id)).toEqual([foreign.id]);
   });
 });
 

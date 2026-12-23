@@ -153,7 +153,9 @@ export type ImportReport = {
   missing: string[];
   checks: { label: string; passed: boolean; detail: string }[];
   /** How the file was matched to a career. */
-  match?: "new" | "same" | "adopted" | "timeline";
+  match?: "new" | "same" | "adopted" | "timeline" | "apart" | "separate" | "replaced";
+  /** Name of the career that this file took the place of. */
+  replaced?: string;
   /** True when the file is older than the career's newest state and only filled gaps. */
   older?: boolean;
 };

@@ -14,6 +14,8 @@
 | Disqualified and not started never occur for real saves | The result tables do not mark them, only retirements |
 | Contract positions 6 and 7 are shown by number | Their meaning is not verified |
 | The time before the career is incomplete and in part wrong | The game stores it that way ([SAVE_FORMAT.md](SAVE_FORMAT.md#the-time-before-the-career)). Contradictions are left empty, and nothing of it counts into a figure of the career |
+| Two careers started from one shared save cannot be told apart before the first race | They carry the same id, and only the races they have run differ. *Keep as another career* on the import page keeps them apart |
+| Careers mixed up by an import before Build 0.1.196 stay mixed | Import the save again with *Replace a career*, the default |
 | Careers imported before Build 0.1.190 show nothing from before the career, except the totals of drivers | Import the save again; the identical file is accepted once more |
 | Careers imported before Build 0.1.30 lack the newer fields | Import the save again; the identical file is accepted once more |
 

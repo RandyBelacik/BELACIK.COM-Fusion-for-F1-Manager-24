@@ -37,11 +37,14 @@ export default function DocsIndexPage() {
       </DocSection>
       <DocSection title="3. Import again">
         <p>
-          Fusion recognises the same career by its identifier in the save, not by its name. A later save adds its new races and its state on that date. An older save fills gaps and overwrites nothing. If a save starts like a career you have but
-          its results differ, it is kept apart as a career of its own.
+          A new save replaces the career you have, unless you choose otherwise on the import page. <em>Add to its career</em> joins several saves of one career: a later save adds its new races and its state on that date, an older one fills
+          gaps and overwrites nothing. <em>Keep as another career</em> leaves both side by side.
         </p>
         <p>
-          Import at least once each season. When a new season starts, the game removes the qualifying, practice, pit stops and transactions of the old one from the save; what you imported before stays here.
+          When you add a save, its career is found by the identifier in the file and by the races it has run, not by its name. If its results differ from the career it belongs to, it is kept apart.
+        </p>
+        <p>
+          To keep every season in full, add a save at least once each season: when a new one starts, the game removes the qualifying, practice, pit stops and transactions of the old one from the save; what you imported before stays here.
         </p>
       </DocSection>
       <DocSection title="4. Read the career">

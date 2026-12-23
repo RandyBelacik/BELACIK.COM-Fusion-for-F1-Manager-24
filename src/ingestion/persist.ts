@@ -27,7 +27,7 @@ import {
   type ImportSummaryJson,
 } from "@/db/schema";
 import type { CanonicalDataset } from "./canonical";
-import { resolveCareer, writeSnapshots, type CareerMatch } from "./career";
+import { resolveCareer, writeSnapshots, type CareerMatch, type ImportChoice } from "./career";
 import { persistExtras } from "./persist-extras";
 
 type Counts = { extracted: number; inserted: number; updated: number; skipped: number };
@@ -88,16 +88,31 @@ const zero = (): Counts => ({ extracted: 0, inserted: 0, updated: 0, skipped: 0 
 
 export type PersistResult = { career: CareerMatch; entities: ImportSummaryJson["entities"]; totals: Counts };
 
+/** An older file can still plan a race for a round that was run with another one since. The newer calendar stands. */
+async function withoutMovedRaces(tx: Db, ds: CanonicalDataset, sourceId: number): Promise<CanonicalDataset> {
+  const stored = await tx.select({ year: seasons.year, ref: races.sourceRef, round: races.round }).from(races).innerJoin(seasons, eq(seasons.id, races.seasonId)).where(eq(seasons.sourceId, sourceId));
+  const at = new Map(stored.map((r) => [`${r.year}|${r.round}`, r.ref]));
+  const known = new Set(stored.map((r) => `${r.year}|${r.ref}`));
+  return { ...ds, seasons: ds.seasons.map((s) => ({ ...s, races: s.races.filter((r) => known.has(`${s.year}|${r.ref}`) || !at.has(`${s.year}|${r.round}`)) })) };
+}
+
 /** Runs inside the caller's transaction, which also holds the workspace lock (see career.ts). */
-export async function persistDataset(tx: Db, ds: CanonicalDataset, importId: number, workspaceId: number, maxSources: number | null): Promise<PersistResult> {
-  const career = await resolveCareer(tx, ds, workspaceId, maxSources);
-  const { sourceId, head } = career;
+export async function persistDataset(tx: Db, given: CanonicalDataset, importId: number, workspaceId: number, maxSources: number | null, choice?: ImportChoice): Promise<PersistResult> {
+  const career = await resolveCareer(tx, given, workspaceId, maxSources, choice);
+  const { sourceId, head, kept: was } = career;
+  const ds = head ? given : await withoutMovedRaces(tx, given, sourceId);
+  /** The database id a row had in the replaced state of the same career. */
+  const id = (kind: keyof NonNullable<typeof was>, ref: string) => {
+    const old = was?.[kind].get(ref);
+    return old === undefined ? {} : { id: old };
+  };
   const entities: ImportSummaryJson["entities"] = {};
 
   entities.drivers = await upsert(
     tx,
     drivers,
     ds.drivers.map((d) => ({
+      ...id("drivers", d.ref),
       sourceId,
       sourceRef: d.ref,
       firstName: d.firstName,
@@ -114,7 +129,7 @@ export async function persistDataset(tx: Db, ds: CanonicalDataset, importId: num
   entities.teams = await upsert(
     tx,
     teams,
-    ds.teams.map((t) => ({ sourceId, sourceRef: t.ref, name: t.name, nationality: t.nationality ?? null, color: t.color ?? null })),
+    ds.teams.map((t) => ({ ...id("teams", t.ref), sourceId, sourceRef: t.ref, name: t.name, nationality: t.nationality ?? null, color: t.color ?? null })),
     [teams.sourceId, teams.sourceRef],
     [teams.name, teams.nationality, teams.color],
     head,
@@ -122,7 +137,7 @@ export async function persistDataset(tx: Db, ds: CanonicalDataset, importId: num
   entities.circuits = await upsert(
     tx,
     circuits,
-    ds.circuits.map((c) => ({ sourceId, sourceRef: c.ref, name: c.name, country: c.country ?? null, raceLaps: c.raceLaps ?? null, lengthKm: c.lengthKm ?? null, layout: c.layout ?? null, lapRecordMs: c.lapRecordMs ?? null, lapRecordYear: c.lapRecordYear ?? null, firstRaceYear: c.firstRaceYear ?? null })),
+    ds.circuits.map((c) => ({ ...id("circuits", c.ref), sourceId, sourceRef: c.ref, name: c.name, country: c.country ?? null, raceLaps: c.raceLaps ?? null, lengthKm: c.lengthKm ?? null, layout: c.layout ?? null, lapRecordMs: c.lapRecordMs ?? null, lapRecordYear: c.lapRecordYear ?? null, firstRaceYear: c.firstRaceYear ?? null })),
     [circuits.sourceId, circuits.sourceRef],
     [circuits.name, circuits.country, circuits.raceLaps, circuits.lengthKm, circuits.layout, circuits.lapRecordMs, circuits.lapRecordYear, circuits.firstRaceYear],
     head,
@@ -153,7 +168,7 @@ export async function persistDataset(tx: Db, ds: CanonicalDataset, importId: num
   for (const season of ds.seasons) {
     seasonCounts = add(
       seasonCounts,
-      await upsert(tx, seasons, [{ sourceId, year: season.year, status: season.status, lastImportId: importId }], [seasons.sourceId, seasons.year], [seasons.status], head),
+      await upsert(tx, seasons, [{ ...id("seasons", String(season.year)), sourceId, year: season.year, status: season.status, lastImportId: importId }], [seasons.sourceId, seasons.year], [seasons.status], head),
     );
     const [{ id: seasonId }] = await tx
       .update(seasons)
@@ -181,6 +196,7 @@ export async function persistDataset(tx: Db, ds: CanonicalDataset, importId: num
           const known = r.completed ? undefined : kept.get(r.ref);
           const c = known?.completed ? known : r.conditions;
           return {
+          ...id("races", `${season.year}|${r.ref}`),
           seasonId,
           sourceRef: r.ref,
           round: r.round,

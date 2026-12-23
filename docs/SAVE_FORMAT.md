@@ -33,6 +33,9 @@ GVAS header (Unreal Engine)          class CareerSaveGame, one metadata block pe
 - Each metadata block holds the career's id (`CareerID`, 32 hexadecimal digits, equal in all blocks of a career),
   the in-game day, the MD5 of its database and whether a tool changed the save. The branch string
   `++volta24+game+1.11.0` holds the game build.
+- The id does not prove a career. Careers started from one shared save, such as a season mod, all keep the `CareerID`,
+  `Player.UniqueSeed` and `Player.FirstGameDay` of that save (seen in two saves with different teams and calendars).
+  Fusion therefore holds the races against each other as well ([SNAPSHOTS.md](SNAPSHOTS.md#which-career)).
 - The blocks also hold the player's name and logo. Fusion does not read those properties.
 - A plain SQLite file, such as a `main.db` exported by another tool, is accepted too. It has no career id.
 

@@ -18,7 +18,7 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 | `f1m24-adapter` | Mapping on a **synthetic** save with the traps of the real one (F2 and F3 rows, sprint shootout, history before the career, coded names), check against the championship table, same result in browser and Node, schema mismatch |
 | `import-pipeline` | Counts, duplicates, rollback, database constraints, team of the day, separate workspaces, untrusted browser data, limits, retention |
 | `untrusted-upload` | Small files that expand to millions of values, lists that are too long, broken metadata, no values in logs, deletion of import records and profiles with a career |
-| `career-import` | Identity: same name but different career, renamed career, adoption of older imports, timelines. History: last season's detail survives, an older save only fills gaps, snapshots above the limit, two uploads at once |
+| `career-import` | Identity: same name but different career, two careers from one shared file, renamed career, adoption of older imports, timelines. Choice of replacing, adding or keeping apart. History: last season's detail survives, an older save only fills gaps, snapshots above the limit, two uploads at once |
 | `extended` | Present state is replaced and not doubled, contract holder, season records, clean pit stops |
 | `registry` | Every field the adapter reads is described, every named column and page exists, the data dictionary is current |
 | `raw-explorer` | Profiles hold no text, paging, filters, search by readable name, names checked before SQL, read-only SQL, comparison of two states |

@@ -4,8 +4,12 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Skeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
+import { getDb } from "@/db/client";
+import { listCareers } from "@/ingestion/career";
 import { MAX_IMPORT_BYTES } from "@/ingestion/import-service";
 import { webMutationsEnabled } from "@/lib/mutations";
+import { getCurrentWorkspace } from "@/lib/workspace";
+import { resolveSeason } from "@/services/data";
 import { UploadForm } from "./upload-form";
 
 export const metadata: Metadata = { title: "Import a save" };
@@ -14,8 +18,8 @@ const FACTS: [string, string][] = [
   ["Which files", "F1 Manager 24 career saves (.sav). Checked with saves of game version 1.11, up to five seasons long."],
   ["What stays with you", "The save. It is opened in this browser and never uploaded."],
   ["What is stored", "Drivers, staff, constructors, calendar, results of every session, pit stops, and contracts, ratings, finances, facilities and car parts on the date of the save."],
-  ["What is left out", "The name and logos you typed, in-game mail, and seasons before your career started."],
-  ["Importing again", "A later save of the same career adds its new races and its state on that date. An older one fills gaps and overwrites nothing. Careers are told apart by their own number, not by the constructor's name."],
+  ["What is left out", "The name and logos you typed, and in-game mail."],
+  ["Replace or add", "A new save replaces the career you choose. To put several saves of one career together, choose Add instead: the game deletes qualifying, pit stops and old ratings after each season, and only earlier saves still have them."],
 ];
 
 export default function ImportPage() {
@@ -44,6 +48,10 @@ export default function ImportPage() {
 async function Upload() {
   await connection();
   const enabled = webMutationsEnabled();
+  const [ws, { season }] = await Promise.all([getCurrentWorkspace(), resolveSeason()]);
+  const careers = ws ? await listCareers(await getDb(), ws.id) : [];
+  // The career in view, or the newest one while the demo is in view.
+  const inView = careers.find((c) => c.id === season?.sourceId)?.id ?? careers[0]?.id ?? null;
   return (
     <div>
       {!enabled && (
@@ -51,7 +59,7 @@ async function Upload() {
           Imports are switched off on this deployment for now.
         </p>
       )}
-      <UploadForm enabled={enabled} maxBytes={Math.min(MAX_IMPORT_BYTES, 100 * 1024 * 1024)} />
+      <UploadForm enabled={enabled} maxBytes={Math.min(MAX_IMPORT_BYTES, 100 * 1024 * 1024)} careers={careers} inView={inView} />
     </div>
   );
 }
