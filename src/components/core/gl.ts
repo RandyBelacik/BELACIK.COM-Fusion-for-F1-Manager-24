@@ -270,7 +270,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   function tick(at: number) {
     raf = 0;
     if (!alive || gl!.isContextLost()) return;
-    const dt = last ? Math.min(0.05, (at - last) / 1000) : 0.016;
+    const dt = last ? Math.min(0.1, (at - last) / 1000) : 0.016;
     if (last) {
       // Slow frames in a row: draw fewer pixels first, then without the spread light.
       slow = at - last > 34 ? slow + 1 : Math.max(0, slow - 1);
