@@ -630,16 +630,21 @@ podľa farebnej témy GitHubu); v aplikácii je značka vysadená písmom, preto
 nečitateľný. Šikmý rez a purpurová farba logotypu patria len tomuto nápisu.
 
 **Obrazovka The Core.** Každá entita kariéry (sezóna, preteky, okruh, jazdec, tím, zamestnanec, návrh súčiastky) je uzol grafu a každý
-uložený riadok je záznam, ktorý uzly spája. Tie isté body možno usporiadať piatimi spôsobmi, v ktorých má poloha vždy určený
-význam, napríklad dátum po obvode prstenca alebo umiestnenie v cieli ako výšku. Ďalšia vrstva ukazuje polia uloženej hry a to, ktoré z nich
-aplikácia číta. Po výbere uzla sa otvorí jeho spis s väzbami a záznamami. Konzola odpovedá na otázky zapísané anglickými slovami
+uložený riadok je záznam, ktorý uzly spája. Tie isté body možno usporiadať siedmimi spôsobmi, v ktorých má poloha vždy určený
+význam, napríklad dátum po obvode prstenca, umiestnenie v cieli ako výšku alebo okruhy na mieste, kde na Zemi ležia. Ďalšia vrstva ukazuje polia uloženej hry a to, ktoré z nich
+aplikácia číta. Po výbere uzla sa otvorí jeho spis s grafmi, väzbami a záznamami. Výber možno zrušiť opakovaným kliknutím, krížikom, kliknutím do prázdna alebo klávesom Esc. Konzola odpovedá na otázky zapísané anglickými slovami
 (napríklad *most wins 2025*), pričom vždy uvedie, ako otázku pochopila. Otázku zodpovie celú, alebo ju odmietne a pomenuje slovo, ktorému nerozumie; nič nevynechá
 bez upozornenia. Nula sa uvedie len vtedy, ak existujú záznamy, v ktorých sa dalo počítať, inak hodnota chýba. Zistenia sú
 pravidlá nad uloženými záznamami a každé uvádza svoje pravidlo. Nejde o umelú inteligenciu ani o jazykový model: slová sa priraďujú k názvom,
 ukazovateľom a poliam podľa pevných pravidiel. Obraz sa kreslí technológiou WebGL 2 bez knižnice; bez nej zostáva dostupný zoznam, spisy
 aj konzola. Zámernou nevýhodou je, že obrazovku sa treba naučiť používať, preto obsahuje návod a všetky údaje sú dostupné
 aj na bežných stránkach. Stránky jazdca, tímu, pretekov a sezóny majú v záhlaví prstenec z vlastných výsledkov: každé preteky sú jedna
-slučka a lepšie umiestnenie ju zväčšuje, takže každý jazdec má vlastný tvar. Podrobnosti sú v [`docs/CORE.md`](docs/CORE.md).
+slučka a lepšie umiestnenie ju zväčšuje, takže každý jazdec má vlastný tvar. Na týchto stránkach sú aj zistenia, ktoré sa počítajú v prehliadači podľa rovnakých pravidiel.
+
+Kariéru možno prehrať v čase s poradím šampionátu ku každému dňu, prejsť ako sprievodcu po scénach, pripnúť veci na nástenku s poznámkami a uložiť ako obrázok,
+video alebo tabuľku CSV. Pri importe obrazovka najprv ukazuje tabuľky uloženej hry, ktoré sa rozsvietia po prečítaní, a potom rast grafu podľa dátumu. Graf pri
+importe aj graf z databázy vytvára tá istá funkcia a zhodu overuje test. Poloha a obrys okruhov a obrys pevniny nepochádzajú z uloženej hry, ale z otvorených
+zdrojov f1-circuits a Natural Earth, čo je pri okruhu uvedené. Podrobnosti sú v [`docs/CORE.md`](docs/CORE.md).
 
 **Farby v grafoch.** Farby tímov sa v grafe použijú, len ak sa dajú od seba rozlíšiť: pre každú dvojicu sa
 počíta vzdialenosť v percepčnom farebnom priestore OKLab [19] (najmenej 15) a aj po simulácii protanopie a
@@ -704,7 +709,7 @@ skutočnosti.
 poradie, výsledky podľa kôl šampionátu, tím hráča a poznámky o pôvode údajov.
 
 **Stavy rozhrania.** Každá stránka má kostru pri načítaní v tvare stránky, prázdny stav s ďalším krokom a
-chybovú stránku s odkazmi späť do aplikácie. Import ukazuje skutočné kroky spracovania s nameraným časom, nie odhad v percentách;
+chybovú stránku s odkazmi späť do aplikácie. Import ukazuje skutočné kroky spracovania s nameraným časom a počet prečítaných tabuliek, nie odhad v percentách;
 pri chybe pomenuje krok, v ktorom nastala, a do odoslania sa dá zrušiť. Animácie okrem pomalého otáčania obrazovky *The Core* len potvrdzujú zmenu; ak má používateľ
 v systéme zapnuté obmedzenie pohybu (`prefers-reduced-motion`), vypnú sa.
 
@@ -930,10 +935,10 @@ takže overujú aj obmedzenia a transakcie databázy (tabuľka 12).
 | Register polí | každý stĺpec čítaný adaptérom má záznam v registri, dátový slovník zodpovedá registru |
 | Vyhľadávanie | index vyhľadávania obsahuje len záznamy aktuálneho pracovného priestoru |
 | Parametre a zistenia | body v kole so šprintom, poradie po kole, odstupy len z časov kôl, medzery pri nedokončených pretekoch, kvartily, štatistiky za úsek (smerodajná odchýlka, zmena, trend), zistenia len nad minimálnou vzorkou |
-| The Core | čítanie otázok a odmietnutie nečitateľných, rozdiel medzi nulou a chýbajúcou hodnotou, zúženie na sezónu, okruh a tím, prstenec z výsledkov, spojenia medzi uzlami, zistenia len z dostatočného počtu záznamov, oddelenie pracovných priestorov |
+| The Core | čítanie otázok a odmietnutie nečitateľných, rozdiel medzi nulou a chýbajúcou hodnotou, zúženie na sezónu, okruh a tím, prstenec z výsledkov, spojenia medzi uzlami, zistenia len z dostatočného počtu záznamov, oddelenie pracovných priestorov, zhoda grafu z prehliadača s grafom z databázy, príkazy, nástenka, sprievodca |
 | Farby a najlepšia hodnota | rozlíšiteľnosť farieb tímov aj po simulácii porúch farebného videnia, rôzne farby pre kolegov z tímu, určenie najlepšej hodnoty pri zhode |
 
-Stav k 23. 12. 2026: **242 automatických testov prešlo**, z toho jeden na reálnej uloženej hre. Tento test sa spúšťa
+Stav k 23. 12. 2026: **259 automatických testov prešlo**, z toho dva na reálnej uloženej hre. Tieto testy sa spúšťajú
 len lokálne cez premennú prostredia `F1M24_SAMPLE_SAV`, pretože uložená hra sa považuje za súkromné údaje používateľa
 a do repozitára sa neukladá. Pri každej verzii sa okrem toho kontrolujú typy (`tsc`), štýl kódu (ESLint) a produkčné
 zostavenie a pred vydaním sa stránky skontrolujú v prehliadači skriptom Playwright (mimo repozitára).
@@ -1002,7 +1007,7 @@ kariéry a zobrazí z nej overiteľné štatistiky. Tabuľka 14 sumarizuje splne
 | 3. Transakčný import s overením | splnený: schéma Zod, relačné kontroly, jedna transakcia, kontrola voči tabuľke šampionátu z hry |
 | 4. Štatistické ukazovatele | splnený: zdokumentované vzorce, rozlíšenie nameraných a vypočítaných hodnôt, chýbajúca hodnota nie je nula |
 | 5. Webové rozhranie | splnený: verejná aplikácia s analytickým pracovným priestorom, porovnaniami a prevádzkovými údajmi tímov |
-| 6. Oddelenie dát a testovanie | splnený: súkromné pracovné priestory, 242 automatických testov |
+| 6. Oddelenie dát a testovanie | splnený: súkromné pracovné priestory, 259 automatických testov |
 | 7. Strojové učenie a predikcie | čiastočne splnený: teória a návrh (1.6, 2.6, 2.7), implementácia zostáva na ďalší vývoj |
 
 Analýzou formátu sa zistilo, že uložená hra obsahuje komprimované databázy SQLite, z ktorých aplikácia číta

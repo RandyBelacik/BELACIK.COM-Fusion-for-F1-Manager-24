@@ -4,6 +4,42 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## The Core on every side (Build 0.1.183)
+
+Added
+- **A save becomes the Core before your eyes**: each table lights up when it has been read, then the career grows by date, with the
+  championship of each day beside it.
+- Globe formation: race weekends as spires at the circuits of the world, joined by the flights between them.
+- Wall formation: every race weekend across, every driver and constructor down, with names and years.
+- Files with charts: places over the career, points by season, ratings, facilities, classification, standings, outline of the circuit.
+- *What stands out* in every file of a driver, constructor, race, circuit, season or person, each note with its rule and records.
+- Findings and notes of the Core on driver, constructor, race and season pages and on the overview.
+- Global search answers questions at once, such as `fastest pit stop mclaren`.
+- Guided show: the career told in scenes, season by season, then what the Core noticed.
+- Pinboard for things, questions and records, with notes, with what links them, and as text or Markdown.
+- Table of whatever is open, with every field of its records, sorted, searched and as CSV.
+- Picture of the Core as PNG, without panels and sharper than the screen.
+- Video of the Core, recorded in the browser.
+- One year of the career alone, from the timeline or the console.
+- *Isolate*: only what is chosen.
+- `Shift` and a click compares two things or finds the chain between them.
+- Commands in the console, such as `globe`, `only 2025`, `hide money`, `replay` and `clear`.
+- Nine findings more, such as the closest finish, the youngest winner, the master of a circuit and the closest title fight.
+- Answers grouped by race or season draw their course in time.
+- Light, threads and size of the points can be tuned, and the Core fills the whole screen.
+- Car engineering shows the whole car, with condition and best value of every part, when no part is chosen.
+
+Changed
+- The replay shows the last race and the championship as it stood on that day.
+- The server and the import page build the graph of a career with the same code.
+
+Fixed
+- What was chosen in the Core could not be let go: now a second click, empty space, the cross, *Clear* and `Esc` do it.
+- Year, hidden family, isolation and replay stay visible as chips and can be taken back one by one.
+- A part on the car, a field in the Data explorer and the lines of the championship chart could not be let go.
+- Findings named one holder where several share a record; they now say how many are level.
+- *What a point costs* did not say that the season is still running.
+
 ## The Core, and a new look (Build 0.1.156)
 
 Added

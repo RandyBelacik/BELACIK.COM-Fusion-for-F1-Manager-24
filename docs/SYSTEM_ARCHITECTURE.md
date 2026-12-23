@@ -29,7 +29,7 @@ flowchart LR
 |---|---|---|
 | Presentation | `src/app`, `src/components` | Server Components by default; client components for charts, grids, pickers and the explorer. Never queries the database |
 | Services | `src/services` | All reads, scoped to the visitor's workspace, and the view models of the pages |
-| The Core | `src/lib/core`, `src/services/core.ts`, `src/app/api/core` | The career as a graph, sent once; layout, findings and console run in the browser. See [CORE.md](CORE.md) |
+| The Core | `src/lib/core`, `src/services/core.ts`, `src/app/api/core` | The career as a graph, sent once; layout, findings, files and console run in the browser, also for the notes on other pages and the answers in the search. See [CORE.md](CORE.md) |
 | Analytics | `src/lib/analytics` | Pure functions over plain rows, and the definition of every metric and parameter |
 | Ingestion | `src/ingestion` | Adapters, canonical dataset, validation, career identity, persistence |
 | Registry | `src/ingestion/registry` | What each raw field means (`f1m24.json`) and where it goes (`lineage.ts`); source of the data dictionary, the coverage page and the explorer's explanations |

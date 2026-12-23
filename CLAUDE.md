@@ -45,7 +45,7 @@ src/app/            (site)/ landing, docs, about; (app)/ core (championship) (an
 src/components/     layout/, ui/, tables/, charts/, car/, core/, appearance/, driver/ team/ race/ (one view per tab), explorer/, data/, report/
 src/services/       server-only data access + view models (UI never queries the DB directly)
 src/lib/analytics/  pure metric functions (single source of truth for definitions)
-src/lib/core/       the Core: graph model, layout, findings, console
+src/lib/core/       the Core: graph model, build (rows to graph), layout, findings, notes, show, commands, console
 src/lib/format/     formatting; missing values render as "—"
 src/ingestion/      canonical model (Zod), adapters/, career.ts (identity, snapshots), persist*.ts, import-service.ts,
                     registry/ (field meanings, lineage, coverage), raw/ (profile, explorer), browser/ (workers, IndexedDB)
@@ -121,7 +121,8 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
   docs/UI_DESIGN_SYSTEM.md and docs/archive/ (audits and studies of earlier builds).
 - The Core (`app/(app)/core`, `components/core`, `lib/core`, `services/core.ts`, docs/CORE.md): the start of the application. Every point is a stored
   record; position has a written meaning per formation; a finding states its rule and records; the console refuses what it cannot
-  read and says how it read a line. No language model. The canvas is never the only way to something (index, files and console as text).
+  read and says how it read a line. No language model. `lib/core/build.ts` is the only definition
+  of nodes and record sets (server and import page share it). Everything that can be chosen must be easy to let go. The canvas is never the only way to something (index, files and console as text).
 - Route groups: `app/(site)` = public landing, `/docs/*`, `/about` (own header/footer, static, no DB); `app/(app)` = the
   application with a left rail and breadcrumb top bar (`layout/app-shell.tsx`, no footer). Nav lives only in
   `components/layout/nav.ts` (`APP_NAV`, `DATA_NAV`, `SITE_NAV`): rail, mobile sheet, breadcrumbs and command menu

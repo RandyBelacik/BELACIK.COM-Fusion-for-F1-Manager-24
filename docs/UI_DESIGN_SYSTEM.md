@@ -162,9 +162,10 @@ measurable*, *Conversion unavailable*. There is no *Estimated value*, because no
 ## Motion
 
 Motion confirms a change and is never needed to understand it: the plate slides to the chosen tab, parts leave along the axis they
-are mounted on (320 ms), a part of the outline is painted when its import stage has finished (240 ms), menus fade in
-(100 ms). Nothing loops except the mark of a running stage and the slow turn of the Core, which stops while
-something is in view; nothing counts up. `prefers-reduced-motion` or *Motion: Off* removes it.
+are mounted on (320 ms), the dots of a table light up when it has been read, menus fade in
+(100 ms). After an import the Core grows by date for 14 seconds;
+the figure beside it is the number of records drawn at that moment. Nothing loops except the mark of a running stage and the slow turn
+of the Core, which stops while something is in view. `prefers-reduced-motion` or *Motion: Off* removes it.
 
 ## Earlier directions
 
@@ -186,6 +187,9 @@ Shown at the bottom of the application rail and in the site footer.
 | `layout/app-shell` | Left rail (all pages, Data group, documentation, build number, shortcuts), top bar with breadcrumbs and search, mobile sheet. Only real routes (`layout/nav.ts`) |
 | `site/SiteTopBar`, `site/SitePublicFooter`, `site/DocsNav`, `site/prose` | Public site: paper header with "Open the app", dark three-column footer (product, documentation, project incl. GitHub and Instagram), documentation sidebar and text blocks |
 | `core/core-view`, `core/parts`, `core/console`, `core/gl`, `core/marks` | The Core: desk and keys, files and index, console, WebGL drawing, labels. See [CORE.md](CORE.md) |
+| `core/profile-view`, `core/table-view`, `core/board-view`, `core/live`, `core/show`, `core/capture` | Charts and notes of a file, table of what is open, pinboard, championship on a day, guided show, picture and video |
+| `core/core-notes` | Up to four findings on driver, constructor, race, season pages and the overview; each opens the Core |
+| `data/import/import-core` | A save while it is read (one dot per number of rows), then its Core growing |
 | `core/field-figure` | Ring in the head of driver, constructor, race and season pages: one loop per race, see [CORE.md](CORE.md) |
 | `layout/CoreLink`, `layout/Welcome` | Way into the Core from a page; what an empty workspace shows |
 | `site/HeroCore` | The reactor of the landing page, from the graph of the demo career |
@@ -240,12 +244,14 @@ inspiration only; no code taken).
 The Core takes from the OSINT Framework that a large field is opened branch by branch, and from link-analysis tools such as Maltego
 that a thing is a node whose links are the evidence. Interfaces of films are mostly texture: numbers that mean nothing and motion
 that never stops. The rule against that is simple: **every point, line, label and number in Fusion is a stored record or is calculated
-from them**, and decoration is limited to frame, ticks and the dotted floor. The price is accepted by the author: the Core has to be learned.
+from them**, except the land and the circuit outlines of the globe, which are open data and labelled so; decoration is limited to frame, ticks and the dotted floor. The price is accepted by the author: the Core has to be learned.
 The manual (`help` in the console), a line under each formation and the ordinary pages keep the way in open.
 
 Keyboard: Ctrl/⌘+K or `/` search, `?` shortcuts list, `g` then f/o/s/r/d/t/a/p/c/i/h jumps to a section (f = Core, h = documentation).
 Shortcuts are ignored while typing in a field. Outside the Core they never use single letters without the `g` prefix, so
 they do not collide with screen-reader quick keys in browse mode.
+
+Letting go: whatever can be chosen can be let go in the same place, by a second press, and by a cross or *Clear* where the choice is shown.
 
 ## States
 

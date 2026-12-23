@@ -15,9 +15,15 @@ The browser gets both from `/api/core`, which answers only for a career of the v
 shape (`lib/core/types.ts`): nodes with facts, and record sets with named fields. Everything after that runs in the
 browser on this shape alone and is tested without a database.
 
+`lib/core/build.ts` is the only place that turns rows into nodes and record sets. The server gives it rows of the database;
+during an import the browser gives it the career it has just read (`from-dataset.ts`). A test compares both, also on a real save.
+
+One thing does not come from the save: the globe needs the places and outlines of the circuits and dots for the land
+(`geo.ts`, written by `scripts/build-geo.mjs`, sources in [RESEARCH_SOURCES.md](RESEARCH_SOURCES.md)). The file of a circuit says so beside the outline.
+
 ## Formations
 
-The same points in five arrangements. In each, position has a meaning; it is written under the name of the formation.
+The same points in seven arrangements. In each, position has a meaning; it is written under the name of the formation.
 
 | Formation | Reads |
 |---|---|
@@ -25,6 +31,8 @@ The same points in five arrangements. In each, position has a meaning; it is wri
 | Vortex | Height: finishing place, winners at the tip. Around the axis: date. The floor holds records without a place |
 | Cortex | Clusters are constructors with their drivers, staff and designs. A record sits between the things it ties together |
 | Helix | Top to bottom: date. One strand is the track, the other everything off it, each rung a race weekend |
+| Globe | The circuits at their places on Earth. Each spire: the race weekends held there, the oldest at the ground, winners in its axis. Inside: what has no place |
+| Wall | Across: every race weekend. Down: every driver who raced, by points, then the constructors. The brighter, the better the finish. Right of the last round: records without a date |
 | Archive | One dot for each field of the save, by subject. Pink: read by Fusion. Blue: not read |
 
 Light adds up, so where many points share one spot each is dimmed by the number of its neighbours; brightness of a crowded
@@ -36,8 +44,17 @@ the files.
 
 ## Files, findings and exploration
 
-- A click on a node opens its **file**: facts, the things it is linked to and by how many records, and the records
-  themselves. A record opens too and names its table. Every file links to the ordinary page of the thing.
+- A click on a node opens its **file**: facts, what stands out about it, charts, the things it is linked to and by how many
+  records, and the records themselves. A record opens too and names its table. Every file links to the ordinary page of the thing.
+- **Letting go.** A second click on the same thing, a click on empty space, the cross of its chip, *Clear* and `Esc` all let go. Every
+  restriction (choice, year, hidden family, isolation, replay) has a chip above the picture with its own cross.
+- `Shift` and a click on a second thing compares two of a kind, or finds the chain between two that differ.
+- **What stands out** (`lib/core/about.ts`) are rules for one driver, constructor, race, circuit, season or person. A click lights up the
+  records behind it. The charts (`profile.ts`) use the metric functions of the pages.
+- **Board**: things, questions and single records can be pinned with a note. The board lists what the pinned things have in common
+  or the chain between them, and can be copied or saved as Markdown. Pins are kept in the browser, by content and not by row number.
+- **Table**: whatever is open, with every field of its records, sorted, searched and saved as CSV.
+- **One year**: a year of the timeline alone. *Isolate* hides everything but the choice.
 - Everything opened, asked or cleared is a step in the history of the browser: *Back* in the panel and in the browser do the same.
 - What is open stays open while other pages are visited: a link from a page adds to it. A reload keeps only what the address names.
 - The built Core is kept in memory. Coming back shows it at once and asks the server again; it is built anew only if the career changed.
@@ -45,8 +62,25 @@ the files.
 - **Findings** are rules over stored records (`lib/core/signals.ts`), such as the longest run in the points. Each states its
   rule, lights up the records it rests on, and stays silent without enough of them.
 - The index counts which things were opened; *Drift* goes to one that was not. The count is kept in the browser.
-- The timeline replays the career; only records up to the chosen date are drawn. Files and answers keep covering the whole
+- The timeline replays the career; only records up to the chosen date are drawn, and the panel shows the last race and the championship
+  as it stood on that day. Files and answers keep covering the whole
   career, and the panel says so while the picture stands at an earlier date.
+- **Guided show** (`lib/core/story.ts`): the career in scenes, each a record or finding with its place in the picture lit.
+- **Picture and video** are made in the browser from the canvas, with the name of the career, the date and what is open written on
+  them. The video needs `MediaRecorder`; the format is the one that the browser offers, MP4 first.
+
+## Growing from a save
+
+The import page shows the file before the career. Each dot of the first picture stands for a number of rows of one table (written beside it),
+and a table lights up when the worker has read it. A computer reads faster than the eye follows, so at most 140 tables light up in a
+second: the picture may lag behind the work and never runs ahead of it. Then the same dataset that is sent to the server is made into the Core in the
+browser and grows by date in 14 seconds, with the championship of each day. With reduced motion both stand complete at once.
+
+## On other pages
+
+The first tab of a driver, constructor, race and season and the overview carry up to four notes or findings of the Core
+(`core/core-notes.tsx`). They are computed in the browser when the strip comes near the window, from the same graph and rules, and
+open the Core with the records lit. Global search answers a question of two words or more in its first line with the same console.
 
 ## Console
 
@@ -72,6 +106,9 @@ circuit or person asked for, the console names that part and offers the line wit
 | `money team!=<name>` | Everything but one |
 | `money sum amount by team` | Count, sum, average, minimum or maximum by any linked thing |
 
+Some lines are commands (`lib/core/commands.ts`): `globe`, `only 2025`, `hide money`, `colour by constructor`, `isolate`, `pin`,
+`pinboard`, `table`, `show`, `replay`, `grow`, `picture`, `video`, `clear`. Each also has a button, and none of them hides a question.
+
 It understands English only, one question at a time, and only what is stored. A real assistant would need a language model
 behind an API key with running costs; that is a decision of the owner and belongs to thesis chapter 2.6.
 
@@ -86,8 +123,8 @@ is two shaders and a blur. `marks.ts` writes the labels on a second canvas and k
 - The canvas is hidden from screen readers. The index, files, findings and console hold the same content as text and work with
   the keyboard.
 
-Keys: `1` to `5` formation, `` ` `` console, `Space` replay, `D` drift, `C` colour, `H` panels, `Backspace` back, `Esc` clear,
-arrows turn, `+` and `-` change the distance. Single keys can be switched off in the manual of the Core.
+Keys: `1` to `7` formation, `` ` `` console, `Space` replay, `S` show, `D` drift, `C` colour, `H` panels, `P` pin, `B` board, `T` table,
+`I` isolate, `F` full screen, `Backspace` back, `Esc` clear, arrows turn, `+` and `-` change the distance. Single keys can be switched off in the manual of the Core.
 
 ## The ring on other pages
 

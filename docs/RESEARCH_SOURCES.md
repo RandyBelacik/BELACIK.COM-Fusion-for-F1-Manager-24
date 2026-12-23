@@ -121,6 +121,8 @@ hycaffe.sk, refused automated access and could not be studied.
 | Bellingcat toolkit, Maltego, https://bellingcat.gitbook.io/toolkit/more/all-tools/maltego | Link analysis: things as nodes, links as evidence |
 | cosmos.gl, https://github.com/cosmosgl/graph | How large graphs are drawn on the graphics processor; not used, because a force layout gives positions without meaning |
 | The Godfather of FUI, https://riagenic.com/blog/the-godfather-of-fui and Built In, sci-fi UI, https://builtin.com/articles/sci-fi-ui | Interfaces of films, and why most of them would not work as tools |
+| f1-circuits by Tomislav Bacinger, MIT License, https://github.com/bacinger/f1-circuits | **Data in the application**: place and outline of 26 circuits (`src/lib/core/geo.ts`, with the licence text) |
+| Natural Earth, 1:110m land, public domain, https://www.naturalearthdata.com | **Data in the application**: dots for the land of the globe |
 
 Ten pictures supplied by the author served as reference for form and colour. None of them is part of the repository.
 
