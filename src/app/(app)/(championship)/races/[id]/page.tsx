@@ -20,7 +20,7 @@ import { Badge, FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { pickTab, Tabs, type TabItem } from "@/components/ui/tabs";
-import { driverStandings, raceGaps, standingsMovement } from "@/lib/analytics";
+import { driverStandings, orderFromStages, raceGaps, standingsMovement } from "@/lib/analytics";
 import { raceLoops } from "@/lib/core/field";
 import { driverName, fmtDate, fmtSigned } from "@/lib/format";
 import { getDriversByIds, getRace, getRaceNeighbours, getRaceResults, getTeamsByIds, loadFacts } from "@/services/data";
@@ -50,7 +50,8 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
   const tabs: TabItem[] = [
     { id: "race", label: "Race" },
     { id: "qualifying", label: "Qualifying" },
-    ...(sprint.length || x.stages.some((s) => s.s.shootout) ? [{ id: "sprint", label: "Sprint" }] : []),
+    ...(x.stages.some((s) => s.s.shootout) ? [{ id: "sprint-qualifying", label: "Sprint qualifying" }] : []),
+    ...(sprint.length ? [{ id: "sprint", label: "Sprint" }] : []),
     ...(x.practice.length ? [{ id: "practice", label: "Practice" }] : []),
     ...(x.stops.length ? [{ id: "stops", label: "Pit stops", count: x.stops.length }] : []),
   ];
@@ -108,12 +109,8 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
               </>
             )}
             {tab === "qualifying" && <QualifyingTable id="race-qualifying" title="Qualifying" stages={x.stages} qualifying={weekend.qualifying} grid={main} />}
-            {tab === "sprint" && (
-              <div className="space-y-6">
-                <Classification id="race-sprint" title="Sprint classification" rows={sprint} exportName={`${name}-sprint`} />
-                <QualifyingTable id="race-shootout" title="Sprint shootout" stages={x.stages} qualifying={[]} grid={sprint} shootout />
-              </div>
-            )}
+            {tab === "sprint-qualifying" && <QualifyingTable id="race-shootout" title="Sprint qualifying" stages={x.stages} qualifying={[]} grid={sprint} shootout />}
+            {tab === "sprint" && <Classification id="race-sprint" title="Sprint classification" rows={sprint} qualified={sprintOrder(x.stages)} exportName={`${name}-sprint`} />}
             {tab === "practice" && <PracticeTable practice={x.practice} rain={race.practiceRain} />}
             {tab === "stops" && <PitStopTable stops={x.stops} stages={x.stopStages} awards={x.awards} />}
           </div>
@@ -122,6 +119,10 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
     </div>
   );
 }
+
+/** Place of every driver in sprint qualifying. */
+const sprintOrder = (stages: Awaited<ReturnType<typeof getRaceExtended>>["stages"]) =>
+  new Map(orderFromStages(stages.map(({ s, driver, team }) => ({ ...s, driverId: driver.id, teamId: team.id, seasonId: 0, round: 0 })), "sprint").map((q) => [q.driverId, q.position]));
 
 /** Average lap of every classified car against the winner's, lapped cars included. */
 async function RacePace({ seasonId, raceId, rows }: { seasonId: number; raceId: number; rows: Awaited<ReturnType<typeof getRaceResults>>["results"] }) {

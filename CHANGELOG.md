@@ -4,10 +4,46 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Sprint qualifying, closer views and two saves side by side (Build 0.1.254)
+
+Added
+- **Sprint qualifying** beside qualifying: pace over one lap, teammates, rounds and constructors.
+- Sprint qualifying as a tab of its own in the race weekend; the sprint shows the place each driver qualified in.
+- Place in sprint qualifying in the weekends of a driver and in the comparison of drivers.
+- Sprint pole and sprint winner in the calendar.
+- Sprint qualifying in the windows of the Core.
+- Questions such as `sprint poles` and `<name> sprint qualifying by race`.
+- Finding of the Core: who was fastest most often before the sprints.
+- Three parameters of sprints in the analysis workspace.
+- **Compare saves**: two careers, or a career and a save file, by season, standings, rounds, drivers and constructors.
+- The same comparison as a window over the Core, `compare saves`.
+- A save file opened for a comparison is read on the device only. The import page offers the comparison before anything is replaced.
+- The closer the Core, the more it says: names with their figures, then the value beside each record, then cards with its fields.
+- How close the camera is, how many records are in view and from when to when, with buttons for the distance.
+- What is typed in the console lights up in the Core before `Enter`, and a line runs from the word to its point.
+- The search of the site does the same while the Core is open, stands beside the picture and opens its hits there.
+- Pointing at a name in a window or a file draws a line to its point.
+- The timeline says the day, race and number of records under the pointer and shows that race in the Core.
+- Answers light up in the order of their dates, and a window that comes to the front sends a wave through the Core.
+- Arrows for the driver, constructor, circuit or person before and after in a window.
+- The beginning of a name is enough when only one name begins so.
+- `R` and a button bring the view back.
+
+Changed
+- The wheel comes closer to what the pointer is on and no longer only to the middle.
+- Lines are smooth and points keep their form at every distance; a picture at rest is drawn once more at full sharpness.
+- On a slow device the quality comes back once there is room for it. Until now it only went down.
+- Stages of sprint qualifying are named SQ1 to SQ3 in the Core as on the pages.
+
+Fixed
+- The Core stayed at the side after the last window was closed.
+- On a phone the Core stood too high, and the buttons of the index and the file were announced as open while closed.
+- Long names were cut off on the cards of the Core.
+
 ## The Core as the main place (Build 0.1.226)
 
 Added
-- **Windows over the Core**: 27 of them show what the pages show, from standings and race weekends to finances and contracts, worked out from the same records.
+- **Windows over the Core**: 26 of them show what the pages show, from standings and race weekends to finances and contracts, worked out from the same records.
 - Windows are moved, resized, put side by side, filled or put down, by hand, by key or by a line. Dragged to an edge, one takes that half.
 - Ready sets of windows for one job: race control, garage, office, paddock and record book. Own sets are kept under a name.
 - Pointing at a driver, race or constructor lights the same one in every window and in the picture.

@@ -61,11 +61,12 @@ export const METRIC_GROUPS: MetricGroup[] = [
   {
     id: "qualifying",
     title: "Qualifying",
-    intro: "Percentages of the lap time, because circuits differ in length: 0.5 % is 0.4 s on a lap of 80 s. Sprint shootouts are separate sessions and never mixed in. The game deletes qualifying when a season ends, so past seasons have it only when a save from that season was imported.",
+    intro: "Percentages of the lap time, because circuits differ in length: 0.5 % is 0.4 s on a lap of 80 s. Sprint qualifying is a session of its own: the same measures, shown apart and never mixed in. The game deletes qualifying when a season ends, so past seasons have it only when a save from that season was imported.",
     metrics: [
       { name: "Gap to pole", formula: "Own lap in the last stage reached ÷ pole lap − 1; the season value is the median.", unit: "%", reading: "The track is usually faster in Q3, so drivers out in Q1 look slower than they are. Use the gap to the stage best for them.", missing: `Median from ${QUALIFYING_MIN} sessions on.`, code: "poleGaps, medianGap" },
       { name: "Gap to stage best", formula: "Own lap in the last stage reached ÷ best lap of the same stage − 1.", unit: "%", reading: "Same conditions for both laps.", missing: `Median from ${QUALIFYING_MIN} sessions on.`, code: "stageGaps" },
       { name: "Gap to teammate", formula: "Own lap ÷ teammate's lap − 1 in the last stage in which both set a lap.", unit: "%", reading: "Negative is faster. The nearest thing to a comparison of drivers, because the car is the same model.", missing: `Races in which exactly these two drove for the team; median from ${QUALIFYING_MIN} on.`, code: "teammateGaps" },
+      { name: "Order of sprint qualifying", formula: "Place in the last stage a driver took part in (SQ1, SQ2 or SQ3), with the lap of that stage.", unit: "place", reading: "The save keeps the stages but no final list of this session. For the qualifying of the race it keeps both, and there the same rule gives the stored list.", missing: "No value without stored stages. The grid of a sprint is not in the save, so a penalty before the sprint cannot be seen.", code: "orderFromStages" },
       { name: "Car pace over the season", formula: "Best Q1 lap of a team ÷ median of all teams' best Q1 laps − 1. Change: median of the last five rounds − median of the first five.", unit: "%", reading: "Q1, because every car runs in it. The change contains development and circuits together and is not the effect of a single part.", missing: "The change needs eight rounds. The slope per round is the median of all pairwise slopes (Theil–Sen), from five rounds on.", code: "qualifyingTrend" },
     ],
   },

@@ -1,12 +1,13 @@
 import { connection, NextResponse, type NextRequest } from "next/server";
 import { parseSeasonId } from "@/lib/context";
 import { careerArchive, careerGraph } from "@/services/core";
-import { resolveSeason } from "@/services/data";
+import { listComparable, resolveSeason } from "@/services/data";
 
-/** One career as a graph, for the Core. `part=archive` answers with the tables of its save instead. Workspace-scoped, never cached. */
+/** One career as a graph, for the Core. `part=archive` answers with the tables of its save instead, `part=careers` with the careers of the workspace. Workspace-scoped, never cached. */
 export async function GET(req: NextRequest) {
   await connection();
   const headers = { "Cache-Control": "private, no-store" };
+  if (req.nextUrl.searchParams.get("part") === "careers") return NextResponse.json(await listComparable(), { headers });
   const { season } = await resolveSeason(req.nextUrl.searchParams.get("season") ?? undefined);
   const source = parseSeasonId(req.nextUrl.searchParams.get("source")) ?? season?.sourceId;
   if (source == null) return NextResponse.json({ error: "No career in this workspace" }, { status: 404, headers });

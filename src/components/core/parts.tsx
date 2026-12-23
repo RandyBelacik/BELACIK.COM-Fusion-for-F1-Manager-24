@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { memo, useMemo, useState, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import clsx from "clsx";
 import { FAMILY_ORDER } from "@/lib/core/layout";
@@ -385,9 +385,9 @@ export function SignalList({ list, show, active }: { list: Signal[]; show: (s: S
 }
 
 /** Records per slice of time, stacked by family, with a cursor that rewinds the career. */
-export function Timeline({ core, now, span, year, setNow, setYear, setRange }: { /** A part of the axis, drawn with Shift held. */ setRange: (r: [number, number]) => void; core: Core; now: number; /** The year in view as a part of the axis. */ span: [number, number] | null; year: number | null; setNow: (t: number) => void; setYear: (y: number) => void }) {
+export function Timeline({ core, now, span, year, setNow, setYear, setRange, point }: { /** The race of the day under the pointer. */ point: (i: number | null) => void; /** A part of the axis, drawn with Shift held. */ setRange: (r: [number, number]) => void; core: Core; now: number; /** The year in view as a part of the axis. */ span: [number, number] | null; year: number | null; setNow: (t: number) => void; setYear: (y: number) => void }) {
   const BINS = 160;
-  const { paths, years } = useMemo(() => {
+  const { paths, years, held } = useMemo(() => {
     const bins = FAMILY_ORDER.map(() => new Float32Array(BINS));
     const [lo, hi] = core.span;
     for (const s of core.sets) {
@@ -416,15 +416,25 @@ export function Timeline({ core, now, span, year, setNow, setYear, setRange }: {
     const a = new Date(lo * 86_400_000).getUTCFullYear();
     const z = new Date(hi * 86_400_000).getUTCFullYear();
     const years = Array.from({ length: z - a + 1 }, (_, i) => a + i).map((y) => ({ y, t: Math.max(0, (day(`${y}-01-01`) - lo) / (hi - lo)) }));
-    return { paths, years };
+    // What a column of the axis holds: how many records, and the races of its days.
+    const held = Array.from({ length: BINS }, (_, i) => ({ n: bins.reduce((a, b) => a + b[i], 0), races: [] as number[] }));
+    core.nodes.forEach((n, i) => { if (n.k !== "race" || !n.t) return; const t = (day(n.t) - lo) / (hi - lo); if (t >= 0 && t <= 1) held[Math.min(BINS - 1, Math.floor(t * BINS))].races.push(i); });
+    return { paths, years, held };
   }, [core]);
   const [draft, setDraft] = useState<[number, number] | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  const column = over == null ? null : Math.min(BINS - 1, Math.floor(over * BINS));
+  const race = column == null ? -1 : (held[column].races[0] ?? -1);
+  // The race under the pointer is shown in the Core as long as the pointer stays on its days.
+  useEffect(() => { if (race < 0) return; point(race); return () => point(null); }, [race, point]);
   const at = Math.min(span?.[1] ?? 1, now);
   const date = fmtDate(new Date((core.span[0] + at * (core.span[1] - core.span[0])) * 86_400_000).toISOString().slice(0, 10));
   return (
     <div
       className="core-time"
       title="Drag for a day. Hold Shift and drag for a part of the career"
+      onPointerMove={(e) => { if (e.pointerType !== "mouse") return; const b = e.currentTarget.getBoundingClientRect(); setOver(e.buttons ? null : Math.min(1, Math.max(0, (e.clientX - b.left) / b.width))); }}
+      onPointerLeave={() => setOver(null)}
       onPointerDownCapture={(e) => {
         if (!e.shiftKey || e.button) return;
         e.preventDefault();
@@ -450,6 +460,12 @@ export function Timeline({ core, now, span, year, setNow, setYear, setRange }: {
       <svg viewBox={`0 0 ${BINS} 100`} preserveAspectRatio="none" aria-hidden>
         {paths.map((d, i) => <path key={i} d={d} data-family={FAMILY_ORDER[i]} />)}
       </svg>
+      {column != null && <span aria-hidden className="core-day" style={{ left: `${(column / BINS) * 100}%`, width: `${100 / BINS}%` }} />}
+      {column != null && (
+        <span aria-hidden className="core-day-tip" style={column > BINS / 2 ? { right: `${(1 - column / BINS) * 100}%` } : { left: `${((column + 1) / BINS) * 100}%` }}>
+          {[fmtDate(new Date((core.span[0] + over! * (core.span[1] - core.span[0])) * 86_400_000).toISOString().slice(0, 10)), ...held[column].races.map((i) => core.nodes[i].a?.[0] ?? core.nodes[i].n), held[column].n ? `${held[column].n.toLocaleString("en-GB")} ${held[column].n === 1 ? "record" : "records"}` : "no records"].join(", ")}
+        </span>
+      )}
       {draft && <span aria-hidden className="core-draft" style={{ left: `${draft[0] * 100}%`, width: `${(draft[1] - draft[0]) * 100}%` }} />}
       {span && <span aria-hidden className="core-veil is-before" style={{ width: `${span[0] * 100}%` }} />}
       <span aria-hidden className="core-veil" style={{ left: `${at * 100}%` }} />

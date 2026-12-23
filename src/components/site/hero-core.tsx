@@ -34,7 +34,7 @@ export function HeroCore({ children }: { children: ReactNode }) {
     let off = () => {};
     let gone = false;
     (async () => {
-      const [{ createCore, ofKind }, { layoutCore }, { createRenderer }, { drawMarks, guides, paint }, graph] = await Promise.all([
+      const [{ createCore, ofKind }, { layoutCore }, { createRenderer }, { drawMarks, guides, paint, UNMARKED }, graph] = await Promise.all([
         import("@/lib/core/model"),
         import("@/lib/core/layout"),
         import("@/components/core/gl"),
@@ -49,7 +49,8 @@ export function HeroCore({ children }: { children: ReactNode }) {
       const v = (k: string) => css.getPropertyValue(k).trim();
       const ink = { fg: v("--color-fg"), mute: v("--color-fg-3"), line: v("--color-line-strong"), plate: v("--color-accent"), plateInk: v("--color-plate-ink"), box: v("--color-bg") };
       const font = v("--font-code") || "monospace";
-      const marked = { selected: -1, hovered: -1, lit: [], labels: ofKind(core, "team"), brief: true, old: false, links: [], covered: [] as [number, number, number, number][] };
+      const marked = { ...UNMARKED, labels: ofKind(core, "team") };
+      const words = { tag: (i: number): [string] => [core.nodes[i].n], short: () => "", lines: () => [] };
       const ctx = m.getContext("2d")!;
       const r = createRenderer(c, layout, shown.current, { light: false, bg: [0.027, 0.024, 0.039] }, {
         frame: () => {
@@ -59,7 +60,7 @@ export function HeroCore({ children }: { children: ReactNode }) {
             m.width = Math.round(width * dpr);
             m.height = Math.round(height * dpr);
           }
-          drawMarks(ctx, r!, core, layout, shapes[shown.current], marked, ink, (i) => [core.nodes[i].n], font);
+          drawMarks(ctx, r!, core, layout, shapes[shown.current], marked, ink, words, font);
         },
       });
       if (!r) return;

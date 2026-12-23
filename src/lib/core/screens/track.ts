@@ -3,12 +3,13 @@ import { computeDriverStats } from "@/lib/analytics/driver-stats";
 import { sponsorTargets, TARGET_MIN } from "@/lib/analytics/driver-metrics";
 import { pitStopSummary, type PitStopFact } from "@/lib/analytics/extended";
 import { buildChannels, PARAMETERS, type ParameterId } from "@/lib/analytics/parameters";
-import { medianGap, poleGaps, stageGaps, stageRates, teammateGaps } from "@/lib/analytics/qualifying";
+import { medianGap, poleGaps, stageGaps, stageRates, stagesOf, teammateGaps, type QualifyingSession } from "@/lib/analytics/qualifying";
+import type { QualifyingFact } from "@/lib/analytics/types";
 import { mean, median } from "@/lib/analytics/statistics";
 import { standingsMovement, constructorStandings, driverStandings } from "@/lib/analytics/standings";
 import { fmtNumber } from "@/lib/format";
-import { circuitOf, once, qualifyingFacts, results, stageFacts, type CoreResult } from "../facts";
-import { fmtCell, ofKind, type Core } from "../model";
+import { circuitOf, once, qualifyingFacts, results, sprintQualifyingFacts, stageFacts, type CoreResult } from "../facts";
+import { fmtCell, ofKind, type Core, type RecordRef } from "../model";
 import type { Cell } from "../types";
 import { brief, C, colour, dashes, factOf, heat, name, num, pickControl, placeText, raceName, raced, racesOf, roundAxis, rowsOf, seasonControl, seasonsAll, seasonsRun, STATUS, sum, table, teamOf, thing, tidy, until, yearOf } from "./base";
 import type { Control, Ctx, MatrixCell, ScreenDef, Series, Tone } from "./types";
@@ -101,14 +102,16 @@ const calendar: ScreenDef = {
     const list = inSeason(c, x);
     const win = new Map(list.filter((r) => r.session === "race" && r.finishPosition === 1).map((r) => [r.raceId, r]));
     const pole = new Map(until(qualifyingFacts(c), x.until).filter((r) => r.position === 1).map((r) => [r.raceId, r.driverId]));
+    const sprintPole = new Map(until(sprintQualifyingFacts(c), x.until).filter((r) => r.position === 1).map((r) => [r.raceId, r.driverId]));
+    const sprintWin = new Map(list.filter((r) => r.session === "sprint" && r.finishPosition === 1).map((r) => [r.raceId, r.driverId]));
     const done = races.filter((r) => win.has(r));
     const passes = done.flatMap((r) => { const l = list.filter((q) => q.raceId === r && q.session === "race" && q.overtakes != null); return l.length ? [{ label: raceName(c, r), node: r, v: [sum(l.map((q) => q.overtakes!))] }] : []; });
     const cars = done.flatMap((r) => { const a = num(factOf(c, r, "Safety cars")); const b = num(factOf(c, r, "Virtual safety cars")); return a == null && b == null ? [] : [{ label: raceName(c, r), node: r, v: [a ?? 0, b ?? 0] }]; });
     return {
       title: `Calendar ${x.year}`, sub: `${done.length} of ${races.length} rounds run`, href: `/races?season=${c.nodes[x.season].id}`, controls: seasonControl(c, x.season, seasonsAll(c)), nodes: races,
       views: [
-        { id: "table", label: "Rounds", blocks: [table([C("", "int", { tip: "Round" }), C("Race", "node"), C("Date", "date"), C("Circuit", "node"), C("Winner", "node"), C("From", "int", { tip: "Grid place of the winner" }), C("Pole", "node"), C("Sprint", "bool"), C("Rain", "bool", { tip: "Rain in the race" }), C("Safety cars", "int")],
-          races.map((r, i) => ({ node: r, color: win.has(r) ? colour(c, win.get(r)!.driverId, x.season) : null, v: [i + 1, r, c.nodes[r].t ?? null, circuitOf(c, r), win.get(r)?.driverId ?? -1, win.get(r)?.gridPosition ?? null, pole.get(r) ?? -1, factOf(c, r, "Sprint weekend"), win.has(r) ? factOf(c, r, "Rain in the race") : null, win.has(r) ? factOf(c, r, "Safety cars") : null] })))] },
+        { id: "table", label: "Rounds", blocks: [table([C("", "int", { tip: "Round" }), C("Race", "node"), C("Date", "date"), C("Circuit", "node"), C("Winner", "node"), C("From", "int", { tip: "Grid place of the winner" }), C("Pole", "node"), C("Sprint", "bool"), ...(sprintPole.size ? [C("Sprint pole", "node", { tip: "First in sprint qualifying" })] : []), ...(sprintWin.size ? [C("Sprint winner", "node")] : []), C("Rain", "bool", { tip: "Rain in the race" }), C("Safety cars", "int")],
+          races.map((r, i) => ({ node: r, color: win.has(r) ? colour(c, win.get(r)!.driverId, x.season) : null, v: [i + 1, r, c.nodes[r].t ?? null, circuitOf(c, r), win.get(r)?.driverId ?? -1, win.get(r)?.gridPosition ?? null, pole.get(r) ?? -1, factOf(c, r, "Sprint weekend"), ...(sprintPole.size ? [sprintPole.get(r) ?? -1] : []), ...(sprintWin.size ? [sprintWin.get(r) ?? -1] : []), win.has(r) ? factOf(c, r, "Rain in the race") : null, win.has(r) ? factOf(c, r, "Safety cars") : null] })))] },
         ...(passes.length ? [{ id: "passing", label: "Overtakes", blocks: [{ is: "bars" as const, f: "int" as const, title: "Overtakes in the race, all drivers together", items: passes }] }] : []),
         ...(cars.length ? [{ id: "neutral", label: "Safety cars", blocks: [{ is: "bars" as const, f: "int" as const, title: "Safety cars and virtual safety cars", keys: [{ name: "Safety car" }, { name: "Virtual" }], items: cars }] }] : []),
       ],
@@ -117,8 +120,8 @@ const calendar: ScreenDef = {
 };
 
 const race: ScreenDef = {
-  id: "race", words: ["race", "classification"], label: "Race weekend", about: "One race: classification, order, qualifying, pit stops and practice", group: "Championship", takes: { kinds: ["race"], max: 1 },
-  views: [["result", "Result"], ["order", "Order"], ["qualifying", "Qualifying"], ["pace", "Pace"], ["stops", "Pit stops"], ["practice", "Practice"], ["sprint", "Sprint"]],
+  id: "race", words: ["race", "classification"], label: "Race weekend", about: "One race: classification, order, qualifying, sprint, pit stops and practice", group: "Championship", takes: { kinds: ["race"], max: 1 },
+  views: [["result", "Result"], ["order", "Order"], ["qualifying", "Qualifying"], ["pace", "Pace"], ["stops", "Pit stops"], ["practice", "Practice"], ["sprintquali", "Sprint qualifying"], ["sprint", "Sprint"]],
   has: (c) => results(c).length > 0,
   build(c, x) {
     const every = until(results(c), x.until);
@@ -129,11 +132,13 @@ const race: ScreenDef = {
     const siblings = [...racesOf(c, season)].filter((r) => c.touching[r].length > 0);
     const controls = [pickControl(c, "node", "Race", siblings.includes(i) ? siblings : [i, ...siblings], [i])];
     const sort = (l: CoreResult[]) => [...l].sort((a, b) => (a.finishPosition ?? 99) - (b.finishPosition ?? 99) || (b.lapsCompleted ?? 0) - (a.lapsCompleted ?? 0));
-    const cls = (l: CoreResult[]) => {
+    const sprintOrder = sprintQualifyingFacts(c).filter((r) => r.raceId === i);
+    const qualified = new Map(sprintOrder.map((r) => [r.driverId, r.position]));
+    const cls = (l: CoreResult[], of?: Map<number, number>) => {
       const s = sort(l);
       const first = s[0];
-      return table([C("", "text", { tip: "Place" }), C("Driver", "node"), C("Constructor", "node"), C("Grid"), C("Gained", "int", { signed: true, best: "high" }), C("Laps"), C("Gap", "text", { tip: "Behind the winner, on the lead lap" }), C("Best lap", "lap", { best: "low" }), C("Points", "points", { bar: true })],
-        s.map((r) => ({ node: r.driverId, color: c.nodes[r.teamId]?.c, ref: r.ref, v: [placeText(r), r.driverId, r.teamId, r.gridPosition, r.finishPosition != null && r.gridPosition != null ? r.gridPosition - r.finishPosition : null, r.lapsCompleted ?? null,
+      return table([C("", "text", { tip: "Place" }), C("Driver", "node"), C("Constructor", "node"), of?.size ? C("Qualified", "int", { tip: "Place in sprint qualifying; the save keeps no grid of a sprint" }) : C("Grid"), C("Gained", "int", { signed: true, best: "high", ...(of?.size ? { tip: "Places between sprint qualifying and the finish" } : {}) }), C("Laps"), C("Gap", "text", { tip: "Behind the winner, on the lead lap" }), C("Best lap", "lap", { best: "low" }), C("Points", "points", { bar: true })],
+        s.map((r) => ({ node: r.driverId, color: c.nodes[r.teamId]?.c, ref: r.ref, v: [placeText(r), r.driverId, r.teamId, ...((from) => [from, r.finishPosition != null && from != null ? from - r.finishPosition : null])(of?.size ? (of.get(r.driverId) ?? null) : r.gridPosition), r.lapsCompleted ?? null,
           r === first ? fmtCell(r.totalTimeMs ?? null, "time") : r.finishPosition != null && r.totalTimeMs != null && first.totalTimeMs != null && r.lapsCompleted === first.lapsCompleted ? `+${((r.totalTimeMs - first.totalTimeMs) / 1000).toFixed(3)}` : r.finishPosition != null && r.lapsCompleted != null && first.lapsCompleted != null && first.lapsCompleted > r.lapsCompleted ? `+${first.lapsCompleted - r.lapsCompleted} ${first.lapsCompleted - r.lapsCompleted === 1 ? "lap" : "laps"}` : null,
           num(rowsOf(c, "results")[r.ref[1]]?.at("best")), r.points] })));
     };
@@ -144,7 +149,15 @@ const race: ScreenDef = {
     const stops = rowsOf(c, "stops").filter((r) => r.link("race") === i);
     const practice = rowsOf(c, "practice").filter((r) => r.link("race") === i);
     const dash = dashes(c, main.map((r) => r.driverId), season);
-    const lap = (d: number, stage: number) => stages.find((s) => s.driverId === d && !s.shootout && s.stage === stage)?.lapMs ?? null;
+    const lap = (d: number, stage: number, session: QualifyingSession = "race") => stages.find((s) => s.driverId === d && s.shootout === (session === "sprint") && s.stage === stage)?.lapMs ?? null;
+    /** A session by its stages; without them the last lap alone. */
+    const session = (l: (QualifyingFact & { ref: RecordRef })[], of: QualifyingSession) => {
+      const cut = stagesOf(stages, of).length > 0;
+      const Q = of === "sprint" ? "SQ" : "Q";
+      return table([C("", "int"), C("Driver", "node"), C("Constructor", "node"), ...(cut ? [1, 2, 3].map((n) => C(`${Q}${n}`, "lap", { best: "low" as const })) : [C("Best lap", "lap", { best: "low" as const })]), C("To the first", "num", { unit: "%", signed: true, tip: "Lap of the last stage against that of the first in the order" })],
+        l.map((q) => ({ node: q.driverId, color: c.nodes[q.teamId]?.c, ref: q.ref, v: [q.position, q.driverId, q.teamId, ...(cut ? [1, 2, 3].map((n) => lap(q.driverId, n, of)) : [q.bestLapMs ?? null]), q.bestLapMs != null && l[0].bestLapMs != null ? (q.bestLapMs / l[0].bestLapMs - 1) * 100 : null] })),
+        of === "sprint" ? "The order is that of the last stage a driver took part in; the save keeps no list of its own for it." : undefined);
+    };
     const best = main.flatMap((r) => { const v = num(rowsOf(c, "results")[r.ref[1]]?.at("best")); return v == null ? [] : [{ r, v }]; }).sort((a, b) => a.v - b.v);
     if (!main.length && !quali.length && !practice.length) return { title: c.nodes[i].n, sub: "Not run yet", href: c.nodes[i].href, controls, views: [{ id: "result", label: "Result", blocks: [{ is: "figures", items: (c.nodes[i].facts ?? []).filter(([, v]) => v != null).map(([l, v, f]) => ({ label: l, value: fmtCell(v, f) })) }] }], nodes: [i] };
     const podium = main.slice(0, 3).map((r, k) => ({ label: ["Winner", "Second", "Third"][k], value: brief(c, r.driverId), sub: name(c, r.teamId), node: r.driverId }));
@@ -154,8 +167,7 @@ const race: ScreenDef = {
       views: [
         ...(main.length ? [{ id: "result", label: "Result", blocks: [{ is: "figures" as const, items: [...podium, { label: "Safety cars", value: fact("Safety cars") }, { label: "Rain", value: fact("Rain in the race") }] }, cls(all.filter((r) => r.session === "race"))] },
           { id: "order", label: "Order", blocks: [{ is: "lines" as const, title: "From the grid to the finish", x: [...(quali.length ? [{ label: "Qualifying", short: "Qualifying" }] : []), { label: "Grid", short: "Grid" }, { label: "Finish", short: "Finish" }], y: { label: "Place", f: "int" as const, places: true }, series: main.map((r, k) => ({ ...thing(c, r.driverId, season), dash: dash[k], v: [...(quali.length ? [quali.find((q) => q.driverId === r.driverId)?.position ?? null] : []), r.gridPosition, r.finishPosition] })), note: "A line that ends early retired or was not classified." }] }] : []),
-        ...(quali.length ? [{ id: "qualifying", label: "Qualifying", blocks: [table([C("", "int"), C("Driver", "node"), C("Constructor", "node"), ...(stages.length ? [C("Q1", "lap", { best: "low" as const }), C("Q2", "lap", { best: "low" as const }), C("Q3", "lap", { best: "low" as const })] : [C("Best lap", "lap", { best: "low" as const })]), C("To pole", "num", { unit: "%", signed: true, tip: "Lap of the last stage against the pole lap" })],
-          quali.map((q) => ({ node: q.driverId, color: c.nodes[q.teamId]?.c, ref: q.ref, v: [q.position, q.driverId, q.teamId, ...(stages.length ? [lap(q.driverId, 1), lap(q.driverId, 2), lap(q.driverId, 3)] : [q.bestLapMs ?? null]), q.bestLapMs != null && quali[0].bestLapMs != null ? (q.bestLapMs / quali[0].bestLapMs - 1) * 100 : null] })))] }] : []),
+        ...(quali.length ? [{ id: "qualifying", label: "Qualifying", blocks: [session(quali, "race")] }] : []),
         ...(best.length ? [{ id: "pace", label: "Pace", blocks: [{ is: "bars" as const, f: "num" as const, unit: "%", title: "Best race lap behind the fastest of the race", items: best.map(({ r, v }) => ({ label: brief(c, r.driverId), node: r.driverId, color: c.nodes[r.teamId]?.c, v: [(v / best[0].v - 1) * 100], text: fmtCell(v, "lap") })) }] }] : []),
         ...(stops.length ? [{ id: "stops", label: "Pit stops", blocks: [table([C("Driver", "node"), C("Constructor", "node"), C("Stop"), C("In lap"), C("Stationary", "sec", { best: "low", bar: true }), C("Lost to an incident", "sec")],
           [...stops].sort((a, b) => (num(a.at("duration")) ?? 0) - (num(b.at("duration")) ?? 0)).map((r) => ({ node: r.link("driver"), color: c.nodes[r.link("team")]?.c, ref: r.ref, v: [r.link("driver"), r.link("team"), r.at("stop"), r.at("lap"), r.at("duration"), r.at("delay") || null] })))] }] : []),
@@ -164,7 +176,8 @@ const race: ScreenDef = {
           const n = Math.max(...practice.map((r) => num(r.at("session")) ?? 0));
           return table([C("Driver", "node"), C("Constructor", "node"), ...[1, 2, 3].slice(0, n).map((k) => C(`FP${k}`, "lap", { best: "low" as const })), C("Laps", "int", { best: "high" })], by.map((r) => ({ node: r.d, color: c.nodes[r.l[0].link("team")]?.c, v: [r.d, r.l[0].link("team"), ...r.laps.slice(0, n), sum(r.l.map((q) => num(q.at("laps")) ?? 0))] })));
         })()] }] : []),
-        ...(sprint.length ? [{ id: "sprint", label: "Sprint", blocks: [cls(sprint)] }] : []),
+        ...(sprintOrder.length ? [{ id: "sprintquali", label: "Sprint qualifying", blocks: [session(sprintOrder, "sprint")] }] : []),
+        ...(sprint.length ? [{ id: "sprint", label: "Sprint", blocks: [cls(sprint, qualified)] }] : []),
       ],
     };
   },
@@ -173,28 +186,34 @@ const race: ScreenDef = {
 /** Share of the sessions in which the last stage was reached. */
 const share = ([a, b, z]: readonly [number, number, number]) => (a + b + z ? z / (a + b + z) : null);
 const qualifying: ScreenDef = {
-  id: "qualifying", words: ["qualifying pace", "qualifying"], label: "Qualifying", about: "Gaps to pole, to the stage best and to the teammate", group: "Analysis", season: true,
+  id: "qualifying", words: ["qualifying pace", "qualifying"], label: "Qualifying", about: "Gaps to pole, to the stage best and to the teammate, also of sprint qualifying", group: "Analysis", season: true,
+  words2: { sprint: ["session", "sprint"], "sprint qualifying": ["session", "sprint"] },
   views: [["table", "Table"], ["gaps", "Gap to pole"], ["mates", "Teammates"], ["stages", "Stages"]],
   has: (c) => qualifyingFacts(c).length > 0,
   build(c, x) {
-    const q = until(qualifyingFacts(c), x.until).filter((r) => r.seasonId === x.season);
+    const sprints = until(sprintQualifyingFacts(c), x.until).filter((r) => r.seasonId === x.season);
+    const of: QualifyingSession = x.opt("session") === "sprint" && sprints.length ? "sprint" : "race";
+    const q: (QualifyingFact & { ref: RecordRef; day: number })[] = of === "sprint" ? sprints : until(qualifyingFacts(c), x.until).filter((r) => r.seasonId === x.season);
     if (!q.length) return null;
-    const st = until(stageFacts(c), x.until).filter((r) => r.seasonId === x.season);
+    const Q = of === "sprint" ? "SQ" : "Q";
+    // From here on only one of the two sessions is in hand, so that the rest need not tell them apart.
+    const st = stagesOf(until(stageFacts(c), x.until).filter((r) => r.seasonId === x.season), of);
     const drivers = [...new Set(q.map((r) => r.driverId))];
-    const mateOf = (d: number) => { const own = st.filter((s) => s.driverId === d && !s.shootout); const n = new Map<number, number>(); for (const s of own) for (const m of st) if (m.raceId === s.raceId && m.teamId === s.teamId && m.driverId !== d && !m.shootout) n.set(m.driverId, (n.get(m.driverId) ?? 0) + 1); return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? -1; };
-    const rows = drivers.map((d) => { const mate = mateOf(d); const gaps = mate >= 0 ? teammateGaps(d, mate, st) : []; return { d, mate, place: mean(q.filter((r) => r.driverId === d).map((r) => r.position)), poles: q.filter((r) => r.driverId === d && r.position === 1).length, pole: medianGap(poleGaps(d, q)), stage: medianGap(stageGaps(d, st)), gap: medianGap(gaps), won: gaps.filter((g) => g.gapPct < 0).length, of: gaps.length, q3: share(stageRates(d, st)) }; }).sort((a, b) => (a.place ?? 99) - (b.place ?? 99));
+    const mateOf = (d: number) => { const own = st.filter((s) => s.driverId === d); const n = new Map<number, number>(); for (const s of own) for (const m of st) if (m.raceId === s.raceId && m.teamId === s.teamId && m.driverId !== d) n.set(m.driverId, (n.get(m.driverId) ?? 0) + 1); return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? -1; };
+    const rows = drivers.map((d) => { const mate = mateOf(d); const gaps = mate >= 0 ? teammateGaps(d, mate, st, of) : []; return { d, mate, place: mean(q.filter((r) => r.driverId === d).map((r) => r.position)), poles: q.filter((r) => r.driverId === d && r.position === 1).length, pole: medianGap(poleGaps(d, q)), stage: medianGap(stageGaps(d, st, of)), gap: medianGap(gaps), won: gaps.filter((g) => g.gapPct < 0).length, of: gaps.length, q3: share(stageRates(d, st, of)) }; }).sort((a, b) => (a.place ?? 99) - (b.place ?? 99));
     const races = [...new Set(q.map((r) => r.raceId))].sort((a, b) => (c.nodes[a].t ?? "").localeCompare(c.nodes[b].t ?? ""));
     const dash = dashes(c, rows.map((r) => r.d), x.season);
     const known = seasonsRun(c).filter((s) => qualifyingFacts(c).some((r) => r.seasonId === s));
     const axis = roundAxis(c, races);
     return {
-      title: `Qualifying ${x.year}`, sub: `${races.length} sessions stored`, href: `/qualifying?season=${c.nodes[x.season].id}`, controls: seasonControl(c, x.season, known), refs: refsOf(q),
+      title: `${of === "sprint" ? "Sprint qualifying" : "Qualifying"} ${x.year}`, sub: `${races.length} ${races.length === 1 ? "session" : "sessions"} stored`, href: `/qualifying?season=${c.nodes[x.season].id}${of === "sprint" ? "&session=sprint" : ""}`,
+      controls: [...seasonControl(c, x.season, known), ...(sprints.length ? [{ id: "session", label: "Session", value: of, options: [["race", "Qualifying"], ["sprint", "Sprint qualifying"]] as [string, string][] }] : [])], refs: refsOf(q),
       views: [
-        { id: "table", label: "Table", blocks: [table([C("Driver", "node"), C("Constructor", "node"), C("Average place", "num", { best: "low" }), C("Poles", "int", { best: "high" }), C("To pole", "num", { unit: "%", best: "low", tip: "Median gap, from three sessions on" }), C("To stage best", "num", { unit: "%", best: "low", tip: "Median gap to the best lap of the same stage" }), C("Teammate", "node"), C("Ahead", "text", { tip: "Sessions ahead of the teammate" }), C("To teammate", "num", { unit: "%", signed: true, tip: "Median; below zero is faster" }), C("Reached Q3", "share")],
+        { id: "table", label: "Table", blocks: [table([C("Driver", "node"), C("Constructor", "node"), C("Average place", "num", { best: "low" }), C(of === "sprint" ? "First" : "Poles", "int", { best: "high" }), C("To pole", "num", { unit: "%", best: "low", tip: "Median gap, from three sessions on" }), C("To stage best", "num", { unit: "%", best: "low", tip: "Median gap to the best lap of the same stage" }), C("Teammate", "node"), C("Ahead", "text", { tip: "Sessions ahead of the teammate" }), C("To teammate", "num", { unit: "%", signed: true, tip: "Median; below zero is faster" }), C(`Reached ${Q}3`, "share")],
           rows.map((r) => ({ node: r.d, color: colour(c, r.d, x.season), v: [r.d, teamOf(c, r.d, x.season), r.place, r.poles, r.pole, r.stage, r.mate, r.of ? `${r.won} of ${r.of}` : null, r.gap, st.length ? r.q3 : null] })))] },
         { id: "gaps", label: "Gap to pole", blocks: [{ is: "lines", x: axis, y: { label: "Behind the pole lap", f: "num", unit: "%", places: true }, series: rows.map((r, i) => { const g = new Map(poleGaps(r.d, q).map((v) => [v.round, v.gapPct])); return { ...thing(c, r.d, x.season), dash: dash[i], quiet: i >= 5, v: races.map((race) => g.get(q.find((v) => v.raceId === race)!.round) ?? null) }; }) }] },
         { id: "mates", label: "Teammates", blocks: [{ is: "bars", f: "num", unit: "%", signed: true, title: "Median gap to the teammate; to the left is faster", items: rows.filter((r) => r.gap != null).sort((a, b) => a.gap! - b.gap!).map((r) => ({ label: brief(c, r.d), node: r.d, color: colour(c, r.d, x.season), v: [r.gap!], text: `against ${brief(c, r.mate)}, ahead ${r.won} of ${r.of}` })) }] },
-        ...(st.length ? [{ id: "stages", label: "Stages", blocks: [{ is: "bars" as const, f: "int" as const, title: "Sessions by the last stage reached", keys: [{ name: "Q3" }, { name: "Q2" }, { name: "Q1" }], items: rows.map((r) => { const last = [...Map.groupBy(st.filter((s) => s.driverId === r.d && !s.shootout), (s) => s.raceId).values()].map((l) => Math.max(...l.map((s) => s.stage))); return { label: brief(c, r.d), node: r.d, color: colour(c, r.d, x.season), v: [3, 2, 1].map((n) => last.filter((s) => s === n).length) }; }) }] }] : []),
+        ...(st.length ? [{ id: "stages", label: "Stages", blocks: [{ is: "bars" as const, f: "int" as const, title: "Sessions by the last stage reached", keys: [{ name: `${Q}3` }, { name: `${Q}2` }, { name: `${Q}1` }], items: rows.map((r) => { const last = [...Map.groupBy(st.filter((s) => s.driverId === r.d), (s) => s.raceId).values()].map((l) => Math.max(...l.map((s) => s.stage))); return { label: brief(c, r.d), node: r.d, color: colour(c, r.d, x.season), v: [3, 2, 1].map((n) => last.filter((s) => s === n).length) }; }) }] }] : []),
       ],
     };
   },

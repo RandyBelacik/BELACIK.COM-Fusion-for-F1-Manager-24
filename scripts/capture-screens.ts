@@ -3,7 +3,9 @@
  * that captures are never edited by hand and never show a real save.
  *
  *   npm run build && npm run db:seed-fixture && npm start
- *   npx tsx scripts/capture-screens.ts http://localhost:3000 <private link id>
+ *   npx tsx scripts/capture-screens.ts http://localhost:3000 <private link id> [file,globe]
+ *
+ * The last part names single captures to take again; the rest stays as it is.
  *
  * Needs Playwright with Chromium installed globally or in node_modules; it is not a dependency of the project.
  */
@@ -35,7 +37,7 @@ const SHOTS: Record<string, Shot> = {
   gap: { path: "team", size: [1440, 1000], phone: [390, 900], clip: "#points-gap", phoneClip: true, readme: "gap" },
 };
 const OUT = "src/app/(site)/screens";
-const [base, openId] = process.argv.slice(2);
+const [base, openId, only] = process.argv.slice(2);
 if (!base || !openId) throw new Error("Usage: tsx scripts/capture-screens.ts <base url> <private link id>");
 // The parts used here; the package is resolved at run time, so its types are not available to the project.
 type Page = {
@@ -83,7 +85,7 @@ const save = join(tmpdir(), "fusion-test-career.sav");
 writeFileSync(save, wrapAsGvas(await buildSyntheticDb({ withSprint: true })));
 
 mkdirSync(OUT, { recursive: true });
-for (const [name, s] of Object.entries(SHOTS)) {
+for (const [name, s] of Object.entries(SHOTS).filter(([n]) => !only || only.split(",").includes(n))) {
   const url = base + s.path.replace(/^season/, season).replace(/^race$/, race).replace(/^team$/, team).replace(/node=driver$/, `node=driver:${leader}`).replace(/leader$/, leader!);
   const take = async ([width, height]: [number, number], clip?: string) => {
     await page.setViewportSize({ width, height });

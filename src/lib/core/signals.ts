@@ -1,5 +1,5 @@
 import { longest } from "./about";
-import { circuitOf, first, finished, results, standings } from "./facts";
+import { circuitOf, first, finished, results, sprintQualifyingFacts, standings } from "./facts";
 import { col, day, fmtCell, recordDay, type Core, type RecordRef } from "./model";
 import type { Cell, RecordSet } from "./types";
 
@@ -54,6 +54,14 @@ export function signals(c: Core): Signal[] {
       const { top, same, more } = first([...Map.groupBy(wet, (x) => x.r[0] as number)].sort((a, b) => b[1].length - a[1].length), (x) => x[1].length);
       if (top)
       out.push({ id: "wet", title: "Wins in the rain", text: `${name(top[0])} took ${top[1].length} of ${wet.length} wet ${wet.length === 1 ? "race" : "races"}${more}`, value: `${top[1].length}/${wet.length}`, nodes: same.flatMap((t) => [t[0], ...t[1].map((x) => x.r[2] as number)]), refs: wet.map((x) => x.ref), line: "wins in the rain", rule: "Main races with the rain flag set, by winner." });
+    }
+
+    // First places in sprint qualifying.
+    const poles = sprintQualifyingFacts(c).filter((q) => q.position === 1);
+    if (poles.length >= 2) {
+      const { top, same, more } = first([...Map.groupBy(poles, (q) => q.driverId)].sort((a, b) => b[1].length - a[1].length || a[1][0].day - b[1][0].day), (x) => x[1].length);
+      if (top && top[1].length > 1)
+        out.push({ id: "sprint", title: "Fastest before the sprints", text: `${name(top[0])} was first in ${top[1].length} of ${poles.length} sprint qualifying sessions${more}`, value: `${top[1].length}/${poles.length}`, nodes: same.flatMap((t) => [t[0], ...t[1].map((q) => q.raceId)]), refs: same.flatMap((t) => t[1].map((q) => q.ref)), line: "most sprint poles", rule: "First places in the last stage of sprint qualifying, by driver. At least two of them." });
     }
 
     // Teammates: who is ahead most clearly, both classified, same constructor, same race.

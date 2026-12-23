@@ -7,6 +7,10 @@ export function drop(files: File[]) {
   waiting = files;
   window.dispatchEvent(new Event(DROPPED));
 }
+/** Hands a save to the page that is opened next. The page in view is not told, or it would take the file back. */
+export function handOver(files: File[]) {
+  waiting = files;
+}
 export function takeDropped(): File[] {
   const files = waiting;
   waiting = [];

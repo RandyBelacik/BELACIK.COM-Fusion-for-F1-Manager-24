@@ -1,15 +1,16 @@
 import { formText } from "@/components/layout/profile-hero";
 import { StatTable } from "@/components/tables/stat-table";
-import { raceGaps, type QualifyingFact, type ResultFact } from "@/lib/analytics";
+import { orderFromStages, raceGaps, type QualifyingFact, type ResultFact, type StageFact } from "@/lib/analytics";
 import type { SeasonSummary, TeamRow } from "@/services/data";
 import type { getDriverExtended } from "@/services/extended";
 
 /** Every race weekend of a driver in the career, one row each. */
-export function DriverWeekends({ driverId, seasons, results, qualifying, races, teams, practice }: { driverId: number; seasons: SeasonSummary[]; results: ResultFact[]; qualifying: QualifyingFact[]; races: Map<number, { name: string }>; teams: Map<number, TeamRow>; practice: Awaited<ReturnType<typeof getDriverExtended>>["practice"] }) {
+export function DriverWeekends({ driverId, seasons, results, qualifying, stages, races, teams, practice }: { driverId: number; seasons: SeasonSummary[]; results: ResultFact[]; qualifying: QualifyingFact[]; stages: StageFact[]; races: Map<number, { name: string }>; teams: Map<number, TeamRow>; practice: Awaited<ReturnType<typeof getDriverExtended>>["practice"] }) {
   const years = new Map(seasons.map((s) => [s.id, s.year]));
   const main = results.filter((r) => r.driverId === driverId && r.session === "race").reverse();
   const sprints = new Map(results.filter((r) => r.driverId === driverId && r.session === "sprint").map((r) => [r.raceId, r]));
   const quali = new Map(qualifying.filter((q) => q.driverId === driverId).map((q) => [q.raceId, q]));
+  const sq = new Map(orderFromStages(stages, "sprint").filter((q) => q.driverId === driverId).map((q) => [q.raceId, q.position]));
   const gaps = new Map(raceGaps(driverId, results).map((g) => [g.raceId, g]));
   const laps = new Map<number, number>();
   for (const p of practice) laps.set(p.raceId, (laps.get(p.raceId) ?? 0) + (p.laps ?? 0));
@@ -34,6 +35,7 @@ export function DriverWeekends({ driverId, seasons, results, qualifying, races, 
         { key: "gain", label: "+/−", format: "signed", title: "Places between grid and finish" },
         ...(main.some((r) => r.targetPosition != null) ? [{ key: "target", label: "Target", align: "right" as const, firstDir: "asc" as const, priority: 3 as const, title: "Finishing position the race sponsor asked for. ✓ means met, by the game's own count." }] : []),
         { key: "gap", label: "To winner per lap, s", format: "sec2", firstDir: "asc", priority: 2 },
+        ...(sq.size ? [{ key: "sq", label: "Sprint qualified", format: "int" as const, firstDir: "asc" as const, mute: true, priority: 3 as const, title: "Place in sprint qualifying" }] : []),
         { key: "sprint", label: "Sprint", format: "int", firstDir: "asc", mute: true, priority: 3 },
         { key: "points", label: "Pts", format: "points", strong: true, title: "Race and sprint" },
       ]}
@@ -56,6 +58,7 @@ export function DriverWeekends({ driverId, seasons, results, qualifying, races, 
             gain: gain == null ? null : { v: gain, tone: gain > 0 ? "pos" : gain < 0 ? "neg" : "mute" },
             target: r.targetPosition == null ? null : { v: r.targetPosition, t: `${r.targetMet ? "✓ " : ""}P${r.targetPosition}`, tone: r.targetMet ? "pos" : "mute", title: r.targetMet ? "Met" : "Missed" },
             gap: gaps.get(r.raceId)?.gapPerLapMs ?? null,
+            sq: sq.get(r.raceId) ?? null,
             sprint: s ? (s.finishPosition ?? { v: null, t: formText(s), tone: "neg" }) : null,
             points: r.points + (s?.points ?? 0),
           },

@@ -6,8 +6,8 @@ import { DumbbellRows } from "@/components/charts/rows";
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
-import { pickTab, Tabs } from "@/components/ui/tabs";
-import { mean, medianGap, poleGaps, QUALIFYING_MIN, qualifyingTrend, stageGaps, stageRates, teammateGaps } from "@/lib/analytics";
+import { pickTab, SegmentLinks, Tabs } from "@/components/ui/tabs";
+import { mean, medianGap, orderFromStages, poleGaps, QUALIFYING_MIN, qualifyingTrend, stageGaps, stageRates, stagesOf, teammateGaps, type QualifyingSession } from "@/lib/analytics";
 import { driverName, fmtSigned } from "@/lib/format";
 import { resolveSeason } from "@/services/data";
 import { seasonOverview } from "@/services/views";
@@ -44,9 +44,23 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
     );
   }
   const tab = pickTab(TABS, sp.tab);
-  const { qualifying, stages, driverTable, teamTable, raceList, short } = await seasonOverview(season);
+  const { qualifying: main, stages, driverTable, teamTable, raceList, short } = await seasonOverview(season);
+  // The two sessions of a sprint weekend are read apart: one page, one switch.
+  const sprints = orderFromStages(stages, "sprint");
+  const session: QualifyingSession = sp.session === "sprint" && sprints.length ? "sprint" : "race";
+  const isSprint = session === "sprint";
+  const qualifying = isSprint ? sprints : main;
+  const Q = isSprint ? "SQ" : "Q";
+  const at = (t: string, s: QualifyingSession) => `/qualifying?${new URLSearchParams({ season: String(season.id), ...(s === "sprint" ? { session: s } : {}), ...(t === "summary" ? {} : { tab: t }) })}`;
   const sessions = [...new Set(qualifying.map((q) => q.round))].sort((a, b) => a - b);
-  const header = <PageHeader title={`${season.year} qualifying`} description={sessions.length ? `${sessions.length} sessions, sprint shootouts not included` : undefined} />;
+  const sprintRounds = new Set(sprints.map((q) => q.raceId)).size;
+  const header = (
+    <PageHeader
+      title={`${season.year} ${isSprint ? "sprint qualifying" : "qualifying"}`}
+      description={sessions.length ? `${sessions.length} ${sessions.length === 1 ? "session" : "sessions"}${isSprint ? ", setting the grid of a sprint each" : ""}` : undefined}
+      actions={sprints.length ? <SegmentLinks label="Session" current={session} href={(s) => at(tab, s as QualifyingSession)} items={[{ id: "race", label: "Qualifying" }, { id: "sprint", label: "Sprint qualifying", count: sprintRounds }]} /> : undefined}
+    />
+  );
   if (!sessions.length) {
     return (
       <>
@@ -59,7 +73,7 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
   }
   const timed = qualifying.some((q) => q.bestLapMs);
   const drivers = driverTable.filter((d) => qualifying.some((q) => q.driverId === d.key));
-  const byStage = stages.some((s) => !s.shootout);
+  const byStage = stagesOf(stages, session).length > 0;
   const nameOf = (round: number) => raceList.find((r) => r.race.round === round)?.race.name ?? `Round ${round}`;
   /** The teammate met most often in qualifying. */
   const mateOf = (id: number) => {
@@ -72,17 +86,17 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
   return (
     <>
       {header}
-      <Tabs items={TABS} current={tab} label="Qualifying" href={(t) => `/qualifying?season=${season.id}${t === "summary" ? "" : `&tab=${t}`}`} />
+      <Tabs items={TABS} current={tab} label="Qualifying" href={(t) => at(t, session)} />
       <div className="mt-4">
         {tab === "summary" && (
           <StatTable
-            id="qualifying-drivers"
+            id={isSprint ? "sprint-qualifying-drivers" : "qualifying-drivers"}
             level="primary"
-            title="One-lap pace"
+            title={isSprint ? "One-lap pace before the sprint" : "One-lap pace"}
             noun={["driver", "drivers"]}
             sort={{ key: timed ? "pole" : "avg", dir: "asc" }}
             actions={[{ label: "Compare", href: "/compare/drivers?ids=", min: 2, max: 4 }]}
-            source={`Calculated from stored laps; medians from at least ${QUALIFYING_MIN} sessions. Percentages, because circuits differ in length: 0.5 % is about 0.4 s on a lap of 80 s. Teammates are compared on the last stage both reached. The car is part of every value except the teammate gap.`}
+            source={`${isSprint ? "The order is that of the last stage reached, because the save keeps no list of its own for this session. " : ""}Calculated from stored laps; medians from at least ${QUALIFYING_MIN} sessions. Percentages, because circuits differ in length: 0.5 % is about 0.4 s on a lap of 80 s. Teammates are compared on the last stage both reached. The car is part of every value except the teammate gap.`}
             columns={[
               { key: "driver", label: "Driver" },
               { key: "team", label: "Constructor", mute: true, priority: 3 },
@@ -92,11 +106,11 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
               ...(byStage ? [{ key: "vs", label: "To teammate, %", format: "signed2" as const, firstDir: "asc" as const, title: "Median gap to the teammate; negative means faster" }] : []),
               { key: "ahead", label: "Ahead", align: "right" as const, title: "Sessions qualified ahead of the teammate, of those they shared", priority: 2 },
               { key: "avg", label: "Avg. position", format: "dec1", better: "low" },
-              { key: "poles", label: "Poles", format: "int", better: "high" },
+              { key: "poles", label: isSprint ? "Fastest" : "Poles", format: "int", better: "high", title: isSprint ? "Sessions finished first" : undefined },
               ...(byStage
                 ? [
-                    { key: "q3", label: "Reached Q3", format: "pct" as const, better: "high" as const, priority: 3 as const },
-                    { key: "q1", label: "Out in Q1", format: "pct" as const, better: "low" as const, hidden: true },
+                    { key: "q3", label: `Reached ${Q}3`, format: "pct" as const, better: "high" as const, priority: 3 as const },
+                    { key: "q1", label: `Out in ${Q}1`, format: "pct" as const, better: "low" as const, hidden: true },
                   ]
                 : []),
               { key: "n", label: "Sessions", format: "int", mute: true, hidden: true },
@@ -108,8 +122,8 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
                 const m = qualifying.find((x) => x.driverId === mate && x.raceId === q.raceId && x.teamId === q.teamId);
                 return m ? [q.position < m.position] : [];
               });
-              const [q1, , q3] = stageRates(d.key, stages);
-              const vs = mate == null ? null : medianGap(teammateGaps(d.key, mate, stages));
+              const [q1, , q3] = stageRates(d.key, stages, session);
+              const vs = mate == null ? null : medianGap(teammateGaps(d.key, mate, stages, session));
               const n = mine.length;
               return {
                 id: d.key,
@@ -118,7 +132,7 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
                   driver: { v: driverName(d.driver), color: d.team?.color ?? null },
                   team: d.team?.name ?? null,
                   pole: medianGap(poleGaps(d.key, qualifying)),
-                  stage: medianGap(stageGaps(d.key, stages)),
+                  stage: medianGap(stageGaps(d.key, stages, session)),
                   mate: mate == null ? null : (short.get(mate) ?? null),
                   vs: vs == null ? null : { v: vs, tone: vs < 0 ? "pos" : vs > 0 ? "neg" : undefined },
                   ahead: shared.length ? { v: shared.filter(Boolean).length / shared.length, t: `${shared.filter(Boolean).length} of ${shared.length}` } : null,
@@ -134,7 +148,7 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
         )}
         {tab === "rounds" && (
           <StatTable
-            id="qualifying-rounds"
+            id={isSprint ? "sprint-qualifying-rounds" : "qualifying-rounds"}
             level="primary"
             title={byStage ? "Gap to the best lap of the stage, %" : "Qualifying position"}
             noun={["driver", "drivers"]}
@@ -150,7 +164,7 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
               ...sessions.map((r) => ({ key: `r${r}`, label: `R${r}`, format: byStage ? ("dec2" as const) : ("int" as const), firstDir: "asc" as const, title: nameOf(r) })),
             ]}
             rows={drivers.map((d) => {
-              const gaps = stageGaps(d.key, stages);
+              const gaps = stageGaps(d.key, stages, session);
               return {
                 id: d.key,
                 href: `/drivers/${d.key}?season=${season.id}&tab=season`,
@@ -162,7 +176,7 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
                       const g = gaps.find((x) => x.round === r);
                       const q = qualifying.find((x) => x.round === r && x.driverId === d.key);
                       if (!byStage) return [`r${r}`, q?.position ?? null];
-                      return [`r${r}`, g ? { v: g.gapPct, heat: heat(g.gapPct), title: `${nameOf(r)}: P${q?.position ?? "?"}, last lap in Q${g.stage}` } : null];
+                      return [`r${r}`, g ? { v: g.gapPct, heat: heat(g.gapPct), title: `${nameOf(r)}: P${q?.position ?? "?"}, last lap in ${Q}${g.stage}` } : null];
                     }),
                   ),
                 },
@@ -173,25 +187,27 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
         {tab === "constructors" &&
           (byStage ? (
             <div className="space-y-6">
-            <PaceChange teams={teamTable.map((t) => ({ key: t.key, name: t.team.name, color: t.team.color, rounds: qualifyingTrend(t.key, stages).rounds }))} seasonId={season.id} />
+            <PaceChange teams={teamTable.map((t) => ({ key: t.key, name: t.team.name, color: t.team.color, rounds: qualifyingTrend(t.key, stages, session).rounds }))} seasonId={season.id} />
             <StatTable
-              id="qualifying-teams"
+              id={isSprint ? "sprint-qualifying-teams" : "qualifying-teams"}
               title="Car pace over the season"
-              subtitle="Best Q1 lap of the team against the median team"
+              subtitle={`Best ${Q}1 lap of the team against the median team`}
               noun={["constructor", "constructors"]}
               sort={{ key: "late", dir: "asc" }}
-              source="Q1 is used because every car runs in it. Negative means faster than the median team. The change compares the last five rounds with the first five and needs eight rounds; it shows development and circuits together, not the effect of single parts."
+              source={`${Q}1 is used because every car runs in it. Negative means faster than the median team. ${isSprint ? "A season has too few sprints for a change over the season; the value is the median of all of them." : "The change compares the last five rounds with the first five and needs eight rounds; it shows development and circuits together, not the effect of single parts."}`}
               columns={[
                 { key: "team", label: "Constructor" },
-                { key: "early", label: "First five, %", format: "signed2", firstDir: "asc", title: "Median of the first five rounds" },
-                { key: "late", label: "Last five, %", format: "signed2", better: "low", title: "Median of the last five rounds" },
-                { key: "change", label: "Change", format: "signed2", firstDir: "asc", title: "Percentage points; negative means the car gained on the field" },
-                { key: "slope", label: "Per round", format: "signed3", firstDir: "asc", priority: 2, title: "Median of all pairwise slopes, percentage points per round" },
+                ...(isSprint ? [{ key: "late", label: "To the median team, %", format: "signed2" as const, better: "low" as const, title: `Median of the season, from ${QUALIFYING_MIN} sessions on` }] : [
+                  { key: "early", label: "First five, %", format: "signed2" as const, firstDir: "asc" as const, title: "Median of the first five rounds" },
+                  { key: "late", label: "Last five, %", format: "signed2" as const, better: "low" as const, title: "Median of the last five rounds" },
+                  { key: "change", label: "Change", format: "signed2" as const, firstDir: "asc" as const, title: "Percentage points; negative means the car gained on the field" },
+                  { key: "slope", label: "Per round", format: "signed3" as const, firstDir: "asc" as const, priority: 2 as const, title: "Median of all pairwise slopes, percentage points per round" },
+                ]),
                 { key: "best", label: "Best round", priority: 3, mute: true },
-                { key: "n", label: "Sessions", format: "int", mute: true, hidden: true },
+                { key: "n", label: "Sessions", format: "int", mute: true, hidden: !isSprint },
               ]}
               rows={teamTable.map((t) => {
-                const trend = qualifyingTrend(t.key, stages);
+                const trend = qualifyingTrend(t.key, stages, session);
                 const enough = trend.rounds.length >= 8;
                 const med = (xs: { gapPct: number }[]) => medianGap(xs);
                 const best = [...trend.rounds].sort((a, b) => a.gapPct - b.gapPct)[0];

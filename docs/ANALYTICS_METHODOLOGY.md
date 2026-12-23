@@ -75,13 +75,14 @@ A start is a main-race result other than did not start; sprints are not starts. 
 
 ## Qualifying
 
-Percentages of the lap time, because circuits differ in length: 0.5 % is 0.4 s on a lap of 80 s. Sprint shootouts are separate sessions and never mixed in. The game deletes qualifying when a season ends, so past seasons have it only when a save from that season was imported.
+Percentages of the lap time, because circuits differ in length: 0.5 % is 0.4 s on a lap of 80 s. Sprint qualifying is a session of its own: the same measures, shown apart and never mixed in. The game deletes qualifying when a season ends, so past seasons have it only when a save from that season was imported.
 
 | Metric | Calculation | Unit | How to read it | Without data | Code |
 |---|---|---|---|---|---|
 | Gap to pole | Own lap in the last stage reached ÷ pole lap − 1; the season value is the median. | % | The track is usually faster in Q3, so drivers out in Q1 look slower than they are. Use the gap to the stage best for them. | Median from 3 sessions on. | `poleGaps, medianGap` |
 | Gap to stage best | Own lap in the last stage reached ÷ best lap of the same stage − 1. | % | Same conditions for both laps. | Median from 3 sessions on. | `stageGaps` |
 | Gap to teammate | Own lap ÷ teammate's lap − 1 in the last stage in which both set a lap. | % | Negative is faster. The nearest thing to a comparison of drivers, because the car is the same model. | Races in which exactly these two drove for the team; median from 3 on. | `teammateGaps` |
+| Order of sprint qualifying | Place in the last stage a driver took part in (SQ1, SQ2 or SQ3), with the lap of that stage. | place | The save keeps the stages but no final list of this session. For the qualifying of the race it keeps both, and there the same rule gives the stored list. | No value without stored stages. The grid of a sprint is not in the save, so a penalty before the sprint cannot be seen. | `orderFromStages` |
 | Car pace over the season | Best Q1 lap of a team ÷ median of all teams' best Q1 laps − 1. Change: median of the last five rounds − median of the first five. | % | Q1, because every car runs in it. The change contains development and circuits together and is not the effect of a single part. | The change needs eight rounds. The slope per round is the median of all pairwise slopes (Theil–Sen), from five rounds on. | `qualifyingTrend` |
 
 ## Head to head
@@ -160,6 +161,9 @@ One value per driver and completed round. Stored values are read from the save, 
 | Gap to stage best | Calculated | % | (lap in the driver's last qualifying stage ÷ best lap of that same stage − 1) × 100. Same track conditions for both laps, unlike the gap to pole. |
 | Gap to teammate | Calculated | % | (driver's lap ÷ teammate's lap − 1) × 100, both from the last stage in which the two set a lap. Below zero = faster than the teammate. |
 | Qualifying stage reached | Stored | stage | Last qualifying stage the driver took part in: 1, 2 or 3. |
+| Sprint qualifying position | Calculated | pos | Place in the last stage of sprint qualifying the driver took part in. The save keeps the stages of this session, not a final list. Only rounds with a sprint have a value. |
+| Sprint qualifying gap | Calculated | % | (lap in the driver's last stage of sprint qualifying ÷ best lap of that same stage − 1) × 100. Only rounds with a sprint have a value. |
+| Sprint finish | Stored | pos | Classified finishing position of the sprint as stored by the game. Empty for a retirement and for a round without a sprint. |
 | Grid position | Stored | pos | Main-race starting position as stored by the game (after penalties). |
 | Finishing position | Stored | pos | Classified main-race finishing position. Retirements, disqualifications and non-starts have none (gap, shown as an event). |
 | Positions gained | Calculated | places | Grid position − finishing position, for classified finishes with a recorded grid. Not an overtake count. |

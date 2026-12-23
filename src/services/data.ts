@@ -11,7 +11,7 @@ import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { getCurrentWorkspace } from "@/lib/workspace";
 import type { StoredProfile } from "@/ingestion/registry/coverage";
-import { circuits, dataSources, drivers, importProfiles, imports, qualifyingResults, qualifyingStages, raceResults, races, seasons, type SeasonRulesJson, teams } from "@/db/schema";
+import { circuits, dataSources, drivers, importProfiles, imports, qualifyingResults, qualifyingStages, raceResults, races, seasons, type SeasonRulesJson, sourceSnapshots, teams } from "@/db/schema";
 import type { QualifyingFact, ResultFact, StageFact } from "@/lib/analytics";
 import { CONTEXT_COOKIE, parseSeasonId } from "@/lib/context";
 
@@ -31,6 +31,18 @@ export type TeamRow = typeof teams.$inferSelect;
 export async function listSources() {
   const { db, workspaceId } = await scoped();
   return db.select().from(dataSources).where(eq(dataSources.workspaceId, workspaceId)).orderBy(asc(dataSources.name));
+}
+
+/** The careers of the workspace with the date they stand at, the newest state first. The demo is one of them. */
+export async function listComparable(): Promise<{ id: number; name: string; asOf: string | null; demo: boolean }[]> {
+  const { db, workspaceId } = await scoped();
+  const rows = await db
+    .select({ id: dataSources.id, name: dataSources.name, kind: dataSources.kind, asOf: sourceSnapshots.asOfDate })
+    .from(dataSources)
+    .leftJoin(sourceSnapshots, eq(sourceSnapshots.sourceId, dataSources.id))
+    .where(eq(dataSources.workspaceId, workspaceId))
+    .orderBy(asc(dataSources.name), asc(dataSources.id));
+  return rows.map(({ kind, name, ...r }) => ({ ...r, name: name.replace(/^F1 Manager 24 · /, ""), demo: kind === "dev_fixture" }));
 }
 
 export type SeasonSummary = {

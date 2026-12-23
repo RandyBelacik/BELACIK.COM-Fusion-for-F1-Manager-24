@@ -88,7 +88,7 @@ Every state inside a save becomes a row of `career_snapshots`, with driver and t
 - The newest five imports of a career also keep the description of the raw file (names, counts, numeric ranges),
   which [Field coverage](DATA_DICTIONARY.md#coverage-by-area) is counted from.
 
-**Career states** in the app compares two of them. It says what differs between two dates, not when or why it
+**Compare saves** puts two different careers, or a career and a file that is not stored, side by side ([CORE.md](CORE.md#two-saves)). **Career states** in the app compares two of them. It says what differs between two dates, not when or why it
 changed in between: nothing is filled in between two states.
 
 ## Example

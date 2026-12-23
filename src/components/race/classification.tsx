@@ -10,7 +10,7 @@ const VERDICT = ["Disappointing", "Good", "Impressive", "Exceptional"];
  * Race or sprint classification. A gap is shown only on the winner's lap: the stored time of a lapped car covers
  * its own laps and would read as a lead.
  */
-export function Classification({ id, title, rows, stops, exportName }: { id: string; title: string; rows: RaceRow[]; stops?: Map<number, number>; exportName: string }) {
+export function Classification({ id, title, rows, stops, qualified, exportName }: { id: string; title: string; rows: RaceRow[]; stops?: Map<number, number>; /** Places in the qualifying of this session, for a session whose grid the save does not hold. */ qualified?: Map<number, number>; exportName: string }) {
   const winner = rows.find((r) => r.result.finishPosition === 1)?.result;
   const order = [...rows].sort((a, b) => (a.result.finishPosition ?? 99) - (b.result.finishPosition ?? 99) || (b.result.lapsCompleted ?? 0) - (a.result.lapsCompleted ?? 0));
   const timed = rows.some((r) => r.result.totalTimeMs != null);
@@ -23,8 +23,12 @@ export function Classification({ id, title, rows, stops, exportName }: { id: str
     { key: "pos", label: "Pos", format: "pos" },
     { key: "driver", label: "Driver" },
     { key: "team", label: "Constructor", priority: 3, mute: true },
-    { key: "grid", label: "Grid", format: "int", mute: true, firstDir: "asc", priority: 2 },
-    { key: "gain", label: "+/−", format: "signed", title: "Places between grid and finish, classified finishers", priority: 2 },
+    ...(qualified?.size
+      ? [{ key: "sq", label: "Qualified", format: "int", mute: true, firstDir: "asc", priority: 2, title: "Place in sprint qualifying. The save keeps no grid of a sprint, so a penalty between the two would not show." } satisfies StatColumn]
+      : [
+          { key: "grid", label: "Grid", format: "int", mute: true, firstDir: "asc", priority: 2 } satisfies StatColumn,
+          { key: "gain", label: "+/−", format: "signed", title: "Places between grid and finish, classified finishers", priority: 2 } satisfies StatColumn,
+        ]),
     { key: "laps", label: "Laps", format: "int", mute: true, priority: 3 },
     ...(timed ? [{ key: "time", label: "Time or gap", align: "right", firstDir: "asc", title: "Total time of the winner, then the gap in seconds. A lapped car shows its laps down." } satisfies StatColumn] : []),
     ...(has("bestLapMs") ? [{ key: "best", label: "Best lap", format: "lap", better: "low", priority: 2 } satisfies StatColumn] : []),
@@ -74,6 +78,7 @@ export function Classification({ id, title, rows, stops, exportName }: { id: str
             pos: out && !timed ? { v: null, t: formText({ status: r.status, finishPosition: null }), tone: "neg" } : r.finishPosition,
             team: { v: team.name, href: `/teams/${team.id}` },
             grid: r.gridPosition,
+            sq: qualified?.get(driver.id) ?? null,
             gain: gain == null ? null : { v: gain, tone: gain > 0 ? "pos" : gain < 0 ? "neg" : "mute" },
             laps: r.lapsCompleted,
             time,

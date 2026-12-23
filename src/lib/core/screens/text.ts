@@ -5,7 +5,7 @@ import type { Block, Column, Row, Screen } from "./types";
 
 /** Screens in characters, for the terminal, the clipboard and CSV. */
 export const cellText = (c: Core, v: Cell, col: Pick<Column, "f" | "unit" | "signed">): string => {
-  if (col.f === "node") return typeof v === "number" && v >= 0 ? c.nodes[v].n : "";
+  if (col.f === "node") return typeof v === "string" ? v : typeof v === "number" && v >= 0 ? c.nodes[v].n : "";
   if (v == null || v === "") return "";
   const t = col.signed && typeof v === "number" ? (col.f === "money" ? `${v > 0 ? "+" : ""}${fmtCell(v, "money")}` : fmtSigned(v, Number.isInteger(v) ? 0 : Math.abs(v) < 10 ? 2 : 1)) : fmtCell(v, col.f);
   return col.unit === "%" ? `${t}%` : t;

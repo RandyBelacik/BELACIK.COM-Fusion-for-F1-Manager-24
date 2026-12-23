@@ -1,4 +1,5 @@
 import { fmtNumber } from "@/lib/format";
+import { once } from "./facts";
 import { fmtCell, col, connection, day, neighbours, ofKind, recordDay, recordLine, tiesOf, type Core, type RecordRef } from "./model";
 import { KIND_LABEL, type Cell, type CoreNode, type Field, type Format, type NodeKind, type RecordSet } from "./types";
 
@@ -72,6 +73,9 @@ const MAIN: Cond = { field: "session", op: "=", value: "race" };
 const BUDGET = "Season totals as the game keeps them. The running season counts up to the date of the save.";
 export const MEASURES: Measure[] = [
   { id: "sprintwins", label: "Sprint wins", words: ["sprint wins", "sprint win", "sprints won"], set: "results", where: [{ field: "session", op: "=", value: "sprint" }, { field: "position", op: "=", value: 1 }], agg: "count", best: "high", group: "driver" },
+  { id: "sprintpoles", label: "First in sprint qualifying", words: ["sprint pole positions", "sprint pole position", "sprint poles", "sprint pole"], set: "stages", where: [{ field: "stage", op: "=", value: "SQ3" }, { field: "position", op: "=", value: 1 }], agg: "count", best: "high", group: "driver" },
+  { id: "sprintquali", places: "place in sprint qualifying", label: "Average place in sprint qualifying", words: ["sprint qualifying position", "sprint qualifying place", "sprint qualifying", "sprint shootout", "shootout"], set: "stages", field: "position", agg: "avg", best: "low", group: "driver", format: "num", keep: lastSprintStage, note: "The place in the last stage a driver took part in." },
+  { id: "sprintlap", label: "Fastest lap in sprint qualifying", words: ["sprint qualifying laps", "sprint qualifying lap"], set: "stages", field: "lap", where: [{ field: "stage", op: "~", value: "SQ" }], agg: "min", best: "low", group: "driver" },
   { id: "wins", label: "Wins", words: ["wins", "win", "won", "victories", "victory", "winner", "winners", "race wins"], set: "results", where: [MAIN, { field: "position", op: "=", value: 1 }], agg: "count", best: "high", group: "driver" },
   { id: "podiums", label: "Podiums", words: ["podiums", "podium", "podium finishes", "top three"], set: "results", where: [MAIN, { field: "position", op: "<=", value: 3 }], agg: "count", best: "high", group: "driver" },
   { id: "points", label: "Points", words: ["points", "point", "scored", "score", ...CHAMPION], set: "results", field: "points", agg: "sum", best: "high", group: "driver", format: "points" },
@@ -102,6 +106,13 @@ export const MEASURES: Measure[] = [
 ];
 const STOP_COUNT: Measure = { id: "stopcount", label: "Pit stops", words: [], set: "stops", agg: "count", best: "high", group: "team" };
 const STAFF_RATING: Measure = { id: "staffrating", label: "Mean of the stored ratings", words: [], set: "staffratings", field: "value", agg: "avg", best: "high", group: "staff", format: "num" };
+/** The last stage of sprint qualifying a driver took part in at a race: the one that gives the place. */
+function lastSprintStage(c: Core, s: RecordSet, row: Cell[]): boolean {
+  const at = col(s, "stage");
+  const all = once(c, "stage keys", () => new Set(s.rows.map((r) => `${r[0]} ${r[2]} ${r[at]}`)));
+  const n = /^SQ(\d)$/.exec(String(row[at]))?.[1];
+  return !!n && !all.has(`${row[0]} ${row[2]} SQ${Number(n) + 1}`);
+}
 /** The total before the game already holds the seasons up to its start, so only the seasons of this career are added to it. */
 function inCareerTotal(c: Core, s: RecordSet, row: Cell[]): boolean {
   if (row[col(s, "series")] !== "Formula 1") return false;

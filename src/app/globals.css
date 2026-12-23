@@ -984,7 +984,10 @@ html[data-motion="off"] *::after {
     border-radius: var(--radius);
     padding: 1px;
   }
-  .seg > button {
+  .seg > :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     font-family: var(--font-mono);
     flex: 1 0 auto;
     height: 1.5rem;
@@ -995,7 +998,7 @@ html[data-motion="off"] *::after {
     color: var(--color-fg-2);
     transition: background-color 0.12s, color 0.12s;
   }
-  .seg > button:hover:not(:disabled) {
+  .seg > :is(button, a):hover:not(:disabled) {
     color: var(--color-fg);
     background: var(--color-elevated);
   }
@@ -1003,13 +1006,13 @@ html[data-motion="off"] *::after {
     color: var(--color-fg-disabled);
     cursor: not-allowed;
   }
-  .seg > button[aria-pressed="true"] {
+  .seg > :is([aria-pressed="true"], [aria-current="page"]) {
     background: var(--color-plate);
     color: var(--color-plate-ink);
     font-weight: 600;
   }
   @media (pointer: coarse) {
-    .seg > button {
+    .seg > :is(button, a) {
       height: 2.125rem;
     }
   }

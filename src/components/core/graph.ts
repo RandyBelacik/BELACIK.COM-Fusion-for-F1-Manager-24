@@ -1,5 +1,6 @@
 import { createCore, type Core } from "@/lib/core/model";
 import type { CoreGraph } from "@/lib/core/types";
+import { forgetSides } from "@/lib/core/versus";
 import { builtCore, forgetCore } from "./load";
 
 /**
@@ -14,7 +15,7 @@ export function graphFor(season: number | null, career?: number | null): Promise
   const key = career != null ? `c${career}` : `s${season}`;
   const known = kept.get(key);
   if (known) return known;
-  const made = fetch(`/api/core?part=career${season != null ? `&season=${season}` : ""}`, { cache: "no-store" }).then(async (r) => {
+  const made = fetch(`/api/core?part=career${season != null ? `&season=${season}` : ""}${career != null ? `&source=${career}` : ""}`, { cache: "no-store" }).then(async (r) => {
     if (!r.ok) throw new Error(String(r.status));
     return createCore((await r.json()) as CoreGraph);
   });
@@ -26,5 +27,6 @@ export function graphFor(season: number | null, career?: number | null): Promise
 /** After an import everything is read again. */
 export function forgetGraphs() {
   kept.clear();
+  forgetSides();
   forgetCore();
 }

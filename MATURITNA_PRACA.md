@@ -647,11 +647,15 @@ aj konzola. Zámernou nevýhodou je, že obrazovku sa treba naučiť používať
 aj na bežných stránkach. Stránky jazdca, tímu, pretekov a sezóny majú v záhlaví prstenec z vlastných výsledkov: každé preteky sú jedna
 slučka a lepšie umiestnenie ju zväčšuje, takže každý jazdec má vlastný tvar. Na týchto stránkach sú aj zistenia, ktoré sa počítajú v prehliadači podľa rovnakých pravidiel.
 
-Nad obrazom možno otvoriť okná s tabuľkami a grafmi, takže *The Core* môže slúžiť ako hlavné pracovné miesto celej aplikácie. K dispozícii je 27 druhov okien, od poradia
+Nad obrazom možno otvoriť okná s tabuľkami a grafmi, takže *The Core* môže slúžiť ako hlavné pracovné miesto celej aplikácie. K dispozícii je 30 druhov okien, od poradia
 šampionátu cez kvalifikáciu a financie až po ľubovoľnú otázku ako graf. Okno pomenuje jeden riadok textu, napríklad *standings 2026 constructors*; ten istý riadok sa dá napísať do
 konzoly, poslať ako odkaz alebo uložiť v zostave okien. Hodnoty sa počítajú v prehliadači rovnakými funkciami ako na bežných stránkach a zhodu s poradím šampionátu overuje
 test. Ukázanie na jazdca ho zvýrazní vo všetkých oknách aj v obraze. Terminál prijíma viac príkazov za sebou, odovzdáva výsledok ďalej (napríklad *most wins | chart*)
 a umožňuje pomenovať vlastné príkazy. Body možno vybrať rámom, výber sa spočíta podľa druhu, jazdca, tímu, sezóny a výsledku a dá sa ďalej zužovať.
+
+Množstvo textu v obraze závisí od vzdialenosti kamery. Zďaleka sú viditeľné len názvy, pri priblížení pribudnú hlavné ukazovatele, potom hodnoty jednotlivých
+záznamov (napríklad umiestnenie) a nakoniec karty s poľami najbližších bodov. Otázka alebo meno sa v obraze rozsvieti už počas písania a čiara spojí napísaný
+text s bodom, ktorého sa týka.
 
 Kariéru možno prehrať v čase s poradím šampionátu ku každému dňu, prejsť ako sprievodcu po scénach, pripnúť veci na nástenku s poznámkami a uložiť ako obrázok,
 video alebo tabuľku CSV. Pri importe obrazovka najprv ukazuje tabuľky uloženej hry, ktoré sa rozsvietia po prečítaní, a potom rast grafu podľa dátumu. Graf pri
@@ -706,6 +710,11 @@ nepredpovedá a chýbajúca hodnota je v grafe medzera.
 **Porovnanie stavov.** Používateľ môže vybrať dva dátumy tej istej kariéry a zobraziť rozdiely medzi nimi, napríklad
 zmenu hodnotení jazdca, zostatku na účte alebo úrovne budov. Porovnanie opisuje, čo sa medzi dvoma dátumami zmenilo;
 kedy presne a z akého dôvodu zmena nastala, z neho zistiť nemožno.
+
+**Porovnanie dvoch uložených hier.** Stránka *Compare saves* postaví vedľa seba dve rôzne kariéry, alebo kariéru a súbor uloženej hry, ktorý sa prečíta len
+v prehliadači a nikam sa neodošle. Jazdci, tímy a preteky sa párujú podľa mena a dátumu, pretože identifikátory dvoch kariér spolu nesúvisia. Preteky sú
+rovnaké, ak majú v oboch hrách rovnaké poradie v cieli; z ich počtu vidno, či kariéry vznikli zo spoločného základu. Súčty možno počítať zo všetkých pretekov
+alebo len z tých, ktoré sa odohrali v oboch.
 
 **Obdobie pred kariérou.** Uložená hra obsahuje aj históriu spred prvých pretekov kariéry: konečné poradia šampionátov, v jednej
 zo skúmaných hier aj výsledky pretekov z rokov 2020 až 2023 a súhrnné štatistiky tímov. Stránka *Before the career* ich zobrazuje po
@@ -792,6 +801,9 @@ a $t_{\text{pole}}$ čas víťaza kvalifikácie. Trať je vo fáze Q3 spravidla 
 od najlepšieho času tej istej fázy. Pri odstupe od kolegu sú $t_d$ a $t_m$ časy oboch jazdcov v poslednej fáze, v ktorej
 mali čas obaja. Hodnota za sezónu je medián a zobrazuje sa od troch kvalifikácií. Porovnanie s kolegom menej závisí od
 kvality auta, pretože obaja jazdia za rovnaký tím.
+
+Rovnako sa počíta kvalifikácia pred šprintom. Hra pri nej ukladá len jednotlivé fázy (SQ1 až SQ3), nie výsledné poradie, preto sa za umiestnenie
+jazdca považuje jeho miesto v poslednej fáze, na ktorej sa zúčastnil. Obe kvalifikácie sa vyhodnocujú oddelene a nikdy sa nesčítavajú.
 
 **Tempo v pretekoch** (vypočítané z nameraných časov). Hra ukladá celkový čas jazdca v pretekoch v sekundách. Odstup
 v sekundách je porovnateľný len pri rovnakom počte kôl, preto sa jazdci s menším počtom kôl uvádzajú počtom stratených kôl.
@@ -955,7 +967,7 @@ takže overujú aj obmedzenia a transakcie databázy (tabuľka 12).
 | The Core | čítanie otázok a odmietnutie nečitateľných, rozdiel medzi nulou a chýbajúcou hodnotou, zúženie na sezónu, okruh a tím, prstenec z výsledkov, spojenia medzi uzlami, zistenia len z dostatočného počtu záznamov, oddelenie pracovných priestorov, zhoda grafu z prehliadača s grafom z databázy, príkazy, nástenka, sprievodca, každé okno vo všetkých kartách a v troch okamihoch kariéry, rozloženie okien bez medzier a prekrytí, terminál, význam polohy v nových usporiadaniach, výber bodov |
 | Farby a najlepšia hodnota | rozlíšiteľnosť farieb tímov aj po simulácii porúch farebného videnia, rôzne farby pre kolegov z tímu, určenie najlepšej hodnoty pri zhode |
 
-Stav k 23. 12. 2026: **296 automatických testov prešlo**, z toho tri na reálnej uloženej hre. Tieto testy sa spúšťajú
+Stav k 23. 12. 2026: **308 automatických testov prešlo**, z toho tri na reálnej uloženej hre. Tieto testy sa spúšťajú
 len lokálne cez premennú prostredia `F1M24_SAMPLE_SAV`, pretože uložená hra sa považuje za súkromné údaje používateľa
 a do repozitára sa neukladá. Pri každej verzii sa okrem toho kontrolujú typy (`tsc`), štýl kódu (ESLint) a produkčné
 zostavenie a pred vydaním sa stránky skontrolujú v prehliadači skriptom Playwright (mimo repozitára).
@@ -1004,7 +1016,7 @@ odstránilo ukladanie stavov podľa dátumu a pravidlá opísané v kapitole 2.3
 - Modul strojového učenia a predikcie podľa návrhu v kapitolách 2.6 a 2.7.
 - Podpora F1 Manager 23 a ďalších simulátorov: nový zdroj znamená nový adaptér, ktorý vytvorí rovnaký
   kanonický dataset (2.1); databáza, analytika ani rozhranie sa nemenia.
-- Porovnanie dvoch rôznych kariér alebo sezón v analytickom pracovnom priestore.
+- Priebehy dvoch rôznych kariér na jednej osi v analytickom pracovnom priestore (tabuľky a výsledky sa už porovnať dajú).
 - Overenie uloženej hry vytvorenej počas pretekového víkendu: či sa vtedy naplnia tabuľky s časmi kôl.
 - Automatické testy v prehliadači ako súčasť kontinuálnej integrácie.
 

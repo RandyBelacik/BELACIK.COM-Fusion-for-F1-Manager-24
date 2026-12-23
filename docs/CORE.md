@@ -59,12 +59,12 @@ and pace, never a position.
 
 ## Windows
 
-A window shows what a page of the application shows, worked out in the browser from the graph (`lib/core/screens`). There are 27:
+A window shows what a page of the application shows, worked out in the browser from the graph (`lib/core/screens`). There are 30:
 
 | Group | Windows |
 |---|---|
 | Championship | Career, standings, results grid, calendar, race weekend, driver, constructor, circuits, before the career |
-| Analysis | Qualifying, analysis of any measure by round, teammates, reliability, sponsor targets, comparison of up to four |
+| Analysis | Qualifying and sprint qualifying, analysis of any measure by round, teammates, reliability, sponsor targets, comparison of up to four, comparison with another save |
 | People | Contracts and market, driver ratings, staff, career states, career records |
 | Operations | Car values, car development, finances, facilities, board objectives, pit crews |
 | Anything | Two measures against each other, any question as a chart, any records with every field |
@@ -81,6 +81,20 @@ A window shows what a page of the application shows, worked out in the browser f
   in view. Everything can be saved as CSV or a picture, or copied as text or as a link.
 - During a replay, or with a part of the career, the windows show the career as it stood on that day.
 
+### Two saves
+
+*Compare saves* (`lib/core/versus.ts`, `screens/versus.ts`) puts a second career beside the one that is open: another career of the workspace, or a
+save file. The page `/compare/saves` shows the same window without the picture. A file is read in the browser as at an import, made into
+the graph there and never sent; it is forgotten when the page is closed.
+
+- Things are matched by name, people by name and date of birth, races by season, name and date. Ids are of no use between two careers.
+- A race is **the same** when both saves hold the same finishing order. How many races are the same says whether two saves
+  share a past, and the window says it in a sentence. Careers from one shared base save can share an id and no race.
+- Totals count every race of a save, or only the races both have run. The default is every race when the two are states of one
+  career, and the common races otherwise, because a longer career has more of everything.
+- The season shown first is the newest that both have raced.
+- Two drawings stand above the page. Lit are the races that the two do not share.
+
 ## Choosing
 
 - **Click** opens the file, a second click lets go. **Double click** opens the window of the thing; on nothing it resets the view.
@@ -88,6 +102,31 @@ A window shows what a page of the application shows, worked out in the browser f
 - **Selection** (`lib/core/pick.ts`): `E`, or `Ctrl` and dragging, draws a frame; `Ctrl` and a click adds or removes one. The panel counts the selection by kind,
   driver, constructor, season and result; each count narrows it. It can be compared, opened as a table, isolated or saved.
 - **A part of the career**: `Shift` and dragging on the timeline, or `from 2027-03 to 2027-06`.
+
+## Closer
+
+The wheel, two fingers, `+` and `-` or the buttons under the picture change the distance. The wheel comes closer to the point nearest to the
+pointer, stepping back leads to the middle again, and `R` brings the usual view back. The number between the buttons says how many times closer than usual
+the camera stands; from ×1.5 the line below the picture says how many records are in view and from when to when.
+
+| Distance | Beside the points nearest to the pointer (`lib/core/captions.ts`) |
+|---|---|
+| Usual | Names of the constructors or of what is chosen |
+| ×1.5 | Names of the things nearby, each with its most telling line, such as place and wins of the season |
+| ×2.3 | The value of single records in a few characters, such as `P3` or `$1.2M` |
+| ×4 | Cards with up to six fields for the few that are nearest |
+
+Points stand apart as the camera comes closer instead of melting into one light. From nearby a thing is a disc with a ring that is closed as far as
+its value goes.
+
+## What the Core shows of other places
+
+- **A line being typed** (`lib/core/sense.ts`, `components/core/seek.ts`), in the console or in the search of the site, lights up what it means before `Enter`, and a line
+  runs from the word to the point. Names come first; otherwise the line is asked as it stands. The status line says the same in words.
+- **A name under the pointer**, in a window, a list or the search, is joined to its point in the same way.
+- **The timeline** names the day, the race and the number of records under the pointer and shows that race.
+- **An answer** lights up in the order of its dates. A window that comes to the front sends one wave from the first thing it is about.
+- Reduced motion and *Motion: Off* leave the light and take away the lines and waves.
 
 ## Files, findings and exploration
 
@@ -155,6 +194,7 @@ circuit or person asked for, the console names that part and offers the line wit
 | `<name> > <name>` | Shortest chain of records between two things |
 | `my team points this season`, `last race winner` | Words that stand for something of this career |
 | `most wins in the rain`, `sprint wins`, `wins at spa` | Weather, sprints and circuits as conditions |
+| `sprint poles`, `<name> sprint qualifying by race` | Sprint qualifying: the place is that of the last stage a driver took part in |
 | `results grid>10 position<=3 sort points desc` | Any field of any kind of record |
 | `money team!=<name>` | Everything but one |
 | `money sum amount by team` | Count, sum, average, minimum or maximum by any linked thing |
@@ -188,14 +228,16 @@ behind an API key with running costs; that is a decision of the owner and belong
 `components/core/gl.ts` draws points and lines with WebGL 2 without a library; Three.js would cost about 135 KB for what
 is two shaders and a blur. `marks.ts` writes the labels on a second canvas and keeps them off the panels.
 
-- When frames take longer than 34 ms for a while, the resolution falls first, then the glow goes, then the resolution again.
+- Every frame is drawn with four samples per pixel, so that a thin line is a line and not a stair. When frames are slow in a row, the picture goes down one level:
+  first the samples, then the pixels, then the glow. Seconds of good frames bring it back up; each try that does not last makes the next wait longer.
+- A picture at rest is drawn once more at full sharpness.
 - A button holds the picture still; then nothing is drawn until something changes. *Motion: Off* and `prefers-reduced-motion` stop the turning and every transition. A hidden tab draws nothing.
 - Without WebGL 2 the index, the files and the console work and a line says why the picture is missing.
 - The canvas is hidden from screen readers. The index, windows, files, findings and console hold the same content as text and work with
   the keyboard.
 
 Keys: `1` to `0` formation, `` ` `` console and terminal, `Space` replay, `S` show, `D` drift, `C` colour, `H` panels, `P` pin, `B` board, `T` table,
-`I` isolate, `E` selection frame, `W` menu of the windows, `A` arrange, `X` windows down or up, `Z` fill, `Q` close, `U` bring back, `[` and `]` next window, `O` what is open as a window, `F` full screen, `Backspace` back, `Esc` clear, arrows turn, `+` and `-` change the distance. Single keys can be switched off in the manual of the Core.
+`I` isolate, `E` selection frame, `W` menu of the windows, `A` arrange, `X` windows down or up, `Z` fill, `Q` close, `U` bring back, `[` and `]` next window, `O` what is open as a window, `F` full screen, `Backspace` back, `Esc` clear, arrows turn, `+` and `-` change the distance, `R` brings the view back. Single keys can be switched off in the manual of the Core.
 
 ## The ring on other pages
 

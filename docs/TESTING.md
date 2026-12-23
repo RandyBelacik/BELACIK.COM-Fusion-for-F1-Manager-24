@@ -27,6 +27,7 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 | `core` | The Core: spans, neighbours, chains, reading of console lines, refusal that names the part in the way, narrowing by season, circuit and constructor, zero against missing, exact queries, the ring of the page heads, findings with enough records only, finite positions in every formation, no access to a career of another workspace |
 | `core-desk` | The career built in the browser equals the one from the database (also on a real save), the table watch of an import names every table once, commands never hide a question, one year is cut exactly, pins survive a new reading, notes and charts of every single thing without broken figures, the championship on a day equals the standings, scenes of the show, rows of the wall |
 | `core-windows` | Every window of the Core in every tab and at three moments, on the demo, a synthetic and a real save: nothing broken, and the line that names it opens it again. Standings equal the analytics. Layouts without gaps or overlaps for one to twelve windows, sets and links from storage or an address are not trusted, terminal lines, axes, the meaning of city, dial, ridge and space, selections, and a place in the Core for every page |
+| `core-versus` | Two saves: a career against itself is the same in every race, against another one only what both have raced is compared, things that one side lacks stay there, changing sides turns every difference around. Sprint qualifying in the windows and the console: place of the last stage, never mixed with qualifying. What stands beside a point at each distance, and what a line being typed means |
 | `look` | Contrast of every text token and accent on every surface of both looks; colours of charts and of the Core equal the tokens |
 | `preferences` | Anything in browser storage is tolerated, colours only as HEX, sizes inside limits, chart options follow the settings |
 | `before` | History of a save: contradictions are left empty and counted, stored once, not lost by a later save, never joined to the career, read only by its owner |
@@ -36,15 +37,18 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 
 ## Latest results
 
-23 December 2026, Build 0.1.226, on a production build. Rows marked with a build were last run for that one:
+23 December 2026, Build 0.1.254, on a production build. Rows marked with a build were last run for that one:
 
 | Check | Result |
 |---|---|
-| Tests with a real save | 296 of 296 passed in 27 files with save B; the four files that read a save or build the Core also with save A and a third save of another user, 79 of 79 each |
+| Tests with a real save | 308 of 308 passed in 28 files; the four files that read a save or compare two also with save A and a third save of another user, 60 of 60 each |
 | Typecheck, ESLint, production build | No errors |
 | Import in the browser (0.1.131) | A file that is no save, cancelling, a lost connection, success and a duplicate each end as described |
 | Chart export (0.1.131) | 17 charts on 16 pages saved as PNG and looked at, on dark, light and transparent ground |
 | Interaction script (0.1.131) | Look, accent, chart settings after a reload, full screen, table view, reset, car address, search, print: 16 of 16 |
+| Two saves | A stored career against a file of the same base, against a file of another career and against itself, on the page and as a window, in both looks and at 390 px: as described. While a file was read and compared the browser sent no request but `GET` |
+| The Core from nearby | Distances ×1 to ×9 on a real career, moving and at rest, both looks; closing the last window brings the Core to the middle; search and console light up the career while typing. Speed on a graphics card not measured |
+| axe-core on what is new | `/compare/saves`, sprint qualifying, calendar and the Core at 1440 px in both looks and at 390 px: a list of tabs that held another button. Corrected, no finding afterwards |
 | Windows of the Core (0.1.226) | On a real career: moving an edge between three windows, crosshair, linked rows, CSV, picture, replay with three windows open, links that open several, going back to the page before: as described, no errors. About 20 frames a second with three windows during a replay, drawn by software; not measured on a graphics card |
 | Selecting and the rest of the site (0.1.226) | Frame, narrowing, menu of the right button on a point, a name and nothing, double click, a part of the career by dragging and by a line, season keys, *In the Core*, dropping a save and another file: as described, no errors |
 | axe-core on the Core (0.1.226) | Nine sets of windows and two new shapes at 1440 px in both looks and at 390 px: arrows and cells below 24 px, column heads whose name left out the visible number, and a chart that could not be scrolled by keyboard. Corrected; no finding afterwards on the pages that had one |

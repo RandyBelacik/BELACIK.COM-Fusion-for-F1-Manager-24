@@ -1,0 +1,20 @@
+import { ask, plain, suggest } from "./ask";
+import type { Core, RecordRef } from "./model";
+
+/** What a line that is still being typed points at. The Core shows it before Enter is pressed. */
+export type Sense = { /** The same for lines that mean the same. */ key: string; nodes: number[]; /** The thing meant most likely, or -1. */ best: number; refs: readonly RecordRef[]; /** In words, for the status line. */ says: string };
+
+const MOST = 24;
+/** Names first: every thing whose name begins with the letters. Otherwise the line is asked as it stands. */
+export function sense(c: Core, line: string): Sense | null {
+  const q = plain(line);
+  if (q.length < 2) return null;
+  const starts = (n: number) => [c.nodes[n].n, ...(c.nodes[n].a ?? [])].some((t) => { const p = plain(t); return p.startsWith(q) || p.split(" ").some((_, i, w) => w.slice(i).join(" ").startsWith(q)); });
+  const named = suggest(c, line, MOST * 3).filter((n) => c.nodes[n].k !== "table" && starts(n)).slice(0, MOST);
+  if (named.length) return { key: `n${named.join()}`, nodes: named, best: named[0], refs: [], says: named.length === 1 ? c.nodes[named[0]].n : `${named.length === MOST ? `${MOST} or more` : named.length} names, first ${c.nodes[named[0]].n}` };
+  const a = ask(c, line, true);
+  if (a.kind === "miss") return null;
+  if (a.kind === "node" && a.focus != null) return { key: `n${a.focus}`, nodes: [a.focus], best: a.focus, refs: [], says: c.nodes[a.focus].n };
+  if (!a.nodes.length && !a.refs.length) return null;
+  return { key: `a${a.title}${a.refs.length}${a.nodes.join()}`, nodes: a.nodes, best: a.nodes[0] ?? -1, refs: a.refs, says: a.value ? `${a.title}: ${a.value}` : a.title };
+}

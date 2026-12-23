@@ -9,7 +9,7 @@
  * Definitions are mirrored in docs/ANALYTICS_METHODOLOGY.md and on /docs/methodology.
  */
 import { bestLapGaps, raceGaps } from "./driver-metrics";
-import { poleGaps, stageGaps, teammateGaps } from "./qualifying";
+import { orderFromStages, poleGaps, stageGaps, stagesOf, teammateGaps } from "./qualifying";
 import { driverStandings } from "./standings";
 import { mean, round1, stdDev } from "./statistics";
 import type { QualifyingFact, ResultFact, StageFact } from "./types";
@@ -27,6 +27,9 @@ export type ParameterId =
   | "stage_gap_pct"
   | "teammate_gap_pct"
   | "quali_stage"
+  | "sprint_quali_pos"
+  | "sprint_stage_gap_pct"
+  | "sprint_finish"
   | "grid"
   | "finish"
   | "gained"
@@ -43,7 +46,7 @@ export type ParameterDef = {
   label: string;
   short: string;
   unit: "pts" | "pos" | "%" | "places" | "stage";
-  group: "Championship" | "Qualifying" | "Race";
+  group: "Championship" | "Qualifying" | "Race" | "Sprint";
   provenance: Provenance;
   /** Positions: lower is better and the axis is drawn inverted (P1 at the top). */
   better: "high" | "low";
@@ -150,6 +153,39 @@ export const PARAMETERS: ParameterDef[] = [
     better: "high",
     decimals: 0,
     formula: "Last qualifying stage the driver took part in: 1, 2 or 3.",
+  },
+  {
+    id: "sprint_quali_pos",
+    label: "Sprint qualifying position",
+    short: "SQ",
+    unit: "pos",
+    group: "Sprint",
+    provenance: "calculated",
+    better: "low",
+    decimals: 0,
+    formula: "Place in the last stage of sprint qualifying the driver took part in. The save keeps the stages of this session, not a final list. Only rounds with a sprint have a value.",
+  },
+  {
+    id: "sprint_stage_gap_pct",
+    label: "Sprint qualifying gap",
+    short: "Δ SQ",
+    unit: "%",
+    group: "Sprint",
+    provenance: "calculated",
+    better: "low",
+    decimals: 3,
+    formula: "(lap in the driver's last stage of sprint qualifying ÷ best lap of that same stage − 1) × 100. Only rounds with a sprint have a value.",
+  },
+  {
+    id: "sprint_finish",
+    label: "Sprint finish",
+    short: "Sprint",
+    unit: "pos",
+    group: "Sprint",
+    provenance: "measured",
+    better: "low",
+    decimals: 0,
+    formula: "Classified finishing position of the sprint as stored by the game. Empty for a retirement and for a round without a sprint.",
   },
   {
     id: "grid",
@@ -310,6 +346,7 @@ export function buildChannels(results: ResultFact[], qualifying: QualifyingFact[
     pts.get(r.driverId)![i] += r.points;
     tookPart.get(r.driverId)![i] = true;
     if (r.session === "sprint") {
+      channels.sprint_finish[r.driverId][i] = r.finishPosition;
       if (r.finishPosition === 1) events.push({ round: r.round, driverId: r.driverId, type: "sprint_win" });
       continue;
     }
@@ -359,10 +396,12 @@ export function buildChannels(results: ResultFact[], qualifying: QualifyingFact[
   const put = (id: ParameterId, driverId: number, rows: { round: number; gapPct: number }[]) => {
     for (const r of rows) if (idx.has(r.round)) channels[id][driverId][idx.get(r.round)!] = r.gapPct;
   };
-  const mainStages = stages.filter((s) => !s.shootout);
+  const mainStages = stagesOf(stages, "race");
+  for (const q of orderFromStages(stages, "sprint")) if (idx.has(q.round) && channels.sprint_quali_pos[q.driverId]) channels.sprint_quali_pos[q.driverId][idx.get(q.round)!] = q.position;
   for (const d of driverIds) {
     put("pole_gap_pct", d, poleGaps(d, qualifying));
     put("stage_gap_pct", d, stageGaps(d, stages));
+    put("sprint_stage_gap_pct", d, stageGaps(d, stages, "sprint"));
     put("race_gap_pct", d, raceGaps(d, results));
     put("best_lap_gap_pct", d, bestLapGaps(d, results));
     const own = mainStages.filter((s) => s.driverId === d);

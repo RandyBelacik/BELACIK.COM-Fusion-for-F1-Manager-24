@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { seek, seekable } from "@/components/core/seek";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AppWindow, Atom, CarFront, CalendarDays, CornerDownLeft, Flag, History, Keyboard, LayoutGrid, Search, Shield, User, type LucideIcon } from "lucide-react";
 import clsx from "clsx";
@@ -204,11 +205,17 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
   const offsets = groups.map((_, gi) => groups.slice(0, gi).reduce((sum, g) => sum + g.items.length, 0));
   const current = Math.min(active, Math.max(flat.length - 1, 0));
 
+  // On the page of the Core every hit is shown in it while the list is read, and things open there; their file leads on to the page.
+  const pointed = flat[current];
+  const inCore = (it: Item | undefined) => !!it && it.id != null && it.career != null && it.career === seekable() && ["driver", "team", "race", "season"].includes(it.kind);
+  const shown = !line || !pointed ? null : inCore(pointed) ? pointed.label : pointed.kind === "ask" ? line : null;
+  useEffect(() => seek(shown, input.current?.parentElement), [shown]);
+
   const choose = (it: Item | undefined) => {
     if (!it) return;
     if (it.action === "help") return openHelp();
     dialog.current?.close();
-    if (it.href) router.push(to(it.href));
+    if (it.href) router.push(to(inCore(it) ? `/core?node=${it.kind}:${it.id}` : it.href));
   };
 
   const onInputKey = (e: React.KeyboardEvent) => {
@@ -241,7 +248,8 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
         ref={dialog}
         aria-label="Search"
         onClick={(e) => e.target === dialog.current && dialog.current?.close()}
-        className="mx-auto mt-[12vh] w-[min(640px,calc(100vw-2rem))] rounded-md border border-line bg-panel p-0 text-fg backdrop:bg-black/40"
+        onClose={() => seek(null)}
+        className="search-box mx-auto mt-[12vh] w-[min(640px,calc(100vw-2rem))] rounded-md border border-line bg-panel p-0 text-fg backdrop:bg-black/40"
       >
         <div className="flex items-center gap-2 border-b border-line px-3">
           <Search className="size-4 shrink-0 text-fg-3" aria-hidden />
@@ -282,7 +290,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
                   >
                     <Icon className={clsx("size-4 shrink-0", i === current ? "text-accent" : "text-fg-3")} aria-hidden />
                     <span className="min-w-0 flex-1 truncate font-medium">{it.label}</span>
-                    <span className="max-w-[45%] shrink-0 truncate text-xs text-fg-3">{it.detail}</span>
+                    <span className="max-w-[45%] shrink-0 truncate text-xs text-fg-3">{it.detail}{line && inCore(it) ? ", in the Core" : ""}</span>
                     {i === current && <CornerDownLeft className="size-3.5 shrink-0 text-fg-3" aria-hidden />}
                   </div>
                 );

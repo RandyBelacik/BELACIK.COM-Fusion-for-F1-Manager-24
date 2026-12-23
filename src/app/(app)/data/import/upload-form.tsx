@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { FileUp, RotateCcw, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef, useState } from "react";
 import type { ImportMode, StoredCareer } from "@/ingestion/career";
 import { ImportReportView } from "@/components/data/import-report";
@@ -11,7 +12,7 @@ import { ButtonLink, buttonClass } from "@/components/ui/misc";
 import { gzipJson, ImportCancelled, parseSaveInBrowser, SaveParseError } from "@/ingestion/browser/parse-save";
 import { putLocalSave } from "@/ingestion/browser/local-saves";
 import { advance, endRun, STAGES, startRun, type RunState, type StageId } from "@/ingestion/browser/stages";
-import { DROPPED, takeDropped } from "@/lib/dropped";
+import { DROPPED, handOver, takeDropped } from "@/lib/dropped";
 import { fmtBytes, fmtNumber } from "@/lib/format";
 import { importParsedAction, type UploadState } from "../actions";
 import { forgetGraphs } from "@/components/core/graph";
@@ -33,6 +34,7 @@ type Outcome = NonNullable<UploadState["outcome"]>;
  * the server and cannot, so the page says so instead of offering a button that would only hide the answer.
  */
 export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: boolean; maxBytes: number; careers: StoredCareer[]; inView: number | null }) {
+  const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
   /** The file of the queue that is read, and what became of those before it. */
   const [at, setAt] = useState(0);
@@ -234,6 +236,12 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
               </li>
             ))}
           </ol>
+        )}
+        {!run && files.length === 1 && careers.length > 0 && (
+          <p className="text-[13px] text-fg-2">
+            Not sure yet?{" "}
+            <button type="button" className="text-accent hover:underline" onClick={() => { handOver(files); router.push("/compare/saves"); }}>Compare it with the stored career first</button>. Nothing is stored for that.
+          </p>
         )}
         {!run && <ImportChoiceField careers={careers} mode={mode} target={replaces} several={files.length > 1} disabled={!enabled} onMode={setMode} onTarget={setTarget} />}
         {!run && (

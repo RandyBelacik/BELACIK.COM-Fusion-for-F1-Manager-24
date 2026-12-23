@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatTable, type StatColumn } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
-import { placesChanged, type ResultFact } from "@/lib/analytics";
+import { orderFromStages, placesChanged, type ResultFact } from "@/lib/analytics";
 import { driverName, fmtDate, humanize } from "@/lib/format";
 import { getDriversByIds, getTeamsByIds, listRaces, loadFacts, resolveSeason } from "@/services/data";
 
@@ -29,14 +29,16 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
       </>
     );
   }
-  const [races, { results, qualifying }] = await Promise.all([listRaces(season.id), loadFacts({ seasonId: season.id })]);
+  const [races, { results, qualifying, stages }] = await Promise.all([listRaces(season.id), loadFacts({ seasonId: season.id })]);
   const main = Map.groupBy(
     results.filter((r) => r.session === "race"),
     (r) => r.raceId,
   );
   const at = (raceId: number, place: number) => main.get(raceId)?.find((r) => r.finishPosition === place);
   const poles = new Map(qualifying.filter((q) => q.position === 1).map((q) => [q.raceId, q]));
-  const shown = [...results.filter((r) => r.finishPosition === 1), ...poles.values()];
+  const sprintPoles = new Map(orderFromStages(stages, "sprint").filter((q) => q.position === 1).map((q) => [q.raceId, q]));
+  const sprintWins = new Map(results.filter((r) => r.session === "sprint" && r.finishPosition === 1).map((r) => [r.raceId, r]));
+  const shown = [...results.filter((r) => r.finishPosition === 1), ...poles.values(), ...sprintPoles.values()];
   const [driverRows, teamRows] = await Promise.all([getDriversByIds([...new Set(shown.map((r) => r.driverId))]), getTeamsByIds([...new Set(shown.map((r) => r.teamId))])]);
   const driversById = new Map(driverRows.map((d) => [d.id, d]));
   const teamsById = new Map(teamRows.map((t) => [t.id, t]));
@@ -58,6 +60,8 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
     { key: "date", label: "Date", format: "date", mute: true, priority: 2 },
     { key: "pole", label: "Pole", priority: 2 },
     { key: "winner", label: "Winner" },
+    ...(sprintPoles.size ? [{ key: "sprintPole", label: "Sprint pole", priority: 3, title: "First in sprint qualifying: the best lap of SQ3" } satisfies StatColumn] : []),
+    ...(sprintWins.size ? [{ key: "sprintWin", label: "Sprint winner", priority: 3 } satisfies StatColumn] : []),
     { key: "grid", label: "Won from", format: "int", firstDir: "asc", title: "Winner's grid position" },
     { key: "margin", label: "Margin, s", format: "sec3", title: "Gap to second place when both finished on the same lap", priority: 2 },
     { key: "out", label: "Retired", format: "int", title: "Cars that retired from the race", priority: 2 },
@@ -107,6 +111,8 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
               date: { v: race.raceDate, t: race.raceDate ? fmtDate(race.raceDate).slice(0, -5) : undefined },
               pole: who(poles.get(race.id)),
               winner: who(win),
+              sprintPole: who(sprintPoles.get(race.id)),
+              sprintWin: who(sprintWins.get(race.id)),
               grid: win?.gridPosition != null ? { v: win.gridPosition, t: `P${win.gridPosition}` } : null,
               margin: margin(win, at(race.id, 2)),
               out: race.completed && field.length ? field.filter((r) => r.status === "dnf").length : null,

@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useMemo, useState, type Ref } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type Ref } from "react";
 import { MEASURES } from "@/lib/core/ask";
 import { COMMANDS } from "@/lib/core/commands";
 import type { Core } from "@/lib/core/model";
 import { hints, SHELL } from "@/lib/core/shell";
 import type { Kept } from "@/lib/core/windows";
+import { seek } from "./seek";
 
 /** The line at the lower edge: a name, a question or a query. Tab takes the first completion, the arrows walk the lines before. */
 export function Console({ core, run, past, inputRef, macros, kept, terminal }: { core: Core; run: (line: string) => void; past: string[]; inputRef: Ref<HTMLInputElement>; macros: Record<string, string>; kept: Kept[]; terminal: () => void }) {
@@ -15,6 +16,10 @@ export function Console({ core, run, past, inputRef, macros, kept, terminal }: {
   const [focus, setFocus] = useState(false);
   const id = useId();
   const options = useMemo(() => (focus && text.trim() && back < 0 ? hints(core, text, macros, kept.map((k) => k.name)) : []), [core, text, focus, back, macros, kept]);
+  const form = useRef<HTMLFormElement>(null);
+  // The Core shows what the line means while it is typed: the completion that is chosen, or the line itself.
+  const meant = focus ? (pick >= 0 && options[pick] ? options[pick].line : text) : "";
+  useEffect(() => seek(meant || null, form.current), [meant]);
   const go = (line: string) => {
     if (!line.trim()) return;
     run(line.trim());
@@ -24,6 +29,7 @@ export function Console({ core, run, past, inputRef, macros, kept, terminal }: {
   };
   return (
     <form
+      ref={form}
       className="core-console"
       role="search"
       aria-label="Ask the Core"
@@ -121,7 +127,9 @@ const KEYS: [string, string][] = [
   ["T", "What is open as a table"],
   ["S", "The career as a guided show"],
   ["F", "Full screen"],
-  ["Arrows, + and -", "Turn the picture, change the distance"],
+  ["Wheel, + and -", "Come closer to what the pointer is on; the closer, the more is written"],
+  ["Arrows", "Turn the picture"],
+  ["R", "Bring the view back"],
 ];
 
 const Try = ({ q, run }: { q: string; run: (line: string) => void }) => <button type="button" className="core-ask" onClick={() => run(q)}>{q}</button>;

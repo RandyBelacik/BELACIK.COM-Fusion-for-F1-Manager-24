@@ -43,7 +43,7 @@ async function Driver({ params, searchParams }: Pick<PageProps<"/drivers/[id]">,
   const row = Number.isInteger(id) ? await getDriver(id) : undefined;
   if (!row) notFound();
   const d = row.driver;
-  const [{ results, qualifying }, allSeasons, { season: context }, snapshot, x, teamRows] = await Promise.all([
+  const [{ results, qualifying, stages }, allSeasons, { season: context }, snapshot, x, teamRows] = await Promise.all([
     loadFacts({ sourceId: d.sourceId }),
     listSeasons(),
     resolveSeason(sp.season),
@@ -130,7 +130,7 @@ async function Driver({ params, searchParams }: Pick<PageProps<"/drivers/[id]">,
         )}
         {tab === "ability" && <DriverAbility driverId={id} market={market} states={states} asOf={snapshot?.asOfDate ?? null} />}
         {tab === "contract" && <DriverContract driverId={id} contract={x.contract} market={market} states={states} teams={teams} asOf={snapshot?.asOfDate ?? null} />}
-        {tab === "weekends" && <DriverWeekends driverId={id} seasons={seasons} results={results} qualifying={qualifying} races={new Map(raceRows.map((r) => [r.id, r]))} teams={teams} practice={x.practice} />}
+        {tab === "weekends" && <DriverWeekends driverId={id} seasons={seasons} results={results} qualifying={qualifying} stages={stages} races={new Map(raceRows.map((r) => [r.id, r]))} teams={teams} practice={x.practice} />}
       </div>
     </>
   );

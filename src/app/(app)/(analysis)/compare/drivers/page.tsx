@@ -17,9 +17,11 @@ import {
   finishDistribution,
   gridAdjustedGain,
   headToHead,
+  mean,
   median,
   medianGap,
   medianOf,
+  orderFromStages,
   pointsProgression,
   poleGaps,
   raceGaps,
@@ -64,6 +66,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
   const results = inScope(facts.results);
   const qualifying = inScope(facts.qualifying);
   const stages = inScope(facts.stages);
+  const sprints = orderFromStages(stages, "sprint");
   const teams = new Map((await getTeamsByIds([...new Set(facts.results.map((r) => r.teamId))])).map((t) => [t.id, t]));
   const teamOf = (id: number) => teams.get(latestTeamOf(id, results) ?? latestTeamOf(id, facts.results) ?? -1);
 
@@ -99,6 +102,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
     { group: "Qualifying", label: "Pole positions", values: stats.map((s) => s.poles), format: int, better: "high", hint: "Unknown when the save no longer holds a qualifying session the driver took part in" },
     { label: "Average grid", values: stats.map((s) => s.avgGrid), format: dec1, better: "low" },
     { label: "Median gap to pole", values: ids.map((id) => medianGap(poleGaps(id, qualifying))), format: pct2, better: "low", hint: "Sessions with stored laps" },
+    ...(sprints.length ? [{ label: "Average place in sprint qualifying", values: ids.map((id) => mean(sprints.filter((q) => q.driverId === id).map((q) => q.position))), format: dec1, better: "low" as const, hint: "Place in the last stage a driver took part in" }] : []),
     { group: "Race", label: "Median race pace to the winner", values: ids.map((id) => medianOf(raceGaps(id, results))), format: pct2, better: "low", hint: "Average lap over the whole race, stops and safety cars included" },
     { label: "Places gained for the grid slot", values: ids.map((id) => gridAdjustedGain(id, results, bands)?.value ?? null), format: (v) => fmtSigned(v, 1), better: "high", hint: "Per race, compared with drivers who started from the same part of the grid" },
     { label: "Sponsor targets met", values: ids.map((id) => sponsorTargets(id, results)?.rate.rate ?? null), format: (v) => fmtPercent(v, 0), better: "high", hint: "Races in which the finish the sponsor asked for was reached, by the game's own count; from five races on" },

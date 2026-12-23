@@ -1,4 +1,5 @@
 import { constructorStandings, driverStandings, type StandingRow } from "@/lib/analytics/standings";
+import { orderFromStages } from "@/lib/analytics/qualifying";
 import type { QualifyingFact, ResultFact, StageFact } from "@/lib/analytics/types";
 import { col, ofKind, recordDay, type Core, type RecordRef } from "./model";
 import type { Cell } from "./types";
@@ -59,8 +60,11 @@ type At = { day: number; ref: RecordRef };
 export const qualifyingFacts = (c: Core) => once(c, "qualifying", () => sessions<QualifyingFact & At>(c, "qualifying", (at, b) => (typeof at("position") === "number" ? { ...b, position: at("position") as number, bestLapMs: at("lap") as number | null } : null)));
 export const stageFacts = (c: Core) => once(c, "stages", () => sessions<StageFact & At>(c, "stages", (at, b) => {
   const stage = String(at("stage"));
-  return { ...b, shootout: /^Shootout/.test(stage), stage: Number(/\d+$/.exec(stage)?.[0] ?? 0), position: at("position") as number, lapMs: at("lap") as number | null };
+  return { ...b, shootout: stage.startsWith("S"), stage: Number(/\d+$/.exec(stage)?.[0] ?? 0), position: at("position") as number, lapMs: at("lap") as number | null };
 }));
+
+/** The order of sprint qualifying, worked out from its stages. */
+export const sprintQualifyingFacts = (c: Core) => once(c, "sprint qualifying", () => orderFromStages(stageFacts(c), "sprint").sort((a, b) => a.day - b.day || a.position - b.position));
 
 /** The first of a sorted list with all that share its value: a best that several hold is never given to one of them alone. */
 export function first<T>(sorted: T[], v: (x: T) => number): { top: T | undefined; same: T[]; more: string } {

@@ -6,13 +6,15 @@ import { FACTORY, TEAM } from "./factory";
 import { FREE, MAIN } from "./free";
 import { PEOPLE } from "./people";
 import { TRACK } from "./track";
+import { sideOf } from "../versus";
+import { VERSUS } from "./versus";
 import type { Screen, ScreenDef, Spec } from "./types";
 
 export type { Block, Column, Control, MatrixCell, Row, Screen, ScreenDef, Series, Spec, Tone, View } from "./types";
 export { recordsOf } from "./free";
 
 /** Every screen, in the order of the menu. */
-export const SCREENS: ScreenDef[] = [MAIN.career, ...TRACK.slice(0, 4), PEOPLE[0], TEAM, TRACK[4], MAIN.before, ...TRACK.slice(5, 10), MAIN.compare, ...PEOPLE.slice(1), ...FACTORY, TRACK[10], ...FREE];
+export const SCREENS: ScreenDef[] = [MAIN.career, ...TRACK.slice(0, 4), PEOPLE[0], TEAM, TRACK[4], MAIN.before, ...TRACK.slice(5, 10), MAIN.compare, VERSUS, ...PEOPLE.slice(1), ...FACTORY, TRACK[10], ...FREE];
 export const SCREEN_GROUPS = ["Championship", "Analysis", "People", "Operations", "Anything"] as const;
 const byId = new Map(SCREENS.map((s) => [s.id, s]));
 export const screenDef = (id: string) => byId.get(id);
@@ -108,7 +110,7 @@ export function buildScreen(c: Core, s: Spec, until = Infinity): Screen | null {
   const run = seasonsRun(c);
   const season = seasonsAll(c).find((n) => yearOf(c, n) === s.year) ?? past ?? run.at(-1) ?? seasonsAll(c).at(-1) ?? -1;
   const nodes = (s.keys ?? []).map((k) => findNode(c, k)).filter((n) => n >= 0);
-  return def.build(c, { season, year: s.year ?? yearOf(c, season), nodes, opt: (k) => (s.opt && has(s.opt, k) ? s.opt[k] : undefined), q: s.q ?? "", until });
+  return def.build(c, { season, year: s.year ?? yearOf(c, season), dated: s.year != null, nodes, opt: (k) => (s.opt && has(s.opt, k) ? s.opt[k] : undefined), q: s.q ?? "", until });
 }
 
 /** The same screen after a choice in one of its fields. */
@@ -152,7 +154,8 @@ const built = new WeakMap<Core, Map<string, Screen | null>>();
 export function screenOf(c: Core, s: Spec, until = Infinity): Screen | null {
   let kept = built.get(c);
   if (!kept) built.set(c, (kept = new Map()));
-  const key = JSON.stringify([s.id, s.year, s.keys, s.opt, s.q, until]);
+  // A comparison is worked out again once the second save has been read.
+  const key = JSON.stringify([s.id, s.year, s.keys, s.opt, s.q, until, !!sideOf(s.opt?.with)]);
   if (!kept.has(key)) {
     if (kept.size > 80) kept.delete(kept.keys().next().value!);
     kept.set(key, buildScreen(c, s, until));

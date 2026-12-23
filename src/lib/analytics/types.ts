@@ -24,7 +24,7 @@ export type ResultFact = {
   targetMet?: boolean | null;
 };
 
-/** One driver in one qualifying stage (or sprint shootout stage). */
+/** One driver in one stage of qualifying or of sprint qualifying, which the save calls shootout. */
 export type StageFact = {
   raceId: number;
   seasonId: number;

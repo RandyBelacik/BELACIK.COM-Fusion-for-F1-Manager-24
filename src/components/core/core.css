@@ -197,11 +197,20 @@
 
   /* Deck: legend, time and console along the lower edge */
   .core-deck { position: absolute; inset: auto 0.75rem 0.75rem; z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
-  .core-status { display: flex; align-items: center; gap: 0.75rem; min-height: 1.75rem; font-family: var(--font-mono); font-size: 11px; color: var(--color-fg-2); text-shadow: 0 0 4px var(--color-bg); }
+  .core-status { display: flex; align-items: center; gap: 0.75rem; min-height: 1.75rem; font-family: var(--font-mono); font-size: 11px; color: var(--color-fg-2); background: color-mix(in oklab, var(--color-bg) 68%, transparent); }
   .core-legend { display: flex; gap: 1rem; }
   @media (width < 64rem) { .core-legend { display: none; } }
   .core-legend > span { display: inline-flex; align-items: center; gap: 0.375rem; }
   .core-legend i { width: 7px; height: 7px; }
+  /* Over the Core the search stands at the side, so that its hits can be seen lighting up. */
+  @media (width >= 64rem) {
+    :root:has(.core-stage) .search-box { margin: 3.5rem 0.75rem auto auto !important; width: 25rem !important; }
+    :root:has(.core-stage) .search-box::backdrop { background: rgb(0 0 0 / 0.12) !important; }
+  }
+  .core-sees { color: var(--color-fg); white-space: nowrap; }
+  @media (width < 90rem) { .core-sees { display: none; } }
+  .core-zoom { display: inline-flex; align-items: center; }
+  .core-zoom output { min-width: 3.25rem; text-align: center; font-variant-numeric: tabular-nums; color: var(--color-fg); }
   .core-play { display: grid; min-width: 2.5rem; place-items: center; border: 1px solid var(--color-line); background: var(--glass); color: var(--color-fg-2); font-family: var(--font-mono); }
   .core-play:hover { background: var(--color-elevated); color: var(--color-fg); }
   .core-play[aria-pressed="true"], .core-play[aria-expanded="true"] { background: var(--color-plate); color: var(--color-plate-ink); }
@@ -213,6 +222,8 @@
   .core-year:hover { color: var(--color-accent); }
   .core-year[aria-pressed="true"] { color: var(--color-accent); font-weight: 700; }
   .core-year:focus-visible { outline-offset: -2px; }
+  .core-day { position: absolute; inset-block: 0.875rem 0; background: color-mix(in oklab, var(--color-accent) 30%, transparent); pointer-events: none; }
+  .core-day-tip { position: absolute; top: 0; z-index: 3; margin-inline: 2px; padding-inline: 0.375rem; background: var(--color-bg); font-family: var(--font-mono); font-size: 10.5px; line-height: 0.9375rem; color: var(--color-fg); white-space: nowrap; pointer-events: none; }
   .core-draft { position: absolute; inset-block: 0; z-index: 2; border-inline: 1px solid var(--color-accent); background: color-mix(in oklab, var(--color-accent) 22%, transparent); pointer-events: none; }
   .core-veil { position: absolute; inset: 0 0 0 auto; border-left: 2px solid var(--color-accent); background: color-mix(in oklab, var(--color-bg) 72%, transparent); }
   .core-veil.is-before { inset: 0 auto 0 0; border-left: 0; border-right: 2px solid var(--color-accent); }

@@ -58,7 +58,7 @@ carried from page to page in the address (`lib/context.ts`), so a drill-down fro
 |---|---|
 | Core | The Core `/core`: the start after an import |
 | Championship | Overview `/dashboard`, Seasons `/seasons`, Calendar and results `/races`, Drivers `/drivers`, Constructors `/teams` |
-| Analysis | Analysis workspace `/analysis`, Qualifying `/qualifying`, Reliability `/reliability`, Compare drivers and constructors `/compare/*`, Career states `/career` |
+| Analysis | Analysis workspace `/analysis`, Qualifying `/qualifying`, Reliability `/reliability`, Compare drivers and constructors `/compare/*`, Compare saves `/compare/saves`, Career states `/career` |
 | Operations | Car engineering `/car`, Contracts and market, Finances, Car development, Facilities, Pit crews (`/paddock/*`) |
 | Data | Import a save, Data explorer, Field coverage, Import history, Workspace and careers (`/data/*`), Appearance and charts `/settings` |
 
@@ -167,7 +167,7 @@ measurable*, *Conversion unavailable*. There is no *Estimated value*, because no
 Motion confirms a change and is never needed to understand it: the plate slides to the chosen tab, parts leave along the axis they
 are mounted on (320 ms), the dots of a table light up when it has been read, menus fade in
 (100 ms). The title of a page is written in by a block of the accent (420 ms; the text is there from the start), and the lit corners of a
-panel reach out under the pointer. After an import the Core grows by date for 14 seconds;
+panel reach out under the pointer. In the Core a line runs from a name, or from the word being typed, to its point, an answer lights up in the order of its dates, and a window that comes to the front sends one wave. After an import the Core grows by date for 14 seconds;
 the figure beside it is the number of records drawn at that moment. Nothing loops except the mark of a running stage and the slow turn
 of the Core, which stops while something is in view. `prefers-reduced-motion` or *Motion: Off* removes it.
 
@@ -196,6 +196,8 @@ Shown at the bottom of the application rail and in the site footer.
 | `core/pick-view`, `core/menu` | Selection with its counts; menu of the right button |
 | `core/profile-view`, `core/board-view`, `core/live`, `core/show`, `core/capture` | Charts and notes of a file, pinboard, championship on a day, guided show, picture and video |
 | `layout/drop-save` | A save dropped on any page opens the import with the file chosen; nothing is imported by itself |
+| `core/side-picker`, `core/mini-core`, `core/beside` | Two saves: choice of a career or a file, a small still Core of each side, reading a file without storing it |
+| `core/seek` | What a line in the console or the search means, told to the picture while it is typed |
 | `core/core-notes` | Up to four findings on driver, constructor, race, season pages and the overview; each opens the Core |
 | `data/import/import-core` | A save while it is read (one dot per number of rows), then its Core growing |
 | `core/field-figure` | Ring in the head of driver, constructor, race and season pages: one loop per race, see [CORE.md](CORE.md) |

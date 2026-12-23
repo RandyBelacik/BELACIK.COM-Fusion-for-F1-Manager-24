@@ -9,6 +9,7 @@ import { fmtCell, type Core } from "@/lib/core/model";
 import { available, DESKS, readScreen, sayScreen, screenOf, type Spec } from "@/lib/core/screens";
 import { screenText } from "@/lib/core/screens/text";
 import { FAMILY_LABEL, KIND_LABEL } from "@/lib/core/types";
+import { sense } from "@/lib/core/sense";
 import { man, shell, SHELL, steps, PIPES, type Pipe, type Shell } from "@/lib/core/shell";
 import { arrange, closeAll, closeWindow, cycle, fill, front, keep, lowerAll, NO_WINDOWS, openWindow, parseKept, parseWindows, raiseAll, recall, reopen, type Kept, type Windows } from "@/lib/core/windows";
 import { useStored } from "@/lib/use-stored";
@@ -160,6 +161,9 @@ export function useShell(x: ShellActs) {
       return { say: say.join(" ") || (prints ? undefined : `${sc.title}${sc.sub ? `. ${sc.sub}` : ""}`), text: prints ? screenText(core, sc, spec.view, head ?? 40) : undefined };
     }
     const a = ask(core, line);
+    // The beginning of one name only is that name; of several it stays a question.
+    const only = a.kind === "miss" ? sense(core, line) : null;
+    if (only?.nodes.length === 1 && !quiet) { x.openNode(only.best); return { say: `Read as ${core.nodes[only.best].n}.` }; }
     if (a.kind === "miss") { if (!quiet) x.showAnswer(a, line); return { bad: true, say: a.read || a.title, tries: a.hints }; }
     const answer: Spec = a.kind === "node" && a.focus != null ? { id: "records", q: line } : { id: "answer", q: line };
     if (has("table")) x.openScreen({ id: "records", q: line });

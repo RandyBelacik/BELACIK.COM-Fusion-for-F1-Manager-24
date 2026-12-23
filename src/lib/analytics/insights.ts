@@ -6,7 +6,7 @@
  */
 import { formDelta, finishDistribution, gridAdjustedGain, bandGains } from "./driver-metrics";
 import type { ParameterId } from "./parameters";
-import { poleGaps, medianGap, QUALIFYING_MIN, teammateGaps } from "./qualifying";
+import { poleGaps, medianGap, QUALIFYING_MIN, teammateGaps, stagesOf } from "./qualifying";
 import type { QualifyingFact, ResultFact, StageFact } from "./types";
 
 export type Insight = {
@@ -94,7 +94,7 @@ export function seasonInsights(results: ResultFact[], qualifying: QualifyingFact
     });
 
   // Teammates by the last common qualifying stage.
-  const mainStages = stages.filter((s) => !s.shootout);
+  const mainStages = stagesOf(stages, "race");
   const pairs = new Map<string, [number, number]>();
   for (const x of mainStages) for (const y of mainStages) if (x.raceId === y.raceId && x.teamId === y.teamId && x.driverId < y.driverId) pairs.set(`${x.driverId}|${y.driverId}`, [x.driverId, y.driverId]);
   const mates = [...pairs.values()]

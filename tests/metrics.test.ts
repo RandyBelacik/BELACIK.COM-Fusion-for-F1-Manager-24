@@ -18,6 +18,7 @@ import {
   leadDriverShare,
   medianGap,
   medianOf,
+  orderFromStages,
   nextInTable,
   operatingCost,
   pointsAvailable,
@@ -138,10 +139,25 @@ describe("qualifying pace", () => {
     expect(teammateGaps(2, 1, s)[0].gapPct).toBeCloseTo(1);
     expect(teammateGaps(1, 3, s)).toEqual([]); // different teams
   });
-  it("never mixes sprint shootouts in, and skips races with a third driver", () => {
+  it("never mixes sprint qualifying in unasked, and skips races with a third driver", () => {
     expect(stageGaps(1, [stage(1, 1, 1, 80_000, { shootout: true })])).toEqual([]);
     expect(teammateGaps(1, 2, [stage(1, 1, 1, 80_000), stage(2, 1, 1, 80_100), stage(9, 1, 1, 80_200, { teamId: 101 })])).toEqual([]);
     expect(stageRates(1, [stage(1, 1, 1, 80_000), stage(1, 1, 2, 80_000), stage(1, 2, 1, 80_000), stage(1, 2, 3, 80_000, { shootout: true })])).toEqual([1, 1, 0]);
+  });
+  it("reads sprint qualifying apart, with its order taken from the last stage of each driver", () => {
+    const sq = { shootout: true };
+    const s = [
+      stage(1, 1, 1, 81_000, { ...sq, position: 3 }), stage(1, 1, 2, 80_500, { ...sq, position: 2 }), stage(1, 1, 3, 80_000, { ...sq, position: 1 }),
+      stage(2, 1, 1, 80_900, { ...sq, position: 2 }), stage(2, 1, 2, 80_600, { ...sq, position: 3 }),
+      stage(3, 1, 1, null, { ...sq, position: 4 }),
+      stage(3, 1, 1, 79_000, { position: 1 }),
+    ];
+    expect(orderFromStages(s, "sprint").map((q) => [q.driverId, q.position, q.bestLapMs])).toEqual([[1, 1, 80_000], [2, 3, 80_600], [3, 4, null]]);
+    expect(orderFromStages(s, "race").map((q) => q.driverId)).toEqual([3]);
+    expect(stageGaps(1, s)).toEqual([]);
+    expect(stageGaps(2, s, "sprint")[0].gapPct).toBeCloseTo((80_600 / 80_500 - 1) * 100);
+    expect(stageRates(1, s, "sprint")).toEqual([0, 0, 1]);
+    expect(teammateGaps(1, 2, s, "sprint")[0]).toMatchObject({ stage: 2 });
   });
   it("gives a change of car pace from eight rounds on", () => {
     const rounds = (n: number) => Array.from({ length: n }, (_, i) => [stage(1, i + 1, 1, 80_000 - i * 100), stage(3, i + 1, 1, 80_000), stage(5, i + 1, 1, 80_000)]).flat();

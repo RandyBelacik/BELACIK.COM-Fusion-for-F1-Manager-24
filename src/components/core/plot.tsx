@@ -402,7 +402,7 @@ function Grid({ core, b, find, open, record, point }: Of<"table"> & { find: stri
                 const v = r.v[j] ?? null;
                 const f = facts[j];
                 const text = cellText(core, v, k);
-                if (k.f === "node") return <td key={j} className={clsx("is-node", j === key && "is-key")} title={text || undefined}>{text ? <button type="button" onClick={() => open(v as number)}>{v === r.node && r.color !== undefined && <i style={{ background: r.color ? stroke(r.color) : "transparent" }} />}{text}</button> : <span className="text-fg-3">—</span>}</td>;
+                if (k.f === "node") return <td key={j} className={clsx("is-node", j === key && "is-key")} title={text || undefined}>{typeof v === "string" ? <span className="is-other">{v}</span> : text ? <button type="button" onClick={() => open(v as number)}>{v === r.node && r.color !== undefined && <i style={{ background: r.color ? stroke(r.color) : "transparent" }} />}{text}</button> : <span className="text-fg-3">—</span>}</td>;
                 return (
                   <td key={j} className={clsx(isNum(k) && "is-num", f?.best != null && v === f.best && "is-best", k.signed && typeof v === "number" && v !== 0 && (v > 0 ? "is-up" : "is-down"))}>
                     {f && k.bar && typeof v === "number" && <i aria-hidden className="core-cellbar" style={{ width: `${(Math.abs(v) / f.most) * 100}%` }} />}

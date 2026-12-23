@@ -10,6 +10,20 @@ export function pickTab<T extends TabItem>(items: T[], requested: string | strin
   return items.find((t) => t.id === id)?.id ?? items[0].id;
 }
 
+/** One choice out of a few that changes the page. Links, so that it is part of the address like the tab beside it. */
+export function SegmentLinks({ items, current, href, label }: { items: TabItem[]; current: string; href: (id: string) => string; label: string }) {
+  return (
+    <nav aria-label={label} className="seg no-print">
+      {items.map((t) => (
+        <Link key={t.id} href={href(t.id)} scroll={false} aria-current={t.id === current ? "page" : undefined}>
+          {t.label}
+          {t.count != null && <span className="num ml-1.5 text-xs opacity-85">{t.count}</span>}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 /** Views of one entity. Each tab is a link, so a view can be shared, opened in a new tab and reached with Back. */
 export function Tabs({ items, current, href, label }: { items: TabItem[]; current: string; href: (id: string) => string; label: string }) {
   return (

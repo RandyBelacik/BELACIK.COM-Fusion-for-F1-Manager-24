@@ -16,7 +16,7 @@ export function DropSave() {
   const depth = useRef(0);
   useEffect(() => {
     // Pages with a field for files of their own keep it.
-    const own = pathname.startsWith("/data/import") || pathname.startsWith("/data/explorer");
+    const own = pathname.startsWith("/data/import") || pathname.startsWith("/data/explorer") || pathname === "/compare/saves";
     if (own) return;
     const enter = (e: DragEvent) => { if (holdsFiles(e)) { depth.current++; setOver(true); } };
     const leave = (e: DragEvent) => { if (holdsFiles(e) && --depth.current <= 0) { depth.current = 0; setOver(false); } };

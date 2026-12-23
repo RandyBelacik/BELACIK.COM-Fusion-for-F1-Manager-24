@@ -31,7 +31,7 @@ export type Series = {
 };
 export type Column = {
   label: string;
-  /** `node`: the cell holds the index of a thing, or -1. */
+  /** `node`: the cell holds the index of a thing, or -1; a text there is a thing this career does not have. */
   f: Format | "node";
   tip?: string;
   unit?: string;
@@ -58,7 +58,7 @@ export type Block =
 
 /** One of the forms a screen can take: the table, the course, the picture. */
 export type View = { id: string; label: string; blocks: Block[] };
-export type Control = { id: string; label: string; value: string; options: [value: string, label: string][]; /** Several can be chosen; the values are keys of things. */ many?: number };
+export type Control = { id: string; label: string; value: string; options: [value: string, label: string][]; /** Several can be chosen; the values are keys of things. */ many?: number; /** Tabs in which the choice does something. Left out: all of them. */ only?: string[] };
 export type Screen = {
   title: string;
   sub?: string;
@@ -76,6 +76,8 @@ export type Ctx = {
   /** Season node, or -1. */
   season: number;
   year: string;
+  /** The line names the year itself. */
+  dated: boolean;
   nodes: number[];
   opt: (k: string) => string | undefined;
   q: string;

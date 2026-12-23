@@ -127,7 +127,12 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
   read and says how it read a line. No language model. `lib/core/build.ts` is the only definition
   of nodes and record sets (server and import page share it). Everything that can be chosen must be easy to let go.
   A window is a `ScreenDef` in `lib/core/screens` (pure: graph in, blocks out; numbers from `lib/analytics`), named by one line that `readScreen` and `sayScreen`
-  turn back and forth; `tests/core-windows.test.ts` builds each one. A new page about the career gets a line in `lib/core/place.ts` (a test asks for it). The canvas is never the only way to something (index, files and console as text).
+  turn back and forth; `tests/core-windows.test.ts` builds each one. What stands beside a point at each distance is `lib/core/captions.ts`; what a line being typed means is `sense.ts`
+  (shown through `components/core/seek.ts`). A new page about the career gets a line in `lib/core/place.ts` (a test asks for it). The canvas is never the only way to something (index, files and console as text).
+- Two saves (`lib/core/versus.ts`, `screens/versus.ts`, `/compare/saves`): matched by name and date, never by id; a race is the same when the finishing order is. A file opened to compare
+  stays in the browser: no request may carry it.
+- Sprint qualifying: the save has stages only, so the place is that of the last stage taken part in (`orderFromStages(stages, "sprint")`). Never mix it with qualifying (`stagesOf`), and
+  the grid of a sprint is not stored.
 - Route groups: `app/(site)` = public landing, `/docs/*`, `/about` (own header/footer, static, no DB); `app/(app)` = the
   application with a left rail and breadcrumb top bar (`layout/app-shell.tsx`, no footer). Nav lives only in
   `components/layout/nav.ts` (`APP_NAV`, `DATA_NAV`, `SITE_NAV`): rail, mobile sheet, breadcrumbs and command menu

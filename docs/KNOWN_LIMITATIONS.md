@@ -32,6 +32,8 @@
 | "Durability" is shown as stored | Sources disagree on its unit |
 | What a part design was worth on track is not shown | The save holds part values and results, not the link between them; a single number would be a guess |
 | Sponsor targets are not equally hard | The difficulty is chosen per race; AI teams nearly always use the medium one. The outcome is the game's own |
+| The place in sprint qualifying is worked out | The save holds the stages of the session and no final list. The place is that of the last stage a driver took part in, and the grid of a sprint is not stored, so a penalty between the two would not show |
+| Two saves are compared by names | Ids mean nothing between two careers. A driver or constructor renamed in one of them stands alone there. Two people with the same name are told apart by the date of birth |
 | Grid penalties are not shown | The save lists them with team, car and reason, but without the race, so they cannot be put next to a grid. The Data explorer shows the table |
 | 14 sponsor targets contradict the finish | In four races of the two careers examined the game counted a target as met although the car finished lower or retired. They are shown as stored and marked |
 | The game's own season records can differ from totals of the results | They are shown apart and labelled; which sessions the game counts is not fully known |

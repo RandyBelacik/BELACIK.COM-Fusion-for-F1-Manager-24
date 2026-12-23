@@ -1,6 +1,6 @@
 import { mean } from "@/lib/analytics/statistics";
 import { fmtNumber } from "@/lib/format";
-import { qualifyingFacts, results, standings } from "../facts";
+import { qualifyingFacts, results, sprintQualifyingFacts, standings } from "../facts";
 import { day, fmtCell, isoDay, ofKind, type Core } from "../model";
 import type { Cell } from "../types";
 import { brief, C, colour, dashes, factOf, heat, name, num, pickControl, placeText, raceName, raced, roundAxis, rowsOf, seasonControl, seasonsRun, sum, table, teamOf, thing, tidy, until, yearOf } from "./base";
@@ -39,6 +39,7 @@ const driver: ScreenDef = {
     const list = own.filter((r) => r.seasonId === season);
     const main = list.filter((r) => r.session === "race");
     const q = new Map(qualifyingFacts(c).filter((r) => r.driverId === d).map((r) => [r.raceId, r.position]));
+    const sq = new Map(sprintQualifyingFacts(c).filter((r) => r.driverId === d).map((r) => [r.raceId, r.position]));
     const s = statsOf(c, d, season, x.until);
     const place = standings(c, season, "driver", x.until).find((r) => r.key === d);
     const team = teamOf(c, d, season);
@@ -56,7 +57,7 @@ const driver: ScreenDef = {
           { is: "figures" as const, items: [{ label: "Championship", value: place ? `P${place.position}` : "—" }, { label: "Points", value: fmtCell(s.points, "points") }, { label: "Wins", value: String(s.wins) }, { label: "Podiums", value: String(s.podiums) }, { label: "Average finish", value: fmtNumber(s.avgFinish, 1) }, { label: "Retired", value: String(s.dnfs) }] },
           ...(lines ? [{ is: "lines" as const, title: "Places in every round", x: roundAxis(c, main.map((r) => r.raceId)), y: { label: "Place", f: "int" as const, places: true }, series: [{ name: "Finish", color: colour(c, d, season), v: main.map((r) => r.finishPosition) }, { name: "Grid", dash: true, color: null, v: main.map((r) => r.gridPosition) }] },
             { is: "bars" as const, f: "points" as const, title: "Points in every round, sprints included", items: main.map((r) => ({ label: raceName(c, r.raceId), node: r.raceId, color: colour(c, d, season), v: [tidy(sum(list.filter((k) => k.raceId === r.raceId).map((k) => k.points)))] })) }] : []),
-        ] }, { id: "races", label: "Races", blocks: [table([C("Race", "node"), C("Session", "text"), C("Constructor", "node"), C("Qualifying"), C("Grid"), C("Finish", "text"), C("Gained", "int", { signed: true, best: "high" }), C("Points", "points", { bar: true }), C("Overtakes"), C("Fastest lap", "bool")], own.map((r) => ({ node: r.raceId, color: c.nodes[r.teamId]?.c, ref: r.ref, v: [r.raceId, r.session === "sprint" ? "Sprint" : "Race", r.teamId, r.session === "race" ? (q.get(r.raceId) ?? null) : null, r.gridPosition, placeText(r), r.finishPosition != null && r.gridPosition != null ? r.gridPosition - r.finishPosition : null, r.points, r.overtakes, r.fastestLap] as Cell[] })).reverse())] }] : []),
+        ] }, { id: "races", label: "Races", blocks: [table([C("Race", "node"), C("Session", "text"), C("Constructor", "node"), C("Qualifying"), C("Grid"), C("Finish", "text"), C("Gained", "int", { signed: true, best: "high" }), C("Points", "points", { bar: true }), C("Overtakes"), C("Fastest lap", "bool")], own.map((r) => ({ node: r.raceId, color: c.nodes[r.teamId]?.c, ref: r.ref, v: [r.raceId, r.session === "sprint" ? "Sprint" : "Race", r.teamId, (r.session === "race" ? q : sq).get(r.raceId) ?? null, r.gridPosition, placeText(r), r.finishPosition != null && r.gridPosition != null ? r.gridPosition - r.finishPosition : null, r.points, r.overtakes, r.fastestLap] as Cell[] })).reverse())] }] : []),
         ...(radar ? [{ id: "ratings", label: "Ratings", blocks: [radar] }] : []),
         ...(table0.length || past.length ? [{ id: "career", label: "Career", blocks: [
           ...(table0.length ? [table([C("Season", "node"), C("Constructor", "node"), C("Place"), C("Points", "points", { bar: true }), C("Starts"), C("Wins"), C("Podiums"), C("Average finish", "num", { best: "low" }), C("Retired")], table0.map(({ k, st, p }) => ({ node: k, color: colour(c, d, k), v: [k, teamOf(c, d, k), p?.position ?? null, st.points, st.starts, st.wins, st.podiums, st.avgFinish, st.dnfs] })), undefined, "In this career")] : []),

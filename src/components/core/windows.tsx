@@ -8,11 +8,13 @@ import { complete } from "@/lib/core/ask";
 import { isoDay, type Core } from "@/lib/core/model";
 import { changed, sayScreen, screenDef, screenOf, type Control, type Screen, type Spec } from "@/lib/core/screens";
 import { blockTable, screenText } from "@/lib/core/screens/text";
+import { sideOf } from "@/lib/core/versus";
 import { edge, fill, focus, front, lower, place, places, show, shown, stretch, swap, closeWindow, WAYS, type Rect, type Way, type Win, type Windows } from "@/lib/core/windows";
 import { downloadCsv } from "@/lib/csv";
 import { fmtDate } from "@/lib/format";
 import { save } from "./capture";
 import { Plot } from "./plot";
+import { SidePicker } from "./side-picker";
 import type { Actions } from "./parts";
 
 type Say = (text: string) => void;
@@ -21,7 +23,7 @@ export type WindowProps = Pick<Actions, "open" | "record" | "point"> & { core: C
 
 const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 export const screenTitle = (core: Core, s: Spec, until: number) => screenOf(core, s, until)?.title ?? screenDef(s.id)?.label ?? s.id;
-const viewOf = (sc: Screen, s: Spec) => sc.views.find((v) => v.id === s.view) ?? sc.views[0];
+export const viewOf = (sc: Screen, s: Spec) => sc.views.find((v) => v.id === s.view) ?? sc.views[0];
 
 export function exportCsv(core: Core, sc: Screen, s: Spec, say: Say) {
   const v = viewOf(sc, s);
@@ -71,7 +73,7 @@ async function exportPng(el: HTMLElement, sc: Screen, view: string, name: string
 }
 
 /** A choice of a screen: season, constructor, measure. */
-function Choice({ c, set }: { c: Control; set: (v: string) => void }) {
+export function Choice({ c, set }: { c: Control; set: (v: string) => void }) {
   if (c.many) {
     const on = c.value ? c.value.split(",") : [];
     const name = new Map(c.options);
@@ -93,14 +95,17 @@ function Choice({ c, set }: { c: Control; set: (v: string) => void }) {
   // Seasons and races are listed with the newest first, so the arrow to the left goes down the list.
   const step = (d: number) => { const o = c.options[at + d]; if (o) set(o[0]); };
   const back = c.id === "year" || /^race:/.test(c.value);
+  // Names are listed from the first to the last, so there the arrow to the right goes down.
+  const walk = back || (c.options.length > 2 && /^(driver|team|circuit|staff):/.test(c.value));
+  const [prev, next] = back ? [1, -1] : [-1, 1];
   return (
     <span className="core-choice">
-      {back && <button type="button" aria-label={`${c.label} before`} disabled={at < 0 || at >= c.options.length - 1} onClick={() => step(1)}><ChevronLeft aria-hidden className="size-3.5" /></button>}
+      {walk && <button type="button" aria-label={`${c.label} before`} disabled={at < 0 || !c.options[at + prev]} onClick={() => step(prev)}><ChevronLeft aria-hidden className="size-3.5" /></button>}
       <select aria-label={c.label} title={c.label} value={at < 0 ? "" : c.value} onChange={(e) => set(e.target.value)}>
         {at < 0 && <option value="">{c.label}</option>}
         {c.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
-      {back && <button type="button" aria-label={`${c.label} after`} disabled={at <= 0} onClick={() => step(-1)}><ChevronRight aria-hidden className="size-3.5" /></button>}
+      {walk && <button type="button" aria-label={`${c.label} after`} disabled={at < 0 || !c.options[at + next]} onClick={() => step(next)}><ChevronRight aria-hidden className="size-3.5" /></button>}
     </span>
   );
 }
@@ -120,7 +125,7 @@ function Question({ core, q, set }: { core: Core; q: string; set: (q: string) =>
   );
 }
 
-const Body = memo(function Body({ core, spec, until, numbers, find, open, record, point }: Pick<Actions, "open" | "record" | "point"> & { core: Core; spec: Spec; until: number; numbers: boolean; find: string }) {
+export const Body = memo(function Body({ core, spec, until, numbers, find, open, record, point }: Pick<Actions, "open" | "record" | "point"> & { core: Core; spec: Spec; until: number; numbers: boolean; find: string }) {
   const sc = screenOf(core, spec, until);
   const v = sc && viewOf(sc, spec);
   if (!sc || !v?.blocks.length) return <div className="core-void"><p>{sc?.sub ?? (until === Infinity ? "This career holds nothing for this window." : `Nothing is stored for this window up to ${fmtDate(isoDay(until))}.`)}</p>{sc?.hints && <p className="core-note">Try: {sc.hints.join(", ")}</p>}</div>;
@@ -248,11 +253,12 @@ function Frame({ core, w, at, z, active, full, until, area, now, set, say, open,
           <button type="button" aria-label="Close" title="Close" onClick={close}><X aria-hidden className="size-4" /></button>
         </span>
       </header>
-      {(sc && (sc.views.length > 1 || sc.controls?.length || (searchable && find != null))) || def.free ? (
+      {(sc && (sc.views.length > 1 || sc.controls?.length || (searchable && find != null))) || def.free || spec.id === "versus" ? (
         <div className="core-win-bar">
           {def.free && def.id !== "scatter" && spec.q && !/^(node|find):/.test(spec.q) && <Question core={core} q={spec.q} set={(q) => change({ ...spec, q, opt: undefined, view: undefined })} />}
           {sc && sc.views.length > 1 && <div role="tablist" aria-label="View" className="core-tabs-in">{sc.views.map((v) => <button key={v.id} type="button" role="tab" aria-selected={v === view} tabIndex={v === view ? 0 : -1} onClick={() => change({ ...spec, view: v.id })} onKeyDown={(e) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return; e.preventDefault(); const n = sc.views[(sc.views.indexOf(v) + d + sc.views.length) % sc.views.length]; change({ ...spec, view: n.id }); (e.currentTarget.parentElement!.children[sc.views.indexOf(n)] as HTMLElement).focus(); }}>{v.label}</button>)}</div>}
-          {sc?.controls?.map((c) => <Choice key={c.id} c={c} set={(v) => change(changed(spec, c.id, v))} />)}
+          {sc?.controls?.filter((c) => !c.only || c.only.includes(view?.id ?? "")).map((c) => <Choice key={c.id} c={c} set={(v) => change(changed(spec, c.id, v))} />)}
+          {spec.id === "versus" && <SidePicker auto label="The save to compare with" value={spec.opt?.with} side={sideOf(spec.opt?.with)} not={String(core.career.id)} pick={(s) => change({ ...spec, opt: { ...spec.opt, with: s.key } })} />}
           {searchable && find != null && <input className="core-find" type="search" aria-label="Find in the rows" placeholder="Find in the rows" value={find} onChange={(e) => setFind(e.target.value)} onBlur={() => !find && setFind(null)} />}
         </div>
       ) : null}

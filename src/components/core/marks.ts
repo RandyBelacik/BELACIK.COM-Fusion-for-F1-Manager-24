@@ -5,6 +5,7 @@ import { FAMILY_ORDER, orbit, type FormationId, type Layout } from "@/lib/core/l
 import { onDark, onLight } from "@/lib/color";
 import { axis, GROUND, PLAIN_AXES, RIDGE_FLOOR, SPACE_HALF, type Axes, type SpaceFrame } from "@/lib/core/shapes";
 import { results } from "@/lib/core/facts";
+import type { Line } from "@/lib/core/captions";
 import type { Family } from "@/lib/core/types";
 import { SERIES_COLORS } from "@/components/charts/palette";
 import type { createRenderer } from "./gl";
@@ -189,10 +190,13 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
   }
 }
 
-export type Marked = { selected: number; hovered: number; lit: number[]; labels: number[]; /** Names only, when nothing is chosen. */ brief: boolean; /** The time before the career is shown. */ old: boolean; links: number[]; /** Areas of the window that panels cover: no label goes there. */ covered: [number, number, number, number][] };
+export type Marked = { selected: number; hovered: number; lit: number[]; labels: number[]; /** Names only, when nothing is chosen. */ brief: boolean; /** The time before the career is shown. */ old: boolean; links: number[]; /** Areas of the window that panels cover: no label goes there. */ covered: [number, number, number, number][]; /** The points nearest to the middle, once the camera has come closer, and how much is written beside them: 1 names, 2 a line, 3 cards. */ near: number[]; level: number; /** When the chosen thing was chosen, for the frame that closes in on it. */ since: number; /** A line that runs from a place on the window, the search, to the thing it means. */ beam: { x: number; y: number; /** Runs across first, not up. */ flat: boolean; /** From a name that is only pointed at. */ quiet?: boolean; to: number; since: number } | null };
+export const UNMARKED: Marked = { selected: -1, hovered: -1, lit: [], labels: [], brief: true, old: false, links: [], covered: [], near: [], level: 0, since: 0, beam: null };
+/** What is written beside a point: its name and a line, the fewest characters, a card. */
+export type Words = { tag: (i: number) => [string, string?]; short: (i: number) => string; lines: (i: number) => Line[] };
 
 /** Labels, leader lines and guides on the plain canvas above the Core. */
-export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core, l: Layout, g: Guide, m: Marked, ink: { fg: string; mute: string; line: string; plate: string; plateInk: string; box: string }, text: (i: number) => [string, string?], font: string) {
+export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core, l: Layout, g: Guide, m: Marked, ink: { fg: string; mute: string; line: string; plate: string; plateInk: string; box: string }, words: Words, font: string, at = performance.now()) {
   const { width, height } = r.size();
   const dpr = ctx.canvas.width / width;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -276,10 +280,21 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      // A bracket around the chosen point.
+      // A bracket that closes in on the chosen point, with a cross that has found it.
+      const far = Math.exp(-Math.max(0, at - m.since) / 130);
       ctx.strokeStyle = ink.fg;
       ctx.lineWidth = 1.5;
-      const d = 13;
+      const d = 13 + 90 * far;
+      if (far > 0.02) {
+        ctx.globalAlpha = Math.min(0.5, far * 1.5);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, a[1]); ctx.lineTo(a[0] - d, a[1]); ctx.moveTo(a[0] + d, a[1]); ctx.lineTo(width, a[1]);
+        ctx.moveTo(a[0], 0); ctx.lineTo(a[0], a[1] - d); ctx.moveTo(a[0], a[1] + d); ctx.lineTo(a[0], height);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 1.5;
+      }
       for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
         ctx.beginPath();
         ctx.moveTo(a[0] + x * d, a[1] + y * (d - 6));
@@ -290,15 +305,57 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
       ctx.lineWidth = 1;
     }
   }
+  if (m.beam) {
+    // From the search to what it means: the line is drawn towards the thing, then dots keep running along it.
+    const s = r.project(m.beam.to);
+    if (s) {
+      const [x0, y0] = [m.beam.x, m.beam.y];
+      const age = Math.max(0, at - m.beam.since) / 1000;
+      const u = 1 - Math.exp(-age * 7);
+      // Laid like a track on a circuit board: up, across with cut corners, up.
+      const [side, up] = [s[0] < x0 ? -1 : 1, s[1] < y0 ? -1 : 1];
+      const knee = y0 + up * Math.min(38, Math.abs(s[1] - y0) / 2);
+      const cut = Math.min(14, Math.abs(s[0] - x0) / 2, Math.abs(knee - y0));
+      const turn = Math.min(14, Math.abs(s[0] - x0), Math.abs(s[1] - y0));
+      const path: [number, number][] = m.beam.flat
+        ? [[x0, y0], [s[0] - side * turn, y0], [s[0], y0 + up * turn], [s[0], s[1] - up * 9]]
+        : [[x0, y0], [x0, knee - up * cut], [x0 + side * cut, knee], [s[0] - side * cut, knee], [s[0], knee + up * cut], [s[0], s[1] - up * 9]];
+      const lengths = path.slice(1).map((p, k) => Math.hypot(p[0] - path[k][0], p[1] - path[k][1]));
+      const whole = lengths.reduce((a, x) => a + x, 0);
+      const along = (d: number): [number, number] => {
+        let k = 0;
+        while (k < lengths.length - 1 && d > lengths[k]) d -= lengths[k++];
+        const t = lengths[k] ? Math.min(1, d / lengths[k]) : 1;
+        return [path[k][0] + (path[k + 1][0] - path[k][0]) * t, path[k][1] + (path[k + 1][1] - path[k][1]) * t];
+      };
+      ctx.strokeStyle = ink.plate;
+      ctx.globalAlpha = m.beam.quiet ? 0.5 : 0.75;
+      ctx.setLineDash([whole * u, whole]);
+      ctx.beginPath();
+      path.forEach((p, k) => (k ? ctx.lineTo(...p) : ctx.moveTo(...p)));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = ink.fg;
+      for (let k = 0; k < (m.beam.quiet ? 2 : 4); k++) {
+        const p = along(((age * 0.55 + k / 4) % 1) * whole);
+        if (((age * 0.55 + k / 4) % 1) < u) ctx.fillRect(p[0] - 1.5, p[1] - 1.5, 3, 3);
+      }
+      ctx.strokeStyle = ink.fg;
+      ctx.beginPath();
+      ctx.arc(s[0], s[1], 9 + 34 * (1 - u) + 1.5 * Math.sin(age * 6), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
   const taken: [number, number, number, number][] = [...m.covered];
-  const room = 18 + taken.length;
+  const room = 18 + taken.length + m.level * 16;
   const free = (b: [number, number, number, number]) => b[0] > 4 && b[1] > 4 && b[0] + b[2] < width - 4 && b[1] + b[3] < height - 4 && !taken.some((t) => b[0] < t[0] + t[2] + 4 && b[0] + b[2] + 4 > t[0] && b[1] < t[1] + t[3] + 3 && b[1] + b[3] + 3 > t[1]);
   const tag = (i: number, strong: boolean, brief = false) => {
     const s = r.project(i);
     if (!s || s[0] < 0 || s[1] < 0 || s[0] > width || s[1] > height) return;
     // On the globe a name on the far side would seem to belong to the near one.
     if (g.dots && !strong && s[2] > (r.projectAt(0, 0, 0)?.[2] ?? 0) + 0.1) return;
-    const [name, more] = text(i);
+    const [name, more] = words.tag(i);
     const sub = brief ? undefined : more;
     ctx.font = `600 11px ${font}`;
     const w1 = ctx.measureText(name).width;
@@ -335,5 +392,95 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
   };
   if (m.hovered >= 0) tag(m.hovered, true);
   if (m.selected >= 0 && m.selected !== m.hovered) tag(m.selected, true);
-  if (!quiet) for (const i of [...m.lit, ...m.labels]) if (i !== m.hovered && i !== m.selected && r.visible(i) && taken.length < room) tag(i, false, m.brief);
+  if (quiet) return;
+  const told = new Set([m.hovered, m.selected]);
+  /** A card with the fields of a point: only for the few that are nearest. */
+  const card = (i: number) => {
+    const s = r.project(i);
+    if (!s) return false;
+    const lines = words.lines(i);
+    const [name] = words.tag(i);
+    ctx.font = `600 11px ${font}`;
+    // A long name takes two lines at its comma: "Lando Norris" over "2026 Spanish Grand Prix".
+    const comma = name.indexOf(", ");
+    const heads = comma > 0 && ctx.measureText(name).width > 170 ? [name.slice(0, comma), name.slice(comma + 2)] : [name];
+    const head = Math.max(...heads.map((x) => ctx.measureText(x).width));
+    const under = (heads.length - 1) * 14;
+    ctx.font = `11px ${font}`;
+    const w = Math.min(280, Math.max(head, ...lines.map(([a, b]) => ctx.measureText(a).width + ctx.measureText(b).width + 14)) + 18);
+    const h = 23 + under + lines.length * 14 + 5;
+    for (const [dx, dy] of [[22, -h / 2], [-22 - w, -h / 2], [22, 12], [-22 - w, 12], [22, -h - 12], [-22 - w, -h - 12]]) {
+      const b: [number, number, number, number] = [Math.round(s[0] + dx), Math.round(s[1] + dy), w, h];
+      if (!free(b)) continue;
+      taken.push(b);
+      ctx.strokeStyle = ink.mute;
+      ctx.beginPath();
+      ctx.moveTo(s[0] + (dx > 0 ? 8 : -8), s[1]);
+      ctx.lineTo(dx > 0 ? b[0] : b[0] + w, Math.min(b[1] + h - 1, Math.max(b[1] + 1, s[1])));
+      ctx.stroke();
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = ink.box;
+      ctx.fillRect(...b);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = ink.line;
+      ctx.strokeRect(b[0] + 0.5, b[1] + 0.5, w - 1, h - 1);
+      ctx.strokeStyle = ink.plate;
+      ctx.beginPath();
+      for (const [x, y, ex, ey] of [[b[0], b[1], 1, 1], [b[0] + w, b[1], -1, 1], [b[0] + w, b[1] + h, -1, -1], [b[0], b[1] + h, 1, -1]]) { ctx.moveTo(x + ex * 6, y + ey * 0.5); ctx.lineTo(x + ex * 0.5, y + ey * 0.5); ctx.lineTo(x + ex * 0.5, y + ey * 6); }
+      ctx.stroke();
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(b[0] + 1, b[1] + 1, w - 2, h - 2);
+      ctx.clip();
+      ctx.fillStyle = ink.fg;
+      ctx.font = `600 11px ${font}`;
+      heads.forEach((x, k) => ctx.fillText(x, b[0] + 9, b[1] + 13 + k * 14));
+      ctx.font = `11px ${font}`;
+      lines.forEach(([a, v], k) => {
+        ctx.fillStyle = ink.mute;
+        ctx.fillText(a, b[0] + 9, b[1] + 29 + under + k * 14);
+        ctx.fillStyle = ink.fg;
+        ctx.textAlign = "right";
+        ctx.fillText(v, b[0] + w - 9, b[1] + 29 + under + k * 14);
+        ctx.textAlign = "left";
+      });
+      ctx.restore();
+      return true;
+    }
+    return false;
+  };
+  /** The value of a record right beside it, without a box. */
+  const whisper = (i: number) => {
+    const s = r.project(i);
+    if (!s) return;
+    const word = words.short(i);
+    ctx.font = `10px ${font}`;
+    const w = ctx.measureText(word).width + 6;
+    for (const dx of [9, -9 - w]) {
+      const b: [number, number, number, number] = [Math.round(s[0] + dx), Math.round(s[1] - 7), w, 14];
+      if (!free(b)) continue;
+      taken.push(b);
+      ctx.globalAlpha = 0.6;
+      ctx.fillStyle = ink.box;
+      ctx.fillRect(...b);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = ink.fg;
+      ctx.fillText(word, b[0] + 3, b[1] + 7);
+      return;
+    }
+  };
+  let cards = m.level >= 3 ? 3 : 0;
+  /** Names take much room; closer in they leave it to the values. */
+  let names = [0, 16, 9, 5][m.level];
+  for (const i of [...m.lit, ...m.labels]) if (!told.has(i) && r.visible(i) && taken.length < room) {
+    told.add(i);
+    tag(i, false, m.brief && m.level < 2);
+  }
+  if (m.level > 0) for (const i of m.near) {
+    if (told.has(i) || !r.visible(i) || taken.length >= room) continue;
+    told.add(i);
+    if (cards > 0 && card(i)) cards--;
+    else if (i < l.nodeCount) { if (names-- > 0) tag(i, false, m.level < 2); }
+    else if (m.level > 1) whisper(i);
+  }
 }

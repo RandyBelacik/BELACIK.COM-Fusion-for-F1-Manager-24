@@ -31,7 +31,7 @@ maturitná práca *Databázový a analytický systém pre spracovanie dát z mot
 
 1. Browser tests in CI: import, navigation, explorer.
 2. Read more of the confirmed fields; the coverage page lists the candidates in order.
-3. Comparison of two seasons or careers in the analysis workspace.
+3. Lines of two careers on one axis in the analysis workspace; *Compare saves* already puts their tables and results side by side.
 4. A save made during a race weekend, to find out whether the lap and sector tables are filled then.
 5. A language model behind the console of the Core: needs an API key, running costs and a decision of the author.
 6. Chapters 2.6 and 2.7, separate from measured data and labelled as estimates.
