@@ -124,6 +124,7 @@ export async function RaceBrief({ race, circuit, season, sourceId }: { race: Fou
                 { label: "Race date", value: fmtDate(race.raceDate) },
                 { label: "Circuit type", value: circuit.layout ? humanize(circuit.layout) : null },
                 { label: "Race lap record", value: circuit.lapRecordMs ? fmtLapTime(circuit.lapRecordMs) : null, note: circuit.lapRecordYear ?? undefined },
+                { label: "First grand prix", value: circuit.firstRaceYear },
               ]}
             />
           ) : (

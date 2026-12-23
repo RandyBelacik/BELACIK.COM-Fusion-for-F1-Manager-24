@@ -4,6 +4,20 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## The time before the career (Build 0.1.190)
+
+Added
+- **Before the career**: a page for every season the save holds from before its first race, with final tables, engine suppliers, races and every
+  stored result. Careers imported earlier show it after the same save has been imported once more.
+- Championship places before the career on the pages of drivers and constructors, and the earlier champions under *Seasons*.
+- The time before the career in the Core, as an orbit, a root or a cloud outside the career, with files and console lines of its own.
+- One switch that shows or hides all of it, on the page, in *Seasons*, in *Settings* and in the Core (`hide history`).
+- First year of a grand prix at each circuit, on the race page and in the Core.
+- Page titles are written in by a running block, and the corners of a panel reach out under the pointer.
+
+Changed
+- An import keeps the seasons before the career apart instead of leaving them out with a warning.
+
 ## The Core on every side (Build 0.1.183)
 
 Added

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DriverAbility } from "@/components/driver/ability-view";
+import { PastPlaces } from "@/components/before/tables";
 import { DriverCareer } from "@/components/driver/career-view";
 import { DriverContract } from "@/components/driver/contract-view";
 import { DriverSeason } from "@/components/driver/season-view";
@@ -20,6 +21,7 @@ import { pickTab, Tabs } from "@/components/ui/tabs";
 import { recentForm } from "@/lib/analytics";
 import { careerLoops } from "@/lib/core/field";
 import { ageAt, driverName } from "@/lib/format";
+import { listPastStandings } from "@/services/before";
 import { getDriver, getRacesByIds, listSeasons, listTeamsOfSource, loadFacts, resolveSeason } from "@/services/data";
 import { getDriverExtended, getSnapshot, listDriverMarket, listDriverStates } from "@/services/extended";
 import { latestTeamOf, seasonOverview } from "@/services/views";
@@ -120,7 +122,12 @@ async function Driver({ params, searchParams }: Pick<PageProps<"/drivers/[id]">,
       <div className="mt-4">
         {!tab && <EmptyState title="Nothing stored for this driver beyond the name" />}
         {ov && season && <DriverSeason driverId={id} ov={ov} year={season.year} seasonId={season.id} />}
-        {tab === "career" && <DriverCareer driverId={id} seasons={seasons} results={results} qualifying={qualifying} teams={teams} records={x.records} />}
+        {tab === "career" && (
+          <div className="space-y-6">
+            <DriverCareer driverId={id} seasons={seasons} results={results} qualifying={qualifying} teams={teams} records={x.records} />
+            <PastPlaces id="driver-finals" rows={(await listPastStandings(row.driver.sourceId)).filter((f) => f.driverId === id)} />
+          </div>
+        )}
         {tab === "ability" && <DriverAbility driverId={id} market={market} states={states} asOf={snapshot?.asOfDate ?? null} />}
         {tab === "contract" && <DriverContract driverId={id} contract={x.contract} market={market} states={states} teams={teams} asOf={snapshot?.asOfDate ?? null} />}
         {tab === "weekends" && <DriverWeekends driverId={id} seasons={seasons} results={results} qualifying={qualifying} races={new Map(raceRows.map((r) => [r.id, r]))} teams={teams} practice={x.practice} />}

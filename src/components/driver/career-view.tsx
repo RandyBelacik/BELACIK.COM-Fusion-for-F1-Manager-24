@@ -22,6 +22,7 @@ export function DriverCareer({ driverId, seasons, results, qualifying, teams, re
       const total = (key: "starts" | "wins" | "podiums" | "points" | "poles" | "fastestLaps") => game.reduce((a, r) => a + (r.r[key] ?? 0), 0);
       return {
         id: year,
+        className: seasons.every((x) => x.year > year) ? "past-only" : undefined,
         cells: {
           year: { v: year },
           team: game.map((g) => g.teamName).filter(Boolean).join(", ") || null,
@@ -92,6 +93,7 @@ export function DriverCareer({ driverId, seasons, results, qualifying, teams, re
         empty="No Formula 1 season stored."
       />
       {before.length > 0 && (
+        <div className="past-only">
         <StatTable
           id="driver-before"
           title={`Before ${Number.isFinite(first) ? first : "this career"}`}
@@ -127,6 +129,7 @@ export function DriverCareer({ driverId, seasons, results, qualifying, teams, re
             },
           }))}
         />
+        </div>
       )}
     </div>
   );

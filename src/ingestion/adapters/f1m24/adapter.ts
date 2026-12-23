@@ -10,6 +10,7 @@ import { SchemaMismatchError, slugify, type AdapterOptions } from "../types";
 import { profileDatabase, type RawTableProfile } from "../../raw/profile";
 import { CIRCUIT_LAYOUT, F1M24_COLUMNS, F1M24_TABLES, GRAND_PRIX_BY_TRACK, RACE_STATE_COMPLETE, WEEKEND_SPRINT, birthDate, gameDayToIso, resolveLocKey, resolvePersonName, splitCamel } from "./mapping";
 import { isCashNeutral } from "../../../lib/analytics/extended";
+import { readBefore } from "./before";
 import { extractExtras } from "./extras";
 import { readSaveMetadata } from "./header";
 import { findSqliteDatabases, type InflateFn } from "./unpack";
@@ -18,7 +19,7 @@ import { findSqliteDatabases, type InflateFn } from "./unpack";
  * Raised whenever the adapter reads something new. A file that was already imported counts as a duplicate
  * only for the same or a newer version, so users can upload it again and receive the new fields.
  */
-export const F1M24_ADAPTER_VERSION = 2;
+export const F1M24_ADAPTER_VERSION = 3;
 
 export type SavePlatform = { inflate: InflateFn; openSqlite: SqliteOpener };
 /** Steps of the extraction as they start; `done` and `total` count databases and career states. */
@@ -196,6 +197,12 @@ function mapDatabase(db: Database, tables: TableInfo[], filename: string, option
   const teamInfo = new Map(teamRows.map((r) => [String(r.id), r]));
   const isF1Team = (ref: string) => !tm.c.formula || num(teamInfo.get(ref)?.formula) === 1;
 
+  const teamName = (ref: string) => {
+    const t = teamInfo.get(ref);
+    const loc = resolveLocKey(t?.name);
+    return (loc.heuristic ? resolveLocKey(t?.fallback).text || loc.text : loc.text) || null;
+  };
+
   const player = pl ? queryAll(db, `SELECT 1 AS x${opt("day", pl.c.firstGameDay)}${opt("team", pl.c.team)}${opt("seed", pl.c.seed)} FROM ${q(pl.table)} LIMIT 1`)[0] : undefined;
 
   // --- Races and career scope ---------------------------------------------------------------
@@ -226,10 +233,6 @@ function mapDatabase(db: Database, tables: TableInfo[], filename: string, option
   if (!res.c.dnf) warnings.push("Races_Results has no DNF column: every result is treated as classified.");
   const orphan = new Set(mainRows.map((r) => String(r.race)).filter((id) => !raceSeason.has(id)));
   if (orphan.size) warnings.push(`${orphan.size} race id(s) in results have no Races row and were skipped.`);
-  const preCareer = new Set(mainRows.map((r) => String(r.race)).filter((id) => raceSeason.has(id) && !inCareer(id)));
-  if (preCareer.size) {
-    warnings.push(`${preCareer.size} race(s) before the career start (${careerStart}) were skipped: the game seeds them with partial history that does not add up to its own standings.`);
-  }
 
   const resultsByRace = new Map<string, R[]>();
   const usedDrivers = new Set<string>();
@@ -353,12 +356,13 @@ function mapDatabase(db: Database, tables: TableInfo[], filename: string, option
   }
 
   // --- Tracks, seasons, races ----------------------------------------------------------------
-  type Track = { name: string; country: string | null } & Pick<NonNullable<CanonicalDatasetInput["circuits"]>[number], "raceLaps" | "lengthKm" | "layout" | "lapRecordMs" | "lapRecordYear">;
+  type Track = { name: string; country: string | null } & Pick<NonNullable<CanonicalDatasetInput["circuits"]>[number], "raceLaps" | "lengthKm" | "layout" | "lapRecordMs" | "lapRecordYear" | "firstRaceYear">;
   const tracks = new Map<string, Track>();
   if (tr) {
-    for (const t of queryAll(db, `SELECT ${q(tr.c.id!)} AS id${opt("name", tr.c.name)}${opt("country", tr.c.country)}${opt("laps", tr.c.laps)}${opt("length", tr.c.length)}${opt("layout", tr.c.layout)}${opt("record", tr.c.record)}${opt("year", tr.c.recordYear)} FROM ${q(tr.table)}`)) {
+    for (const t of queryAll(db, `SELECT ${q(tr.c.id!)} AS id${opt("name", tr.c.name)}${opt("country", tr.c.country)}${opt("laps", tr.c.laps)}${opt("length", tr.c.length)}${opt("layout", tr.c.layout)}${opt("record", tr.c.record)}${opt("year", tr.c.recordYear)}${opt("since", tr.c.firstRace)} FROM ${q(tr.table)}`)) {
       const length = num(t.length);
       const year = posInt(t.year);
+      const since = posInt(t.since);
       tracks.set(String(t.id), {
         name: resolveLocKey(t.name).text,
         country: country(t.country),
@@ -367,6 +371,7 @@ function mapDatabase(db: Database, tables: TableInfo[], filename: string, option
         layout: CIRCUIT_LAYOUT[num(t.layout) as keyof typeof CIRCUIT_LAYOUT] ?? null,
         lapRecordMs: seconds(t.record),
         lapRecordYear: year != null && year >= 1950 && year <= 2100 ? year : null,
+        firstRaceYear: since != null && since >= 1900 && since <= 2100 ? since : null,
       });
     }
   } else {
@@ -480,6 +485,26 @@ function mapDatabase(db: Database, tables: TableInfo[], filename: string, option
   });
   if (heuristicNames) warnings.push(`${heuristicNames} driver names are stored as text keys; the name was taken from the end of the key.`);
 
+  // --- Before the career -------------------------------------------------------------------------
+  // It ends where the first stored result begins: a career can start with a season the save holds no race of.
+  const history = readBefore({
+    db,
+    tables,
+    first: Math.min(...[...resultsByRace.keys()].map((id) => raceSeason.get(id)!), ...(resultsByRace.size ? [] : [careerStart ?? 0])),
+    person: (ref) => {
+      const s = staff.get(ref);
+      return s ? `${resolvePersonName(s.first).text} ${resolvePersonName(s.last).text}`.trim() || null : null;
+    },
+    team: (ref) => teamName(ref),
+    isF1Team,
+    driverRefs: usedDrivers,
+    teamRefs: usedTeams,
+    circuitRefs: new Set(circuits.keys()),
+    track: (ref) => tracks.get(ref)?.name ?? null,
+  });
+  extras.before = history.before;
+  warnings.push(...history.notes);
+
   // --- Teams --------------------------------------------------------------------------------------
   const colours = new Map<string, string>();
   if (tables.some((t) => t.name === "Teams_Colours" && ["ColourID", "TeamID", "Colour"].every((c) => t.columns.includes(c)))) {
@@ -489,10 +514,7 @@ function mapDatabase(db: Database, tables: TableInfo[], filename: string, option
     }
   }
   const teams: CanonicalDatasetInput["teams"] = [...usedTeams].map((ref) => {
-    const t = teamInfo.get(ref);
-    const loc = resolveLocKey(t?.name);
-    const name = loc.heuristic ? resolveLocKey(t?.fallback).text || loc.text : loc.text;
-    return { ref, name: name || `Team ${ref}`, nationality: country(t?.country), color: colours.get(ref) ?? null };
+    return { ref, name: teamName(ref) || `Team ${ref}`, nationality: country(teamInfo.get(ref)?.country), color: colours.get(ref) ?? null };
   });
 
   // --- Cross-checks against the game's own championship tables -----------------------------------

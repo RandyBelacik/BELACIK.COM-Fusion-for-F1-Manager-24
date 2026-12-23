@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Archivo, JetBrains_Mono } from "next/font/google";
 import { AppearanceSync } from "@/components/appearance/appearance-sync";
-import { APPEARANCE_KEY, applyAppearance, DENSITY_KEY } from "@/lib/appearance";
+import { APPEARANCE_KEY, applyAppearance, BEFORE_KEY, DENSITY_KEY } from "@/lib/appearance";
 import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-const APPLY = `(${applyAppearance.toString()})(${JSON.stringify(APPEARANCE_KEY)},${JSON.stringify(DENSITY_KEY)})`;
+const APPLY = `(${applyAppearance.toString()})(${JSON.stringify(APPEARANCE_KEY)},${JSON.stringify(DENSITY_KEY)},${JSON.stringify(BEFORE_KEY)})`;
 
 /** Document shell shared by the public site (route group "(site)") and the application ("(app)"). */
 export default function RootLayout({ children }: { children: React.ReactNode }) {

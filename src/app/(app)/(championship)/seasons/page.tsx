@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { BeforeSwitch } from "@/components/before/before-switch";
 import { PageHeader } from "@/components/layout/page-header";
 import { SeasonRibbons, type Ribbon } from "@/components/race/season-ribbons";
 import { StatTable } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { constructorStandings, driverStandings, effectiveNumber } from "@/lib/analytics";
 import { driverName } from "@/lib/format";
+import { listPastStandings } from "@/services/before";
 import { getDriversByIds, getTeamsByIds, listRaces, listSeasons, loadFacts } from "@/services/data";
 import { latestTeamOf } from "@/services/views";
 
@@ -78,9 +80,20 @@ async function Seasons() {
       return { row, ribbon };
     }),
   );
+  const past = (await Promise.all([...new Map(seasons.map((s) => [s.sourceId, s]))].map(async ([career, s]) => {
+    const firsts = (await listPastStandings(career)).filter((f) => f.position === 1);
+    return [...new Set(firsts.map((f) => f.season))].sort((a, b) => b - a).map((year) => {
+      const [d, t] = ["driver", "constructor"].map((of) => firsts.find((f) => f.season === year && f.championship === of));
+      return {
+        id: `${career}-${year}`,
+        href: `/before?year=${year}&season=${s.id}`,
+        cells: { year, career: s.sourceName, champion: d ? { v: d.name, href: d.driverId ? `/drivers/${d.driverId}?tab=career` : undefined } : null, points: d?.points ?? null, team: t ? { v: t.teamName ?? t.name, color: t.teamColor, href: t.teamId ? `/teams/${t.teamId}?tab=history` : undefined } : null, teamPoints: t?.points ?? null },
+      };
+    });
+  }))).flat();
   return (
     <>
-      <PageHeader title="Seasons" description={`${seasons.length} imported`} />
+      <PageHeader title="Seasons" description={`${seasons.length} imported`} actions={past.length > 0 && <BeforeSwitch label="Before the career" />} />
       <SeasonRibbons seasons={entries.map((e) => e.ribbon)} />
       <StatTable
         id="seasons"
@@ -101,6 +114,25 @@ async function Seasons() {
         rows={entries.map((e) => e.row)}
         source="Champions are calculated from every stored result, sprints included. Seasons before the first import are complete because the game keeps their race results."
       />
+      {past.length > 0 && (
+        <div className="past-only mt-6">
+          <StatTable
+            id="seasons-before"
+            title="Before the career"
+            noun={["season", "seasons"]}
+            columns={[
+              { key: "year", label: "Season", strong: true },
+              ...(careers > 1 ? [{ key: "career", label: "Career", filter: "All careers", mute: true }] : []),
+              { key: "champion", label: "Drivers' champion" },
+              { key: "points", label: "Points", format: "points" },
+              { key: "team", label: "Constructors' champion" },
+              { key: "teamPoints", label: "Points", format: "points", priority: 2 },
+            ]}
+            rows={past}
+            source="Final tables the save holds from before the first race. They do not count into any figure of the career."
+          />
+        </div>
+      )}
     </>
   );
 }

@@ -64,6 +64,14 @@ export function profile(c: Core, i: number): Block[] {
       const sorted = [...list].sort((a, b) => (a.finishPosition ?? 99) - (b.finishPosition ?? 99) || (b.lapsCompleted ?? 0) - (a.lapsCompleted ?? 0));
       return [...outline(c, n.up?.find((u) => c.nodes[u].k === "circuit")), { is: "table", title: "Classification", rows: sorted.map((r) => ({ at: r.finishPosition != null ? String(r.finishPosition) : ({ dnf: "Ret", dns: "DNS", dsq: "DSQ" }[r.status as string] ?? "—"), node: r.driverId, sub: name(r.teamId), text: r.gridPosition == null ? "" : `from P${r.gridPosition}`, ref: r.ref })) }];
     }
+    case "past": {
+      const x = rowsOf(c, i, "finals");
+      const table = (title: string, kind: string, links: string[]): Block => ({
+        is: "table", title,
+        rows: (x?.rows ?? []).filter(({ row }) => String(pick(x!.s, row, "table")).toLowerCase().startsWith(kind)).map(({ row, ref }) => ({ at: String(pick(x!.s, row, "position")), node: links.map((l) => row[x!.s.links.indexOf(l as never)] as number).find((v) => v >= 0) ?? -1, text: pts(Number(pick(x!.s, row, "points")) || 0), ref })).filter((r) => r.node >= 0),
+      });
+      return [table("Drivers' championship", "driver", ["driver", "former"]), table("Constructors' championship", "constructor", ["team"])].filter((b) => b.is === "table" && b.rows.length);
+    }
     case "season": {
       const drivers = standings(c, i);
       const teams = standings(c, i, "team");

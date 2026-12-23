@@ -71,6 +71,8 @@ docs/               thesis-grade documentation
   the same file is accepted again.
 - History: an import never deletes what a save merely lacks; an older save only fills gaps; careers are matched by id, never
   by name (`docs/SNAPSHOTS.md`).
+- Before the career: history lives in `past_*` tables (`adapters/f1m24/before.ts`, `services/before.ts`, `/before`), is never joined to a figure of the
+  career, and everything that shows it carries `.past-only` (one switch, `BEFORE_KEY` in `lib/appearance.ts`; family `before` in the Core).
 - Real data only: the dev fixture is fictional and must stay labelled (`kind = 'dev_fixture'`, banner,
   "Demo" badges). Never present invented numbers as real.
 - UI: use the tokens in `globals.css` and components in `src/components/ui`. Long browsable lists use

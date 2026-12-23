@@ -9,7 +9,7 @@
  * - Results tables also hold F2/F3 rows (sprint, qualifying, standings carry RaceFormula; teams carry
  *   Formula). Only Formula 1 is imported.
  * - Seasons before the career start are partial history seeded by the game (some races have only
- *   2 result rows, points do not match the game's standings), so they are not imported.
+ *   2 result rows, points do not match the game's standings), so they are kept apart from the career (before.ts).
  * - Races.Day and Player.FirstGameDay are day serials with epoch 1899-12-30 (45353 = 2024-03-02,
  *   the real 2024 Bahrain GP date).
  * - Names are either localisation keys "[StaffName_Forename_Male_Ed]" or literals
@@ -85,7 +85,7 @@ export const F1M24_COLUMNS = {
     formula: ["RaceFormula"],
     sprintShootout: ["SprintShootout"],
   },
-  tracks: { id: ["TrackID"], name: ["Name"], country: ["CountryID"], laps: ["Laps"], length: ["TrackLength"], layout: ["TypeOfTrack"], record: ["FastestLap"], recordYear: ["FastestLapYear"] },
+  tracks: { id: ["TrackID"], name: ["Name"], country: ["CountryID"], laps: ["Laps"], length: ["TrackLength"], layout: ["TypeOfTrack"], record: ["FastestLap"], recordYear: ["FastestLapYear"], firstRace: ["FirstRace"] },
   countries: { id: ["CountryID"], name: ["EnumName"] },
   player: { firstGameDay: ["FirstGameDay"], team: ["TeamID"], seed: ["UniqueSeed"] },
   driverStandings: { season: ["SeasonID"], driver: ["DriverID"], points: ["Points"], formula: ["RaceFormula"] },

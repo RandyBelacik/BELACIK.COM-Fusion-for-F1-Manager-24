@@ -10,6 +10,7 @@ import {
   FileClock,
   Flag,
   Gauge,
+  Hourglass,
   GitCompare,
   GitCompareArrows,
   History,
@@ -27,7 +28,7 @@ import {
   Wrench,
 } from "lucide-react";
 
-export type NavLink = { href: string; label: string; icon: LucideIcon; description?: string; /** What people look for on the page, in their words: metrics, topics, tabs. */ keywords?: string };
+export type NavLink = { href: string; label: string; icon: LucideIcon; description?: string; /** What people look for on the page, in their words: metrics, topics, tabs. */ keywords?: string; /** Hidden with the records from before the career. */ past?: boolean };
 export type NavGroup = {
   id: string;
   label: string;
@@ -50,13 +51,14 @@ export const APP_NAV: NavGroup[] = [
   {
     id: "championship",
     label: "Championship",
-    match: ["/dashboard", "/seasons", "/races", "/drivers", "/teams"],
+    match: ["/dashboard", "/seasons", "/races", "/drivers", "/teams", "/before"],
     children: [
       { href: "/dashboard", label: "Overview", icon: LayoutDashboard, description: "Standings, last result and next round of a season", keywords: "standings championship table points title leader next race last result dashboard home summary" },
       { href: "/seasons", label: "Seasons", icon: CalendarRange, description: "Every season with full standings and the results grid", keywords: "standings championship table title fight results grid matrix statistics season report print pdf winners" },
       { href: "/races", label: "Calendar and results", icon: Flag, description: "Rounds of a season and each race classification", keywords: "schedule rounds grand prix classification weather safety car sprint podium sponsor target overtakes" },
       { href: "/drivers", label: "Drivers", icon: UserRound, description: "Totals, profiles and career records of every driver", keywords: "ratings attributes ability overall wins podiums poles career records teammate age sponsor targets met" },
       { href: "/teams", label: "Constructors", icon: Shield, description: "Totals and profiles of every constructor", keywords: "teams car budget both cars points against the field compare rival board confidence target history" },
+      { href: "/before", label: "Before the career", icon: Hourglass, description: "Final tables, race results and totals the save holds from before the career", keywords: "history historic records past seasons all-time 2020 2021 2022 2023 champions titles former drivers archive old results", past: true },
     ],
   },
   {

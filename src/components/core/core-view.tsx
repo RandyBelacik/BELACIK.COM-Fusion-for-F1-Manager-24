@@ -10,11 +10,12 @@ import { about, type Note } from "@/lib/core/about";
 import { askPin, MAX_PINS, nodePin, parsePins, recordPin, resolve, type Pin } from "@/lib/core/board";
 import { command, yearWindow, type Command } from "@/lib/core/commands";
 import { championshipOn } from "@/lib/core/facts";
-import { FORMATIONS, type FormationId } from "@/lib/core/layout";
+import { FAMILY_ORDER, FORMATIONS, type FormationId } from "@/lib/core/layout";
 import { findNode, fmtCell, isoDay, neighbours, nodeKey, ofKind, recordLine, type Core, type RecordRef } from "@/lib/core/model";
 import { signals, type Signal } from "@/lib/core/signals";
 import { story, type Scene } from "@/lib/core/story";
 import { FAMILY_LABEL, KIND_LABEL, type Family } from "@/lib/core/types";
+import { BEFORE_KEY, parseBefore } from "@/lib/appearance";
 import { fmtDate } from "@/lib/format";
 import { useStored } from "@/lib/use-stored";
 import { BoardView } from "./board-view";
@@ -117,7 +118,7 @@ const parseTune = (raw: unknown, fallback: Tuning): Tuning => {
   const v = raw as Partial<Tuning> | null;
   return v && typeof v === "object" ? (Object.fromEntries(TUNES.map(([k, , max]) => [k, typeof v[k] === "number" && v[k] >= 0 && v[k] <= max ? v[k] : fallback[k]])) as Tuning) : fallback;
 };
-const FAMILY_AT = ["track", "people", "money", "factory", "archive"] as const;
+const FAMILY_AT = FAMILY_ORDER;
 /** Longest film, in seconds. It is kept in the memory of the page until it ends. */
 const FILM = 180;
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || (t.matches("input, textarea, select") && !t.matches("input[type=range], input[type=checkbox]")));
@@ -125,7 +126,10 @@ const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isConte
 function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: number; start: Start }) {
   const [form, setForm] = useState<FormationId>(start.form);
   const [by, setBy] = useState<ColorBy>("family");
-  const [off, setOff] = useState<ReadonlySet<Family>>(new Set());
+  const [dropped, setOff] = useState<ReadonlySet<Family>>(new Set());
+  /** The time before the career is shown or hidden for every page at once, so it is not a matter of this picture alone. */
+  const [before, setBefore] = useStored(BEFORE_KEY, true, parseBefore);
+  const off = useMemo<ReadonlySet<Family>>(() => (before ? dropped : new Set([...dropped, "before"])), [before, dropped]);
   const [views, setViews] = useState<View[]>(EMPTY);
   const [past, setPast] = useState<string[]>([]);
   const [now, setNow] = useState(2);
@@ -189,7 +193,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
   const marks = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<Renderer>(null);
   const input = useRef<HTMLInputElement>(null);
-  const marked = useRef<Marked>({ selected: -1, hovered: -1, lit: [], labels: [], brief: true, links: [], covered: [] });
+  const marked = useRef<Marked>({ selected: -1, hovered: -1, lit: [], labels: [], brief: true, old: true, links: [], covered: [] });
   const formRef = useRef(form);
   const recording = useRef<Recording | null>(null);
   /** Draws names and lines without regard to the panels, for a saved picture. */
@@ -345,11 +349,12 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     if (c.do === "form") setForm(c.form);
     else if (c.do === "year") {
       showYear(c.year);
-    } else if (c.do === "family") setOff((s) => { const n = new Set(s); if (c.on) n.delete(c.family); else n.add(c.family); return n; });
+    } else if (c.do === "family" && c.family === "before") setBefore(c.on);
+    else if (c.do === "family") setOff((s) => { const n = new Set(s); if (c.on) n.delete(c.family); else n.add(c.family); return n; });
     else if (c.do === "colour") setBy(c.by);
     else if (c.do === "manual" || c.do === "board") go([...views, { is: c.do }], "push");
     else ({ clear: release, drift, replay: () => setPlaying(true), grow: build, show: tell, pin: pinThis, table: tabulate, picture: shoot, record: shootFilm, alone: () => setAlone((x) => !x), full, tune: () => setTuning(true) })[c.do]();
-  }, [release, drift, build, tell, pinThis, tabulate, shoot, shootFilm, full, go, views, showYear]);
+  }, [release, drift, build, tell, pinThis, tabulate, shoot, shootFilm, full, go, views, showYear, setBefore]);
   const run = useCallback((line: string) => {
     setPast((p) => [...p.filter((x) => x !== line), line].slice(-50));
     const c = command(core, line);
@@ -364,7 +369,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     marked.current.hovered = i ?? -1;
     renderer.current?.wake();
   }, []);
-  const toggle = useCallback((f: Family) => setOff((s) => { const n = new Set(s); if (!n.delete(f)) n.add(f); return n; }), []);
+  const toggle = useCallback((f: Family) => (f === "before" ? setBefore(!before) : setOff((s) => { const n = new Set(s); if (!n.delete(f)) n.add(f); return n; })), [before, setBefore]);
 
   useEffect(() => rememberSeason(season), [season]);
   useEffect(() => {
@@ -434,10 +439,10 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
 
   // A row that opens a file disappears with its list. The focus then goes to the title of the file, not to the page.
   const shown = viewKey(top);
-  const before = useRef(shown);
+  const lastShown = useRef(shown);
   useEffect(() => {
-    if (before.current === shown) return;
-    before.current = shown;
+    if (lastShown.current === shown) return;
+    lastShown.current = shown;
     const title = stage.current?.querySelector<HTMLElement>(".core-side.is-right .core-title");
     if (!title || (document.activeElement && document.activeElement !== document.body)) return;
     title.tabIndex = -1;
@@ -700,7 +705,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     const heavy = (k: "team" | "driver" | "circuit", n: number) => [...ofKind(core, k)].sort((a, b) => core.touching[b].length - core.touching[a].length).slice(0, n);
     // The archive is labelled by subject: the largest table of each stands for it.
     const subjects = quiet && !focused ? [...Map.groupBy(ofKind(core, "table"), (i) => core.nodes[i].d ?? "").values()].map((l) => l.reduce((a, b) => (core.touching[b].length > core.touching[a].length ? b : a))) : [];
-    marked.current = { ...marked.current, hovered: -1, selected: scene ? -1 : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected, lit: own.slice(0, 12), labels: focused ? near.filter((n) => core.nodes[n].k !== "table").slice(0, 9) : quiet ? subjects : form === "wall" ? [] : form === "globe" ? heavy("circuit", 24) : [...heavy("team", 11), ...(form === "reactor" ? [] : heavy("driver", 6))], brief: !focused && !quiet, links: record ? own : near.slice(0, 60) };
+    marked.current = { ...marked.current, hovered: -1, selected: scene ? -1 : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected, lit: own.slice(0, 12), labels: focused ? near.filter((n) => core.nodes[n].k !== "table").slice(0, 9) : quiet ? subjects : form === "wall" ? [] : form === "globe" ? heavy("circuit", 24) : [...heavy("team", 11), ...(form === "reactor" ? [] : heavy("driver", 6))], brief: !focused && !quiet, old: !off.has("before") && !scene && year == null, links: record ? own : near.slice(0, 60) };
     if (!scene && (record || (selected >= 0 && !answer && !signal))) {
       const i = record ? layout.first[record[0]] + record[1] : selected;
       const p = layout.positions[form];
@@ -837,7 +842,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     ...(noted ? [["note", `${core.nodes[selected].n}: ${noted.title}`]] : []),
     ...(alone ? [["alone", "Isolated"]] : []),
     ...(year != null ? [["year", `Only ${year}`]] : []),
-    ...[...off].map((x) => [x, `Without ${FAMILY_LABEL[x].toLowerCase()}`]),
+    ...[...dropped].map((x) => [x, `Without ${FAMILY_LABEL[x].toLowerCase()}`]),
   ];
   const drop = (id: string) => {
     if (id === "view") free();
@@ -921,7 +926,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
       <div className="core-deck">
         <div className="core-status">
           <span className="core-legend">
-            {by === "family" ? (["track", "people", "money", "factory"] as Family[]).map((x) => <span key={x}><i style={{ background: FAMILY_COLOR[tone][x] }} />{FAMILY_LABEL[x]}</span>) : <span>Colours of the constructors</span>}
+            {by === "family" ? (["track", "people", "money", "factory", ...(before && core.sets.some((s) => s.family === "before") ? ["before"] : [])] as Family[]).map((x) => <span key={x}><i style={{ background: FAMILY_COLOR[tone][x] }} />{FAMILY_LABEL[x]}</span>) : <span>Colours of the constructors</span>}
           </span>
           <span role="status" className="ml-auto truncate">{filming ? <span className="core-rec">Recording</span> : notice ? <span key={notice.id} className="text-fg">{notice.text}</span> : null}</span>
           {!filming && !notice && <span className="whitespace-nowrap">{now <= 1 ? <>up to {upTo} <button type="button" className="core-tool text-accent" onClick={() => { setPlaying(false); setNow(2); }}>{year == null ? "Today" : `All of ${year}`}</button></> : `${core.total.toLocaleString("en-GB")} records`}</span>}

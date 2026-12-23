@@ -6,6 +6,7 @@
     --fam-money: #a65300;
     --fam-factory: #3c3440;
     --fam-archive: #3949c6;
+    --fam-before: #1c6f5b;
   }
   @media screen {
     [data-theme="dark"],
@@ -15,6 +16,7 @@
       --fam-money: #ffae57;
       --fam-factory: #e9dfe6;
       --fam-archive: #6d7cff;
+      --fam-before: #6fb8a4;
     }
   }
   [data-family="track"] { --fam: var(--fam-track); }
@@ -22,6 +24,7 @@
   [data-family="money"] { --fam: var(--fam-money); }
   [data-family="factory"] { --fam: var(--fam-factory); }
   [data-family="archive"] { --fam: var(--fam-archive); }
+  [data-family="before"] { --fam: var(--fam-before); }
 
   .core-stage {
     --glass: color-mix(in oklab, var(--color-bg) 78%, transparent);

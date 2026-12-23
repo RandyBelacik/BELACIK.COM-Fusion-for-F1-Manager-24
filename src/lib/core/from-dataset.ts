@@ -37,7 +37,7 @@ export function graphOfDataset(ds: CanonicalDatasetInput): CoreGraph {
         safetyCars: n(r.conditions?.safetyCars), virtualSafetyCars: n(r.conditions?.virtualSafetyCars),
       },
     })),
-    circuitRows: ds.circuits.map((c, i) => ({ id: i + 1, name: c.name, country: n(c.country), raceLaps: n(c.raceLaps), lengthKm: n(c.lengthKm), layout: n(c.layout), lapRecordMs: n(c.lapRecordMs), lapRecordYear: n(c.lapRecordYear) })),
+    circuitRows: ds.circuits.map((c, i) => ({ id: i + 1, name: c.name, country: n(c.country), raceLaps: n(c.raceLaps), lengthKm: n(c.lengthKm), layout: n(c.layout), lapRecordMs: n(c.lapRecordMs), lapRecordYear: n(c.lapRecordYear), firstRaceYear: n(c.firstRaceYear) })),
     driverRows: ds.drivers.map((d, i) => ({ id: i + 1, firstName: d.firstName, lastName: d.lastName, abbreviation: n(d.abbreviation), nationality: n(d.nationality), dateOfBirth: n(d.dateOfBirth), racingNumber: n(d.racingNumber) })),
     teamRows: ds.teams.map((t, i) => ({ id: i + 1, name: t.name, nationality: n(t.nationality), color: n(t.color) })),
     staffRows: staff.map((s, i) => ({ id: i + 1, role: s.role, firstName: s.firstName, lastName: s.lastName, nationality: n(s.nationality), dateOfBirth: n(s.dateOfBirth) })),
@@ -70,6 +70,9 @@ export function graphOfDataset(ds: CanonicalDatasetInput): CoreGraph {
     objectives: (x?.objectives ?? []).map((o) => ({ ...team(o), season: o.season, targetPosition: o.targetPosition, outcome: n(o.outcome) })),
     expertise: (x?.expertise ?? []).map((e) => ({ ...team(e), partType: e.partType, stat: e.stat, value: e.value, seasonStart: e.seasonStart })),
     crew: (x?.pitCrews ?? []).map((p) => ({ ...team(p), attribute: p.attribute, value: p.value, monthStart: n(p.monthStart) })),
+    pastTables: (x?.before?.finals ?? []).map((f) => ({ season: f.season, championship: f.table, name: f.name, driverId: maybe(D, f.driverRef), teamId: maybe(T, f.teamRef), position: f.position, points: f.points, engine: n(f.engine) })),
+    pastResults: (x?.before?.races ?? []).flatMap((r) => (r.results ?? []).map((y) => ({ race: { season: r.season, name: r.name, raceDate: n(r.raceDate), circuitId: maybe(C, r.circuitRef) }, r: { name: y.name, driverId: maybe(D, y.driverRef), teamId: maybe(T, y.teamRef), position: y.position, grid: n(y.grid), points: n(y.points), retired: y.retired } }))),
+    pastTotals: (x?.before?.teams ?? []).map((t) => ({ ...team(t), seasonsEntered: n(t.seasonsEntered), starts: n(t.starts), wins: n(t.wins), podiums: n(t.podiums), poles: n(t.poles), fastestLaps: n(t.fastestLaps), points: n(t.points), driverTitles: n(t.driverTitles), constructorTitles: n(t.constructorTitles), firstRaceYear: n(t.firstRaceYear), firstWinYear: n(t.firstWinYear), lastWinYear: n(t.lastWinYear) })),
     dStates: states.flatMap((s) => {
       const contract = new Map(s.contracts.map((c) => [c.driverRef, c]));
       return s.driverProfiles.flatMap((p) => {

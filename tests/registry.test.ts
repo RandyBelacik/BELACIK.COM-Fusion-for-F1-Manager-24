@@ -38,7 +38,7 @@ describe("field registry and lineage", () => {
     expect(missing).toEqual([]);
   });
   it("covers every table and column the extended extraction asks for", () => {
-    const code = ["adapter", "extras"].map((f) => readFileSync(`src/ingestion/adapters/f1m24/${f}.ts`, "utf8")).join("\n");
+    const code = ["adapter", "extras", "before"].map((f) => readFileSync(`src/ingestion/adapters/f1m24/${f}.ts`, "utf8")).join("\n");
     const asked = [...code.matchAll(/(?:need|has)\((?:tables, )?"([A-Za-z_]+)", \[([^\]]*)\]/g)].flatMap(([, table, cols]) => [...cols.matchAll(/"(\w+)"/g)].map(([, c]) => `${table}.${c}`));
     expect(asked.length).toBeGreaterThan(60);
     expect([...new Set(asked)].filter((f) => !lineageOf(...(f.split(".") as [string, string])))).toEqual([]);

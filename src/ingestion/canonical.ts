@@ -74,6 +74,7 @@ export const canonicalCircuit = z.object({
   layout: z.enum(CIRCUIT_LAYOUTS).nullish(),
   lapRecordMs: lapMs.nullish(),
   lapRecordYear: z.number().int().min(1950).max(2100).nullish(),
+  firstRaceYear: z.number().int().min(1900).max(2100).nullish(),
 });
 
 const duel = z.number().int().min(0).max(10_000).nullish();
@@ -304,6 +305,30 @@ export const canonicalPitCrew = z.object({ teamRef: ref, attribute: key, value: 
 export const canonicalFacilityEvent = z.object({ teamRef: ref, facility: z.string().trim().min(1).max(80), level: z.number().int().min(0).max(20), completedDate: z.iso.date() });
 export const canonicalPowertrain = z.object({ teamRef: ref, car, engines: z.number().int().min(0).max(100), ers: z.number().int().min(0).max(100), gearboxes: z.number().int().min(0).max(100) });
 
+const total = z.number().int().min(0).max(100_000).nullish();
+const personName = z.string().trim().min(1).max(160);
+/**
+ * What the save holds from before the career. It stays apart from the career: people of that time need not be in it, so
+ * every row carries its own name, and the reference to a driver of the career only when there is one.
+ */
+export const canonicalBefore = z.object({
+  /** Final championship tables. */
+  finals: list(z.object({ season: seasonYear, table: z.enum(["driver", "constructor"]), ref, name: personName, driverRef: ref.nullish(), teamRef: ref.nullish(), position: z.number().int().min(1).max(200), points: z.number().min(0).max(5000), engine: optText }), 5000).default([]),
+  races: list(
+    z.object({
+      season: seasonYear, ref, name: z.string().trim().min(1).max(160), raceDate: z.iso.date().nullish(), circuitRef: ref.nullish(),
+      results: list(z.object({ ref, name: personName, driverRef: ref.nullish(), teamRef: ref.nullish(), position: z.number().int().min(1).max(60), grid: z.number().int().min(1).max(60).nullish(), points: z.number().min(0).max(100).nullish(), retired: z.boolean() }), 60),
+    }),
+    2000,
+  ).default([]),
+  /** Totals of a constructor up to the game's start. */
+  teams: list(
+    z.object({ teamRef: ref, seasonsEntered: total, starts: total, wins: total, podiums: total, poles: total, fastestLaps: total, points: total, driverTitles: total, constructorTitles: total, firstRaceYear: seasonYear.nullish(), firstWinYear: seasonYear.nullish(), lastWinYear: seasonYear.nullish() }),
+    200,
+  ).default([]),
+});
+export type CanonicalBefore = z.infer<typeof canonicalBefore>;
+
 export const canonicalExtras = z.object({
   asOfDate: z.iso.date().nullish(),
   playerTeamRef: ref.nullish(),
@@ -321,6 +346,7 @@ export const canonicalExtras = z.object({
   expertise: list(canonicalExpertise, 10000).default([]),
   pitCrews: list(canonicalPitCrew, 2000).default([]),
   facilityHistory: list(canonicalFacilityEvent, 10000).default([]),
+  before: canonicalBefore.nullish(),
 });
 export type CanonicalExtras = z.infer<typeof canonicalExtras>;
 
@@ -535,6 +561,18 @@ function findExtrasErrors(x: CanonicalExtras, driverRefs: Set<string>, teamRefs:
   dupes("pit crew attribute", x.pitCrews.map((p) => `${p.teamRef}|${p.attribute}`));
   dupes("facility event", x.facilityHistory.map((f) => `${f.teamRef}|${f.facility}|${f.level}|${f.completedDate}`));
   for (const r of [...x.budgets, ...x.objectives, ...x.carParts, ...x.expertise, ...x.pitCrews, ...x.facilityHistory]) team(r.teamRef, "team record");
+  if (x.before) {
+    const b = x.before;
+    dupes("final table", b.finals.map((f) => `${f.season}|${f.table}|${f.ref}`));
+    dupes("earlier race", b.races.map((r) => `${r.season}|${r.ref}`));
+    dupes("team totals", b.teams.map((t) => t.teamRef));
+    for (const r of b.races) dupes(`earlier race ${r.ref} driver`, r.results.map((y) => y.ref));
+    for (const r of [...b.finals, ...b.races.flatMap((y) => y.results)]) {
+      driver(r.driverRef, "before the career");
+      team(r.teamRef, "before the career");
+    }
+    for (const t of b.teams) team(t.teamRef, "team totals");
+  }
   for (const p of x.carParts) if (p.designRef && !designRefs.has(p.designRef)) errors.push(`car part: unknown design ${p.designRef}`);
   return errors;
 }

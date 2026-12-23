@@ -265,6 +265,13 @@
   }
   :is(.panel-primary, .panel-secondary)::before { inset: -1px auto auto -1px; border-right: 0; border-bottom: 0; }
   :is(.panel-primary, .panel-secondary)::after { inset: auto -1px -1px auto; border-left: 0; border-top: 0; }
+  /* The corners reach out under the pointer. */
+  @media (hover: hover) {
+    :is(.panel-primary, .panel-secondary)::before,
+    :is(.panel-primary, .panel-secondary)::after { transition: width 0.18s, height 0.18s, border-color 0.18s; }
+    :is(.panel-primary, .panel-secondary):hover::before,
+    :is(.panel-primary, .panel-secondary):hover::after { width: 22px; height: 22px; border-color: var(--color-accent); }
+  }
   .panel-title {
     font-family: var(--font-mono);
     font-size: 12.5px;
@@ -1077,6 +1084,11 @@ html[data-motion="off"] *::after {
     align-content: flex-end;
     overflow: hidden;
   }
+  /* The title is written in by a block that runs across it. The text stands in the page from the start. */
+  .page-band h1 { position: relative; width: fit-content; max-width: 100%; animation: title-in 0.42s steps(14) both; }
+  .page-band h1::after { content: ""; position: absolute; inset: 0.12em auto 0.12em 0; width: 0.5em; opacity: 0; background: var(--color-accent); animation: title-block 0.42s steps(14) both; pointer-events: none; }
+  @keyframes title-in { from { clip-path: inset(-0.2em 100% -0.2em 0); } to { clip-path: inset(-0.2em -0.6em -0.2em 0); } }
+  @keyframes title-block { from { left: 0; opacity: 1; } 99% { left: 100%; opacity: 1; } to { left: 100%; opacity: 0; } }
   .core-ring { position: absolute; inset: 0 0 0 auto; }
   .core-ring svg { height: 100%; overflow: visible; }
   .core-ring circle {
@@ -1220,4 +1232,31 @@ html[data-motion="off"] *::after {
     .fight-side.is-second { padding: 1rem 1rem 0.875rem 3.25rem; text-align: left; }
     .fight-side.is-second::before { inset: 0 auto 0 0; clip-path: polygon(0 0, 100% 0, 40% 100%, 0 100%); }
   }
+}
+
+/* Before the career: hidden on request, and never dressed like a season of the career. */
+@layer components {
+  html[data-before="off"] .past-only { display: none; }
+  .past-line { position: relative; margin-bottom: 1.5rem; overflow-x: auto; }
+  .past-line ol { display: flex; align-items: stretch; min-width: max-content; gap: 3px; }
+  .past-line li { flex: 1 0 8.5rem; }
+  .past-cell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 1px solid var(--color-line);
+    border-top-width: 3px;
+    padding: 0.5rem 0.75rem 0.625rem;
+    background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in oklab, var(--color-line) 55%, transparent) 5px 6px), var(--color-panel);
+    font-size: 12px;
+    line-height: 1.125rem;
+    color: var(--color-fg-2);
+  }
+  .past-cell b { font-size: 24px; line-height: 1.75rem; color: var(--color-fg); }
+  .past-cell:hover { border-color: var(--color-control); }
+  .past-cell.is-on { background: var(--color-plate); border-color: var(--color-plate); color: var(--color-plate-ink); }
+  .past-cell.is-on b { color: var(--color-plate-ink); }
+  .past-cell.is-career { background: var(--color-panel); border-top-color: var(--color-accent); }
+  .past-line li.past-start { flex: 0 0 auto; display: grid; place-items: center; padding-inline: 0.25rem; }
+  .past-start span { writing-mode: vertical-rl; font-family: var(--font-mono); font-size: 11px; color: var(--color-accent); }
 }

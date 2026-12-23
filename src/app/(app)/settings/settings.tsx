@@ -8,7 +8,7 @@ import { useAllChartPrefs, useChartTheme, useEntityColors } from "@/components/c
 import { buttonClass } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { Segmented } from "@/components/ui/popover";
-import { ACCENTS, APPEARANCE_KEY, DEFAULT_APPEARANCE, DENSITY_KEY, parseAppearance, parseDensity } from "@/lib/appearance";
+import { ACCENTS, APPEARANCE_KEY, BEFORE_KEY, DEFAULT_APPEARANCE, DENSITY_KEY, parseAppearance, parseBefore, parseDensity } from "@/lib/appearance";
 import { useStored } from "@/lib/use-stored";
 
 /** Invented lines that only show how a chart will look; the page says so. */
@@ -23,6 +23,7 @@ const SAMPLE: RoundSeries[] = [
 export function Settings() {
   const [look, setLook] = useStored(APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance);
   const [density, setDensity] = useStored(DENSITY_KEY, "default" as const, parseDensity);
+  const [before, setBefore] = useStored(BEFORE_KEY, true, parseBefore);
   const theme = useChartTheme();
   const { prefs, changed, update, replace, reset } = useAllChartPrefs();
   const { chosen, clear } = useEntityColors();
@@ -47,6 +48,9 @@ export function Settings() {
           </Choice>
           <Choice label="Motion" hint="System respects reduced motion. Off removes every transition.">
             <Segmented label="Motion" value={look.motion} onChange={(v) => setLook({ ...look, motion: v })} options={[{ id: "system", label: "System" }, { id: "off", label: "Off" }]} />
+          </Choice>
+          <Choice label="Before the career" hint="Seasons, results and totals the save holds from before the first race. They never count into the figures of the career.">
+            <Segmented label="Before the career" value={before ? "show" : "hide"} onChange={(v) => setBefore(v === "show")} options={[{ id: "show", label: "Show" }, { id: "hide", label: "Hide" }]} />
           </Choice>
         </div>
       </Panel>

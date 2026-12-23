@@ -27,7 +27,7 @@ const PLAIN: [Exclude<Command["do"], "form" | "year" | "family" | "colour">, str
   ["manual", ["help", "manual", "?"]],
   ["tune", ["tune"]],
 ];
-const FAMILIES: Record<string, Family> = { track: "track", "on track": "track", people: "people", money: "money", factory: "factory", archive: "archive", fields: "archive" };
+const FAMILIES: Record<string, Family> = { track: "track", "on track": "track", people: "people", money: "money", factory: "factory", archive: "archive", fields: "archive", before: "before", past: "before", history: "before", "before the career": "before" };
 
 /** Reads a line as a command, or gives null, and the line is a question. A word that names a kind of record stays a question. */
 export function command(c: Core, line: string): Command | null {
@@ -50,7 +50,7 @@ export function command(c: Core, line: string): Command | null {
 export function commandWords(c: Core, input: string): string[] {
   const q = plain(input);
   if (q.length < 2) return [];
-  const all = [...FORMATIONS.map((f) => f.id), ...PLAIN.filter(([id]) => id !== "manual").map(([, w]) => w[0]), "manual", ...years(c).map((y) => `only ${y}`), "all years", ...["track", "people", "money", "factory"].flatMap((f) => [`hide ${f}`, `show ${f}`]), "colour by constructor", "colour by family"];
+  const all = [...FORMATIONS.map((f) => f.id), ...PLAIN.filter(([id]) => id !== "manual").map(([, w]) => w[0]), "manual", ...years(c).map((y) => `only ${y}`), "all years", ...["track", "people", "money", "factory", "history"].flatMap((f) => [`hide ${f}`, `show ${f}`]), "colour by constructor", "colour by family"];
   return all.filter((w) => w.startsWith(q) && w !== q).slice(0, 2);
 }
 
@@ -71,6 +71,7 @@ export const COMMANDS: [string, string][] = [
   ["globe, wall, vortex …", "Another shape"],
   ["only 2025", "One year; all years brings the rest back"],
   ["hide money", `A family of records: ${Object.values(FAMILY_LABEL).slice(0, 4).join(", ").toLowerCase()}`],
+  ["hide history", "The time before the career, here and on every page"],
   ["colour by constructor", "Or by family"],
   ["isolate", "Only what is chosen"],
   ["pin", "Puts what is open on the board"],

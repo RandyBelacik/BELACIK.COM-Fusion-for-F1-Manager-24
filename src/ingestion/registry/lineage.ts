@@ -35,6 +35,7 @@ export const LINEAGE_PAGES = {
   facilities: { label: "Facilities", href: "/paddock/facilities" },
   pitcrews: { label: "Pit crews", href: "/paddock/pit-stops" },
   history: { label: "Import history", href: "/data/history" },
+  before: { label: "Before the career", href: "/before" },
 } as const;
 export type LineagePage = keyof typeof LINEAGE_PAGES;
 
@@ -47,6 +48,7 @@ const MS = "seconds to milliseconds";
 const ENUM = "code to name";
 const POINTS_CHECK = "Points added up per season against the game's own standings";
 const HEADER_CHECK = "Date in the file header against the date in the database";
+const STANDINGS = "seasons before the career are stored; those of the career are only compared, because their standings are calculated from results";
 const RANGE = "Range or format rule of the database";
 
 /* A plain string means: stored in that column as it is. An empty `to` means: read, but not stored. */
@@ -55,13 +57,14 @@ const GROUPS: Group[] = [
     table: "Races_Results",
     pages: ["races", "seasons", "overview", "drivers", "teams"],
     fields: {
-      RaceID: { to: "race_results.race_id", how: LINK },
-      DriverID: { to: "race_results.driver_id", how: LINK },
-      TeamID: { to: "race_results.team_id", how: `${LINK}; the team of that race, not of today` },
-      FinishingPos: { to: ["race_results.finish_position", "race_results.status"], how: "removed for retirements", metrics: ["Wins, podiums, average finish", "Finish distribution", "Head to head", "Places gained"], check: RANGE },
-      Points: { to: "race_results.points", metrics: ["Standings", "Points per start", "Title chances", "Share of points"], check: POINTS_CHECK },
-      DNF: { to: "race_results.status", how: "flag to status", metrics: ["Retirement rate", "Consecutive finishes"], pages: ["reliability"] },
-      StartingPos: { to: "race_results.grid_position", how: "0 means unknown", metrics: ["Average grid", "Places gained for the grid slot", "Grid to result"], check: RANGE },
+      Season: { how: "a race before the first one of the career is kept apart", pages: ["before"] },
+      RaceID: { to: ["race_results.race_id", "past_results.race_id"], how: LINK },
+      DriverID: { to: ["race_results.driver_id", "past_results.driver_id"], how: LINK },
+      TeamID: { to: ["race_results.team_id", "past_results.team_id"], how: `${LINK}; the team of that race, not of today` },
+      FinishingPos: { to: ["race_results.finish_position", "race_results.status", "past_results.position"], how: "removed for retirements", metrics: ["Wins, podiums, average finish", "Finish distribution", "Head to head", "Places gained"], check: RANGE },
+      Points: { to: ["race_results.points", "past_results.points"], metrics: ["Standings", "Points per start", "Title chances", "Share of points"], check: POINTS_CHECK },
+      DNF: { to: ["race_results.status", "past_results.retired"], how: "flag to status", metrics: ["Retirement rate", "Consecutive finishes"], pages: ["reliability"] },
+      StartingPos: { to: ["race_results.grid_position", "past_results.grid"], how: "0 means unknown", metrics: ["Average grid", "Places gained for the grid slot", "Grid to result"], check: RANGE },
       Laps: { to: "race_results.laps_completed", metrics: ["Laps completed share", "Race pace to the winner"] },
       FastestLap: { to: ["race_results.best_lap_ms", "race_results.fastest_lap"], how: `${MS}; the best of a race marks the fastest lap`, metrics: ["Best lap to the fastest"] },
       Time: { to: "race_results.total_time_ms", how: MS, metrics: ["Race pace to the winner", "Gap to the winner"] },
@@ -122,10 +125,10 @@ const GROUPS: Group[] = [
     table: "Races",
     pages: ["races", "seasons", "overview"],
     fields: {
-      RaceID: "races.source_ref",
+      RaceID: { to: ["races.source_ref", "past_races.source_ref"] },
       SeasonID: { to: ["seasons.year", "races.season_id"], how: LINK },
-      TrackID: { to: "races.circuit_id", how: LINK },
-      Day: { to: ["races.race_date", "races.round"], how: `${DATE}; the order of dates gives the round` },
+      TrackID: { to: ["races.circuit_id", "past_races.circuit_id"], how: LINK },
+      Day: { to: ["races.race_date", "races.round", "past_races.race_date"], how: `${DATE}; the order of dates gives the round` },
       State: { how: "checks that completed races have results", check: "Races marked complete against races with results" },
       WeekendType: { to: "races.has_sprint", how: ENUM, metrics: ["Points still available"] },
       WeatherStateRace: { how: "tells whether the weather of a finished race is stored" },
@@ -149,19 +152,40 @@ const GROUPS: Group[] = [
       TypeOfTrack: { to: "circuits.layout", how: ENUM, metrics: ["Circuit type effect"], pages: ["races", "teams", "compare"] },
       FastestLap: { to: "circuits.lap_record_ms", how: MS },
       FastestLapYear: "circuits.lap_record_year",
+      FirstRace: "circuits.first_race_year",
     },
   },
   {
     table: "Races_DriverStandings",
-    pages: ["history"],
+    pages: ["history", "before"],
     check: POINTS_CHECK,
-    fields: { SeasonID: { how: LINK }, DriverID: { how: LINK }, Points: { how: "compared, not stored: standings are calculated from results" }, RaceFormula: { how: "keeps Formula 1 only" } },
+    fields: { SeasonID: { to: "past_standings.season", how: LINK }, DriverID: { to: ["past_standings.driver_id", "past_standings.source_ref"], how: LINK }, Points: { to: "past_standings.points", how: STANDINGS }, Position: { to: "past_standings.position", how: "seasons before the career only", check: RANGE }, RaceFormula: { how: "keeps Formula 1 only" } },
   },
   {
     table: "Races_TeamStandings",
-    pages: ["history"],
+    pages: ["history", "before"],
     check: POINTS_CHECK,
-    fields: { SeasonID: { how: LINK }, TeamID: { how: LINK }, Points: { how: "compared, not stored: standings are calculated from results" }, RaceFormula: { how: "keeps Formula 1 only" } },
+    fields: { SeasonID: { to: "past_standings.season", how: LINK }, TeamID: { to: ["past_standings.team_id", "past_standings.source_ref"], how: LINK }, Points: { to: "past_standings.points", how: STANDINGS }, Position: { to: "past_standings.position", how: "seasons before the career only", check: RANGE }, RaceFormula: { how: "keeps Formula 1 only" } },
+  },
+  { table: "Parts_TeamHistory", pages: ["before"], fields: { SeasonID: { how: LINK }, TeamID: { how: LINK }, EngineManufacturer: { to: "past_standings.engine", how: ENUM } } },
+  { table: "Parts_Enum_EngineManufacturers", pages: ["before"], fields: { Value: { how: ENUM }, Name: { to: "past_standings.engine", how: ENUM } } },
+  {
+    table: "Teams_RaceRecordBeforeGameStart",
+    pages: ["before", "teams"],
+    fields: {
+      TeamID: { to: "past_team_totals.team_id", how: LINK },
+      FirstRace: "past_team_totals.first_race_year",
+      FirstWin: "past_team_totals.first_win_year",
+      LastWin: "past_team_totals.last_win_year",
+      TotalDriverStarts: "past_team_totals.starts",
+      TotalDriverWins: "past_team_totals.wins",
+      TotalDriverPodiums: "past_team_totals.podiums",
+      TotalDriverPoles: "past_team_totals.poles",
+      TotalDriverPoints: "past_team_totals.points",
+      TotalDriverFastestLaps: "past_team_totals.fastest_laps",
+      TotalDriverChampionshipWins: "past_team_totals.driver_titles",
+      TotalConstructorChampionshipWins: "past_team_totals.constructor_titles",
+    },
   },
   {
     table: "Races_PracticeResults",
@@ -284,7 +308,7 @@ const GROUPS: Group[] = [
   {
     table: "Teams",
     pages: ["teams", "seasons"],
-    fields: { TeamID: "teams.source_ref", TeamName: { to: "teams.name", how: "used when the name key is not readable" }, TeamNameLocKey: { to: "teams.name", how: "text key to name" }, CountryID: { to: "teams.nationality", how: ENUM }, Formula: { how: "keeps Formula 1 only" } },
+    fields: { TeamID: "teams.source_ref", TeamName: { to: "teams.name", how: "used when the name key is not readable" }, TeamNameLocKey: { to: "teams.name", how: "text key to name" }, CountryID: { to: "teams.nationality", how: ENUM }, SeasonsEnteredBeforeGameStart: { to: "past_team_totals.seasons_entered", pages: ["before", "teams"] }, Formula: { how: "keeps Formula 1 only" } },
   },
   { table: "Teams_Colours", pages: ["teams"], fields: { TeamID: { how: LINK }, ColourID: { how: "the first colour of a team is used" }, Colour: { to: "teams.color", how: "ARGB number to #RRGGBB", check: RANGE } } },
   { table: "Countries", pages: ["drivers", "races"], fields: { CountryID: { how: LINK }, EnumName: { to: ["drivers.nationality", "teams.nationality", "circuits.country", "races.country"], how: "code to country name" } } },
@@ -293,7 +317,7 @@ const GROUPS: Group[] = [
     pages: ["overview", "teams"],
     fields: {
       TeamID: { to: ["source_snapshots.player_team_id", "career_snapshots.player_team_id"], how: LINK },
-      FirstGameDay: { to: "data_sources.career_fingerprint", how: `${DATE}; seasons before the career are left out`, check: "Career recognised by its own identity, never by a team name" },
+      FirstGameDay: { to: "data_sources.career_fingerprint", how: `${DATE}; what lies before is kept apart`, check: "Career recognised by its own identity, never by a team name" },
       UniqueSeed: { to: "data_sources.career_fingerprint", how: "part of the career's identity", check: "Career recognised by its own identity, never by a team name" },
     },
   },

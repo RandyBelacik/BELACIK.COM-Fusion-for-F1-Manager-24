@@ -122,9 +122,9 @@ export async function persistDataset(tx: Db, ds: CanonicalDataset, importId: num
   entities.circuits = await upsert(
     tx,
     circuits,
-    ds.circuits.map((c) => ({ sourceId, sourceRef: c.ref, name: c.name, country: c.country ?? null, raceLaps: c.raceLaps ?? null, lengthKm: c.lengthKm ?? null, layout: c.layout ?? null, lapRecordMs: c.lapRecordMs ?? null, lapRecordYear: c.lapRecordYear ?? null })),
+    ds.circuits.map((c) => ({ sourceId, sourceRef: c.ref, name: c.name, country: c.country ?? null, raceLaps: c.raceLaps ?? null, lengthKm: c.lengthKm ?? null, layout: c.layout ?? null, lapRecordMs: c.lapRecordMs ?? null, lapRecordYear: c.lapRecordYear ?? null, firstRaceYear: c.firstRaceYear ?? null })),
     [circuits.sourceId, circuits.sourceRef],
-    [circuits.name, circuits.country, circuits.raceLaps, circuits.lengthKm, circuits.layout, circuits.lapRecordMs, circuits.lapRecordYear],
+    [circuits.name, circuits.country, circuits.raceLaps, circuits.lengthKm, circuits.layout, circuits.lapRecordMs, circuits.lapRecordYear, circuits.firstRaceYear],
     head,
   );
 

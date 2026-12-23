@@ -11,6 +11,9 @@ export type Appearance = { look: Look; accent: Accent; motion: Motion };
 export const APPEARANCE_KEY = "fusion:appearance";
 /** Row height of every table. Shared with the button in the table toolbar. */
 export const DENSITY_KEY = "grid:density";
+/** Whether records from before the career are shown beside those of the career. One switch for every page and the Core. */
+export const BEFORE_KEY = "fusion:before";
+export const parseBefore = (raw: unknown, fallback: boolean) => (typeof raw === "boolean" ? raw : fallback);
 export const DEFAULT_APPEARANCE: Appearance = { look: "dark", accent: "plasma", motion: "system" };
 
 export const LOOKS: Look[] = ["dark", "light", "system"];
@@ -37,7 +40,7 @@ export function parseAppearance(raw: unknown, fallback: Appearance = DEFAULT_APP
 export const parseDensity = (raw: unknown, fallback: Density = "default"): Density => pick(raw, DENSITIES, fallback);
 
 /** Runs before the first paint and again whenever a choice changes. Self-contained, because its source is inlined. */
-export function applyAppearance(appearanceKey: string, densityKey: string) {
+export function applyAppearance(appearanceKey: string, densityKey: string, beforeKey: string) {
   const read = (k: string) => {
     try {
       return JSON.parse(localStorage.getItem(k) || "null");
@@ -56,4 +59,6 @@ export function applyAppearance(appearanceKey: string, densityKey: string) {
   else delete h.dataset.motion;
   if (d === "compact" || d === "comfortable") h.dataset.density = d;
   else delete h.dataset.density;
+  if (read(beforeKey) === false) h.dataset.before = "off";
+  else delete h.dataset.before;
 }

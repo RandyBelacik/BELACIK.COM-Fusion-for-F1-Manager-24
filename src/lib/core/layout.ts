@@ -16,7 +16,7 @@ export const FORMATIONS = [
   { id: "archive", label: "Archive", reads: "Every dot on the sphere is one field of the save, grouped by subject. Pink: read by Fusion. Blue: not read. The career is the ball inside." },
 ] as const;
 export type FormationId = (typeof FORMATIONS)[number]["id"];
-export const FAMILY_ORDER: Family[] = ["track", "people", "money", "factory", "archive"];
+export const FAMILY_ORDER: Family[] = ["track", "people", "money", "factory", "archive", "before"];
 
 type V3 = [number, number, number];
 const TAU = Math.PI * 2;
@@ -61,6 +61,13 @@ export type Layout = {
    * to a constructor: a bundle on the skin of the reactor that is as hot as the points it scored.
    */
   threads: { positions: Record<FormationId, Float32Array>; time: Float32Array; team: Int32Array; driver: Int32Array; heat: Float32Array; count: number };
+};
+
+/** The orbit of the time before the career: a tilted ring around the reactor. */
+const ORBIT = { r: 2.08, tilt: 0.44 };
+export const orbit = (a: number, r: number, y = 0): V3 => {
+  const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
+  return [x, y * Math.cos(ORBIT.tilt) - z * Math.sin(ORBIT.tilt), z * Math.cos(ORBIT.tilt) + y * Math.sin(ORBIT.tilt)];
 };
 
 /** The ring, the tube, and how often a line winds around the tube over the whole career. */
@@ -163,6 +170,28 @@ export function layoutCore(c: Core): Layout {
   /** The column in the middle: thin at its waist, wide at both ends. */
   const waist = (i: number) => (0.05 + 0.5 * Math.abs(noise(i + 3) - 0.5) ** 2 * 4) * (0.35 + 0.65 * noise(i));
 
+  // --- Before the career: a place outside the time axis in every shape, by the season and the final or finishing place. ---
+  const pasts = c.nodes.flatMap((n, i) => (n.k === "past" ? [i] : []));
+  /** Moment 0 to 1 within the time before the career, and a rank 0 to 1. */
+  const old = (u: number, q: number, tm: number, circuit: number, j1: number, j2: number): Record<Exclude<FormationId, "archive">, V3> => {
+    const a = TAU * (0.02 + 0.96 * u);
+    const wide = ORBIT.r + (q - 0.5) * 0.2 + j2 * 0.012;
+    const down = Math.max(0, 1 - q) ** 0.85;
+    const s = 0.07 + 0.62 * Math.max(0, 1 - down) ** 1.3 + j2 * 0.015;
+    const b = 1.62 * TAU * 2.6 - (1 - u) * TAU * 1.4;
+    const shell = cortexTeam.get(tm) ?? sphere(Math.floor(u * 60), 60, 0.98);
+    const turn = TAU * noise(Math.round(u * 1e4) + Math.round(q * 97));
+    return {
+      reactor: orbit(a, wide, j1 * 0.012),
+      vortex: [Math.cos(a) * s, -1.24 - 0.5 * down, Math.sin(a) * s],
+      cortex: [shell[0] * (1.62 + 0.16 * q) + j1 * 0.13, shell[1] * (1.62 + 0.16 * q) + j2 * 0.13, shell[2] * (1.62 + 0.16 * q) + bell(Math.round(u * 1e4)) * 0.13],
+      helix: [Math.cos(b) * (0.3 + 0.12 * q), 1.4 + 0.42 * (1 - u), Math.sin(b) * (0.3 + 0.12 * q)],
+      globe: circuit >= 0 ? ground(...spot(circuit), 0.96 - 0.26 * (1 - u) + j1 * 0.004, Math.cos(turn) * (0.006 + 0.05 * q), Math.sin(turn) * (0.006 + 0.05 * q)) : [Math.cos(a) * 0.16, (0.5 - q) * 0.22, Math.sin(a) * 0.16],
+      wall: [(u - 0.5) * W.w, foot - 0.68 - q * 0.3, 0],
+    };
+  };
+  const OUTSIDE = ["reactor", "vortex", "cortex", "helix", "globe", "wall"] as const;
+
   // --- Nodes ---
   const kinds = new Map<string, number[]>();
   c.nodes.forEach((n, i) => (kinds.get(n.k) ?? kinds.set(n.k, []).get(n.k)!).push(i));
@@ -180,9 +209,16 @@ export function layoutCore(c: Core): Layout {
     team[i] = home[i];
     time[i] = t;
     heat[i] = 1;
-    family[i] = FAMILY_ORDER.indexOf(n.k === "table" ? "archive" : n.k === "design" ? "factory" : n.k === "driver" || n.k === "staff" ? "people" : "track");
+    family[i] = FAMILY_ORDER.indexOf(n.k === "table" ? "archive" : n.k === "past" || n.k === "former" ? "before" : n.k === "design" ? "factory" : n.k === "driver" || n.k === "staff" ? "people" : "track");
     if (n.k === "table") {
       // Placed with their fields below.
+      return;
+    }
+    if (n.k === "past" || n.k === "former") {
+      const u = (k + 0.5) / total;
+      const o = old(u, n.k === "past" ? -0.35 : 1.35, -1, -1, 0, 0);
+      for (const f of OUTSIDE) put(f, i, o[f]);
+      put("archive", i, sphere(i, nodeCount, 0.24));
       return;
     }
     const s = slot.get(home[i]) ?? 0;
@@ -264,6 +300,22 @@ export function layoutCore(c: Core): Layout {
           put("archive", t, [own[0] * 1.13, own[1] * 1.13, own[2] * 1.13]);
           for (const f of ["reactor", "vortex", "cortex", "helix", "globe", "wall"] as const) put(f, t, sphere(ri, s.rows.length, 3.3));
         }
+        return;
+      }
+      if (s.family === "before") {
+        const own = teamCol >= 0 ? (r[teamCol] as number) : -1;
+        const yearCol = s.links.indexOf("past");
+        const k = yearCol >= 0 ? pasts.indexOf(r[yearCol] as number) : -1;
+        const place = r[col(s, "position")] as number | null | undefined;
+        const q = place != null ? Math.min(1, (place - 1) / 21) : 0.5;
+        // Within its season: a race by its date, a final table at the very end. Totals stand before everything.
+        const held = r[col(s, "held")] as string | null | undefined;
+        const part = held ? (day(held) - day(`${held.slice(0, 4)}-01-01`)) / 380 : 0.98;
+        const o = old(k < 0 ? 0 : (k + part) / Math.max(1, pasts.length), q, own, s.links.includes("circuit") ? (r[s.links.indexOf("circuit")] as number) : -1, bell(i), bell(i + 17));
+        for (const f of OUTSIDE) put(f, i, o[f]);
+        put("archive", i, sphere(i - nodeCount, c.total, 0.1 + 0.16 * noise(i)));
+        team[i] = own;
+        heat[i] = place != null ? 0.12 + 0.6 * (1 - q) ** 2 : 0.4;
         return;
       }
       const t = at(recordDay(c, s, r));

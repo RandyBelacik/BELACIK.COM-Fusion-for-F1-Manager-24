@@ -188,9 +188,12 @@ export function addDetails(ds: Dataset): Dataset {
   );
   ds.seasons.forEach((s, i) => (s.boardConfidence = [71, 78, 84][i + 3 - ds.seasons.length] ?? 60));
 
+  const h = stream(77_2023);
+  const past = pastOf(ds, h);
+
   ds.states = statesOf;
   ds.extras = {
-    asOfDate: AS_OF, playerTeamRef: PLAYER_TEAM, driverProfiles: profiles, staff, contracts, facilities, facilityHistory, partDesigns, carParts, expertise, pitCrews, transactions, budgets,
+    asOfDate: AS_OF, playerTeamRef: PLAYER_TEAM, driverProfiles: profiles, staff, contracts, facilities, facilityHistory, partDesigns, carParts, expertise, pitCrews, transactions, budgets, before: past,
     teamFinances: financesOn(AS_OF).map(({ teamRef, balance }) => ({ teamRef, balance })),
     objectives: ds.teams.map((t, ti) => ({ teamRef: t.ref, season: 2025, targetPosition: Math.max(1, ti), outcome: "ongoing" as const })),
     careerRecords: ds.drivers.filter((d) => d.dateOfBirth! < "2001-01-01").map((d, i) => ({ driverRef: d.ref, scope: "before_game" as const, series: 1, starts: 88 - i * 5, wins: Math.max(0, 9 - i * 2), podiums: Math.max(0, 24 - i * 3), poles: Math.max(0, 7 - i * 2), points: Math.max(0, 640 - i * 52), firstRaceYear: 2019 + (i % 4) })),
@@ -275,4 +278,49 @@ function addSessions(race: Race, r: ReturnType<typeof stream>, rank: Map<string,
   const air = r.int(17, 29);
   race.conditions = { practiceTempC: air - 2, qualifyingTempC: air - 1, raceTempC: air, practiceRain: r.next() < 0.15, qualifyingRain: r.next() < 0.15, raceRain: r.next() < 0.2, safetyCars: r.int(0, 2), virtualSafetyCars: r.int(0, 1) };
   race.powertrain = [...rank.keys()].flatMap((teamRef, ti) => [1, 2].map((car) => ({ teamRef, car, engines: 1 + Math.floor((race.round + (ti % 3)) / 4), ers: 1 + Math.floor((race.round + (ti % 2)) / 5), gearboxes: 1 + Math.floor((race.round + car) / 5) })));
+}
+
+/** People who raced before the career only, as in a real save. As invented as the rest. */
+const FORMER = [["F01", "Anselm Roth"], ["F02", "Piers Lockhart"], ["F03", "Davide Montesi"], ["F04", "Ruben Aaltonen"]];
+const PLACE_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+
+/** Three seasons before the career, with the gaps a real save has: one race with two places, one without points. */
+function pastOf(ds: Dataset, r: ReturnType<typeof stream>): NonNullable<Extras["before"]> {
+  const people = [...FORMER.map(([ref, name]) => ({ ref, name, driverRef: null as string | null })), ...ds.drivers.slice(0, 16).map((d) => ({ ref: d.ref, name: `${d.firstName} ${d.lastName}`, driverRef: d.ref as string | null }))];
+  const engines = ["Ferrum", "Nordwerk", "Kaido"];
+  const out: NonNullable<Extras["before"]> = { finals: [], races: [], teams: [] };
+  for (const [si, season] of [2021, 2022, 2023].entries()) {
+    const seats = people.map((p, i) => ({ ...p, teamRef: ds.teams[(i + si) % ds.teams.length].ref, form: 1 - i * 0.03 + r.spread() * 0.12 }));
+    const points = new Map<string, number>();
+    ds.circuits.forEach((c, ci) => {
+      const order = [...seats].map((s) => ({ s, v: s.form + r.spread() * 0.22 })).sort((a, b) => b.v - a.v).map((x) => x.s);
+      const grid = [...order].map((s, i) => ({ s, v: i + r.spread() * 4 })).sort((a, b) => a.v - b.v).map((x) => x.s.ref);
+      order.forEach((s, i) => {
+        for (const k of [`d${s.ref}`, `t${s.teamRef}`]) points.set(k, (points.get(k) ?? 0) + (PLACE_POINTS[i] ?? 0));
+      });
+      const gap = season === 2021 && ci === 3 ? "short" : season === 2022 && ci === 5 ? "pointless" : null;
+      const event = ds.seasons[0].races[ci];
+      out.races!.push({
+        season, ref: `H${season}-${c.ref}`, name: event.name, circuitRef: c.ref, raceDate: event.raceDate ? `${season}${event.raceDate.slice(4)}` : null,
+        results: order.slice(0, gap === "short" ? 2 : 20).map((s, i) => ({ ref: s.ref, name: s.name, driverRef: s.driverRef, teamRef: s.teamRef, position: i + 1, grid: grid.indexOf(s.ref) + 1, points: gap ? null : (PLACE_POINTS[i] ?? 0), retired: i > 16 && r.next() < 0.7 })),
+      });
+    });
+    const table = (kind: "d" | "t") => [...points].filter(([k]) => k[0] === kind).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    table("d").forEach(([k, v], i) => {
+      const p = people.find((x) => x.ref === k.slice(1))!;
+      // The game drops people who have left it.
+      if (season === 2021 && p.ref === "F04") return;
+      out.finals!.push({ season, table: "driver", ref: p.ref, name: p.name, driverRef: p.driverRef, position: i + 1, points: v });
+    });
+    table("t").forEach(([k, v], i) => {
+      const t = ds.teams.find((x) => x.ref === k.slice(1))!;
+      out.finals!.push({ season, table: "constructor", ref: t.ref, name: t.name, teamRef: t.ref, position: i + 1, points: v, engine: engines[ds.teams.indexOf(t) % 3] });
+    });
+  }
+  out.teams = ds.teams.map((t, i) => {
+    const seasonsEntered = 34 - i * 3;
+    const wins = Math.max(0, 62 - i * 9);
+    return { teamRef: t.ref, seasonsEntered, starts: seasonsEntered * 18, wins, podiums: wins * 3 + 6, poles: Math.round(wins * 0.9), fastestLaps: Math.round(wins * 0.8), points: 3800 - i * 360, driverTitles: Math.max(0, 5 - i), constructorTitles: Math.max(0, 6 - i), firstRaceYear: 2024 - seasonsEntered, firstWinYear: wins ? 2028 - seasonsEntered : null, lastWinYear: wins ? 2022 : null };
+  });
+  return out;
 }

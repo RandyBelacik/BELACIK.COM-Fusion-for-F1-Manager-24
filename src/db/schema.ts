@@ -209,6 +209,8 @@ export const circuits = pgTable(
     /** Race lap record as the game keeps it; updated during a career. */
     lapRecordMs: integer("lap_record_ms"),
     lapRecordYear: integer("lap_record_year"),
+    /** Year of the first grand prix held there, as the game states it. */
+    firstRaceYear: integer("first_race_year"),
   },
   (t) => [uniqueIndex("circuits_source_ref_uq").on(t.sourceId, t.sourceRef)],
 );
@@ -611,6 +613,93 @@ export const driverCareerRecords = pgTable(
     index("career_records_source_idx").on(t.sourceId),
     index("career_records_team_idx").on(t.teamId),
   ],
+);
+
+/* ---------------------------------------------------------------- before the career
+ * What the save holds from the seasons before the career began. Kept apart from seasons, races and results on purpose, so
+ * that no total, average or comparison of the career can take it in by accident. People of that time need not be part of
+ * the career: every row has its own name and points to a driver of the career only when there is one. */
+
+/** Final championship tables of the seasons before the career. */
+export const pastStandings = pgTable(
+  "past_standings",
+  {
+    id: serial("id").primaryKey(),
+    sourceId: integer("source_id").notNull().references(() => dataSources.id, { onDelete: "cascade" }),
+    season: integer("season").notNull(),
+    /** "driver" or "constructor" */
+    championship: text("championship").notNull(),
+    sourceRef: text("source_ref").notNull(),
+    name: text("name").notNull(),
+    driverId: integer("driver_id").references(() => drivers.id, { onDelete: "set null" }),
+    teamId: integer("team_id").references(() => teams.id, { onDelete: "set null" }),
+    position: integer("position").notNull(),
+    points: numeric("points", { precision: 8, scale: 1, mode: "number" }).notNull(),
+    /** Engine supplier of a constructor in that season. */
+    engine: text("engine"),
+  },
+  (t) => [
+    uniqueIndex("past_standings_uq").on(t.sourceId, t.season, t.championship, t.sourceRef),
+    check("past_standings_championship", sql`${t.championship} IN ('driver', 'constructor')`),
+    check("past_standings_position", sql`${t.position} > 0`),
+    index("past_standings_driver_idx").on(t.driverId),
+    index("past_standings_team_idx").on(t.teamId),
+  ],
+);
+
+export const pastRaces = pgTable(
+  "past_races",
+  {
+    id: serial("id").primaryKey(),
+    sourceId: integer("source_id").notNull().references(() => dataSources.id, { onDelete: "cascade" }),
+    sourceRef: text("source_ref").notNull(),
+    season: integer("season").notNull(),
+    name: text("name").notNull(),
+    raceDate: date("race_date", { mode: "string" }),
+    circuitId: integer("circuit_id").references(() => circuits.id, { onDelete: "set null" }),
+  },
+  (t) => [uniqueIndex("past_races_uq").on(t.sourceId, t.season, t.sourceRef), index("past_races_circuit_idx").on(t.circuitId)],
+);
+
+export const pastResults = pgTable(
+  "past_results",
+  {
+    id: serial("id").primaryKey(),
+    raceId: integer("race_id").notNull().references(() => pastRaces.id, { onDelete: "cascade" }),
+    sourceRef: text("source_ref").notNull(),
+    name: text("name").notNull(),
+    driverId: integer("driver_id").references(() => drivers.id, { onDelete: "set null" }),
+    /** Null when the save contradicts itself about the teams of the race. */
+    teamId: integer("team_id").references(() => teams.id, { onDelete: "set null" }),
+    position: integer("position").notNull(),
+    grid: integer("grid"),
+    /** Null when the save holds no usable points for the race. */
+    points: numeric("points", { precision: 6, scale: 1, mode: "number" }),
+    retired: boolean("retired").notNull(),
+  },
+  (t) => [uniqueIndex("past_results_uq").on(t.raceId, t.sourceRef), index("past_results_driver_idx").on(t.driverId), index("past_results_team_idx").on(t.teamId)],
+);
+
+/** Totals of a constructor up to the game's start, as the game counts them. */
+export const pastTeamTotals = pgTable(
+  "past_team_totals",
+  {
+    teamId: integer("team_id").primaryKey().references(() => teams.id, { onDelete: "cascade" }),
+    sourceId: integer("source_id").notNull().references(() => dataSources.id, { onDelete: "cascade" }),
+    seasonsEntered: integer("seasons_entered"),
+    starts: integer("starts"),
+    wins: integer("wins"),
+    podiums: integer("podiums"),
+    poles: integer("poles"),
+    fastestLaps: integer("fastest_laps"),
+    points: integer("points"),
+    driverTitles: integer("driver_titles"),
+    constructorTitles: integer("constructor_titles"),
+    firstRaceYear: integer("first_race_year"),
+    firstWinYear: integer("first_win_year"),
+    lastWinYear: integer("last_win_year"),
+  },
+  (t) => [index("past_team_totals_source_idx").on(t.sourceId)],
 );
 
 export const practiceResults = pgTable(

@@ -49,7 +49,7 @@ export function HeroCore({ children }: { children: ReactNode }) {
       const v = (k: string) => css.getPropertyValue(k).trim();
       const ink = { fg: v("--color-fg"), mute: v("--color-fg-3"), line: v("--color-line-strong"), plate: v("--color-accent"), plateInk: v("--color-plate-ink"), box: v("--color-bg") };
       const font = v("--font-code") || "monospace";
-      const marked = { selected: -1, hovered: -1, lit: [], labels: ofKind(core, "team"), brief: true, links: [], covered: [] as [number, number, number, number][] };
+      const marked = { selected: -1, hovered: -1, lit: [], labels: ofKind(core, "team"), brief: true, old: false, links: [], covered: [] as [number, number, number, number][] };
       const ctx = m.getContext("2d")!;
       const r = createRenderer(c, layout, shown.current, { light: false, bg: [0.027, 0.024, 0.039] }, {
         frame: () => {

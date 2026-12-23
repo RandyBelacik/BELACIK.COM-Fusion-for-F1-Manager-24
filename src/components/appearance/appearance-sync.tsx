@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { APPEARANCE_KEY, applyAppearance, DENSITY_KEY } from "@/lib/appearance";
+import { APPEARANCE_KEY, applyAppearance, BEFORE_KEY, DENSITY_KEY } from "@/lib/appearance";
 import { COLORS_KEY, parseColors } from "@/lib/chart-prefs";
 
 /** Applies appearance choices again when they change here, in another tab or in the system. */
@@ -9,7 +9,7 @@ export function AppearanceSync() {
   useEffect(() => {
     let written: string[] = [];
     const run = () => {
-      applyAppearance(APPEARANCE_KEY, DENSITY_KEY);
+      applyAppearance(APPEARANCE_KEY, DENSITY_KEY, BEFORE_KEY);
       const style = document.documentElement.style;
       for (const k of written) style.removeProperty(k);
       let raw: unknown = null;

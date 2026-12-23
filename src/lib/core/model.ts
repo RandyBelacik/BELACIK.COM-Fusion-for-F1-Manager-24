@@ -105,11 +105,15 @@ export function recordLine(s: RecordSet, row: Cell[], max = 4): string {
   return parts.join(" · ");
 }
 
+/** The time before the career ties nothing in the career together: a seat of 2021 makes nobody a team mate of today. */
+const isOld = (c: Core, i: number) => c.nodes[i].k === "past" || c.nodes[i].k === "former";
+export const tiesOf = (c: Core, node: number, old = isOld(c, node)) => (old ? c.touching[node] : c.touching[node].filter(([si]) => c.sets[si].family !== "before"));
+
 /** Nodes a node is tied to, through records or directly, the closest ties first. */
 export function neighbours(c: Core, node: number): { node: number; records: number }[] {
   const n = new Map<number, number>();
   const add = (i: number, w: number) => i >= 0 && i !== node && n.set(i, (n.get(i) ?? 0) + w);
-  for (const [si, ri] of c.touching[node]) {
+  for (const [si, ri] of tiesOf(c, node)) {
     const s = c.sets[si];
     for (let i = 0; i < s.links.length; i++) add(s.rows[ri][i] as number, 1);
   }
@@ -122,6 +126,7 @@ export function neighbours(c: Core, node: number): { node: number; records: numb
 export function connection(c: Core, from: number, to: number): { node: number; via: RecordRef | null }[] | null {
   if (from === to) return [{ node: from, via: null }];
   const back = new Map<number, { from: number; via: RecordRef | null }>([[from, { from: -1, via: null }]]);
+  const old = isOld(c, from) || isOld(c, to);
   let edge = [from];
   while (edge.length && !back.has(to)) {
     const next: number[] = [];
@@ -131,7 +136,7 @@ export function connection(c: Core, from: number, to: number): { node: number; v
         back.set(i, { from: at, via });
         next.push(i);
       };
-      for (const ref of c.touching[at]) {
+      for (const ref of tiesOf(c, at, old)) {
         const s = c.sets[ref[0]];
         for (let i = 0; i < s.links.length; i++) reach(s.rows[ref[1]][i] as number, ref);
       }

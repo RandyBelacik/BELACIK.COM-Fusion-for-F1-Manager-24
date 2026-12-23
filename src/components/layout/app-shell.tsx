@@ -35,7 +35,7 @@ function RailItem({ link, pathname, onNavigate, muted, to = same }: { link: NavL
   // Twenty pages stand in the rail: each is fetched ahead once the pointer or the focus reaches its link, not all at once.
   const [near, setNear] = useState(false);
   return (
-    <li>
+    <li className={link.past ? "past-only" : undefined}>
       <Link
         prefetch={near ? null : false}
         onPointerEnter={() => setNear(true)}

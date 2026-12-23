@@ -17,6 +17,10 @@ import {
   financeTransactions,
   partDesigns,
   partDesignStats,
+  pastRaces,
+  pastResults,
+  pastStandings,
+  pastTeamTotals,
   pitCrewAttributes,
   pitStopAwards,
   pitStops,
@@ -100,9 +104,15 @@ export async function careerGraph(sourceId: number): Promise<CoreGraph | null> {
     db.select({ s: teamSnapshotStates, date: careerSnapshots.asOfDate }).from(teamSnapshotStates).innerJoin(careerSnapshots, eq(careerSnapshots.id, teamSnapshotStates.snapshotId)).where(eq(careerSnapshots.sourceId, sourceId)),
   ]);
 
+  const [pastTables, pastRows, pastTotals] = await Promise.all([
+    db.select().from(pastStandings).where(eq(pastStandings.sourceId, sourceId)).orderBy(asc(pastStandings.season), asc(pastStandings.championship), asc(pastStandings.position)),
+    db.select({ race: pastRaces, r: pastResults }).from(pastResults).innerJoin(pastRaces, eq(pastRaces.id, pastResults.raceId)).where(eq(pastRaces.sourceId, sourceId)).orderBy(asc(pastRaces.raceDate), asc(pastRaces.id), asc(pastResults.position)),
+    db.select().from(pastTeamTotals).where(eq(pastTeamTotals.sourceId, sourceId)),
+  ]);
+
   return buildGraph(
     { id: own.id, name: own.name.replace(/^F1 Manager 24 · /, ""), demo: own.kind === "dev_fixture", asOf: snap[0]?.asOfDate ?? null, playerTeamId: snap[0]?.playerTeamId ?? null },
-    { seasonRows, raceRows, circuitRows, driverRows, teamRows, staffRows, designRows, results, quali, stages, practice, stops, stopStages, awards, units, contractRows, dAttrs, sAttrs, careerRows, txns, facilityRows, facilityDates, dStats, parts, budgets, objectives, expertise, crew, dStates, tStates },
+    { seasonRows, raceRows, circuitRows, driverRows, teamRows, staffRows, designRows, results, quali, stages, practice, stops, stopStages, awards, units, contractRows, dAttrs, sAttrs, careerRows, txns, facilityRows, facilityDates, dStats, parts, budgets, objectives, expertise, crew, dStates, tStates, pastTables, pastResults: pastRows, pastTotals },
   );
 }
 

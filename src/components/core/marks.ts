@@ -1,15 +1,15 @@
 import type { Core } from "@/lib/core/model";
 import { isoDay } from "@/lib/core/model";
 import { LAND } from "@/lib/core/geo";
-import { FAMILY_ORDER, type FormationId, type Layout } from "@/lib/core/layout";
+import { FAMILY_ORDER, orbit, type FormationId, type Layout } from "@/lib/core/layout";
 import { onDark, onLight } from "@/lib/color";
 import type { Family } from "@/lib/core/types";
 import type { createRenderer } from "./gl";
 
 /** Colours of the four families of records, for light and dark. The canvas cannot read CSS variables; the values equal --fam-* in core.css. */
 export const FAMILY_COLOR: Record<"dark" | "light", Record<Family, string>> = {
-  dark: { track: "#ff3d85", people: "#a378ff", money: "#ffae57", factory: "#e9dfe6", archive: "#6d7cff" },
-  light: { track: "#c2185b", people: "#6235c9", money: "#a65300", factory: "#3c3440", archive: "#3949c6" },
+  dark: { track: "#ff3d85", people: "#a378ff", money: "#ffae57", factory: "#e9dfe6", archive: "#6d7cff", before: "#6fb8a4" },
+  light: { track: "#c2185b", people: "#6235c9", money: "#a65300", factory: "#3c3440", archive: "#3949c6", before: "#1c6f5b" },
 };
 type Renderer = NonNullable<ReturnType<typeof createRenderer>>;
 export type ColorBy = "family" | "team";
@@ -29,14 +29,14 @@ export function paint(core: Core, l: Layout, by: ColorBy, light: boolean) {
     const read = !node && l.family[i] === 4 && h > 0.5;
     const base = by === "team" ? (team.get(l.team[i]) ?? fam[4].map((x) => x * 0.35)) : fam[read ? 0 : l.family[i]];
     // A record glows by its value; the strongest burn towards white.
-    const level = node ? 0.95 : l.family[i] === 4 ? 0.45 + 0.5 * h : 0.2 + 0.75 * h;
+    const level = node ? 0.95 : l.family[i] >= 4 ? 0.45 + 0.5 * h : 0.2 + 0.75 * h;
     const white = node ? 0.35 : read ? 0.1 : Math.max(0, h - 0.8) * 1.6;
     for (let k = 0; k < 3; k++) color[i * 3 + k] = (base[k] + (1 - base[k]) * white) * level;
     if (node) {
       const kind = core.nodes[i].k;
-      size[i] = kind === "team" ? 15 : kind === "season" ? 13 : kind === "driver" ? 9 : kind === "race" ? 8 : kind === "table" ? 3.2 : 5.5;
+      size[i] = kind === "team" ? 15 : kind === "season" ? 13 : kind === "driver" ? 9 : kind === "race" ? 8 : kind === "table" ? 3.2 : kind === "past" ? 10 : 5.5;
       if (kind === "table") for (let k = 0; k < 3; k++) color[i * 3 + k] *= 0.6;
-    } else size[i] = l.family[i] === 4 ? 4.2 + 2.6 * h : 2.5 + 3.4 * h;
+    } else size[i] = l.family[i] >= 4 ? 4.2 + 2.6 * h : 2.5 + 3.4 * h;
   }
   for (let i = 0; i < l.threads.count; i++) {
     const c = team.get(l.threads.team[i]) ?? fam[0];
@@ -62,6 +62,8 @@ type Guide = {
   dots?: P3[];
   /** Names of the rows of the wall, written to the left of it. */
   rows?: { p: P3; text: string }[];
+  /** The seasons before the career, drawn only while they are shown. */
+  old?: { lines: P3[][]; labels: { p: P3; text: string }[] };
 };
 const land = (): P3[] =>
   Array.from({ length: LAND.length / 2 }, (_, i) => {
@@ -78,7 +80,10 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
   const circle = (r: number, y: number, from = 0, to = 1): [number, number, number][] => Array.from({ length: 73 }, (_, i) => { const a = TAU * (from + ((to - from) * i) / 72); return [Math.cos(a) * r, y, Math.sin(a) * r]; });
   const turn = (t: number) => TAU * (0.02 + 0.96 * t);
   const row = (place: number) => ((place - 1) / 21) ** 0.85;
-  return {
+  const pasts = core.nodes.flatMap((n, i) => (n.k === "past" ? [i] : []));
+  const old = (id: FormationId, lines: P3[][] = []): Guide["old"] => (pasts.length ? { lines, labels: pasts.map((i) => ({ p: [...layout.positions[id].subarray(i * 3, i * 3 + 3)] as P3, text: core.nodes[i].a![0] })) } : undefined);
+  const arc = (r: number): P3[] => Array.from({ length: 97 }, (_, i) => orbit(TAU * (0.02 + (0.96 * i) / 96), r));
+  return withOld({
     reactor: {
       lines: [circle(1.92, 0, 0.02, 0.98), ...years.map(({ t }): [number, number, number][] => [[Math.cos(turn(t)) * 1.84, 0, Math.sin(turn(t)) * 1.84], [Math.cos(turn(t)) * 2.0, 0, Math.sin(turn(t)) * 2.0]])],
       labels: years.map(({ y, t }) => ({ p: [Math.cos(turn(t)) * 2.1, 0, Math.sin(turn(t)) * 2.1], text: String(y) })),
@@ -99,10 +104,15 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
       }),
     },
     archive: { lines: [circle(1.3, 0)], labels: [] },
-  };
+  });
+
+  function withOld(g: Record<FormationId, Guide>): Record<FormationId, Guide> {
+    for (const id of ["reactor", "vortex", "helix", "wall"] as const) g[id].old = old(id, id === "reactor" ? [arc(1.98), arc(2.18)] : []);
+    return g;
+  }
 }
 
-export type Marked = { selected: number; hovered: number; lit: number[]; labels: number[]; /** Names only, when nothing is chosen. */ brief: boolean; links: number[]; /** Areas of the window that panels cover: no label goes there. */ covered: [number, number, number, number][] };
+export type Marked = { selected: number; hovered: number; lit: number[]; labels: number[]; /** Names only, when nothing is chosen. */ brief: boolean; /** The time before the career is shown. */ old: boolean; links: number[]; /** Areas of the window that panels cover: no label goes there. */ covered: [number, number, number, number][] };
 
 /** Labels, leader lines and guides on the plain canvas above the Core. */
 export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core, l: Layout, g: Guide, m: Marked, ink: { fg: string; mute: string; line: string; plate: string; plateInk: string; box: string }, text: (i: number) => [string, string?], font: string) {
@@ -114,7 +124,7 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
   ctx.lineWidth = 1;
   if (!quiet) {
     ctx.strokeStyle = ink.line;
-    for (const line of g.lines) {
+    for (const line of m.old && g.old ? [...g.lines, ...g.old.lines] : g.lines) {
       ctx.beginPath();
       let pen = false;
       for (const p of line) {
@@ -155,7 +165,7 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
     }
     ctx.textAlign = "center";
     ctx.fillStyle = ink.mute;
-    for (const x of g.labels) {
+    for (const x of m.old && g.old ? [...g.labels, ...g.old.labels] : g.labels) {
       const s = r.projectAt(...x.p);
       const half = ctx.measureText(x.text).width / 2 + 3;
       // A label that a panel or the edge would cut is left out.

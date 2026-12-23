@@ -53,7 +53,11 @@ describe("F1 Manager 24 adapter (synthetic save)", () => {
     const sprint = season.races[1].results.filter((r) => r.session === "sprint");
     expect(sprint.map((r) => r.driverRef).sort()).toEqual(["1", "2", "3", "4"]);
     expect(season.races[1].hasSprint).toBe(true);
-    expect(ds.warnings.some((w) => /before the career start \(2024\)/.test(w))).toBe(true);
+    // The race of 2023 is history: kept apart, and in no season of the career.
+    expect(ds.seasons.map((s) => s.year)).toEqual([2024]);
+    expect(ds.warnings.some((w) => /1 race\(s\) from before the career/.test(w))).toBe(true);
+    expect(ds.extras?.before?.races).toMatchObject([{ season: 2023, name: "Bahrain Grand Prix", results: [{ driverRef: "1", teamRef: "1", position: 1, points: 25 }, { driverRef: "2", position: 2, points: 18 }] }]);
+    expect(ds.extras?.before?.finals).toMatchObject([{ season: 2023, table: "driver", ref: "1", position: 1, points: 999 }]);
     expect(ds.report?.checks).toContainEqual(expect.objectContaining({ label: "2024 driver points", passed: true }));
   });
 

@@ -3,7 +3,7 @@
  * row) that tie them together. The server builds it from the database (services/core.ts); everything in lib/core works
  * on this shape alone, so it runs in the browser and is tested without a database.
  */
-export const NODE_KINDS = ["season", "race", "circuit", "driver", "team", "staff", "design", "table"] as const;
+export const NODE_KINDS = ["season", "race", "circuit", "driver", "team", "staff", "design", "past", "former", "table"] as const;
 export type NodeKind = (typeof NODE_KINDS)[number];
 
 export const KIND_LABEL: Record<NodeKind, [one: string, many: string]> = {
@@ -14,6 +14,8 @@ export const KIND_LABEL: Record<NodeKind, [one: string, many: string]> = {
   team: ["Constructor", "Constructors"],
   staff: ["Staff member", "Staff"],
   design: ["Part design", "Part designs"],
+  past: ["Season before the career", "Seasons before the career"],
+  former: ["Former driver", "Former drivers"],
   table: ["Save table", "Save tables"],
 };
 
@@ -39,9 +41,9 @@ export type CoreNode = {
   facts?: [label: string, value: Cell, format: Format][];
 };
 
-/** Where a record comes from, in four families. They carry the colours of the Core. */
-export type Family = "track" | "people" | "money" | "factory" | "archive";
-export const FAMILY_LABEL: Record<Family, string> = { track: "On track", people: "People", money: "Money", factory: "Factory", archive: "Save fields" };
+/** Where a record comes from, in families. They carry the colours of the Core. */
+export type Family = "track" | "people" | "money" | "factory" | "archive" | "before";
+export const FAMILY_LABEL: Record<Family, string> = { track: "On track", people: "People", money: "Money", factory: "Factory", archive: "Save fields", before: "Before the career" };
 
 export type Field = { k: string; label: string; f: Format };
 export type RecordSet = {

@@ -1,5 +1,5 @@
 import { fmtNumber } from "@/lib/format";
-import { fmtCell, col, connection, day, neighbours, ofKind, recordDay, recordLine, type Core, type RecordRef } from "./model";
+import { fmtCell, col, connection, day, neighbours, ofKind, recordDay, recordLine, tiesOf, type Core, type RecordRef } from "./model";
 import { KIND_LABEL, type Cell, type CoreNode, type Field, type Format, type NodeKind, type RecordSet } from "./types";
 
 /**
@@ -117,6 +117,8 @@ const FACTS: { words: string[]; kind: NodeKind; fact: string; label: string; bes
   { words: ["longest circuit", "circuit length", "shortest circuit"], kind: "circuit", fact: "Length in km", label: "Length in km", best: "high" },
 ];
 
+/** Which kind a name means when several answer to it: the career before what came before it. */
+const WEIGHT: NodeKind[] = ["driver", "team", "circuit", "race", "season", "staff", "design", "past", "former", "table"];
 const GROUPS = new Map<string, NodeKind>([["who", "driver"], ["drives", "driver"], ["drive", "driver"], ["driver", "driver"], ["drivers", "driver"], ["team", "team"], ["teams", "team"], ["constructor", "team"], ["constructors", "team"], ["circuit", "circuit"], ["circuits", "circuit"], ["track", "circuit"], ["tracks", "circuit"], ["where", "circuit"], ["race", "race"], ["races", "race"], ["round", "race"], ["rounds", "race"], ["weekend", "race"], ["season", "season"], ["seasons", "season"], ["year", "season"], ["years", "season"], ["when", "season"], ["staff", "staff"]]);
 const HIGH = ["most", "highest", "biggest", "largest", "longest", "greatest", "maximum", "max", "slowest", "richest", "oldest", "hottest", "happiest"];
 const LOW = ["least", "fewest", "lowest", "smallest", "minimum", "min", "fastest", "quickest", "shortest", "poorest", "youngest", "coldest", "broke", "cheapest"];
@@ -202,8 +204,7 @@ export function suggest(c: Core, text: string, max = 5): number[] {
     const s = score(t);
     if (s < 9) for (const n of nodes) best.set(n, Math.min(best.get(n) ?? 9, s));
   }
-  const order: NodeKind[] = ["driver", "team", "circuit", "race", "season", "staff", "design", "table"];
-  return [...best].sort((a, b) => a[1] - b[1] || order.indexOf(c.nodes[a[0]].k) - order.indexOf(c.nodes[b[0]].k) || c.touching[b[0]].length - c.touching[a[0]].length).slice(0, max).map(([n]) => n);
+  return [...best].sort((a, b) => a[1] - b[1] || WEIGHT.indexOf(c.nodes[a[0]].k) - WEIGHT.indexOf(c.nodes[b[0]].k) || c.touching[b[0]].length - c.touching[a[0]].length).slice(0, max).map(([n]) => n);
 }
 function distance(a: string, b: string): number {
   let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -274,8 +275,7 @@ function scopeOf(c: Core, found: number[][]): Scope {
   for (const nodes of found) {
     // One name can mean a circuit and its races; the kind with the fewest nodes is the specific one.
     const kinds = Map.groupBy(nodes, (n) => c.nodes[n].k);
-    const order: NodeKind[] = ["driver", "team", "circuit", "race", "season", "staff", "design", "table"];
-    const kind = order.find((k) => kinds.has(k))!;
+    const kind = WEIGHT.find((k) => kinds.has(k))!;
     for (const n of kinds.get(kind)!) (m.get(kind) ?? m.set(kind, new Set()).get(kind)!).add(n);
   }
   return m;
@@ -609,7 +609,7 @@ export function ask(c: Core, input: string, /** Leaves out the lines to try next
       // A season or a circuit has its records through its races.
       for (const at of [entities[0], ...c.below[entities[0]].filter((n) => c.nodes[n].k === "race")]) {
         for (const n of c.nodes[at].up ?? []) if (n !== entities[0] && c.nodes[n].k === kin && !near.has(n)) near.set(n, 0);
-        for (const [si, ri] of c.touching[at]) {
+        for (const [si, ri] of tiesOf(c, at)) {
           const x = linkOf(c, c.sets[si], c.sets[si].rows[ri], kin);
           if (x >= 0) near.set(x, (near.get(x) ?? 0) + 1);
         }
@@ -657,6 +657,8 @@ export function ask(c: Core, input: string, /** Leaves out the lines to try next
   notes.push(...(m.note ? [m.note] : []), ...coverNote(c, s));
 
   const unable = [...scope.keys()].find((k) => !reaches(s, k));
+  // What came before the career has records of its own, in the words of the game's history.
+  if (unable === "past" || unable === "former") return { ...refuse(`${s.label} begin with the career`), hints: [...scope.get(unable)!].slice(0, 2).flatMap((n) => ["pastresults", "finals"].filter((x) => c.set(x)).map((x) => `${x} ${(c.nodes[n].a?.[0] ?? c.nodes[n].n).toLowerCase()}`)) };
   if (unable) return refuse(`${s.label} do not name a ${one(unable)}`, [...scope.get(unable)!].flatMap((n) => [c.nodes[n].n, ...(c.nodes[n].a ?? [])]).filter((t) => plain(clear).includes(plain(t))));
   if (askedGroup && !reaches(s, askedGroup)) return refuse(`${s.label} do not name a ${one(askedGroup)}`, [`by ${groups[0]}`, `per ${groups[0]}`]);
 

@@ -63,10 +63,10 @@ function Pieces<T>({ items, children, step = STEP }: { items: T[]; children: (x:
   );
 }
 
-function Branch({ label, count, children, start }: { label: ReactNode; count?: ReactNode; children: () => ReactNode; start?: boolean }) {
+function Branch({ label, count, children, start, old }: { /** From before the career: goes with the switch. */ old?: boolean; label: ReactNode; count?: ReactNode; children: () => ReactNode; start?: boolean }) {
   const [open, setOpen] = useState(!!start);
   return (
-    <li>
+    <li className={old ? "past-only" : undefined}>
       <button type="button" className="core-branch" aria-expanded={open} onClick={() => setOpen(!open)}>
         <ChevronRight aria-hidden className={clsx("size-3 shrink-0 transition-transform", open && "rotate-90")} />
         <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -112,7 +112,7 @@ function Ties({ i, depth, ...p }: Shared & { i: number; depth: number }) {
 export const IndexTree = memo(function IndexTree({ off, toggle, ...p }: Shared & { off: ReadonlySet<Family>; toggle: (f: Family) => void }) {
   const { core, seen } = p;
   const kinds = NODE_KINDS.filter((k) => core.nodes.some((n) => n.k === k));
-  const order: NodeKind[] = ["team", "driver", "race", "design", "staff", "circuit", "season", "table"];
+  const order: NodeKind[] = ["team", "driver", "race", "design", "staff", "circuit", "season", "past", "former", "table"];
   return (
     <>
       <h2 className="core-head">Things</h2>
@@ -122,7 +122,7 @@ export const IndexTree = memo(function IndexTree({ off, toggle, ...p }: Shared &
           const known = all.filter((i) => seen.has(nodeKey(core.nodes[i]))).length;
           const sorted = k === "team" || k === "driver" ? [...all].sort((a, b) => core.touching[b].length - core.touching[a].length) : k === "race" || k === "season" ? [...all].reverse() : all;
           return (
-            <Branch key={k} label={KIND_LABEL[k][1]} count={<>{known > 0 && <b className="text-accent">{known}/</b>}{all.length}</>}>
+            <Branch key={k} old={k === "past" || k === "former"} label={KIND_LABEL[k][1]} count={<>{known > 0 && <b className="text-accent">{known}/</b>}{all.length}</>}>
               {() => <Pieces items={sorted}>{(i) => <Twig key={i} {...p} i={i} depth={0} />}</Pieces>}
             </Branch>
           );
@@ -172,6 +172,7 @@ function questions(core: Core, i: number): string[] {
     const rival = near.length ? ofKind(core, "team").find((t) => t !== i && core.touching[t].length > 0) : undefined;
     return [`${n.n} points by driver`, `${n.n} spending`, `${n.n} pit stops by race`, ...(rival != null ? [`${n.n} vs ${core.nodes[rival].n}`] : [])];
   }
+  if (n.k === "past" || n.k === "former") return [`pastresults ${n.k === "past" ? n.a![0] : n.n}`, `finals ${n.k === "past" ? n.a![0] : n.n}`];
   if (n.k === "circuit") return [`${n.n} wins`, `${n.n} lap`, `${n.n} poles`];
   if (n.k === "season") return [`${n.a![0]} wins`, `${n.a![0]} points by team`, `${n.a![0]} retirements`];
   if (n.k === "race") return [`${n.n} points`, `${n.n} pit stops by driver`];
@@ -235,7 +236,7 @@ export function Dossier({ i, season, archiveOwn, core, noted, note, ...p }: Shar
           <h3 className="core-head">Stored about it</h3>
           <ul className="core-tree">
             {groups.map(([si, refs]) => (
-              <Branch key={si} label={<><span aria-hidden className="core-dot" data-family={core.sets[si].family} />{core.sets[si].label}</>} count={refs.length.toLocaleString("en-GB")} start={groups.length === 1}>
+              <Branch key={si} old={core.sets[si].family === "before"} label={<><span aria-hidden className="core-dot" data-family={core.sets[si].family} />{core.sets[si].label}</>} count={refs.length.toLocaleString("en-GB")} start={groups.length === 1}>
                 {() => (
                   <Pieces items={[...refs].reverse()} step={12}>
                     {(ref) => {
@@ -390,7 +391,7 @@ export function Timeline({ core, now, span, year, setNow, setYear }: { core: Cor
     const bins = FAMILY_ORDER.map(() => new Float32Array(BINS));
     const [lo, hi] = core.span;
     for (const s of core.sets) {
-      if (s.family === "archive") continue;
+      if (s.family === "archive" || s.family === "before") continue;
       const f = FAMILY_ORDER.indexOf(s.family);
       for (const r of s.rows) {
         const d = recordDay(core, s, r);

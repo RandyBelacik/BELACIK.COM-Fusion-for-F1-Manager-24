@@ -10,9 +10,10 @@ import { importDataset } from "@/ingestion/import-service";
 import { createWorkspace, type Workspace } from "@/ingestion/workspaces";
 import { driverStandings } from "@/lib/analytics";
 import { ask, complete, EXAMPLES, MEASURES } from "@/lib/core/ask";
+import { command } from "@/lib/core/commands";
 import { careerLoops, loopSize, raceLoops, seasonLoops, SMALLEST } from "@/lib/core/field";
 import { FORMATIONS, layoutCore } from "@/lib/core/layout";
-import { col, connection, createCore, findNode, neighbours, nodeKey, withArchive, type Core } from "@/lib/core/model";
+import { col, connection, createCore, day, findNode, neighbours, nodeKey, withArchive, type Core } from "@/lib/core/model";
 import { signals } from "@/lib/core/signals";
 import type { Archive, CoreGraph } from "@/lib/core/types";
 
@@ -272,6 +273,23 @@ describe("rules of the console", () => {
     const drivers = ask(core, "drivers 2024");
     expect(drivers.rows.length + drivers.more).toBeGreaterThan(15);
     expect(ask(core, "how many races 2024").nodes).toHaveLength(core.nodes.filter((n) => n.k === "race" && n.t!.startsWith("2024")).length);
+  });
+
+  it("keeps the time before the career apart: found by name, never counted into it", () => {
+    const y = ask(core, "2022");
+    expect(core.nodes[y.nodes[0]].k).toBe("past");
+    expect(ask(core, "finals 2022").refs).toHaveLength(30);
+    expect(ask(core, "pastresults 2022 position=1").refs).toHaveLength(12);
+    const refusal = ask(core, "wins 2022");
+    expect(refusal.kind).toBe("miss");
+    for (const h of refusal.hints) expect(ask(core, h).refs.length, h).toBeGreaterThan(0);
+    const marrow = core.nodes.findIndex((n) => n.n === "Elias Marrow");
+    expect(core.touching[marrow].some(([si]) => core.sets[si].family === "before")).toBe(true);
+    expect(neighbours(core, marrow).some((x) => ["past", "former"].includes(core.nodes[x.node].k))).toBe(false);
+    // The years of the career are those with a season of its own.
+    expect(core.span[0]).toBeGreaterThan(day("2023-12-31"));
+    const [on, off] = ["show history", "hide history"].map((x) => command(core, x));
+    expect([on, off]).toEqual([{ do: "family", family: "before", on: true }, { do: "family", family: "before", on: false }]);
   });
 
   it("offers further lines that can all be read", () => {

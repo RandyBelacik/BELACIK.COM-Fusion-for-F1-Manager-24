@@ -15,6 +15,7 @@ import { and, eq, gte, inArray, or, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import {
   carParts,
+  circuits,
   contracts,
   driverAttributes,
   driverCareerRecords,
@@ -23,6 +24,10 @@ import {
   financeTransactions,
   partDesigns,
   partDesignStats,
+  pastRaces,
+  pastResults,
+  pastStandings,
+  pastTeamTotals,
   pitCrewAttributes,
   pitStopAwards,
   pitStops,
@@ -38,7 +43,7 @@ import {
   teamFinances,
   teamObjectives,
 } from "@/db/schema";
-import type { CanonicalDataset } from "./canonical";
+import type { CanonicalBefore, CanonicalDataset } from "./canonical";
 
 type Counts = { extracted: number; inserted: number; updated: number; skipped: number };
 const CHUNK = 500;
@@ -300,6 +305,47 @@ export async function persistExtras(tx: Db, ds: CanonicalDataset, sourceId: numb
   const events = x.facilityHistory.map((f) => ({ teamId: team(f.teamRef), sourceId, facility: f.facility, level: f.level, completedDate: f.completedDate }));
   let added = 0;
   for (let i = 0; i < events.length; i += CHUNK) added += (await tx.insert(facilityHistory).values(events.slice(i, i + CHUNK)).onConflictDoNothing().returning({ id: facilityHistory.id })).length;
+  if (x.before) Object.assign(entities, await persistBefore(tx, x.before, sourceId, ids));
   entities.facilityHistory = { extracted: events.length, inserted: added, updated: 0, skipped: events.length - added };
   return entities;
+}
+
+/**
+ * The time before the career never changes, so nothing is replaced: every save adds the rows that are still missing. The
+ * game drops people who left it, and a later save therefore holds fewer of them. A person who joins the career afterwards
+ * gets the link to their driver.
+ */
+async function persistBefore(tx: Db, b: CanonicalBefore, sourceId: number, ids: IdMaps): Promise<Record<string, Counts>> {
+  const link = (m: Map<string, number>, ref: string | null | undefined) => (ref == null ? null : (m.get(ref) ?? null));
+  const counts = (extracted: number, inserted: number): Counts => ({ extracted, inserted, updated: 0, skipped: extracted - inserted });
+  const circuitIds = new Map((await tx.select({ id: circuits.id, ref: circuits.sourceRef }).from(circuits).where(eq(circuits.sourceId, sourceId))).map((r) => [r.ref, r.id]));
+
+  const finals = b.finals.map((f) => ({ sourceId, season: f.season, championship: f.table, sourceRef: f.ref, name: f.name, driverId: link(ids.driverIds, f.driverRef), teamId: link(ids.teamIds, f.teamRef), position: f.position, points: f.points, engine: f.engine ?? null }));
+  let addedFinals = 0;
+  for (let i = 0; i < finals.length; i += CHUNK)
+    addedFinals += (await tx.insert(pastStandings).values(finals.slice(i, i + CHUNK))
+      .onConflictDoUpdate({ target: [pastStandings.sourceId, pastStandings.season, pastStandings.championship, pastStandings.sourceRef], set: { driverId: sql`coalesce(excluded.driver_id, ${pastStandings.driverId})` } })
+      .returning({ fresh: sql<boolean>`(xmax = 0)` })).filter((r) => r.fresh).length;
+
+  let addedRaces = 0;
+  let addedResults = 0;
+  let resultCount = 0;
+  for (let i = 0; i < b.races.length; i += CHUNK) {
+    const chunk = b.races.slice(i, i + CHUNK);
+    const rows = await tx.insert(pastRaces)
+      .values(chunk.map((r) => ({ sourceId, sourceRef: r.ref, season: r.season, name: r.name, raceDate: r.raceDate ?? null, circuitId: link(circuitIds, r.circuitRef) })))
+      .onConflictDoUpdate({ target: [pastRaces.sourceId, pastRaces.season, pastRaces.sourceRef], set: { circuitId: sql`coalesce(excluded.circuit_id, ${pastRaces.circuitId})` } })
+      .returning({ id: pastRaces.id, ref: pastRaces.sourceRef, season: pastRaces.season, fresh: sql<boolean>`(xmax = 0)` });
+    addedRaces += rows.filter((r) => r.fresh).length;
+    const at = new Map(rows.map((r) => [`${r.season}|${r.ref}`, r.id]));
+    const results = chunk.flatMap((r) => r.results.map((x) => ({ raceId: at.get(`${r.season}|${r.ref}`)!, sourceRef: x.ref, name: x.name, driverId: link(ids.driverIds, x.driverRef), teamId: link(ids.teamIds, x.teamRef), position: x.position, grid: x.grid ?? null, points: x.points ?? null, retired: x.retired })));
+    resultCount += results.length;
+    for (let k = 0; k < results.length; k += CHUNK)
+      addedResults += (await tx.insert(pastResults).values(results.slice(k, k + CHUNK))
+        .onConflictDoUpdate({ target: [pastResults.raceId, pastResults.sourceRef], set: { driverId: sql`coalesce(excluded.driver_id, ${pastResults.driverId})` } })
+        .returning({ fresh: sql<boolean>`(xmax = 0)` })).filter((r) => r.fresh).length;
+  }
+  const totals = b.teams.flatMap(({ teamRef, ...t }) => (ids.teamIds.has(teamRef) ? [{ teamId: ids.teamIds.get(teamRef)!, sourceId, ...t }] : []));
+  const addedTotals = totals.length ? (await tx.insert(pastTeamTotals).values(totals).onConflictDoNothing().returning({ id: pastTeamTotals.teamId })).length : 0;
+  return { pastStandings: counts(finals.length, addedFinals), pastRaces: counts(b.races.length, addedRaces), pastResults: counts(resultCount, addedResults), pastTeamTotals: counts(totals.length, addedTotals) };
 }

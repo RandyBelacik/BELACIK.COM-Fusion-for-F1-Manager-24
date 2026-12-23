@@ -39,6 +39,9 @@ export type GraphRows = {
   objectives: Row<typeof db.teamObjectives, "id">[];
   expertise: Row<typeof db.teamExpertise, "id">[];
   crew: Row<typeof db.pitCrewAttributes, "id">[];
+  pastTables: Row<typeof db.pastStandings, "id">[];
+  pastResults: { race: Pick<typeof db.pastRaces.$inferSelect, "season" | "name" | "raceDate" | "circuitId">; r: Row<typeof db.pastResults, "id" | "raceId"> }[];
+  pastTotals: Row<typeof db.pastTeamTotals>[];
   dStates: { s: Row<typeof db.driverSnapshotStates, "id" | "snapshotId" | "attributes">; date: string }[];
   tStates: { s: Row<typeof db.teamSnapshotStates, "id" | "snapshotId" | "facilities">; date: string }[];
 };
@@ -48,20 +51,24 @@ export const field = (k: string, label: string, format: Format = "int"): Field =
 const f = field;
 
 export function buildGraph(career: Omit<CoreGraph["career"], "playerTeam"> & { playerTeamId: number | null }, rows: GraphRows): CoreGraph {
-  const { seasonRows, raceRows, circuitRows, driverRows, teamRows, staffRows, designRows, results, quali, stages, practice, stops, stopStages, awards, units, contractRows, dAttrs, sAttrs, careerRows, txns, facilityRows, facilityDates, dStats, parts, budgets, objectives, expertise, crew, dStates, tStates } = rows;
+  const { seasonRows, raceRows, circuitRows, driverRows, teamRows, staffRows, designRows, results, quali, stages, practice, stops, stopStages, awards, units, contractRows, dAttrs, sAttrs, careerRows, txns, facilityRows, facilityDates, dStats, parts, budgets, objectives, expertise, crew, dStates, tStates, pastTotals } = rows;
+  // A later save can list a season of the career as history, once the game has dropped its results.
+  const began = Math.min(...raceRows.flatMap(({ r }) => (r.completed ? [seasonRows.find((s) => s.id === r.seasonId)?.year ?? Infinity] : [])));
+  const pastTables = rows.pastTables.filter((x) => x.season < began);
+  const pastResults = rows.pastResults.filter((x) => x.race.season < began);
   const nodes: CoreNode[] = [];
   const index = new Map<string, number>();
   const add = (n: CoreNode) => {
     index.set(`${n.k}:${n.id}`, nodes.length);
     nodes.push(n);
   };
-  const at = (k: NodeKind, id: number | null) => (id == null ? -1 : (index.get(`${k}:${id}`) ?? -1));
+  const at = (k: NodeKind, id: number | string | null) => (id == null ? -1 : (index.get(`${k}:${id}`) ?? -1));
   const up = (...i: number[]) => i.filter((x) => x >= 0);
 
   for (const s of seasonRows)
     add({ k: "season", id: s.id, n: `${s.year} season`, a: [String(s.year)], href: `/seasons/${s.id}`, facts: [["Status", humanize(s.status), "text"], ["Board confidence", s.boardConfidence, "int"]] });
   for (const c of circuitRows)
-    add({ k: "circuit", id: c.id, n: c.name, a: c.country ? [c.country] : [], d: c.country, facts: [["Type", c.layout && humanize(c.layout), "text"], ["Race laps", c.raceLaps, "int"], ["Length in km", c.lengthKm, "num"], ["Lap record", c.lapRecordMs, "lap"], ["Record set in", c.lapRecordYear, "code"]] });
+    add({ k: "circuit", id: c.id, n: c.name, a: c.country ? [c.country] : [], d: c.country, facts: [["Type", c.layout && humanize(c.layout), "text"], ["Race laps", c.raceLaps, "int"], ["Length in km", c.lengthKm, "num"], ["Lap record", c.lapRecordMs, "lap"], ["Record set in", c.lapRecordYear, "code"], ["First grand prix", c.firstRaceYear, "code"]] });
   for (const t of teamRows) add({ k: "team", id: t.id, n: t.name, c: t.color, d: t.nationality, href: `/teams/${t.id}` });
   for (const d of driverRows)
     add({ k: "driver", id: d.id, n: driverName(d), a: [d.lastName, d.abbreviation ?? ""].filter(Boolean), d: d.nationality, href: `/drivers/${d.id}`, facts: [["Born", d.dateOfBirth, "date"], ["Number", d.racingNumber, "code"]] });
@@ -81,6 +88,15 @@ export function buildGraph(career: Omit<CoreGraph["career"], "playerTeam"> & { p
       up: up(at("team", d.teamId)),
       facts: [["Started", d.createdDate, "date"], ["Finished", d.completedDate, "date"], ["Design cost", d.designCost, "money"], ["Build cost", d.buildCost, "money"], ["Cars it is fitted to", d.fitted, "int"], ["Work done", d.progress, "share"], ["Season", d.season, "code"]],
     });
+
+  // Before the career: its seasons, and the people of that time who are not in the career.
+  const champion = (y: number, of: string) => pastTables.find((x) => x.season === y && x.championship === of && x.position === 1)?.name ?? null;
+  for (const y of [...new Set([...pastTables.map((x) => x.season), ...pastResults.map((x) => x.race.season)])].sort((a, b) => a - b))
+    add({ k: "past", id: y, n: `${y}, before the career`, a: [String(y), `${y} season`], href: `/before?year=${y}`, facts: [["Champion", champion(y, "driver"), "text"], ["Constructors' champion", champion(y, "constructor"), "text"]] });
+  const known = new Set(driverRows.map((d) => d.id));
+  const former = (x: { driverId: number | null; name: string }) => (x.driverId != null && known.has(x.driverId) ? -1 : at("former", x.name));
+  for (const name of [...new Set([...pastTables.filter((x) => x.championship === "driver"), ...pastResults.map((x) => x.r)].filter((x) => x.driverId == null || !known.has(x.driverId)).map((x) => x.name))])
+    add({ k: "former", id: name, n: name, a: [name.split(" ").at(-1)!], d: "Raced before the career only", href: "/before" });
 
   const sets: RecordSet[] = [];
   const set = <T,>(id: string, label: string, family: Family, links: NodeKind[], fields: Field[], rows: T[], row: (r: T) => Cell[]) => {
@@ -120,6 +136,10 @@ export function buildGraph(career: Omit<CoreGraph["career"], "playerTeam"> & { p
   set("upgrades", "Facility upgrades", "factory", ["team"], [f("date", "Finished", "date"), f("facility", "Facility", "text"), f("level", "Level")], facilityDates, (x) => [T(x.teamId), x.completedDate, humanize(x.facility), x.level]);
   set("crew", "Pit crew ratings", "factory", ["team"], [f("rating", "Rating", "text"), f("value", "Value", "num"), f("start", "Start of the month", "num")], crew, (c) => [T(c.teamId), humanize(c.attribute), c.value, c.monthStart]);
 
+  const Y = (y: number) => at("past", y);
+  set("finals", "Final tables before the career", "before", ["driver", "former", "team", "past"], [f("table", "Championship", "text"), f("position", "Final place"), f("points", "Points", "points"), f("engine", "Engine", "text")], pastTables, (x) => [D(x.driverId), x.championship === "driver" ? former(x) : -1, T(x.teamId), Y(x.season), x.championship === "driver" ? "Drivers" : "Constructors", x.position, x.points, x.engine]);
+  set("pastresults", "Results before the career", "before", ["driver", "former", "team", "past", "circuit"], [f("race", "Race", "text"), f("held", "Date", "date"), f("position", "Finished"), f("grid", "Grid"), f("points", "Points", "points"), f("retired", "Retired", "bool")], pastResults, ({ race, r }) => [D(r.driverId), former(r), T(r.teamId), Y(race.season), at("circuit", race.circuitId), race.name, race.raceDate, r.position, r.grid, r.points, r.retired]);
+  set("pasttotals", "Constructor totals before the career", "before", ["team"], [f("entered", "Seasons entered"), f("starts", "Races"), f("wins", "Wins"), f("podiums", "Podiums"), f("poles", "Poles"), f("fastest", "Fastest laps"), f("points", "Points", "points"), f("drivertitles", "Drivers' titles"), f("teamtitles", "Constructors' titles"), f("first", "First race", "code"), f("lastwin", "Last win counted", "code")], pastTotals, (x) => [T(x.teamId), x.seasonsEntered, x.starts, x.wins, x.podiums, x.poles, x.fastestLaps, x.points, x.driverTitles, x.constructorTitles, x.firstRaceYear, x.lastWinYear]);
 
   const { playerTeamId, ...own } = career;
   return { career: { ...own, playerTeam: playerTeamId == null ? null : T(playerTeamId) }, nodes, sets };

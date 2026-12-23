@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PastPlaces } from "@/components/before/tables";
 import { CoreNotes } from "@/components/core/core-notes";
 import { FieldFigure } from "@/components/core/field-figure";
 import { CoreLink } from "@/components/layout/core-link";
@@ -19,6 +20,7 @@ import { pickTab, Tabs } from "@/components/ui/tabs";
 import { constructorStandings, nextInTable } from "@/lib/analytics";
 import { careerLoops } from "@/lib/core/field";
 import { fmtDate, fmtPoints, nPoints } from "@/lib/format";
+import { listPastStandings, listPastTotals } from "@/services/before";
 import { getTeam, layoutByRace, listDriversOfSource, listRaces, listSeasons, loadFacts, resolveSeason } from "@/services/data";
 import { getSnapshot, getTeamExtended, listBudgets, listCarParts, listExpertise, listFacilityHistory, listObjectives, listPowertrain, listSeasonPitStops, listTeamBalances } from "@/services/extended";
 import { seasonOverview, shortNames } from "@/services/views";
@@ -108,8 +110,13 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
   );
 
   async function history() {
-    const [objectives, layouts, drivers] = await Promise.all([listObjectives(team.sourceId), layoutByRace(team.sourceId), listDriversOfSource(team.sourceId)]);
-    return <TeamHistory teamId={id} seasons={seasons} results={results} names={shortNames(drivers)} objectives={objectives} layouts={layouts} isPlayer={snapshot?.playerTeamId === id} />;
+    const [objectives, layouts, drivers, finals, totals] = await Promise.all([listObjectives(team.sourceId), layoutByRace(team.sourceId), listDriversOfSource(team.sourceId), listPastStandings(team.sourceId), listPastTotals(team.sourceId)]);
+    return (
+      <div className="space-y-6">
+        <TeamHistory teamId={id} seasons={seasons} results={results} names={shortNames(drivers)} objectives={objectives} layouts={layouts} isPlayer={snapshot?.playerTeamId === id} />
+        <PastPlaces id="team-before" rows={finals.filter((f) => f.championship === "constructor" && f.teamId === id)} totals={totals.find((t) => t.t.teamId === id)?.t} />
+      </div>
+    );
   }
 
   async function savedState() {
