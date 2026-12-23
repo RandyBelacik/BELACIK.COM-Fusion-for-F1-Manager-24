@@ -1,5 +1,6 @@
 import { col, day, recordDay, type Core } from "./model";
 import { CIRCUITS } from "./geo";
+import { layoutShapes, layoutSpace, PLAIN_AXES, type Axes, type Shapes, type SpaceFrame } from "./shapes";
 import type { Family } from "./types";
 
 /**
@@ -13,6 +14,10 @@ export const FORMATIONS = [
   { id: "helix", label: "Helix", reads: "Top to bottom: date. One strand is the track, the other everything off it. Each rung is a race weekend." },
   { id: "globe", label: "Globe", reads: "The circuits at their places on Earth. Each spire: the race weekends held there, the oldest at the ground, winners in its axis. Inside: what has no place. Land and places are open data." },
   { id: "wall", label: "Wall", reads: "Across: every race weekend. Down: every driver who raced, by points. The brighter, the better the finish. Below: the constructors." },
+  { id: "city", label: "City", reads: "Districts: constructors, the best scorer in the middle. Each tower is a driver there: one floor per race, thicker by its points. In the streets: what the constructor did, by date." },
+  { id: "dial", label: "Dial", reads: "One ring per season, the oldest inside, January at the top. Within a ring: the finishing place, winners outside. The same angle is the same day of the year." },
+  { id: "ridge", label: "Ridge", reads: "Across: race weekends. Into the depth: drivers, the best at the back. Height: points of the race. In front: the constructors." },
+  { id: "space", label: "Space", reads: "Every race result between three axes that you choose. The lines follow each driver from race to race." },
   { id: "archive", label: "Archive", reads: "Every dot on the sphere is one field of the save, grouped by subject. Pink: read by Fusion. Blue: not read. The career is the ball inside." },
 ] as const;
 export type FormationId = (typeof FORMATIONS)[number]["id"];
@@ -60,8 +65,32 @@ export type Layout = {
    * Threads, two vertices per segment. A driver's thread runs through every main race. The field lines (driver -1) belong
    * to a constructor: a bundle on the skin of the reactor that is as hot as the points it scored.
    */
-  threads: { positions: Record<FormationId, Float32Array>; time: Float32Array; team: Int32Array; driver: Int32Array; heat: Float32Array; count: number };
+  threads: {
+    positions: Record<FormationId, Float32Array>; time: Float32Array; team: Int32Array; driver: Int32Array; heat: Float32Array; count: number;
+    /** The two results a piece of a driver's line runs between, as points, and how far along it is. */
+    from: Int32Array; to: Int32Array; part: Float32Array;
+  };
+  shapes: Shapes;
+  space: SpaceFrame;
 };
+
+/** The shapes placed here; the others are in shapes.ts. */
+const OUTSIDE = ["reactor", "vortex", "cortex", "helix", "globe", "wall"] as const;
+
+/** Places the space between three axes, in the layout itself, and gives back what it is read against. */
+export function placeSpace(c: Core, l: Pick<Layout, "count" | "nodeCount" | "positions" | "time" | "team" | "set" | "row" | "first" | "threads" | "family">, axes: Axes): SpaceFrame {
+  const space = layoutSpace(c, l, axes);
+  const shell = l.positions.space.slice();
+  l.positions.space.set(space.points);
+  keepShell(c, l, shell);
+  l.threads.positions.space.set(space.threads);
+  return space;
+}
+/** What the save holds beyond the career stays the wide shell around a shape that is placed anew. */
+function keepShell(c: Core, l: Pick<Layout, "positions" | "first">, shell: Float32Array) {
+  c.sets.forEach((s, si) => { if (s.family === "archive") l.positions.space.set(shell.subarray(l.first[si] * 3, (l.first[si] + s.rows.length) * 3), l.first[si] * 3); });
+  c.nodes.forEach((n, i) => { if (n.k === "table") l.positions.space.set(shell.subarray(i * 3, i * 3 + 3), i * 3); });
+}
 
 /** The orbit of the time before the career: a tilted ring around the reactor. */
 const ORBIT = { r: 2.08, tilt: 0.44 };
@@ -173,7 +202,7 @@ export function layoutCore(c: Core): Layout {
   // --- Before the career: a place outside the time axis in every shape, by the season and the final or finishing place. ---
   const pasts = c.nodes.flatMap((n, i) => (n.k === "past" ? [i] : []));
   /** Moment 0 to 1 within the time before the career, and a rank 0 to 1. */
-  const old = (u: number, q: number, tm: number, circuit: number, j1: number, j2: number): Record<Exclude<FormationId, "archive">, V3> => {
+  const old = (u: number, q: number, tm: number, circuit: number, j1: number, j2: number): Record<(typeof OUTSIDE)[number], V3> => {
     const a = TAU * (0.02 + 0.96 * u);
     const wide = ORBIT.r + (q - 0.5) * 0.2 + j2 * 0.012;
     const down = Math.max(0, 1 - q) ** 0.85;
@@ -190,7 +219,6 @@ export function layoutCore(c: Core): Layout {
       wall: [(u - 0.5) * W.w, foot - 0.68 - q * 0.3, 0],
     };
   };
-  const OUTSIDE = ["reactor", "vortex", "cortex", "helix", "globe", "wall"] as const;
 
   // --- Nodes ---
   const kinds = new Map<string, number[]>();
@@ -292,13 +320,13 @@ export function layoutCore(c: Core): Layout {
         const own = sphere(ri, s.rows.length, 1.12);
         const read = r[col(s, "read")] === true;
         put("archive", i, read ? [own[0] * 1.04, own[1] * 1.04, own[2] * 1.04] : own);
-        for (const f of ["reactor", "vortex", "cortex", "helix", "globe", "wall"] as const) put(f, i, sphere(ri, s.rows.length, 2.7 + noise(i) * 1.4));
+        for (const f of OUTSIDE) put(f, i, sphere(ri, s.rows.length, 2.7 + noise(i) * 1.4));
         heat[i] = read ? 0.85 : 0.12;
         const t = r[0] as number;
         // A table stands where its fields begin.
         if (ri === 0 || s.rows[ri - 1][0] !== t) {
           put("archive", t, [own[0] * 1.13, own[1] * 1.13, own[2] * 1.13]);
-          for (const f of ["reactor", "vortex", "cortex", "helix", "globe", "wall"] as const) put(f, t, sphere(ri, s.rows.length, 3.3));
+          for (const f of OUTSIDE) put(f, t, sphere(ri, s.rows.length, 3.3));
         }
         return;
       }
@@ -377,7 +405,9 @@ export function layoutCore(c: Core): Layout {
 
   const years = [...Map.groupBy(calendar.filter((n) => c.nodes[n].t), (n) => Number(c.nodes[n].t!.slice(0, 4)))].map(([year, l]) => ({ year, x: column.get(l[0])! - W.w / calendar.length / 2 }));
   const wall = { years, rows: [...ranked.map((n) => ({ node: n, y: line.get(n)! })), ...teams.map((n, i) => ({ node: n, y: band(i) }))], width: W.w, height: W.top };
-  return { count, nodeCount, positions, family, heat, time, team, set, row, first, wall, threads: threads() };
+  const placed = { count, nodeCount, positions, family, heat, time, team, set, row, first, wall, threads: threads() };
+  const shapes = layoutShapes(c, placed, noise);
+  return { ...placed, shapes, space: placeSpace(c, placed, PLAIN_AXES) };
 
   /** Each driver's main races as one line, smoothed between the rounds, and the field lines of the constructors. */
   function threads(): Layout["threads"] {
@@ -396,19 +426,21 @@ export function layoutCore(c: Core): Layout {
     const teamOf: number[] = [];
     const driverOf: number[] = [];
     const hot: number[] = [];
+    const [ends, starts, parts]: [number[], number[], number[]] = [[], [], []];
     const s = c.set("results");
+    const zero = s ? first[c.sets.indexOf(s)] : 0;
     if (s) {
       const session = col(s, "session");
       const pos = col(s, "position");
       const pts = col(s, "points");
-      type Stop = { t: number; slot: number; team: number; q: number; race: number };
+      type Stop = { t: number; slot: number; team: number; q: number; race: number; point: number };
       const by = new Map<number, Stop[]>();
       const scored = new Map<number, Map<number, { race: number; points: number; q: number }>>();
-      for (const r of s.rows) {
+      for (const [ri, r] of s.rows.entries()) {
         if (r[session] !== "race") continue;
         const t = at(recordDay(c, s, r));
         if (t < 0) continue;
-        const stop: Stop = { t, slot: slot.get(r[1] as number) ?? 0, team: r[1] as number, q: r[pos] == null ? 1 : Math.min(1, ((r[pos] as number) - 1) / 21), race: r[2] as number };
+        const stop: Stop = { t, slot: slot.get(r[1] as number) ?? 0, team: r[1] as number, q: r[pos] == null ? 1 : Math.min(1, ((r[pos] as number) - 1) / 21), race: r[2] as number, point: zero + ri };
         const races = scored.get(stop.team) ?? scored.set(stop.team, new Map()).get(stop.team)!;
         const sum = races.get(t) ?? races.set(t, { race: stop.race, points: 0, q: 1 }).get(t)!;
         sum.points += Number(r[pts]) || 0;
@@ -445,6 +477,9 @@ export function layoutCore(c: Core): Layout {
               teamOf.push(list[i].team);
               driverOf.push(d);
               hot.push(0.4);
+              starts.push(list[i].point);
+              ends.push(list[i + 1].point);
+              parts.push(v);
             }
         }
       }
@@ -476,10 +511,13 @@ export function layoutCore(c: Core): Layout {
                 teamOf.push(tm);
                 driverOf.push(-1);
                 hot.push(Math.min(1, x.h));
+                starts.push(-1);
+                ends.push(-1);
+                parts.push(0);
               }
           }
       }
     }
-    return { positions: Object.fromEntries(FORMATIONS.map((x) => [x.id, new Float32Array(out[x.id])])) as Record<FormationId, Float32Array>, time: new Float32Array(tt), team: new Int32Array(teamOf), driver: new Int32Array(driverOf), heat: new Float32Array(hot), count: tt.length };
+    return { positions: Object.fromEntries(FORMATIONS.map((x) => [x.id, out[x.id].length ? new Float32Array(out[x.id]) : new Float32Array(tt.length * 3)])) as Record<FormationId, Float32Array>, time: new Float32Array(tt), team: new Int32Array(teamOf), driver: new Int32Array(driverOf), heat: new Float32Array(hot), count: tt.length, from: new Int32Array(starts), to: new Int32Array(ends), part: new Float32Array(parts) };
   }
 }

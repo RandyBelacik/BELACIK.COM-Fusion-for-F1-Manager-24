@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useTransition } from "react";
+import { useEffect, useRef, useTransition } from "react";
 import clsx from "clsx";
 import { CONTEXT_COOKIE, CONTEXT_MAX_AGE, contextHref, showsState, usesSeason, withoutContext } from "@/lib/context";
 import { fmtDate } from "@/lib/format";
@@ -41,9 +41,8 @@ export function ContextBar({ seasons, current }: { seasons: ContextSeason[]; cur
     window.history.replaceState(null, "", `${pathname}?${next}${window.location.hash}`);
   }, [id, named, pathname]);
 
-  if (!season || withoutContext(pathname)) return null;
   const careers = [...new Map(seasons.map((s) => [s.sourceId, s])).values()];
-  const own = seasons.filter((s) => s.sourceId === season.sourceId).sort((a, b) => b.year - a.year);
+  const own = seasons.filter((s) => s.sourceId === season?.sourceId).sort((a, b) => b.year - a.year);
   const go = (next: ContextSeason) => {
     remember(next.id);
     start(() => {
@@ -51,6 +50,26 @@ export function ContextBar({ seasons, current }: { seasons: ContextSeason[]; cur
       router.refresh();
     });
   };
+  // The square brackets go one season back or on, like in the Core, where they change the window.
+  const step = useRef<(by: number) => void>(() => {});
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if ((e.key !== "[" && e.key !== "]") || e.ctrlKey || e.metaKey || e.altKey || el?.isContentEditable || el?.matches?.("input, textarea, select") || document.querySelector("dialog[open]")) return;
+      step.current(e.key === "[" ? -1 : 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  useEffect(() => {
+    step.current = (by) => {
+      if (!season || pathname === "/core" || withoutContext(pathname) || showsState(pathname)) return;
+      const next = own[own.findIndex((s) => s.id === season.id) - by];
+      if (next) go(next);
+    };
+  });
+
+  if (!season || withoutContext(pathname)) return null;
   const state = showsState(pathname);
   return (
     <div className={clsx("flex min-w-0 items-center gap-2 transition-opacity", pending && "opacity-60")} role="group" data-season-shown={state ? (season.asOf ? fmtDate(season.asOf) : "") : season.year} aria-label="Career and season" aria-busy={pending || undefined}>
@@ -80,7 +99,7 @@ export function ContextBar({ seasons, current }: { seasons: ContextSeason[]; cur
           {season.asOf ? <><span className="max-sm:sr-only">State </span>{fmtDate(season.asOf)}</> : "Newest state"}
         </span>
       ) : (
-      <select aria-label="Season" className="field field-sm num" value={season.id} onChange={(e) => go(seasons.find((s) => s.id === Number(e.target.value))!)}>
+      <select aria-label="Season" title="Season ([ and ] go one back or on)" className="field field-sm num" value={season.id} onChange={(e) => go(seasons.find((s) => s.id === Number(e.target.value))!)}>
         {own.map((s) => (
           <option key={s.id} value={s.id}>
             {s.year}

@@ -1,19 +1,20 @@
 "use client";
 
 import { useId, useMemo, useState, type Ref } from "react";
-import { complete } from "@/lib/core/ask";
-import { COMMANDS, commandWords } from "@/lib/core/commands";
-import type { Core } from "@/lib/core/model";
 import { MEASURES } from "@/lib/core/ask";
+import { COMMANDS } from "@/lib/core/commands";
+import type { Core } from "@/lib/core/model";
+import { hints, SHELL } from "@/lib/core/shell";
+import type { Kept } from "@/lib/core/windows";
 
 /** The line at the lower edge: a name, a question or a query. Tab takes the first completion, the arrows walk the lines before. */
-export function Console({ core, run, past, inputRef }: { core: Core; run: (line: string) => void; past: string[]; inputRef: Ref<HTMLInputElement> }) {
+export function Console({ core, run, past, inputRef, macros, kept, terminal }: { core: Core; run: (line: string) => void; past: string[]; inputRef: Ref<HTMLInputElement>; macros: Record<string, string>; kept: Kept[]; terminal: () => void }) {
   const [text, setText] = useState("");
   const [back, setBack] = useState(-1);
   const [pick, setPick] = useState(-1);
   const [focus, setFocus] = useState(false);
   const id = useId();
-  const options = useMemo(() => (focus && text.trim() && back < 0 ? [...new Set([...commandWords(core, text), ...complete(core, text)])].slice(0, 7) : []), [core, text, focus, back]);
+  const options = useMemo(() => (focus && text.trim() && back < 0 ? hints(core, text, macros, kept.map((k) => k.name)) : []), [core, text, focus, back, macros, kept]);
   const go = (line: string) => {
     if (!line.trim()) return;
     run(line.trim());
@@ -28,7 +29,7 @@ export function Console({ core, run, past, inputRef }: { core: Core; run: (line:
       aria-label="Ask the Core"
       onSubmit={(e) => {
         e.preventDefault();
-        go(pick >= 0 && options[pick] ? options[pick] : text);
+        go(pick >= 0 && options[pick] ? options[pick].line : text);
       }}
     >
       <label htmlFor={`${id}-in`} className="core-prompt">
@@ -49,7 +50,7 @@ export function Console({ core, run, past, inputRef }: { core: Core; run: (line:
         onKeyDown={(e) => {
           if (e.key === "Tab" && !e.shiftKey && options.length && text.trim()) {
             e.preventDefault();
-            setText(`${options[Math.max(0, pick)]} `);
+            setText(`${options[Math.max(0, pick)].line} `);
             setPick(-1);
           } else if (e.key === "ArrowDown" && options.length) {
             e.preventDefault();
@@ -62,13 +63,16 @@ export function Console({ core, run, past, inputRef }: { core: Core; run: (line:
             const next = Math.min(past.length - 1, Math.max(-1, back + (e.key === "ArrowUp" ? 1 : -1)));
             setBack(next);
             setText(next < 0 ? "" : past[past.length - 1 - next]);
+          } else if (e.key === "`" && !text) {
+            e.preventDefault();
+            terminal();
           } else if (e.key === "Escape") {
             e.stopPropagation();
             if (text) setText("");
             else (e.target as HTMLInputElement).blur();
           }
         }}
-        placeholder="Name or question, such as biggest climb"
+        placeholder="Name, question or window, such as standings 2026"
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
@@ -81,8 +85,8 @@ export function Console({ core, run, past, inputRef }: { core: Core; run: (line:
       />
       <ul id={`${id}-list`} role="listbox" aria-label="Completions" className="core-options" hidden={!options.length}>
         {options.map((o, i) => (
-          <li key={o} id={`${id}-${i}`} role="option" aria-selected={i === pick} onPointerDown={(e) => { e.preventDefault(); go(o); }}>
-            {o}
+          <li key={o.line} id={`${id}-${i}`} role="option" aria-selected={i === pick} onPointerDown={(e) => { e.preventDefault(); go(o.line); }}>
+            <span>{o.line}</span><small>{o.note}</small>
           </li>
         ))}
       </ul>
@@ -91,15 +95,26 @@ export function Console({ core, run, past, inputRef }: { core: Core; run: (line:
 }
 
 const KEYS: [string, string][] = [
-  ["1 to 7", "Shape"],
-  ["`", "Console"],
+  ["1 to 0", "Shape"],
+  ["`", "Console, once more for the terminal"],
+  ["W", "Menu of the windows"],
+  ["A", "Arrange the windows another way"],
+  ["X", "Put the windows down, or bring them back"],
+  ["Z, Q, U", "Front window: fill the area, close, bring back the last"],
+  ["[ and ]", "The window before, the next one"],
+  ["O", "What is open as a window"],
   ["D", "Drift to something you have not opened"],
   ["Backspace", "Back to the thing before"],
   ["Esc", "Let go of everything"],
   ["Click on nothing", "Let go of what is chosen"],
+  ["Double click", "The window of a thing; on nothing, the view comes back"],
+  ["Right click", "What can be done with a point or a name"],
+  ["Ctrl and click", "Add to the selection, or take out"],
+  ["E, or Ctrl and drag", "Select with a frame"],
   ["Shift and click", "Compare with what is chosen, or find the chain between"],
   ["Space", "Replay the career, or stop"],
-  ["C", "Colour by record family or constructor"],
+  ["Shift and drag on the time", "Only a part of the career"],
+  ["C", "Other colours: family, constructor, result, year"],
   ["H", "Hide the panels"],
   ["I", "Only what is chosen"],
   ["P, B", "Pin what is open, open the board"],
@@ -117,7 +132,7 @@ export function Manual({ core, run, keys, setKeys }: { core: Core; run: (line: s
     <div className="core-file">
       <p className="core-kind">Manual</p>
       <h2 className="core-title">The language of the Core</h2>
-      <p className="core-read">Three ways to ask. Each goes deeper than the one before. The answer always says how the line was read.</p>
+      <p className="core-read">Three ways to ask, each deeper than the one before, and windows for everything else. The answer always says how the line was read.</p>
       <h3 className="core-head">In words</h3>
       <p className="core-note">A measure, with a name, a year or a circuit beside it. Add <code>by team</code>, <code>by race</code> or <code>by season</code> to group it.</p>
       <p className="mt-2 flex flex-wrap gap-1.5"><Try q="most wins" run={run} /><Try q="slowest pit stop" run={run} /><Try q="spending by team" run={run} /><Try q="youngest driver" run={run} /></p>
@@ -127,13 +142,18 @@ export function Manual({ core, run, keys, setKeys }: { core: Core; run: (line: s
       <h3 className="core-head">As a query</h3>
       <p className="core-note">A kind of record, then conditions on its fields: <code>= != &lt; &gt; &lt;= &gt;=</code>, and <code>~</code> for a part of a text. Units work: <code>2.2s</code>, <code>20m</code>, <code>80%</code>. End with <code>count by team</code> or <code>sum points by driver</code> to group, or <code>sort grid</code>, with <code>desc</code> to turn it round.</p>
       <p className="mt-2 flex flex-wrap gap-1.5"><Try q="results grid>10 position<=3" run={run} /><Try q="money amount<-3m sort amount asc" run={run} /><Try q="fields meaning~tyre" run={run} /></p>
+      <h3 className="core-head">As a window</h3>
+      <p className="core-note">The name of a window, then names, a year, a choice or a tab in any order. <code>man standings</code> says what a window takes.</p>
+      <p className="mt-2 flex flex-wrap gap-1.5"><Try q="standings places" run={run} /><Try q="chart wins by driver" run={run} /><Try q="scatter salary vs points" run={run} /><Try q="race control" run={run} /></p>
+      <h3 className="core-head">In the terminal</h3>
+      <dl className="core-facts is-lines">{SHELL.map(([k, v]) => <div key={k}><dt>{v}</dt><dd>{k}</dd></div>)}</dl>
       <h3 className="core-head">As a command</h3>
       <dl className="core-facts">{COMMANDS.map(([k, v]) => <div key={k}><dt>{v}</dt><dd>{k}</dd></div>)}</dl>
       <h3 className="core-head">Kinds of records and their fields</h3>
       <dl className="core-lexicon">
         {core.sets.map((s) => (
           <div key={s.id}>
-            <dt><button type="button" onClick={() => run(s.id)}>{s.id}</button></dt>
+            <dt><button type="button" onClick={() => run(`records ${s.id}`)}>{s.id}</button></dt>
             <dd>{[...s.links, ...s.fields.map((f) => f.k)].join(" ")}</dd>
           </div>
         ))}

@@ -90,7 +90,8 @@ export function gridAdjustedGain(driverId: number, results: ResultFact[], bands 
   return { value: mean(adjusted)!, raw: mean(mine.map((r) => r.gridPosition! - r.finishPosition!))!, n: adjusted.length };
 }
 
-const TARGET_MIN = 5;
+/** Races with a target and its outcome that a figure needs. */
+export const TARGET_MIN = 5;
 /** How often the race sponsor's target was met, by the game's own count, and the median places against it. */
 export function sponsorTargets(driverId: number, results: ResultFact[]): { rate: Rate; places: number | null } | null {
   const mine = mainRaces(driverId, results).filter((r) => r.targetPosition != null && r.targetMet != null);

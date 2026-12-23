@@ -11,6 +11,7 @@ import { ButtonLink, buttonClass } from "@/components/ui/misc";
 import { gzipJson, ImportCancelled, parseSaveInBrowser, SaveParseError } from "@/ingestion/browser/parse-save";
 import { putLocalSave } from "@/ingestion/browser/local-saves";
 import { advance, endRun, STAGES, startRun, type RunState, type StageId } from "@/ingestion/browser/stages";
+import { DROPPED, takeDropped } from "@/lib/dropped";
 import { fmtBytes, fmtNumber } from "@/lib/format";
 import { importParsedAction, type UploadState } from "../actions";
 import { forgetGraphs } from "@/components/core/graph";
@@ -56,10 +57,10 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
   const file = files[at] ?? null;
   const tooLarge = files.some((f) => f.size > maxBytes);
   const replaces = careers.some((c) => c.id === target) ? target : inView;
-  const choose = (list: FileList | null) => {
+  const choose = (list: ArrayLike<File> | null) => {
     if (busy || !list?.length) return;
     // Oldest first, so that the newest state is stored last.
-    setFiles([...list].sort((a, b) => a.lastModified - b.lastModified).slice(0, MAX_FILES));
+    setFiles(Array.from(list).sort((a, b) => a.lastModified - b.lastModified).slice(0, MAX_FILES));
     setAt(0);
     setEarlier([]);
     setRun(null);
@@ -68,6 +69,16 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
     setGraph(null);
     reading.current = { tables: [], read: [] };
   };
+
+  // A save that was dropped on another page is chosen here already. The import still waits for the button.
+  const chosen = useRef(choose);
+  useEffect(() => { chosen.current = choose; });
+  useEffect(() => {
+    const take = () => { const waiting = enabled ? takeDropped() : []; if (waiting.length) chosen.current(waiting); };
+    take();
+    window.addEventListener(DROPPED, take);
+    return () => window.removeEventListener(DROPPED, take);
+  }, [enabled]);
 
   async function start() {
     if (!files.length || busy || tooLarge) return;

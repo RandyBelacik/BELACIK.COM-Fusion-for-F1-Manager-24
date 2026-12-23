@@ -14,7 +14,7 @@ import { KIND_LABEL, type Cell, type CoreNode, type Field, type Format, type Nod
  *   marrow > wind tunnel      not a name: says so; `a > b` finds the chain between two things
  *   results grid>10 position<=3   any field of any kind of record
  */
-export type AnswerRow = { label: string; sub?: string; value: string; /** 0 to 1, length of the bar. */ share?: number; node?: number; ref?: RecordRef };
+export type AnswerRow = { label: string; sub?: string; value: string; /** 0 to 1, length of the bar. */ share?: number; node?: number; ref?: RecordRef; /** The value as a number, in the format of the answer. */ n?: number };
 export type Answer = {
   kind: "node" | "path" | "versus" | "rank" | "records" | "miss";
   title: string;
@@ -35,6 +35,8 @@ export type Answer = {
   hints: string[];
   /** Every value over races or seasons, in the order of time. */
   course?: { label: string; value: string; /** Null: nothing stored for it. */ n: number | null; node: number }[];
+  /** Format of the numbers in the rows and in the course. */
+  format?: Format;
   /** Head to head: names of the two sides. */
   sides?: [string, string];
 };
@@ -176,7 +178,7 @@ function names(c: Core): Name[] {
 }
 
 /** Takes the names out of a line. What is left are the words of the question. */
-function takeNames(c: Core, line: string): { found: number[][]; rest: string } {
+export function takeNames(c: Core, line: string): { found: number[][]; rest: string } {
   let rest = ` ${line} `;
   const found: { at: number; nodes: number[] }[] = [];
   for (const { text, nodes } of names(c)) {
@@ -306,7 +308,8 @@ export function recordRow(c: Core, ref: RecordRef, without?: NodeKind): AnswerRo
   return { label: name, sub: d != null && !s.links.includes("race") ? fmtCell(new Date(d * 86_400_000).toISOString(), "date") : undefined, value: recordLine(s, row, 3), node: main >= 0 ? (row[main] as number) : undefined, ref };
 }
 
-const LIST = 12;
+/** Rows an answer lists. A chart or a table asks for all of them. */
+let LIST = 12;
 /**
  * A grouping over races or seasons is also a course in time. Races whose records hold no value stay in it, or distant races
  * would look like neighbours: `zero` when a count of nothing is meant, otherwise a gap.
@@ -324,9 +327,9 @@ function courseOf(c: Core, by: NodeKind, rows: { node: number; v: number }[], he
 /** Bars: the longest is the best one shown. Of times and places the smallest is, so those bars are turned round. */
 const shares = (rows: (AnswerRow & { n: number })[], low = false): AnswerRow[] => {
   const least = Math.min(...rows.map((r) => r.n));
-  if (low && least > 0) return rows.map(({ n, ...r }) => ({ ...r, share: least / n }));
+  if (low && least > 0) return rows.map((r) => ({ ...r, share: least / r.n }));
   const top = Math.max(...rows.map((r) => Math.abs(r.n)), 0);
-  return rows.map(({ n, ...r }) => ({ ...r, share: top ? Math.max(0, n) / top : 0 }));
+  return rows.map((r) => ({ ...r, share: top ? Math.max(0, r.n) / top : 0 }));
 };
 
 /** "1 race result", "12 race results". */
@@ -710,6 +713,7 @@ export function ask(c: Core, input: string, /** Leaves out the lines to try next
     lead: first ? (level > 1 ? `${level} level` : c.nodes[list[0].node].n) : undefined,
     rows: shares(list.map((r) => ({ label: c.nodes[r.node].n, sub: r.ref ? title(c, r.ref, group) || undefined : agg === "avg" ? (r.refs.length > 1 ? `${r.refs.length} records` : undefined) : low && chances.has(r.node) ? `of ${chances.get(r.node)}` : undefined, value: show(r.v), node: r.node, ref: r.ref, n: r.v })), m.best === "low" && dir === "low"),
     more: ranked.length - list.length,
+    format,
     course: courseOf(c, group, ranked, m.agg === "count" ? base.map((x) => x.node) : rank(c, { set: m.set, agg: "count" }, select(c, m.set, [], scope), group).map((x) => x.node), m.agg === "count", show),
     nodes: [...new Set([...ranked.map((r) => r.node), ...(entities.length > 12 ? [] : entities)])],
     refs: ranked.flatMap((r) => r.refs),
@@ -717,6 +721,17 @@ export function ask(c: Core, input: string, /** Leaves out the lines to try next
     notes,
     hints: next.slice(0, 3),
   };
+}
+
+/** The same answer with every row, for a chart or a table. */
+export function askAll(c: Core, line: string, rows = 5000): Answer {
+  const was = LIST;
+  LIST = rows;
+  try {
+    return ask(c, line, true);
+  } finally {
+    LIST = was;
+  }
 }
 
 /** The results of a race, of a circuit over the years, or of a driver, in order. */
@@ -729,7 +744,7 @@ function listResults(c: Core, scope: Scope, session: string | undefined, said: s
   const date = (r: RecordRef) => c.nodes[s.rows[r[1]][2] as number].t ?? "";
   refs.sort((a, b) => date(b).localeCompare(date(a)) || String(at(a, "session")).localeCompare(String(at(b, "session"))) || ((at(a, "position") as number) ?? 99) - ((at(b, "position") as number) ?? 99));
   const names = [...scope].flatMap(([k, set]) => (k === "race" && said.length ? said : set.size > 3 ? [`${set.size} ${many(k)}`] : [...set].map((n) => c.nodes[n].n)));
-  return { ...empty, kind: "records", title: `${counted(refs.length, "results")}, ${names.join(", ")}`, read: ["race results", ...(session ? [session] : []), ...names, "the newest race first, then by place"].join(" · "), rows: refs.slice(0, 40).map((r) => recordRow(c, r)), more: Math.max(0, refs.length - 40), refs, notes };
+  return { ...empty, kind: "records", title: `${counted(refs.length, "results")}, ${names.join(", ")}`, read: ["race results", ...(session ? [session] : []), ...names, "the newest race first, then by place"].join(" · "), rows: refs.slice(0, Math.max(40, LIST)).map((r) => recordRow(c, r)), more: Math.max(0, refs.length - Math.max(40, LIST)), refs, notes };
 }
 
 /** A value of a text field used as a word: a rating, a facility, a kind of transaction. */
@@ -785,7 +800,7 @@ function rankFacts(c: Core, x: (typeof FACTS)[number], low: boolean, ends: boole
   const format = all.map((i) => c.nodes[i].facts?.find(([l]) => l === x.fact)?.[2]).find((f) => f) ?? "num";
   const title = [x.age ? `${mean ? "Average age" : x.label} on ${fmtCell(asOf, "date")}` : mean ? `Average, ${x.label}` : x.label, ...names].join(", ");
   if (!rows.length) return { ...empty, kind: "rank", title: `${title}: nothing stored`, read };
-  return { ...empty, kind: "rank", title, read, value: mean ? (x.age || ["int", "num"].includes(format) ? fmtNumber(total / rows.length, 1) : fmtCell(Math.round(total / rows.length), format)) : add ? fmtNumber(total, 0) : list[0].value, lead: mean || add || rows.length < 2 ? undefined : rows[1].value === rows[0].value ? `${rows.filter((r) => r.value === rows[0].value).length} level` : rows[0].label, rows: shares(list), more: rows.length - list.length, nodes: rows.map((r) => r.node), notes: mean ? [`The mean of the ${rows.length} that store it.`] : add ? [`Added up over the ${rows.length} races that store it.`] : [] };
+  return { ...empty, kind: "rank", title, read, value: mean ? (x.age || ["int", "num"].includes(format) ? fmtNumber(total / rows.length, 1) : fmtCell(Math.round(total / rows.length), format)) : add ? fmtNumber(total, 0) : list[0].value, lead: mean || add || rows.length < 2 ? undefined : rows[1].value === rows[0].value ? `${rows.filter((r) => r.value === rows[0].value).length} level` : rows[0].label, rows: shares(list), format: x.age ? "int" : format, more: rows.length - list.length, nodes: rows.map((r) => r.node), notes: mean ? [`The mean of the ${rows.length} that store it.`] : add ? [`Added up over the ${rows.length} races that store it.`] : [] };
 }
 
 function aboutNode(c: Core, node: number): Answer {
@@ -980,7 +995,7 @@ function formal(c: Core, line: string): Answer | null {
     const f = t.agg === "count" ? "int" : (field?.f ?? "num");
     const list = ranked.slice(0, LIST);
     const show = (v: number) => fmtCell(t.agg === "avg" && f !== "num" ? Math.round(v) : v, f);
-    return { ...empty, kind: "rank", course: courseOf(c, t.by, ranked, rank(c, { set: s.id, agg: "count" }, select(c, s.id, [], within), t.by).map((x) => x.node), t.agg === "count", show), title: `${t.agg === "count" ? "Count" : `${t.agg} of ${field!.label.toLowerCase()}`} by ${KIND_LABEL[t.by][0].toLowerCase()}`, read, value: `${refs.length} records`, rows: shares(list.map((r) => ({ label: c.nodes[r.node].n, value: show(r.v), node: r.node, ref: r.ref, n: r.v }))), more: ranked.length - list.length, nodes: ranked.map((r) => r.node), refs: ranked.flatMap((r) => r.refs) };
+    return { ...empty, kind: "rank", format: f, course: courseOf(c, t.by, ranked, rank(c, { set: s.id, agg: "count" }, select(c, s.id, [], within), t.by).map((x) => x.node), t.agg === "count", show), title: `${t.agg === "count" ? "Count" : `${t.agg} of ${field!.label.toLowerCase()}`} by ${KIND_LABEL[t.by][0].toLowerCase()}`, read, value: `${refs.length} records`, rows: shares(list.map((r) => ({ label: c.nodes[r.node].n, value: show(r.v), node: r.node, ref: r.ref, n: r.v }))), more: ranked.length - list.length, nodes: ranked.map((r) => r.node), refs: ranked.flatMap((r) => r.refs) };
   }
   if (sort) {
     const i = col(s, sort.k);
@@ -988,7 +1003,7 @@ function formal(c: Core, line: string): Answer | null {
     const down = turn ? turn === "desc" : !["sec", "lap", "time", "date", "text"].includes(sort.f) && sort.k !== "position" && sort.k !== "grid";
     refs.sort((a, b) => (v(a) == null ? 1 : v(b) == null ? -1 : (v(a)! < v(b)! ? -1 : v(a)! > v(b)! ? 1 : 0) * (down ? -1 : 1)));
   }
-  return { ...empty, kind: "records", title: counted(refs.length, s.label.toLowerCase()), read, value: undefined, rows: refs.slice(0, 40).map((r) => recordRow(c, r)), more: Math.max(0, refs.length - 40), nodes: [], refs, notes: refs.length ? [] : ["No record fits all of these at once."] };
+  return { ...empty, kind: "records", title: counted(refs.length, s.label.toLowerCase()), read, value: undefined, rows: refs.slice(0, Math.max(40, LIST)).map((r) => recordRow(c, r)), more: Math.max(0, refs.length - Math.max(40, LIST)), nodes: [], refs, notes: refs.length ? [] : ["No record fits all of these at once."] };
 }
 
 /** Words that can follow what is typed: names first, then measures, kinds of records and fields. */

@@ -33,7 +33,7 @@ function Mark({ node, seen }: { node: CoreNode; seen: ReadonlySet<string> }) {
 function NodeButton({ i, core, seen, open, point, value, share }: Shared & { i: number; value?: ReactNode; share?: number }) {
   const n = core.nodes[i];
   return (
-    <button type="button" className="core-row" onClick={() => open(i)} onPointerEnter={() => point(i)} onPointerLeave={() => point(null)} onFocus={() => point(i)} onBlur={() => point(null)}>
+    <button type="button" data-n={i} className="core-row" onClick={() => open(i)} onPointerEnter={() => point(i)} onPointerLeave={() => point(null)} onFocus={() => point(i)} onBlur={() => point(null)}>
       <Mark node={n} seen={seen} />
       <span className="min-w-0 flex-1 truncate" title={n.n}>
         {n.n}
@@ -143,7 +143,7 @@ export const IndexTree = memo(function IndexTree({ off, toggle, ...p }: Shared &
               <ul>
                 {sets.map((s) => (
                   <li key={s.id}>
-                    <button type="button" className="core-row" onClick={() => p.run(s.id)} title={`Runs "${s.id}" in the console`}>
+                    <button type="button" className="core-row" onClick={() => p.run(`records ${s.id}`)} title="Every one of them as a table">
                       <span className="min-w-0 flex-1 truncate">{s.label}</span>
                       <span className="core-val">{s.rows.length.toLocaleString("en-GB")}</span>
                     </button>
@@ -337,7 +337,7 @@ export function AnswerFile({ a, line, ...p }: Shared & { a: Answer; line: string
         <ol className={clsx("core-answer", a.kind === "path" && "is-path")}>
           {a.rows.map((r, i) => (
             <li key={i}>
-              <button type="button" className="core-row is-tall" onClick={() => (r.node != null && a.kind !== "records" ? p.open(r.node) : r.ref ? p.record(r.ref) : r.node != null && p.open(r.node))} onPointerEnter={() => p.point(r.node ?? null)} onPointerLeave={() => p.point(null)}>
+              <button type="button" data-n={r.node} className="core-row is-tall" onClick={() => (r.node != null && a.kind !== "records" ? p.open(r.node) : r.ref ? p.record(r.ref) : r.node != null && p.open(r.node))} onPointerEnter={() => p.point(r.node ?? null)} onPointerLeave={() => p.point(null)}>
                 {r.node != null && a.kind !== "records" && <Mark node={core.nodes[r.node]} seen={p.seen} />}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{r.label}</span>
@@ -385,7 +385,7 @@ export function SignalList({ list, show, active }: { list: Signal[]; show: (s: S
 }
 
 /** Records per slice of time, stacked by family, with a cursor that rewinds the career. */
-export function Timeline({ core, now, span, year, setNow, setYear }: { core: Core; now: number; /** The year in view as a part of the axis. */ span: [number, number] | null; year: number | null; setNow: (t: number) => void; setYear: (y: number) => void }) {
+export function Timeline({ core, now, span, year, setNow, setYear, setRange }: { /** A part of the axis, drawn with Shift held. */ setRange: (r: [number, number]) => void; core: Core; now: number; /** The year in view as a part of the axis. */ span: [number, number] | null; year: number | null; setNow: (t: number) => void; setYear: (y: number) => void }) {
   const BINS = 160;
   const { paths, years } = useMemo(() => {
     const bins = FAMILY_ORDER.map(() => new Float32Array(BINS));
@@ -418,13 +418,39 @@ export function Timeline({ core, now, span, year, setNow, setYear }: { core: Cor
     const years = Array.from({ length: z - a + 1 }, (_, i) => a + i).map((y) => ({ y, t: Math.max(0, (day(`${y}-01-01`) - lo) / (hi - lo)) }));
     return { paths, years };
   }, [core]);
+  const [draft, setDraft] = useState<[number, number] | null>(null);
   const at = Math.min(span?.[1] ?? 1, now);
   const date = fmtDate(new Date((core.span[0] + at * (core.span[1] - core.span[0])) * 86_400_000).toISOString().slice(0, 10));
   return (
-    <div className="core-time">
+    <div
+      className="core-time"
+      title="Drag for a day. Hold Shift and drag for a part of the career"
+      onPointerDownCapture={(e) => {
+        if (!e.shiftKey || e.button) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const [el, box] = [e.currentTarget, e.currentTarget.getBoundingClientRect()];
+        const at = (x: number) => Math.min(1, Math.max(0, (x - box.left) / box.width));
+        const from = at(e.clientX);
+        el.setPointerCapture(e.pointerId);
+        const move = (p: PointerEvent) => setDraft([Math.min(from, at(p.clientX)), Math.max(from, at(p.clientX))]);
+        const up = (p: PointerEvent) => {
+          el.removeEventListener("pointermove", move);
+          el.removeEventListener("pointerup", up);
+          el.removeEventListener("pointercancel", up);
+          setDraft(null);
+          const r: [number, number] = [Math.min(from, at(p.clientX)), Math.max(from, at(p.clientX))];
+          if (p.type === "pointerup" && r[1] - r[0] > 0.008) setRange(r);
+        };
+        el.addEventListener("pointermove", move);
+        el.addEventListener("pointerup", up);
+        el.addEventListener("pointercancel", up);
+      }}
+    >
       <svg viewBox={`0 0 ${BINS} 100`} preserveAspectRatio="none" aria-hidden>
         {paths.map((d, i) => <path key={i} d={d} data-family={FAMILY_ORDER[i]} />)}
       </svg>
+      {draft && <span aria-hidden className="core-draft" style={{ left: `${draft[0] * 100}%`, width: `${(draft[1] - draft[0]) * 100}%` }} />}
       {span && <span aria-hidden className="core-veil is-before" style={{ width: `${span[0] * 100}%` }} />}
       <span aria-hidden className="core-veil" style={{ left: `${at * 100}%` }} />
       <input type="range" min={0} max={1000} value={Math.round(at * 1000)} aria-label="Career up to" aria-valuetext={date} onChange={(e) => setNow(Number(e.target.value) >= 1000 ? 2 : Number(e.target.value) / 1000)} />

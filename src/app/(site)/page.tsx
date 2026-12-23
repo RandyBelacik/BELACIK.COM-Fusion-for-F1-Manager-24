@@ -28,6 +28,8 @@ import resultsGrid from "./screens/results-grid.png";
 import resultsGridPhone from "./screens/results-grid-m.png";
 import states from "./screens/states.png";
 import statesPhone from "./screens/states-m.png";
+import windows from "./screens/windows.png";
+import windowsPhone from "./screens/windows-m.png";
 import workspace from "./screens/workspace.png";
 import workspacePhone from "./screens/workspace-m.png";
 
@@ -44,8 +46,9 @@ export const metadata: Metadata = {
  */
 const DEMO = `Demo career, fictional data. Build ${captures.build}.`;
 const TOUR: TourStop[] = [
+  { id: "windows", title: "The Core: every table and chart", wide: windows, phone: windowsPhone, href: "/core?open=race%20control", open: "Open race control", caption: DEMO, alt: "Four windows over the Core: standings, last race, places round by round and the results grid", text: "27 windows bring the whole application over the Core. Put them side by side, point at a driver and every window follows. Name one by a line such as standings 2026 constructors." },
   { id: "file", title: "The Core: one driver", wide: file, phone: filePhone, href: "/core?form=wall", open: "Open the Core", caption: DEMO, alt: "The Core as a wall of rounds and drivers with one driver selected, and the file of the driver beside it", text: "Choose anything and its file opens: what stands out, charts, links and every record. Pin it, compare it, or save it as a table, a picture or a video." },
-  { id: "globe", title: "The Core: around the world", wide: globe, phone: globePhone, href: "/core?form=globe", open: "Open the globe", caption: `${DEMO} Land and places of circuits are open data.`, alt: "The Core as a globe: race weekends rise as spires from the circuits", text: "The same records stand at the circuits where they happened. Seven shapes, each with a written meaning; replay the career in any of them." },
+  { id: "globe", title: "The Core: around the world", wide: globe, phone: globePhone, href: "/core?form=globe", open: "Open the globe", caption: `${DEMO} Land and places of circuits are open data.`, alt: "The Core as a globe: race weekends rise as spires from the circuits", text: "The same records stand at the circuits where they happened. Eleven shapes, each with a written meaning; replay the career in any of them." },
   { id: "car", title: "Car engineering", wide: car, phone: carPhone, href: "/car", open: "Open the car", caption: DEMO, alt: "Car engineering page: drawing of the car with its parts, the values of the chosen part and its place in the field", text: "Click a part to see every value the save holds for it, its place among all constructors and how it developed. What the game stores, what is calculated and what it means on a real car are labelled apart." },
   { id: "dashboard", title: "The championship", wide: dashboard, phone: dashboardPhone, href: "/dashboard", open: "Open the overview", caption: DEMO, alt: "Overview: calendar strip, title fight, constructors' bars and the points chart of the drivers", text: "Who leads, by how much, and whether it can still change. The table and the chart are one: point at a driver in either." },
   { id: "workspace", title: "Analysis workspace", wide: workspace, phone: workspacePhone, href: "/analysis", open: "Open the workspace", caption: DEMO, alt: "Analysis workspace: drivers in stacked charts over the rounds of a season, with an events lane below", text: "Up to five drivers and four measures share the rounds of a season. Cursor, arrow keys and zoom move every chart together, and the link reopens the view." },
@@ -160,7 +163,7 @@ export default function LandingPage() {
 
       <section id="capabilities" data-theme="dark" className="scroll-mt-4 border-t border-line bg-bg-2 text-fg">
         <div className="mx-auto max-w-[1320px] px-4 py-14 md:px-6 md:py-20">
-          <h2 className="display mb-8 text-[40px] font-extrabold leading-[44px] max-sm:text-[30px] max-sm:leading-9">One save, read six ways</h2>
+          <h2 className="display mb-8 text-[40px] font-extrabold leading-[44px] max-sm:text-[30px] max-sm:leading-9">One save, every way to read it</h2>
           <Tour stops={TOUR} />
         </div>
       </section>

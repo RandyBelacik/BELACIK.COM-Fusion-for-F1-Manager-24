@@ -35,7 +35,7 @@ season, race, contract and car part in PostgreSQL.
 
 | Feature | What you get |
 |---|---|
-| <img src="docs/assets/icons/atom.svg" width="20" align="absmiddle" alt=""> **The Core** | Every record of the career as one living graph in seven formations, with a console that answers questions such as `most wins 2025`, a guided show, a replay with the championship, a pinboard, and export as picture, video or CSV ([how it works](docs/CORE.md)). It grows before your eyes while a save is imported |
+| <img src="docs/assets/icons/atom.svg" width="20" align="absmiddle" alt=""> **The Core** | Every record of the career as one living graph in eleven formations. 27 windows bring the tables and charts of the whole application over it, side by side and linked. A console and a terminal answer questions such as `most wins 2025`; a guided show, a replay, a pinboard and export as picture, video or CSV complete it ([how it works](docs/CORE.md)). It grows before your eyes while a save is imported |
 | <img src="docs/assets/icons/trophy.svg" width="20" align="absmiddle" alt=""> **Championship** | Standings after every round, the title fight, a results grid and a printable season report |
 | <img src="docs/assets/icons/flag.svg" width="20" align="absmiddle" alt=""> **Race weekends** | Gaps, grid to finish, overtakes, pit stops, weather and safety cars |
 | <img src="docs/assets/icons/user-round.svg" width="20" align="absmiddle" alt=""> **Drivers** | Qualifying and race pace, teammate comparison, form, ratings and contract |
@@ -66,6 +66,10 @@ season, race, contract and car part in PostgreSQL.
 | Driver, with a ring of loops from their own races | The Core, Vortex formation |
 |---|---|
 | ![Driver page: a ring with one loop per race in the head, then the season round by round](docs/screenshots/driver.png) | ![The Core: the answer to "most wins", with the wins lit at the tip of the vortex](docs/screenshots/vortex.png) |
+
+| The Core, windows over the picture | The Core, City formation |
+|---|---|
+| ![The Core: standings, points race, last race and results grid as four windows side by side](docs/screenshots/windows.png) | ![The Core: every constructor a district, every driver a tower with one floor per race](docs/screenshots/city.png) |
 
 | The Core, Globe formation | The Core, Wall formation |
 |---|---|

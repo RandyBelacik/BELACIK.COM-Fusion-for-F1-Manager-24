@@ -2,14 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Atom, CarFront, CalendarDays, CornerDownLeft, Flag, History, Keyboard, LayoutGrid, Search, Shield, User, type LucideIcon } from "lucide-react";
+import { AppWindow, Atom, CarFront, CalendarDays, CornerDownLeft, Flag, History, Keyboard, LayoutGrid, Search, Shield, User, type LucideIcon } from "lucide-react";
 import clsx from "clsx";
 import type { SearchItem } from "@/services/data";
 import { ALL_GROUPS } from "./nav";
 import { CAR_PARTS } from "./car-parts";
 import { readRecent, type RecentVisit } from "./record-visit";
 
-type Item = { kind: SearchItem["kind"] | "page" | "action" | "recent" | "ask"; label: string; detail: string; href?: string; action?: "help"; keywords: string; career?: number; id?: number; icon?: LucideIcon; /** Listed only for a search that matches it. */ whenAsked?: boolean };
+type Item = { kind: SearchItem["kind"] | "page" | "action" | "recent" | "ask" | "window"; label: string; detail: string; href?: string; action?: "help"; keywords: string; career?: number; id?: number; icon?: LucideIcon; /** Listed only for a search that matches it. */ whenAsked?: boolean };
 
 const GROUPS: { kind: Item["kind"]; label: string }[] = [
   { kind: "recent", label: "Recently viewed" },
@@ -18,10 +18,11 @@ const GROUPS: { kind: Item["kind"]; label: string }[] = [
   { kind: "race", label: "Races" },
   { kind: "driver", label: "Drivers" },
   { kind: "team", label: "Constructors" },
+  { kind: "window", label: "Windows in the Core" },
   { kind: "ask", label: "Ask the Core" },
   { kind: "action", label: "Help" },
 ];
-const ICON = { recent: History, page: LayoutGrid, season: CalendarDays, race: Flag, driver: User, team: Shield, action: Keyboard, ask: Atom } as const;
+const ICON = { recent: History, page: LayoutGrid, season: CalendarDays, race: Flag, driver: User, team: Shield, action: Keyboard, ask: Atom, window: AppWindow } as const;
 
 const PAGES: Item[] = [
   ...ALL_GROUPS.flatMap((n) => n.children.map((c) => ({ label: `${n.label}: ${c.label}`, href: c.href, detail: c.description ?? c.href, words: c.keywords ?? "", icon: c.icon }))),
@@ -73,6 +74,8 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
   const [failed, setFailed] = useState(false);
   const [active, setActive] = useState(0);
   const [recent, setRecent] = useState<RecentVisit[]>([]);
+  /** The windows of the Core, loaded with the first search. */
+  const [windows, setWindows] = useState<Item[]>([]);
   /** What the Core answers to the line as it stands, found in the browser while the user types. */
   const [answer, setAnswer] = useState<{ line: string; title: string; detail: string } | null>(null);
   const line = query.trim();
@@ -102,6 +105,10 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
     setRecent(readRecent());
     dialog.current?.showModal();
     input.current?.focus();
+    void import("@/lib/core/screens").then(({ DESKS, SCREENS }) => setWindows([
+      ...DESKS.map((d) => ({ kind: "window" as const, label: d.label, detail: d.about, href: `/core?open=${encodeURIComponent(d.id)}`, keywords: `${d.label} ${d.about} windows` })),
+      ...SCREENS.filter((s) => !s.free).map((s) => ({ kind: "window" as const, label: s.label, detail: s.about, href: `/core?open=${encodeURIComponent(s.words[0])}`, keywords: `${s.words.join(" ")} ${s.about} window` })),
+    ]), () => undefined);
     fetch("/api/search", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: { items: SearchItem[] }) => {
@@ -161,6 +168,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
       ...recentItems,
       ...PAGES,
       ...(index ?? []),
+      ...windows,
       { kind: "action", label: "Keyboard shortcuts", detail: "?", keywords: "keyboard shortcuts help", action: "help" },
     ];
     // Two careers often share names: the career and the season in view come first among equal matches.
@@ -190,7 +198,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
     const sorted = found.sort((a, b) => b.best - a.best);
     const named = sorted.some((g) => g.items.some((it) => it.label.toLowerCase().includes(q)));
     return answered && terms.length > 1 && !named ? [asked, ...sorted] : [...sorted, asked];
-  }, [query, index, recent, to, answer, line]);
+  }, [query, index, recent, windows, to, answer, line]);
 
   const flat = groups.flatMap((g) => g.items);
   const offsets = groups.map((_, gi) => groups.slice(0, gi).reduce((sum, g) => sum + g.items.length, 0));
@@ -323,6 +331,14 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
             <Kbd>?</Kbd>
           </dt>
           <dd className="text-fg-2">This list</dd>
+          <dt>
+            <Kbd>.</Kbd>
+          </dt>
+          <dd className="text-fg-2">The page as windows in the Core</dd>
+          <dt>
+            <Kbd>[</Kbd> <Kbd>]</Kbd>
+          </dt>
+          <dd className="text-fg-2">Season before, season after</dd>
           {Object.entries(GO_KEYS).map(([k, v]) => (
             <div key={k} className="contents">
               <dt>

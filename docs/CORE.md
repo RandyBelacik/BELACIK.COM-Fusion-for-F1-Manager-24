@@ -1,7 +1,8 @@
 # The Core
 
 `/core` shows one career as a single body: every entity is a node, every stored row is a record that ties nodes
-together, and a console answers questions about them. It is the start of the application after an import. Nothing in it
+together, and a console answers questions about them. Over the picture stand windows with the tables and charts of the whole
+application, so that it can be used from here alone. It is the start of the application after an import. Nothing in it
 is estimated, and no language model takes part.
 
 ## Data
@@ -23,7 +24,7 @@ One thing does not come from the save: the globe needs the places and outlines o
 
 ## Formations
 
-The same points in seven arrangements. In each, position has a meaning; it is written under the name of the formation.
+The same points in eleven arrangements. In each, position has a meaning; it is written under the name of the formation.
 
 | Formation | Reads |
 |---|---|
@@ -33,11 +34,16 @@ The same points in seven arrangements. In each, position has a meaning; it is wr
 | Helix | Top to bottom: date. One strand is the track, the other everything off it, each rung a race weekend |
 | Globe | The circuits at their places on Earth. Each spire: the race weekends held there, the oldest at the ground, winners in its axis. Inside: what has no place |
 | Wall | Across: every race weekend. Down: every driver who raced, by points, then the constructors. The brighter, the better the finish. Right of the last round: records without a date |
+| City | Each district is a constructor, the best scorer in the middle. Each tower is a driver there: one floor per race, the later the higher, thicker by its points. In the streets: what the constructor did, by date |
+| Dial | One ring per season, the oldest inside, January at the top. Within a ring: the finishing place, winners outside. The same angle is the same day of the year, so seasons can be compared |
+| Ridge | Across: race weekends. Into the depth: drivers, the best at the back. Height: points of the race. In front: the constructors and what is dated |
+| Space | Every race result between three axes of your choice out of twelve: date, round, season, finish, grid, places gained, points of the race, points in the championship, overtakes, driver, constructor, circuit. The lines follow each driver from race to race. A result that lacks one of the three stands outside; the line under the axes says how many have all three |
 | Archive | One dot for each field of the save, by subject. Pink: read by Fusion. Blue: not read |
 
 The time before the career is a family of its own, with a place outside the shape, because the axis of time begins with the career:
 a tilted orbit around the reactor (clockwise by date, the better place inside), a root under the floor of the vortex (the winner at its tip), clouds outside the
-constructors of the cortex, a coil above the helix, points under the ground of the globe at their circuits, and a strip below the wall.
+constructors of the cortex, a coil above the helix, points under the ground of the globe at their circuits, a strip below the wall, and a place
+outside the city, the dial and the ridge.
 It is drawn only while it is shown, and never during a replay, the show or a single year.
 
 Light adds up, so where many points share one spot each is dimmed by the number of its neighbours; brightness of a crowded
@@ -46,6 +52,42 @@ spot says that there are many records, not how many.
 Within these rules a point is spread by a fixed pseudo-random offset, so that records of the same day do not cover each
 other. **Distance inside a cluster therefore has no meaning**, and no value should be read off the picture. Values are in
 the files.
+
+The wall, the dial and the ridge face the viewer, so they do not turn by themselves. The colour of a point says its family, its constructor, its result or
+its year; a legend under the picture names the colours. Five styles (plain, monitor, wire, dust, blaze) change glow, size, lines
+and pace, never a position.
+
+## Windows
+
+A window shows what a page of the application shows, worked out in the browser from the graph (`lib/core/screens`). There are 27:
+
+| Group | Windows |
+|---|---|
+| Championship | Career, standings, results grid, calendar, race weekend, driver, constructor, circuits, before the career |
+| Analysis | Qualifying, analysis of any measure by round, teammates, reliability, sponsor targets, comparison of up to four |
+| People | Contracts and market, driver ratings, staff, career states, career records |
+| Operations | Car values, car development, finances, facilities, board objectives, pit crews |
+| Anything | Two measures against each other, any question as a chart, any records with every field |
+
+- A window the career has no data for is not offered. One with too few races says how many it takes.
+- **One line names a window**: its name, then things, a year, a choice or a tab in any order, such as `standings 2026 constructors places`. The same line is
+  typed, shared as a link (`/core?open=`), kept in a set and pinned. An unknown word refuses the whole line.
+- Figures come from the functions in `lib/analytics` that the pages use, and a test compares them with the standings.
+- **Layout** (`lib/core/windows.ts`): side by side, one large, columns or on top of each other; moved and resized by hand or with the arrow keys,
+  put down into the bar, filled, up to twelve. A window dragged to an edge takes that half or corner. On a phone one fills the area and the bar changes between them.
+- **Ready sets**: race control, garage, office, paddock and record book. Own sets are kept under a name in the browser.
+- Pointing at a driver, race or constructor lights the same one in every window and in the picture. A click opens its file, a row leads to its stored record.
+- Charts have a crosshair with every value, a legend that isolates, zoom by dragging, and the numbers behind them as a table. Tables sort, search and keep the name
+  in view. Everything can be saved as CSV or a picture, or copied as text or as a link.
+- During a replay, or with a part of the career, the windows show the career as it stood on that day.
+
+## Choosing
+
+- **Click** opens the file, a second click lets go. **Double click** opens the window of the thing; on nothing it resets the view.
+- **Right click** on a point, or on any name in a window, lists what can be done with it.
+- **Selection** (`lib/core/pick.ts`): `E`, or `Ctrl` and dragging, draws a frame; `Ctrl` and a click adds or removes one. The panel counts the selection by kind,
+  driver, constructor, season and result; each count narrows it. It can be compared, opened as a table, isolated or saved.
+- **A part of the career**: `Shift` and dragging on the timeline, or `from 2027-03 to 2027-06`.
 
 ## Files, findings and exploration
 
@@ -61,7 +103,7 @@ the files.
   records behind it. The charts (`profile.ts`) use the metric functions of the pages.
 - **Board**: things, questions and single records can be pinned with a note. The board lists what the pinned things have in common
   or the chain between them, and can be copied or saved as Markdown. Pins are kept in the browser, by content and not by row number.
-- **Table**: whatever is open, with every field of its records, sorted, searched and saved as CSV.
+- **Table**: whatever is open, as a window with every field of its records, sorted, searched and saved as CSV.
 - **One year**: a year of the timeline alone. *Isolate* hides everything but the choice.
 - Everything opened, asked or cleared is a step in the history of the browser: *Back* in the panel and in the browser do the same.
 - What is open stays open while other pages are visited: a link from a page adds to it. A reload keeps only what the address names.
@@ -90,6 +132,9 @@ The first tab of a driver, constructor, race and season and the overview carry u
 (`core/core-notes.tsx`). They are computed in the browser when the strip comes near the window, from the same graph and rules, and
 open the Core with the records lit. Global search answers a question of two words or more in its first line with the same console.
 
+Every page about the career has its place in the Core (`lib/core/place.ts`, checked by a test): *In the Core* in the top bar, or the full stop key, opens
+the same content as windows. The global search lists the windows too.
+
 ## Console
 
 `lib/core/ask.ts` matches words to names, measures and fields of the career. The answer always says how the line was
@@ -114,8 +159,26 @@ circuit or person asked for, the console names that part and offers the line wit
 | `money team!=<name>` | Everything but one |
 | `money sum amount by team` | Count, sum, average, minimum or maximum by any linked thing |
 
-Some lines are commands (`lib/core/commands.ts`): `globe`, `only 2025`, `hide money`, `colour by constructor`, `isolate`, `pin`,
-`pinboard`, `table`, `show`, `replay`, `grow`, `picture`, `video`, `clear`. Each also has a button, and none of them hides a question.
+Some lines are commands (`lib/core/commands.ts`): `globe`, `only 2025`, `from 2026-05 to 2027-02`, `hide money`, `colour by result`, `style wire`,
+`axes finish grid points`, `isolate`, `pin`, `pinboard`, `table`, `show`, `replay`, `grow`, `picture`, `video`, `clear`. Each also has a button, and none of them hides a question.
+
+### Terminal
+
+`` ` `` pressed twice, or the button beside the line, opens the terminal: every line with its answer as text, until the page is left.
+
+| Line | Does |
+|---|---|
+| `standings 2026 teams` | Opens a window |
+| `race control` | Opens a set |
+| `most wins \| chart` | Hands on what a line gave: `table`, `chart`, `text`, `csv`, `copy`, `count`, `pin`, `isolate`, `full`, `head 5` |
+| `standings; race; grid` | One line after the other |
+| `let duel = compare <name> <name>` | Keeps a line under a name; `duel` runs it, `drop duel` forgets it |
+| `tile columns`, `close all`, `reopen`, `core` | Arranges, closes, brings back or puts down the windows |
+| `keep as monday`, `desk monday` | Keeps the open windows and opens them again |
+| `find ver`, `man standings`, `windows`, `status` | Looks up a name, explains a word, lists the windows, counts |
+| `page finances`, `look light` | Goes to a page, changes the look |
+
+While typing, lines are offered with a note on what each does. The arrows go through them and through earlier lines, and `Tab` completes.
 
 It understands English only, one question at a time, and only what is stored. A real assistant would need a language model
 behind an API key with running costs; that is a decision of the owner and belongs to thesis chapter 2.6.
@@ -128,11 +191,11 @@ is two shaders and a blur. `marks.ts` writes the labels on a second canvas and k
 - When frames take longer than 34 ms for a while, the resolution falls first, then the glow goes, then the resolution again.
 - A button holds the picture still; then nothing is drawn until something changes. *Motion: Off* and `prefers-reduced-motion` stop the turning and every transition. A hidden tab draws nothing.
 - Without WebGL 2 the index, the files and the console work and a line says why the picture is missing.
-- The canvas is hidden from screen readers. The index, files, findings and console hold the same content as text and work with
+- The canvas is hidden from screen readers. The index, windows, files, findings and console hold the same content as text and work with
   the keyboard.
 
-Keys: `1` to `7` formation, `` ` `` console, `Space` replay, `S` show, `D` drift, `C` colour, `H` panels, `P` pin, `B` board, `T` table,
-`I` isolate, `F` full screen, `Backspace` back, `Esc` clear, arrows turn, `+` and `-` change the distance. Single keys can be switched off in the manual of the Core.
+Keys: `1` to `0` formation, `` ` `` console and terminal, `Space` replay, `S` show, `D` drift, `C` colour, `H` panels, `P` pin, `B` board, `T` table,
+`I` isolate, `E` selection frame, `W` menu of the windows, `A` arrange, `X` windows down or up, `Z` fill, `Q` close, `U` bring back, `[` and `]` next window, `O` what is open as a window, `F` full screen, `Backspace` back, `Esc` clear, arrows turn, `+` and `-` change the distance. Single keys can be switched off in the manual of the Core.
 
 ## The ring on other pages
 

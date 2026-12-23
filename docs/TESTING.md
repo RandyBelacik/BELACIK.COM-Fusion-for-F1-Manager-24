@@ -26,6 +26,7 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 | `car` | Figures of the car page: the design on each car, places with ties, no mixing of scales, unknown stays unknown; every part value has an explanation and a statement of what it cannot tell |
 | `core` | The Core: spans, neighbours, chains, reading of console lines, refusal that names the part in the way, narrowing by season, circuit and constructor, zero against missing, exact queries, the ring of the page heads, findings with enough records only, finite positions in every formation, no access to a career of another workspace |
 | `core-desk` | The career built in the browser equals the one from the database (also on a real save), the table watch of an import names every table once, commands never hide a question, one year is cut exactly, pins survive a new reading, notes and charts of every single thing without broken figures, the championship on a day equals the standings, scenes of the show, rows of the wall |
+| `core-windows` | Every window of the Core in every tab and at three moments, on the demo, a synthetic and a real save: nothing broken, and the line that names it opens it again. Standings equal the analytics. Layouts without gaps or overlaps for one to twelve windows, sets and links from storage or an address are not trusted, terminal lines, axes, the meaning of city, dial, ridge and space, selections, and a place in the Core for every page |
 | `look` | Contrast of every text token and accent on every surface of both looks; colours of charts and of the Core equal the tokens |
 | `preferences` | Anything in browser storage is tolerated, colours only as HEX, sizes inside limits, chart options follow the settings |
 | `before` | History of a save: contradictions are left empty and counted, stored once, not lost by a later save, never joined to the career, read only by its owner |
@@ -35,16 +36,19 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 
 ## Latest results
 
-23 December 2026, Build 0.1.190, on a production build. Rows marked with a build were last run for that one:
+23 December 2026, Build 0.1.226, on a production build. Rows marked with a build were last run for that one:
 
 | Check | Result |
 |---|---|
-| Tests with a real save | 266 of 266 passed in 26 files with save A; the eight files that read a save or build the Core also with save B |
+| Tests with a real save | 296 of 296 passed in 27 files with save B; the four files that read a save or build the Core also with save A and a third save of another user, 79 of 79 each |
 | Typecheck, ESLint, production build | No errors |
 | Import in the browser (0.1.131) | A file that is no save, cancelling, a lost connection, success and a duplicate each end as described |
 | Chart export (0.1.131) | 17 charts on 16 pages saved as PNG and looked at, on dark, light and transparent ground |
 | Interaction script (0.1.131) | Look, accent, chart settings after a reload, full screen, table view, reset, car address, search, print: 16 of 16 |
-| Before the career | Two real saves imported over the careers stored before: history added, no result touched. Switch checked on five pages and in the Core: 12 of 12 |
+| Windows of the Core (0.1.226) | On a real career: moving an edge between three windows, crosshair, linked rows, CSV, picture, replay with three windows open, links that open several, going back to the page before: as described, no errors. About 20 frames a second with three windows during a replay, drawn by software; not measured on a graphics card |
+| Selecting and the rest of the site (0.1.226) | Frame, narrowing, menu of the right button on a point, a name and nothing, double click, a part of the career by dragging and by a line, season keys, *In the Core*, dropping a save and another file: as described, no errors |
+| axe-core on the Core (0.1.226) | Nine sets of windows and two new shapes at 1440 px in both looks and at 390 px: arrows and cells below 24 px, column heads whose name left out the visible number, and a chart that could not be scrolled by keyboard. Corrected; no finding afterwards on the pages that had one |
+| Before the career (0.1.190) | Two real saves imported over the careers stored before: history added, no result touched. Switch checked on five pages and in the Core: 12 of 12 |
 | axe-core on the ten pages changed in 0.1.190 | 1440 px dark and 390 px light: no sideways scrolling and no finding, except two checkboxes of a table that lie half under the edge of the window until the page is scrolled |
 | axe-core, WCAG 2.0 to 2.2 A and AA (0.1.183) | 46 pages at 1440 and 390 px in both looks and at 820 px in light, and globe, wall, board, table and show of the Core at 1440 and 390 px: no finding, except a few controls that lie half under the edge of the window until the page is scrolled |
 | Sideways scrolling | None on these pages at the three widths |

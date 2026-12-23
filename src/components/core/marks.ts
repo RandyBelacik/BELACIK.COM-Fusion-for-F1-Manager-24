@@ -3,7 +3,10 @@ import { isoDay } from "@/lib/core/model";
 import { LAND } from "@/lib/core/geo";
 import { FAMILY_ORDER, orbit, type FormationId, type Layout } from "@/lib/core/layout";
 import { onDark, onLight } from "@/lib/color";
+import { axis, GROUND, PLAIN_AXES, RIDGE_FLOOR, SPACE_HALF, type Axes, type SpaceFrame } from "@/lib/core/shapes";
+import { results } from "@/lib/core/facts";
 import type { Family } from "@/lib/core/types";
+import { SERIES_COLORS } from "@/components/charts/palette";
 import type { createRenderer } from "./gl";
 
 /** Colours of the four families of records, for light and dark. The canvas cannot read CSS variables; the values equal --fam-* in core.css. */
@@ -12,7 +15,22 @@ export const FAMILY_COLOR: Record<"dark" | "light", Record<Family, string>> = {
   light: { track: "#c2185b", people: "#6235c9", money: "#a65300", factory: "#3c3440", archive: "#3949c6", before: "#1c6f5b" },
 };
 type Renderer = NonNullable<ReturnType<typeof createRenderer>>;
-export type ColorBy = "family" | "team";
+export type ColorBy = "family" | "team" | "finish" | "season";
+export const COLOR_BY: { id: ColorBy; label: string; says: string }[] = [
+  { id: "family", label: "By family", says: "Kinds of records" },
+  { id: "team", label: "By constructor", says: "Colours of the constructors" },
+  { id: "finish", label: "By result", says: "Place in the race to which a record belongs" },
+  { id: "season", label: "By year", says: "Year of the record" },
+];
+/** Colours of a finishing place: win, podium, points, the rest, retired. */
+export const PLACE_COLOR: Record<"dark" | "light", [string, string][]> = {
+  dark: [["Win", "#ffc94d"], ["Podium", "#ff8a5c"], ["Points", "#ff3d85"], ["No points", "#7a5fd0"], ["Retired", "#5d5666"]],
+  light: [["Win", "#a87600"], ["Podium", "#b5531f"], ["Points", "#c2185b"], ["No points", "#6235c9"], ["Retired", "#8d8593"]],
+};
+const placeOf = (r: { finishPosition: number | null; points: number }) => (r.finishPosition == null ? 4 : r.finishPosition === 1 ? 0 : r.finishPosition <= 3 ? 1 : r.points > 0 ? 2 : 3);
+export const yearColor = (i: number) => SERIES_COLORS[i % SERIES_COLORS.length];
+/** The years a career has dated records of, for the colours and their legend. */
+export const yearsOf = (core: Core) => { const [a, z] = core.span.map((d) => Number(isoDay(d).slice(0, 4))); return Array.from({ length: z - a + 1 }, (_, i) => a + i); };
 
 const rgb = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255];
 
@@ -22,12 +40,30 @@ export function paint(core: Core, l: Layout, by: ColorBy, light: boolean) {
   const thread = new Float32Array(l.threads.count * 3);
   const fam = FAMILY_ORDER.map((f) => rgb(FAMILY_COLOR[light ? "light" : "dark"][f]));
   const team = new Map(core.nodes.flatMap((n, i) => (n.k === "team" ? [[i, rgb(light ? onLight(n.c) : onDark(n.c))] as const] : [])));
+  // By result: a record of a weekend takes the place its driver reached there.
+  const place = new Map<string, number>();
+  if (by === "finish") for (const r of results(core)) if (r.session === "race") place.set(`${r.driverId} ${r.raceId}`, placeOf(r));
+  const places = PLACE_COLOR[light ? "light" : "dark"].map(([, c]) => rgb(c));
+  const years = yearsOf(core);
+  const hues = years.map((_, i) => rgb((light ? onLight : onDark)(yearColor(i))));
+  const yearAt = (t: number) => Math.max(0, years.indexOf(Number(isoDay(Math.min(core.span[1], core.span[0] + t * (core.span[1] - core.span[0]))).slice(0, 4))));
+  const dim = (c: number[], k = 0.4) => c.map((x) => x * k);
+  const own = (i: number): number[] => {
+    const quiet = fam[4];
+    if (by === "team") return team.get(l.team[i]) ?? dim(quiet, 0.35);
+    if (by === "season") return i < l.nodeCount || l.time[i] < 0 ? dim(quiet, i < l.nodeCount ? 0.8 : 0.35) : hues[yearAt(l.time[i])];
+    if (i < l.nodeCount) return dim(quiet, 0.8);
+    const s = core.sets[l.set[i]];
+    const [d, r] = [s.links.indexOf("driver"), s.links.indexOf("race")];
+    const p = d >= 0 && r >= 0 && s.family !== "before" ? place.get(`${s.rows[l.row[i]][d]} ${s.rows[l.row[i]][r]}`) : undefined;
+    return p == null ? dim(quiet, 0.3) : places[p];
+  };
   for (let i = 0; i < l.count; i++) {
     const node = i < l.nodeCount;
     const h = l.heat[i];
     // A field of the save that Fusion reads takes the colour of the plasma.
     const read = !node && l.family[i] === 4 && h > 0.5;
-    const base = by === "team" ? (team.get(l.team[i]) ?? fam[4].map((x) => x * 0.35)) : fam[read ? 0 : l.family[i]];
+    const base = by === "family" ? fam[read ? 0 : l.family[i]] : own(i);
     // A record glows by its value; the strongest burn towards white.
     const level = node ? 0.95 : l.family[i] >= 4 ? 0.45 + 0.5 * h : 0.2 + 0.75 * h;
     const white = node ? 0.35 : read ? 0.1 : Math.max(0, h - 0.8) * 1.6;
@@ -38,6 +74,8 @@ export function paint(core: Core, l: Layout, by: ColorBy, light: boolean) {
       if (kind === "table") for (let k = 0; k < 3; k++) color[i * 3 + k] *= 0.6;
     } else size[i] = l.family[i] >= 4 ? 4.2 + 2.6 * h : 2.5 + 3.4 * h;
   }
+  const rowPlace = new Map<number, number>();
+  if (by === "finish") for (const r of results(core)) rowPlace.set(l.first[r.ref[0]] + r.ref[1], placeOf(r));
   for (let i = 0; i < l.threads.count; i++) {
     const c = team.get(l.threads.team[i]) ?? fam[0];
     if (l.threads.driver[i] < 0) {
@@ -48,28 +86,52 @@ export function paint(core: Core, l: Layout, by: ColorBy, light: boolean) {
       thread.set(cold.map((x) => (x + (1 - x) * white) * (0.34 + 2.4 * h)), i * 3);
       continue;
     }
-    const t = by === "team" ? c : fam[0].map((x, k) => x * 0.75 + fam[1][k] * 0.25 * ((l.threads.driver[i] % 5) / 4) * 2);
+    const t = by === "team" ? c : by === "season" ? hues[yearAt(l.threads.time[i])] : by === "finish" ? places[rowPlace.get(l.threads.to[i]) ?? 3] : fam[0].map((x, k) => x * 0.75 + fam[1][k] * 0.25 * ((l.threads.driver[i] % 5) / 4) * 2);
     thread.set(t, i * 3);
   }
   return { color, size, thread };
 }
 
 type P3 = [number, number, number];
-type Guide = {
+export type Guide = {
   lines: P3[][];
-  labels: { p: P3; text: string }[];
+  labels: { p: P3; text: string; /** Written stronger: the name of an axis. */ head?: boolean }[];
   /** Land of the globe: dots on a ball around the middle, drawn only on the near side. */
   dots?: P3[];
   /** Names of the rows of the wall, written to the left of it. */
   rows?: { p: P3; text: string }[];
   /** The seasons before the career, drawn only while they are shown. */
-  old?: { lines: P3[][]; labels: { p: P3; text: string }[] };
+  old?: { lines: P3[][]; labels: { p: P3; text: string; head?: boolean }[] };
 };
 const land = (): P3[] =>
   Array.from({ length: LAND.length / 2 }, (_, i) => {
     const [a, b] = [(LAND[i * 2] * Math.PI) / 180, (LAND[i * 2 + 1] * Math.PI) / 180];
     return [Math.cos(b) * Math.sin(a), Math.sin(b), Math.cos(b) * Math.cos(a)];
   });
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const square = (x: number, z: number, h: number, y: number): P3[] => [[x - h, y, z - h], [x + h, y, z - h], [x + h, y, z + h], [x - h, y, z + h], [x - h, y, z - h]];
+const short = (core: Core, node: number) => { const n = core.nodes[node].k === "driver" ? (core.nodes[node].a?.[0] ?? core.nodes[node].n) : core.nodes[node].n; return n.length > 15 ? `${n.slice(0, 14).trimEnd()}…` : n; };
+/** The box of the space with the values of its three axes. */
+export function spaceGuide(core: Core, f: SpaceFrame, axes: Axes): Guide {
+  const h = SPACE_HALF;
+  const edge = (a: P3, b: P3) => [a, b];
+  const lines = [
+    square(0, 0, h, -h),
+    edge([-h, -h, -h], [-h, h, -h]), edge([-h, h, -h], [h, h, -h]), edge([h, -h, -h], [h, h, -h]), edge([-h, h, -h], [-h, h, h]), edge([-h, -h, h], [-h, h, h]),
+    ...f.ticks[0].map(({ at }) => edge([at, -h, -h], [at, -h, h])),
+    ...f.ticks[2].map(({ at }) => edge([-h, -h, at], [h, -h, at])),
+    ...f.ticks[1].map(({ at }) => edge([-h, at, -h], [h, at, -h])),
+  ];
+  const labels: Guide["labels"] = [
+    ...f.ticks[0].map(({ at, text }) => ({ p: [at, -h - 0.04, h + 0.1] as P3, text })),
+    ...f.ticks[1].map(({ at, text }) => ({ p: [-h - 0.08, at, h + 0.04] as P3, text })),
+    ...f.ticks[2].map(({ at, text }) => ({ p: [h + 0.14, -h - 0.04, at] as P3, text })),
+    { p: [0, -h - 0.16, h + 0.24], text: axis(axes[0]).label, head: true },
+    { p: [-h - 0.1, h + 0.1, h + 0.04], text: axis(axes[1]).label, head: true },
+    { p: [h + 0.36, -h - 0.12, 0], text: axis(axes[2]).label, head: true },
+  ];
+  return { lines, labels };
+}
 /** What the shape is read against: years around the ring, places up the funnel, years down the helix. */
 export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
   const [lo, hi] = core.span;
@@ -98,11 +160,26 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
     wall: {
       lines: layout.wall.years.map(({ x }): P3[] => [[x, layout.wall.height + 0.1, 0], [x, Math.min(...layout.wall.rows.map((r) => r.y), 0) - 0.05, 0]]),
       labels: layout.wall.years.map(({ x, year }) => ({ p: [x + 0.12, layout.wall.height + 0.13, 0], text: String(year) })),
-      rows: layout.wall.rows.map(({ node, y }) => {
-        const name = core.nodes[node].k === "driver" ? (core.nodes[node].a?.[0] ?? core.nodes[node].n) : core.nodes[node].n;
-        return { p: [-layout.wall.width / 2 - 0.09, y, 0], text: name.length > 15 ? `${name.slice(0, 14).trimEnd()}…` : name };
-      }),
+      rows: layout.wall.rows.map(({ node, y }) => ({ p: [-layout.wall.width / 2 - 0.09, y, 0], text: short(core, node) })),
     },
+    city: { lines: layout.shapes.city.map((p) => square(p.x, p.z, p.half, GROUND)).concat([circle(2.02, GROUND)]), labels: years.map(({ y, t }) => ({ p: [Math.sin(TAU * t) * 2.14, GROUND, -Math.cos(TAU * t) * 2.14], text: String(y) })) },
+    dial: {
+      lines: [
+        ...layout.shapes.dial.map((r) => circle(r.r0 + (r.r1 - r.r0) * 0.97, 0)),
+        ...MONTHS.map((_, m): P3[] => [[Math.sin((TAU * m) / 12) * 0.72, 0, -Math.cos((TAU * m) / 12) * 0.72], [Math.sin((TAU * m) / 12) * 2.0, 0, -Math.cos((TAU * m) / 12) * 2.0]]),
+      ],
+      labels: [...MONTHS.map((text, m) => ({ p: [Math.sin((TAU * (m + 0.5)) / 12) * 2.13, 0, -Math.cos((TAU * (m + 0.5)) / 12) * 2.13] as P3, text })), ...layout.shapes.dial.map((r) => ({ p: [0, 0.01, -(r.r0 + r.r1) / 2] as P3, text: String(r.year), head: true }))],
+    },
+    ridge: (() => {
+      const { rows, years: from, width: w, depth: d, unit } = layout.shapes.ridge;
+      const [x0, x1, z0, z1] = [-w / 2, w / 2, -d / 2, d / 2];
+      return {
+        lines: [[[x0, RIDGE_FLOOR, z0], [x1, RIDGE_FLOOR, z0], [x1, RIDGE_FLOOR, z1], [x0, RIDGE_FLOOR, z1], [x0, RIDGE_FLOOR, z0]], ...from.map(({ x }): P3[] => [[x, RIDGE_FLOOR, z0], [x, RIDGE_FLOOR, z1]]), ...[10, 25].map((p): P3[] => [[x0, RIDGE_FLOOR + p * unit, z0], [x1, RIDGE_FLOOR + p * unit, z0]]), [[x1, RIDGE_FLOOR, z0], [x1, RIDGE_FLOOR + 25 * unit, z0]]],
+        labels: [...from.map(({ x, year }) => ({ p: [x + 0.1, RIDGE_FLOOR, z1 + 0.06] as P3, text: String(year) })), ...[10, 25].map((p) => ({ p: [x1 + 0.12, RIDGE_FLOOR + p * unit, z0] as P3, text: `${p} pts` }))],
+        rows: rows.map(({ node, z }) => ({ p: [x0 - 0.06, RIDGE_FLOOR, z] as P3, text: short(core, node) })),
+      };
+    })(),
+    space: spaceGuide(core, layout.space, PLAIN_AXES),
     archive: { lines: [circle(1.3, 0)], labels: [] },
   });
 
@@ -165,11 +242,19 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
     }
     ctx.textAlign = "center";
     ctx.fillStyle = ink.mute;
-    for (const x of m.old && g.old ? [...g.labels, ...g.old.labels] : g.labels) {
+    const put: [number, number, number, number][] = [];
+    // The names of the axes first; a value that would touch one that is written already is left out.
+    for (const x of [...g.labels.filter((y) => y.head), ...g.labels.filter((y) => !y.head), ...(m.old && g.old ? (g.old.labels as Guide["labels"]) : [])]) {
       const s = r.projectAt(...x.p);
+      ctx.font = `${x.head ? "600 " : ""}11px ${font}`;
+      ctx.fillStyle = x.head ? ink.fg : ink.mute;
       const half = ctx.measureText(x.text).width / 2 + 3;
       // A label that a panel or the edge would cut is left out.
-      if (s && s[0] > half && s[0] < width - half && !m.covered.some((c) => s[0] + half > c[0] && s[0] - half < c[0] + c[2] && s[1] + 8 > c[1] && s[1] - 8 < c[1] + c[3])) ctx.fillText(x.text, s[0], s[1]);
+      if (s && s[0] > half && s[0] < width - half && !m.covered.some((c) => s[0] + half > c[0] && s[0] - half < c[0] + c[2] && s[1] + 8 > c[1] && s[1] - 8 < c[1] + c[3])) {
+        if (put.some((b) => s[0] + half > b[0] && s[0] - half < b[0] + b[2] && s[1] + 6 > b[1] && s[1] - 6 < b[1] + b[3])) continue;
+        put.push([s[0] - half, s[1] - 6, half * 2, 12]);
+        ctx.fillText(x.text, s[0], s[1]);
+      }
     }
   }
   ctx.textAlign = "left";

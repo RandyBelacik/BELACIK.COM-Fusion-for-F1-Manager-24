@@ -36,6 +36,8 @@ GVAS header (Unreal Engine)          class CareerSaveGame, one metadata block pe
 - The id does not prove a career. Careers started from one shared save, such as a season mod, all keep the `CareerID`,
   `Player.UniqueSeed` and `Player.FirstGameDay` of that save (seen in two saves with different teams and calendars).
   Fusion therefore holds the races against each other as well ([SNAPSHOTS.md](SNAPSHOTS.md#which-career)).
+- The date in a block can differ from the database it stands for: in a third save, marked as changed by a tool, the oldest state is 110 days older than its
+  block says. Fusion goes by the database and the import report names the difference.
 - The blocks also hold the player's name and logo. Fusion does not read those properties.
 - A plain SQLite file, such as a `main.db` exported by another tool, is accepted too. It has no career id.
 

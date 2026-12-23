@@ -20,7 +20,7 @@ Technical documentation of BELACIK.COM Fusion. The thesis text (Slovak) is
 
 - [Analytics methodology](ANALYTICS_METHODOLOGY.md): the formula and limits of every figure
 - [Frontend technology](FRONTEND_TECHNOLOGY.md): what was evaluated, what it costs, measurements before and after
-- [The Core](CORE.md): the career as one graph, its formations, findings and console
+- [The Core](CORE.md): the career as one graph, its formations, windows, findings, console and terminal
 - [UI design system](UI_DESIGN_SYSTEM.md): tokens, components, interaction, accessibility
 
 **Working on the project**

@@ -18,7 +18,9 @@ export function story(c: Core): Scene[] {
   const own = c.career.playerTeam ?? -1;
   out.push({ id: "start", form: "reactor", head: c.career.demo ? "Demo career, fictional" : "Career", title: c.career.name, figure: count(c.total), text: `records in one Core. ${count(races)} race weekends, ${count(ofKind(c, "driver").length)} drivers and ${count(ofKind(c, "team").length)} constructors.`, nodes: [], refs: [] });
 
-  for (const s of ofKind(c, "season")) {
+  // Three shapes in which the two drivers can be followed race by race, in turn.
+  const turn: FormationId[] = ["vortex", "ridge", "dial"];
+  for (const [i, s] of ofKind(c, "season").entries()) {
     const table = standings(c, s);
     if (table.length < 2) continue;
     const done = finished(c, s);
@@ -27,16 +29,16 @@ export function story(c: Core): Scene[] {
     const mine = own >= 0 ? standings(c, s, "team").find((t) => t.key === own) : undefined;
     const run = new Set(all.filter((r) => r.seasonId === s).map((r) => r.raceId)).size;
     out.push({
-      id: `season-${year}`, form: "vortex", head: done ? `${year}, the whole season` : `${year}, after ${run} ${run === 1 ? "race" : "races"}`,
+      id: `season-${year}`, form: turn[i % turn.length], head: done ? `${year}, the whole season` : `${year}, after ${run} ${run === 1 ? "race" : "races"}`,
       title: done ? `${name(a.key)} is champion` : `${name(a.key)} leads`, figure: `${fmtCell(a.points, "points")} : ${fmtCell(b.points, "points")}`,
       text: `against ${name(b.key)}, with ${a.wins} ${a.wins === 1 ? "win" : "wins"} to ${b.wins}.${mine ? ` ${name(own)}: P${mine.position} with ${fmtCell(mine.points, "points")} ${mine.points === 1 ? "point" : "points"}.` : ""}`,
       nodes: [a.key, b.key], refs: all.filter((r) => r.seasonId === s && (r.driverId === a.key || r.driverId === b.key)).map((r) => r.ref), span: Number.isFinite(year) ? yearWindow(c, year) : undefined,
     });
   }
   // Findings that make a picture, each in the shape that shows it best.
-  const FORM: Record<string, FormationId> = { row: "vortex", streak: "vortex", climb: "vortex", back: "vortex", wet: "globe", home: "globe", close: "globe", mates: "cortex", moves: "cortex", attrition: "wall", passes: "wall", title: "wall", stop: "reactor", money: "cortex", cost: "cortex", unread: "archive" };
+  const FORM: Record<string, FormationId> = { row: "ridge", streak: "dial", climb: "vortex", back: "vortex", wet: "globe", home: "globe", close: "globe", mates: "city", moves: "city", attrition: "wall", passes: "wall", title: "wall", stop: "reactor", money: "cortex", cost: "cortex", unread: "archive" };
   const found = signals(c);
-  for (const id of ["row", "climb", "back", "close", "wet", "home", "mates", "title", "passes", "attrition", "stop", "moves", "cost", "money", "unread"]) {
+  for (const id of ["row", "streak", "climb", "back", "close", "wet", "home", "mates", "title", "passes", "attrition", "stop", "moves", "cost", "money", "unread"]) {
     const x = found.find((f) => f.id === id);
     if (x) out.push({ id: x.id, form: FORM[id], head: "What the Core noticed", title: x.title, figure: x.value, text: `${x.text}${x.text.endsWith(".") ? "" : "."}`, nodes: x.nodes, refs: x.refs });
   }

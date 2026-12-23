@@ -4,6 +4,42 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## The Core as the main place (Build 0.1.226)
+
+Added
+- **Windows over the Core**: 27 of them show what the pages show, from standings and race weekends to finances and contracts, worked out from the same records.
+- Windows are moved, resized, put side by side, filled or put down, by hand, by key or by a line. Dragged to an edge, one takes that half.
+- Ready sets of windows for one job: race control, garage, office, paddock and record book. Own sets are kept under a name.
+- Pointing at a driver, race or constructor lights the same one in every window and in the picture.
+- Charts in windows: crosshair with every value, zoom, a legend that isolates, and the numbers behind them.
+- Window for any measure against any other, for any question as a chart, and for any records with every field.
+- A window can be saved as CSV or as a picture, and copied as text or as a link that opens it again.
+- **Terminal**: every line with its answer as text, several lines at once, and earlier lines with the arrows.
+- What a line gave can be handed on: `most wins | chart`, `| csv`, `| copy`, `| head 5`.
+- Lines can be kept under a name (`let duel = ...`) and run by it.
+- `man` explains every word, and lines are offered with a note on what they do while typing.
+- **City**, a shape of the Core: a district for each constructor, a tower for each driver, a floor for each race.
+- **Dial**: one ring per season, the same day of the year at the same angle.
+- **Ridge**: the points of every driver as a mountain range over the race weekends.
+- **Space**: every race result between three axes of your choice out of twelve.
+- Colours of the Core by result and by year, with a legend.
+- Five styles for the picture: plain, monitor with scan lines, wire, dust and blaze.
+- Selecting with a frame or one by one: counted by kind, driver, constructor, season and result, narrowed, compared, opened as a table or isolated.
+- Menu of the right button on every point and on every name in a window.
+- Double click opens the window of a thing; on nothing it brings the view back.
+- A part of the career: drag on the timeline with `Shift`, or type `from 2027-03 to 2027-06`.
+- *In the Core* on every page about the career, also with the full stop key, opens the same content as windows.
+- A save can be dropped on any page; the import opens with the file chosen and starts nothing by itself.
+- `[` and `]` change the season on the pages.
+- Windows of the Core in the global search.
+- The tab of the browser says what is open in the Core.
+
+Changed
+- The table of the Core is a window, so that it can stand beside others.
+- The rail shows icons only while the Core is open, which gives the picture its room.
+- Globe and vortex are seen from above, as their descriptions say.
+- The guided show uses the new shapes.
+
 ## A new save replaces the old one (Build 0.1.196)
 
 Added

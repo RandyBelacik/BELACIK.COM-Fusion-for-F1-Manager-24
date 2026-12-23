@@ -635,8 +635,9 @@ podľa farebnej témy GitHubu); v aplikácii je značka vysadená písmom, preto
 nečitateľný. Šikmý rez a purpurová farba logotypu patria len tomuto nápisu.
 
 **Obrazovka The Core.** Každá entita kariéry (sezóna, preteky, okruh, jazdec, tím, zamestnanec, návrh súčiastky) je uzol grafu a každý
-uložený riadok je záznam, ktorý uzly spája. Tie isté body možno usporiadať siedmimi spôsobmi, v ktorých má poloha vždy určený
-význam, napríklad dátum po obvode prstenca, umiestnenie v cieli ako výšku alebo okruhy na mieste, kde na Zemi ležia. Ďalšia vrstva ukazuje polia uloženej hry a to, ktoré z nich
+uložený riadok je záznam, ktorý uzly spája. Tie isté body možno usporiadať jedenástimi spôsobmi, v ktorých má poloha vždy určený
+význam, napríklad dátum po obvode prstenca, umiestnenie v cieli ako výšku, tímy ako štvrte mesta s vežou pre každého jazdca alebo okruhy na mieste, kde na Zemi ležia. V jednom z usporiadaní si
+používateľ sám zvolí, ktoré tri hodnoty výsledku určujú polohu. Ďalšia vrstva ukazuje polia uloženej hry a to, ktoré z nich
 aplikácia číta. Po výbere uzla sa otvorí jeho spis s grafmi, väzbami a záznamami. Výber možno zrušiť opakovaným kliknutím, krížikom, kliknutím do prázdna alebo klávesom Esc. Konzola odpovedá na otázky zapísané anglickými slovami
 (napríklad *most wins 2025*), pričom vždy uvedie, ako otázku pochopila. Otázku zodpovie celú, alebo ju odmietne a pomenuje slovo, ktorému nerozumie; nič nevynechá
 bez upozornenia. Nula sa uvedie len vtedy, ak existujú záznamy, v ktorých sa dalo počítať, inak hodnota chýba. Zistenia sú
@@ -645,6 +646,12 @@ ukazovateľom a poliam podľa pevných pravidiel. Obraz sa kreslí technológiou
 aj konzola. Zámernou nevýhodou je, že obrazovku sa treba naučiť používať, preto obsahuje návod a všetky údaje sú dostupné
 aj na bežných stránkach. Stránky jazdca, tímu, pretekov a sezóny majú v záhlaví prstenec z vlastných výsledkov: každé preteky sú jedna
 slučka a lepšie umiestnenie ju zväčšuje, takže každý jazdec má vlastný tvar. Na týchto stránkach sú aj zistenia, ktoré sa počítajú v prehliadači podľa rovnakých pravidiel.
+
+Nad obrazom možno otvoriť okná s tabuľkami a grafmi, takže *The Core* môže slúžiť ako hlavné pracovné miesto celej aplikácie. K dispozícii je 27 druhov okien, od poradia
+šampionátu cez kvalifikáciu a financie až po ľubovoľnú otázku ako graf. Okno pomenuje jeden riadok textu, napríklad *standings 2026 constructors*; ten istý riadok sa dá napísať do
+konzoly, poslať ako odkaz alebo uložiť v zostave okien. Hodnoty sa počítajú v prehliadači rovnakými funkciami ako na bežných stránkach a zhodu s poradím šampionátu overuje
+test. Ukázanie na jazdca ho zvýrazní vo všetkých oknách aj v obraze. Terminál prijíma viac príkazov za sebou, odovzdáva výsledok ďalej (napríklad *most wins | chart*)
+a umožňuje pomenovať vlastné príkazy. Body možno vybrať rámom, výber sa spočíta podľa druhu, jazdca, tímu, sezóny a výsledku a dá sa ďalej zužovať.
 
 Kariéru možno prehrať v čase s poradím šampionátu ku každému dňu, prejsť ako sprievodcu po scénach, pripnúť veci na nástenku s poznámkami a uložiť ako obrázok,
 video alebo tabuľku CSV. Pri importe obrazovka najprv ukazuje tabuľky uloženej hry, ktoré sa rozsvietia po prečítaní, a potom rast grafu podľa dátumu. Graf pri
@@ -945,10 +952,10 @@ takže overujú aj obmedzenia a transakcie databázy (tabuľka 12).
 | Register polí | každý stĺpec čítaný adaptérom má záznam v registri, dátový slovník zodpovedá registru |
 | Vyhľadávanie | index vyhľadávania obsahuje len záznamy aktuálneho pracovného priestoru |
 | Parametre a zistenia | body v kole so šprintom, poradie po kole, odstupy len z časov kôl, medzery pri nedokončených pretekoch, kvartily, štatistiky za úsek (smerodajná odchýlka, zmena, trend), zistenia len nad minimálnou vzorkou |
-| The Core | čítanie otázok a odmietnutie nečitateľných, rozdiel medzi nulou a chýbajúcou hodnotou, zúženie na sezónu, okruh a tím, prstenec z výsledkov, spojenia medzi uzlami, zistenia len z dostatočného počtu záznamov, oddelenie pracovných priestorov, zhoda grafu z prehliadača s grafom z databázy, príkazy, nástenka, sprievodca |
+| The Core | čítanie otázok a odmietnutie nečitateľných, rozdiel medzi nulou a chýbajúcou hodnotou, zúženie na sezónu, okruh a tím, prstenec z výsledkov, spojenia medzi uzlami, zistenia len z dostatočného počtu záznamov, oddelenie pracovných priestorov, zhoda grafu z prehliadača s grafom z databázy, príkazy, nástenka, sprievodca, každé okno vo všetkých kartách a v troch okamihoch kariéry, rozloženie okien bez medzier a prekrytí, terminál, význam polohy v nových usporiadaniach, výber bodov |
 | Farby a najlepšia hodnota | rozlíšiteľnosť farieb tímov aj po simulácii porúch farebného videnia, rôzne farby pre kolegov z tímu, určenie najlepšej hodnoty pri zhode |
 
-Stav k 23. 12. 2026: **266 automatických testov prešlo**, z toho dva na reálnej uloženej hre. Tieto testy sa spúšťajú
+Stav k 23. 12. 2026: **296 automatických testov prešlo**, z toho tri na reálnej uloženej hre. Tieto testy sa spúšťajú
 len lokálne cez premennú prostredia `F1M24_SAMPLE_SAV`, pretože uložená hra sa považuje za súkromné údaje používateľa
 a do repozitára sa neukladá. Pri každej verzii sa okrem toho kontrolujú typy (`tsc`), štýl kódu (ESLint) a produkčné
 zostavenie a pred vydaním sa stránky skontrolujú v prehliadači skriptom Playwright (mimo repozitára).

@@ -191,7 +191,11 @@ Shown at the bottom of the application rail and in the site footer.
 | `layout/app-shell` | Left rail (all pages, Data group, documentation, build number, shortcuts), top bar with breadcrumbs and search, mobile sheet. Only real routes (`layout/nav.ts`) |
 | `site/SiteTopBar`, `site/SitePublicFooter`, `site/DocsNav`, `site/prose` | Public site: paper header with "Open the app", dark three-column footer (product, documentation, project incl. GitHub and Instagram), documentation sidebar and text blocks |
 | `core/core-view`, `core/parts`, `core/console`, `core/gl`, `core/marks` | The Core: desk and keys, files and index, console, WebGL drawing, labels. See [CORE.md](CORE.md) |
-| `core/profile-view`, `core/table-view`, `core/board-view`, `core/live`, `core/show`, `core/capture` | Charts and notes of a file, table of what is open, pinboard, championship on a day, guided show, picture and video |
+| `core/windows`, `core/plot`, `core/screen-menu` | Windows over the Core: frame, tabs, choices, bar, menu and ready sets; their tables, lines, bars, marks, radar, matrix and spread, drawn as SVG and HTML with one linked highlight |
+| `core/terminal`, `core/use-shell` | Terminal and the state behind it: windows, sets, kept lines |
+| `core/pick-view`, `core/menu` | Selection with its counts; menu of the right button |
+| `core/profile-view`, `core/board-view`, `core/live`, `core/show`, `core/capture` | Charts and notes of a file, pinboard, championship on a day, guided show, picture and video |
+| `layout/drop-save` | A save dropped on any page opens the import with the file chosen; nothing is imported by itself |
 | `core/core-notes` | Up to four findings on driver, constructor, race, season pages and the overview; each opens the Core |
 | `data/import/import-core` | A save while it is read (one dot per number of rows), then its Core growing |
 | `core/field-figure` | Ring in the head of driver, constructor, race and season pages: one loop per race, see [CORE.md](CORE.md) |
@@ -252,6 +256,7 @@ from them**, except the land and the circuit outlines of the globe, which are op
 The manual (`help` in the console), a line under each formation and the ordinary pages keep the way in open.
 
 Keyboard: Ctrl/⌘+K or `/` search, `?` shortcuts list, `g` then f/o/s/r/d/t/a/p/c/i/h jumps to a section (f = Core, h = documentation).
+On the pages `[` and `]` change the season and the full stop opens the page as windows in the Core.
 Shortcuts are ignored while typing in a field. Outside the Core they never use single letters without the `g` prefix, so
 they do not collide with screen-reader quick keys in browse mode.
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AppRail, AppRailView, AppTopBar, AppTopBarView } from "@/components/layout/app-shell";
+import { DropSave } from "@/components/layout/drop-save";
 import { FixtureBanner } from "@/components/layout/fixture-banner";
 import type { ContextSeason } from "@/components/layout/context-bar";
 import { resolveSeason } from "@/services/data";
@@ -24,6 +25,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <main id="main" className="w-full flex-1 px-4 pb-10 pt-5 lg:px-6">
           {children}
         </main>
+        <Suspense fallback={null}>
+          <DropSave />
+        </Suspense>
         {/* Last in the column, stuck to the window: it appears without moving the page. */}
         <Suspense fallback={null}>
           <DemoNotice />

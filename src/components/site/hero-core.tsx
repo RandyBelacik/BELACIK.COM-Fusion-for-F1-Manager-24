@@ -6,11 +6,11 @@ import type { Renderer } from "@/components/core/gl";
 import { FORMATIONS, type FormationId, type Layout } from "@/lib/core/layout";
 import type { CoreGraph } from "@/lib/core/types";
 
-const SHAPES = FORMATIONS.filter((f) => f.id !== "archive" && f.id !== "wall");
+const SHAPES = FORMATIONS.filter((f) => !["archive", "wall", "space"].includes(f.id));
 
 /** The field lines are the skin of the reactor; in the other shapes the lines of the drivers take over. */
 const light = (r: NonNullable<Renderer>, l: Layout, f: FormationId) =>
-  r.light(new Float32Array(l.count).fill(1), Float32Array.from(l.threads.driver, (d) => (d < 0 ? (f === "reactor" ? 1 : 0) : f === "reactor" ? 0.3 : 1)));
+  r.light(new Float32Array(l.count).fill(1), Float32Array.from(l.threads.driver, (d) => (d < 0 ? (f === "reactor" || f === "city" ? 1 : 0) : f === "reactor" ? 0.3 : 1)));
 
 /**
  * The opening of the site: the Core itself, running on the fictional demo career. The drawing code and the career are

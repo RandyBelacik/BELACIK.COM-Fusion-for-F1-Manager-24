@@ -1,29 +1,38 @@
 import { constructorStandings, driverStandings, type StandingRow } from "@/lib/analytics/standings";
-import type { ResultFact } from "@/lib/analytics/types";
+import type { QualifyingFact, ResultFact, StageFact } from "@/lib/analytics/types";
 import { col, ofKind, recordDay, type Core, type RecordRef } from "./model";
 import type { Cell } from "./types";
 
 /** A race result of the Core in the form the analytics use; ids are nodes. The rules of the standings stay in one place. */
 export type CoreResult = ResultFact & { ref: RecordRef; day: number; overtakes: number | null };
 
-const kept = new WeakMap<Core, CoreResult[]>();
+const kept = new WeakMap<Core, Map<string, unknown>>();
+/** Works something out once per career. */
+export function once<T>(c: Core, key: string, make: () => T): T {
+  const mine = kept.get(c) ?? kept.set(c, new Map()).get(c)!;
+  if (!mine.has(key)) mine.set(key, make());
+  return mine.get(key) as T;
+}
+/** Round of every race: its place in the season by date. */
+export const rounds = (c: Core) => once(c, "rounds", () => {
+  const out = new Map<number, number>();
+  for (const season of ofKind(c, "season")) c.below[season].filter((n) => c.nodes[n].k === "race").sort((a, b) => (c.nodes[a].t ?? "").localeCompare(c.nodes[b].t ?? "")).forEach((n, i) => out.set(n, i + 1));
+  return out;
+});
 /** Every result of the career by date, sprints included. */
-export function results(c: Core): CoreResult[] {
-  const have = kept.get(c);
-  if (have) return have;
+export const results = (c: Core) => once(c, "results", () => readResults(c));
+function readResults(c: Core): CoreResult[] {
   const si = c.sets.findIndex((s) => s.id === "results");
   const out: CoreResult[] = [];
   if (si >= 0) {
     const s = c.sets[si];
     const at = Object.fromEntries(s.fields.map((f) => [f.k, col(s, f.k)]));
     const num = (v: Cell | undefined) => (typeof v === "number" ? v : null);
-    const rounds = new Map<number, number>();
-    for (const season of ofKind(c, "season")) c.below[season].filter((n) => c.nodes[n].k === "race").sort((a, b) => (c.nodes[a].t ?? "").localeCompare(c.nodes[b].t ?? "")).forEach((n, i) => rounds.set(n, i + 1));
     s.rows.forEach((r, i) => {
       const race = r[2] as number;
       if (race < 0 || (r[0] as number) < 0) return;
       out.push({
-        ref: [si, i], day: recordDay(c, s, r) ?? 0, raceId: race, seasonId: c.nodes[race].up?.find((u) => c.nodes[u].k === "season") ?? -1, round: rounds.get(race) ?? 0,
+        ref: [si, i], day: recordDay(c, s, r) ?? 0, raceId: race, seasonId: c.nodes[race].up?.find((u) => c.nodes[u].k === "season") ?? -1, round: rounds(c).get(race) ?? 0,
         session: r[at.session] === "sprint" ? "sprint" : "race", driverId: r[0] as number, teamId: r[1] as number,
         gridPosition: num(r[at.grid]), finishPosition: num(r[at.position]), status: r[at.status] as ResultFact["status"], points: num(r[at.points]) ?? 0,
         fastestLap: r[at.fastest] === true, totalTimeMs: num(r[at.time]), lapsCompleted: num(r[at.laps]), overtakes: num(r[at.overtakes]),
@@ -31,9 +40,27 @@ export function results(c: Core): CoreResult[] {
     });
     out.sort((a, b) => a.day - b.day || a.ref[1] - b.ref[1]);
   }
-  kept.set(c, out);
   return out;
 }
+
+/** Rows of a set that link a driver, a constructor and a race, in the form the analytics use. */
+function sessions<T>(c: Core, id: string, make: (at: (k: string) => Cell, base: { raceId: number; seasonId: number; round: number; driverId: number; teamId: number; day: number; ref: RecordRef }) => T | null): T[] {
+  const si = c.sets.findIndex((s) => s.id === id);
+  if (si < 0) return [];
+  const s = c.sets[si];
+  return s.rows.flatMap((r, i) => {
+    const race = r[2] as number;
+    if (race < 0 || (r[0] as number) < 0) return [];
+    const made = make((k) => r[col(s, k)], { raceId: race, seasonId: seasonOf(c, race), round: rounds(c).get(race) ?? 0, driverId: r[0] as number, teamId: r[1] as number, day: recordDay(c, s, r) ?? 0, ref: [si, i] });
+    return made ? [made] : [];
+  });
+}
+type At = { day: number; ref: RecordRef };
+export const qualifyingFacts = (c: Core) => once(c, "qualifying", () => sessions<QualifyingFact & At>(c, "qualifying", (at, b) => (typeof at("position") === "number" ? { ...b, position: at("position") as number, bestLapMs: at("lap") as number | null } : null)));
+export const stageFacts = (c: Core) => once(c, "stages", () => sessions<StageFact & At>(c, "stages", (at, b) => {
+  const stage = String(at("stage"));
+  return { ...b, shootout: /^Shootout/.test(stage), stage: Number(/\d+$/.exec(stage)?.[0] ?? 0), position: at("position") as number, lapMs: at("lap") as number | null };
+}));
 
 /** The first of a sorted list with all that share its value: a best that several hold is never given to one of them alone. */
 export function first<T>(sorted: T[], v: (x: T) => number): { top: T | undefined; same: T[]; more: string } {

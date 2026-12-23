@@ -80,17 +80,18 @@ void main() {
   o = vec4(c, 1.0);
 }`;
 const FINAL_FS = `#version 300 es
-precision highp float; in vec2 uv; uniform sampler2D uTex, uBloomA, uBloomB; uniform vec3 uBg; uniform float uBloom, uPaper; out vec4 o;
+precision highp float; in vec2 uv; uniform sampler2D uTex, uBloomA, uBloomB; uniform vec3 uBg; uniform float uBloom, uPaper, uScan, uPitch; out vec4 o;
 void main() {
   vec3 c = texture(uTex, uv).rgb;
   c += (texture(uBloomA, uv).rgb * 0.75 + texture(uBloomB, uv).rgb * 1.1) * uBloom;
+  float line = step(0.5, fract(gl_FragCoord.y / (3.0 * uPitch)));
   if (uPaper > 0.5) { // light look: the same light, taken away from white paper
     float l = max(c.r, max(c.g, c.b)); vec3 hue = c / max(l, 0.001);
-    o = vec4(uBg * exp(-(vec3(1.12) - hue * 0.55) * l * 1.5), 1.0); return;
+    o = vec4(uBg * exp(-(vec3(1.12) - hue * 0.55) * l * 1.5) * (1.0 - 0.07 * uScan * line), 1.0); return;
   }
   vec3 lit = 1.0 - exp(-c * 1.35);
   vec2 q = uv - 0.5; float vig = 1.0 - dot(q, q) * 0.55;
-  o = vec4(uBg * vig + lit * (1.0 - uBg), 1.0);
+  o = vec4((uBg * vig + lit * (1.0 - uBg)) * (1.0 - 0.45 * uScan * line), 1.0);
 }`;
 
 type Mat = Float32Array;
@@ -105,18 +106,28 @@ export type Camera = { yaw: number; pitch: number; dist: number; target: [number
 export const drawnWidth = (id: FormationId, width: number) => (width / HOME[id].dist / Math.tan(FOV / 2)) * 0.5;
 export const HOME: Record<FormationId, Camera> = {
   reactor: { yaw: 0.5, pitch: 0.42, dist: 4.9, target: [0, 0, 0] },
-  vortex: { yaw: 0.4, pitch: 0.2, dist: 4.9, target: [0, 0, 0] },
+  vortex: { yaw: 0.4, pitch: -0.2, dist: 5.4, target: [0, 0, 0] },
   cortex: { yaw: 0.2, pitch: 0.18, dist: 4.1, target: [0, 0, 0] },
   helix: { yaw: 0.6, pitch: 0.12, dist: 4.7, target: [0, 0, 0] },
-  globe: { yaw: 0.25, pitch: 0.36, dist: 4.5, target: [0, 0, 0] },
+  globe: { yaw: 0.25, pitch: -0.5, dist: 5, target: [0, 0, 0] },
   wall: { yaw: 0, pitch: 0, dist: 5.4, target: [-0.06, 0, 0] },
+  city: { yaw: 0.6, pitch: -0.42, dist: 5.3, target: [0, -0.2, 0] },
+  dial: { yaw: 0, pitch: -1.2, dist: 6.7, target: [0, 0, 0] },
+  ridge: { yaw: 0.36, pitch: -0.52, dist: 5.4, target: [0.12, -0.2, 0.16] },
+  space: { yaw: 0.62, pitch: -0.28, dist: 6.3, target: [0, -0.05, 0] },
   archive: { yaw: 0, pitch: 0.2, dist: 4.2, target: [0, 0, 0] },
 };
+/** Shapes that are read from one side: they are turned to it and do not turn on their own. */
+export const FRONT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge"]);
+/** Shapes in which the lines of the constructors mean something. */
+export const FIELD_LINES: ReadonlySet<FormationId> = new Set(["reactor", "city"]);
 const FOV = 0.72;
+/** How strong the lines are drawn where they would cover the points. */
+const FADE: Partial<Record<FormationId, number>> = { archive: 0, cortex: 0.4, globe: 0.7, space: 0.75, ridge: 1.7 };
 /** Growth is over once the last point has landed. */
 const GROWN = 1.2;
 /** What the user sets by hand; 1 is the usual strength. */
-export type Tuning = { glow: number; size: number; lines: number; turn: number };
+export type Tuning = { glow: number; size: number; lines: number; turn: number; /** Lines of a screen over the picture; none at 0. */ scan: number };
 
 /** Light adds up, so a hundred points on one spot would be a white blot. Each keeps the share that leaves the spot bright and its points visible. */
 function crowd(p: Float32Array, count: number): Float32Array {
@@ -271,7 +282,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   let growTo = GROWN;
   /** Share of the growth per second. */
   let growing = 1;
-  let tuning: Tuning = { glow: 1, size: 1, lines: 1, turn: 1 };
+  let tuning: Tuning = { glow: 1, size: 1, lines: 1, turn: 1, scan: 0 };
   let live = true;
   let spin = true;
   /** Paused by the user: nothing moves on its own, changes still glide, and nothing is drawn in between. */
@@ -282,7 +293,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   let settle = 0;
   let slow = 0;
   let frames = 0;
-  let threadFade = start === "archive" ? 0 : 1;
+  let threadFade = FADE[start] ?? 1;
   let look = theme;
   let current = start;
   let alive = true;
@@ -320,7 +331,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     for (const i of [0, 1, 2]) cam.target[i] += (want.target[i] - cam.target[i]) * k;
     mix = live ? Math.min(1, mix + dt / 1.5) : 1;
     if (grow < growTo) grow = live ? Math.min(growTo, grow + dt * growing) : growTo;
-    const fadeTo = current === "archive" ? 0 : current === "cortex" ? 0.4 : current === "globe" ? 0.7 : 1;
+    const fadeTo = FADE[current] ?? 1;
     threadFade += (fadeTo - threadFade) * k;
     if (settle > 0) {
       settle = live ? Math.max(0, settle - dt) : 0;
@@ -396,6 +407,8 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     gl!.uniform1i(final.u("uBloomB"), 2);
     gl!.uniform1f(final.u("uBloom"), bloom ? tuning.glow : 0);
     gl!.uniform1f(final.u("uPaper"), look.light ? 1 : 0);
+    gl!.uniform1f(final.u("uScan"), tuning.scan);
+    gl!.uniform1f(final.u("uPitch"), scale);
     gl!.uniform3f(final.u("uBg"), ...look.bg);
     tri();
   }
@@ -432,8 +445,11 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     morphing: () => mix < 1 || grow < GROWN,
     /** How much of the career has come in, 0 to 1. */
     grown: () => Math.min(1, grow),
-    formation(id: FormationId) {
-      if (id === current) return;
+    /** Glides into a shape. `anew`: the places of the shape have changed since it was drawn. */
+    formation(id: FormationId, anew = false) {
+      const same = id === current;
+      if (anew) crowds.delete(id);
+      if (same !== anew) return;
       current = id;
       // The next shape starts from where every point is now, also in the middle of a change.
       const at = new Float32Array(count * 3);
@@ -455,10 +471,11 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       write(lb.from, lineFrom);
       write(lb.to, lineTo);
       mix = 0;
-      Object.assign(want, { pitch: HOME[id].pitch, dist: HOME[id].dist });
-      // The wall is read from the front.
-      if (id === "wall") want.yaw = Math.round(want.yaw / (2 * Math.PI)) * 2 * Math.PI;
-      want.target = [...HOME[id].target];
+      if (!same) {
+        Object.assign(want, { pitch: HOME[id].pitch, dist: HOME[id].dist });
+        if (FRONT.has(id) || id === "city" || id === "space") want.yaw = Math.round((want.yaw - HOME[id].yaw) / (2 * Math.PI)) * 2 * Math.PI + HOME[id].yaw;
+        want.target = [...HOME[id].target];
+      }
       wake();
     },
     /** Colours as r, g, b per point and per thread vertex; sizes per point. */
@@ -549,6 +566,16 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
         }
       }
       return best;
+    },
+    /** Every point that is seen inside a frame on the window. */
+    within(x0: number, y0: number, x1: number, y1: number): number[] {
+      const out: number[] = [];
+      for (let i = 0; i < count; i++) {
+        if (goal[i] < 0.3 || !inTime(i)) continue;
+        const s = projectAt(to[i * 3], to[i * 3 + 1], to[i * 3 + 2]);
+        if (s && s[0] >= x0 && s[0] <= x1 && s[1] >= y0 && s[1] <= y1) out.push(i);
+      }
+      return out;
     },
     destroy() {
       alive = false;

@@ -77,7 +77,7 @@ function One({ b, ...p }: Props & { b: Block }) {
         <ol className="core-table-mini">
           {(more ? b.rows.slice(0, SHORT) : b.rows).map((x, i) => (
             <li key={i}>
-              <button type="button" className="core-row" onClick={() => p.open(x.node)} onPointerEnter={() => p.point(x.node)} onPointerLeave={() => p.point(null)}>
+              <button type="button" data-n={x.node} className="core-row" onClick={() => p.open(x.node)} onPointerEnter={() => p.point(x.node)} onPointerLeave={() => p.point(null)}>
                 <span className="core-place" data-place={x.at}>{x.at}</span>
                 <span className="min-w-0 flex-1 truncate">{p.core.nodes[x.node].n}{x.sub && <span className="text-fg-3"> {x.sub}</span>}</span>
                 <span className="core-val">{x.text}</span>

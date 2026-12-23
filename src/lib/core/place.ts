@@ -1,0 +1,40 @@
+/**
+ * The windows of the Core that show what a page shows. Every page of the application has its place there, so that
+ * nobody has to look for it a second time. Null: the page is about files or settings.
+ */
+const PLACES: [RegExp, (id: string, year: string) => string][] = [
+  [/^\/dashboard$/, (_, y) => `standings ${y};race;results grid ${y}`],
+  [/^\/seasons$/, () => "overview"],
+  [/^\/seasons\/(\d+)$/, (_, y) => `standings ${y};results grid ${y}`],
+  [/^\/races$/, (_, y) => `calendar ${y}`],
+  [/^\/races\/(\d+)$/, (id) => `race @race:${id}`],
+  [/^\/drivers$/, () => "overview view=drivers"],
+  [/^\/drivers\/(\d+)$/, (id, y) => `driver @driver:${id} ${y}`],
+  [/^\/teams$/, (_, y) => `standings constructors ${y}`],
+  [/^\/teams\/(\d+)$/, (id, y) => `constructor @team:${id} ${y}`],
+  [/^\/before$/, () => "before the career"],
+  [/^\/analysis$/, (_, y) => `analysis ${y}`],
+  [/^\/qualifying$/, (_, y) => `qualifying ${y}`],
+  [/^\/reliability$/, (_, y) => `reliability ${y}`],
+  [/^\/compare\/drivers$/, (_, y) => `compare ${y}`],
+  [/^\/compare\/teams$/, (_, y) => `compare teams ${y}`],
+  [/^\/career$/, () => "career states"],
+  [/^\/car$/, () => "car values"],
+  [/^\/paddock\/market$/, () => "market"],
+  [/^\/paddock\/finances$/, () => "finances"],
+  [/^\/paddock\/development$/, () => "car development"],
+  [/^\/paddock\/facilities$/, () => "headquarters"],
+  [/^\/paddock\/pit-stops$/, (_, y) => `pit crews ${y}`],
+];
+export function placeOf(pathname: string, year: number | null): string | null {
+  for (const [path, line] of PLACES) {
+    const m = path.exec(pathname);
+    if (m) return line(m[1] ?? "", year == null ? "" : String(year)).replace(/\s+(?=;|$)/g, "").replace(/ {2,}/g, " ");
+  }
+  return /^\/data\/(explorer|coverage)$/.test(pathname) ? "" : null;
+}
+/** The address of the Core for a page: its windows, or for the pages about the save the shape of its fields. */
+export function coreHref(pathname: string, year: number | null): string | null {
+  const line = placeOf(pathname, year);
+  return line == null ? null : line ? `/core?open=${encodeURIComponent(line)}` : "/core?form=archive";
+}

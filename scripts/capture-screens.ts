@@ -21,6 +21,8 @@ const SHOTS: Record<string, Shot> = {
   cortex: { path: "/core?form=cortex&node=driver", size: [1440, 900], phone: [390, 700], readme: "cortex", readmeOnly: true, core: true },
   vortex: { path: "/core?form=vortex&ask=most%20wins", size: [1440, 900], phone: [390, 700], readme: "vortex", readmeOnly: true, core: true },
   globe: { path: "/core?form=globe", size: [1440, 900], phone: [390, 700], readme: "globe", core: true },
+  windows: { path: "/core?open=race%20control", size: [1440, 900], phone: [390, 700], readme: "windows", core: true },
+  city: { path: "/core?form=city", size: [1440, 900], phone: [390, 700], readme: "city", readmeOnly: true, core: true },
   file: { path: "/core?form=wall&node=driver", size: [1440, 900], phone: [390, 700], readme: "file", core: true },
   driver: { path: "/drivers/leader", size: [1440, 900], phone: [390, 700], readme: "driver", readmeOnly: true },
   dashboard: { path: "/dashboard", size: [1440, 900], phone: [390, 700], readme: "overview" },
@@ -85,6 +87,8 @@ for (const [name, s] of Object.entries(SHOTS)) {
   const url = base + s.path.replace(/^season/, season).replace(/^race$/, race).replace(/^team$/, team).replace(/node=driver$/, `node=driver:${leader}`).replace(/leader$/, leader!);
   const take = async ([width, height]: [number, number], clip?: string) => {
     await page.setViewportSize({ width, height });
+    // Windows and colours of the picture before are kept in the browser and must not show in this one.
+    await page.evaluate("localStorage.clear()");
     await page.goto(url);
     if (s.explorer) {
       await page.waitForSelector("text=Choose a save file");
