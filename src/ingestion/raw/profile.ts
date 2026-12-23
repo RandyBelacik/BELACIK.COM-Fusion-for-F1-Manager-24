@@ -72,8 +72,12 @@ export function profileTable(db: Database, table: string): RawTableProfile {
   return { name: table, rows, columns, hash: fnv1a(JSON.stringify(row)) };
 }
 
-export function profileDatabase(db: Database): RawTableProfile[] {
-  return tableNames(db).map((t) => profileTable(db, t));
+export function profileDatabase(db: Database, read?: (table: string) => void): RawTableProfile[] {
+  return tableNames(db).map((t) => {
+    const p = profileTable(db, t);
+    read?.(t);
+    return p;
+  });
 }
 
 export function fnv1a(text: string): string {

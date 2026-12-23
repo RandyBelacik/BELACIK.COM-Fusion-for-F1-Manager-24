@@ -6,7 +6,7 @@ import type { Renderer } from "@/components/core/gl";
 import { FORMATIONS, type FormationId, type Layout } from "@/lib/core/layout";
 import type { CoreGraph } from "@/lib/core/types";
 
-const SHAPES = FORMATIONS.filter((f) => f.id !== "archive");
+const SHAPES = FORMATIONS.filter((f) => f.id !== "archive" && f.id !== "wall");
 
 /** The field lines are the skin of the reactor; in the other shapes the lines of the drivers take over. */
 const light = (r: NonNullable<Renderer>, l: Layout, f: FormationId) =>
@@ -44,7 +44,7 @@ export function HeroCore({ children }: { children: ReactNode }) {
       if (gone) return;
       const core = createCore(graph);
       const layout = layoutCore(core);
-      const shapes = guides(core);
+      const shapes = guides(core, layout);
       const css = getComputedStyle(c);
       const v = (k: string) => css.getPropertyValue(k).trim();
       const ink = { fg: v("--color-fg"), mute: v("--color-fg-3"), line: v("--color-line-strong"), plate: v("--color-accent"), plateInk: v("--color-plate-ink"), box: v("--color-bg") };

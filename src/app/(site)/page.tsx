@@ -18,6 +18,10 @@ import explorer from "./screens/explorer.png";
 import explorerPhone from "./screens/explorer-m.png";
 import exportDark from "./screens/export-dark.png";
 import exportLight from "./screens/export-light.png";
+import file from "./screens/file.png";
+import filePhone from "./screens/file-m.png";
+import globe from "./screens/globe.png";
+import globePhone from "./screens/globe-m.png";
 import gap from "./screens/gap.png";
 import gapPhone from "./screens/gap-m.png";
 import resultsGrid from "./screens/results-grid.png";
@@ -40,6 +44,8 @@ export const metadata: Metadata = {
  */
 const DEMO = `Demo career, fictional data. Build ${captures.build}.`;
 const TOUR: TourStop[] = [
+  { id: "file", title: "The Core: one driver", wide: file, phone: filePhone, href: "/core?form=wall", open: "Open the Core", caption: DEMO, alt: "The Core as a wall of rounds and drivers with one driver selected, and the file of the driver beside it", text: "Choose anything and its file opens: what stands out, charts, links and every record. Pin it, compare it, or save it as a table, a picture or a video." },
+  { id: "globe", title: "The Core: around the world", wide: globe, phone: globePhone, href: "/core?form=globe", open: "Open the globe", caption: `${DEMO} Land and places of circuits are open data.`, alt: "The Core as a globe: race weekends rise as spires from the circuits", text: "The same records stand at the circuits where they happened. Seven shapes, each with a written meaning; replay the career in any of them." },
   { id: "car", title: "Car engineering", wide: car, phone: carPhone, href: "/car", open: "Open the car", caption: DEMO, alt: "Car engineering page: drawing of the car with its parts, the values of the chosen part and its place in the field", text: "Click a part to see every value the save holds for it, its place among all constructors and how it developed. What the game stores, what is calculated and what it means on a real car are labelled apart." },
   { id: "dashboard", title: "The championship", wide: dashboard, phone: dashboardPhone, href: "/dashboard", open: "Open the overview", caption: DEMO, alt: "Overview: calendar strip, title fight, constructors' bars and the points chart of the drivers", text: "Who leads, by how much, and whether it can still change. The table and the chart are one: point at a driver in either." },
   { id: "workspace", title: "Analysis workspace", wide: workspace, phone: workspacePhone, href: "/analysis", open: "Open the workspace", caption: DEMO, alt: "Analysis workspace: drivers in stacked charts over the rounds of a season, with an events lane below", text: "Up to five drivers and four measures share the rounds of a season. Cursor, arrow keys and zoom move every chart together, and the link reopens the view." },

@@ -8,6 +8,7 @@ import { SeasonStrip } from "@/components/dashboard/season-strip";
 import { TeamCard } from "@/components/dashboard/team-card";
 import { TitleFight } from "@/components/dashboard/title-fight";
 import { Welcome } from "@/components/layout/welcome";
+import { CoreNotes } from "@/components/core/core-notes";
 import { SeasonRing } from "@/components/core/field-figure";
 import { CoreLink } from "@/components/layout/core-link";
 import { PageHeader } from "@/components/layout/page-header";
@@ -76,6 +77,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
           <TeamCard ov={ov} seasonId={season.id} hasCars={ov.snapshot != null} />
         </div>
       )}
+      {latest && <div className="mb-6"><CoreNotes career={season.sourceId} season={season.id} /></div>}
       <Panel
         level="primary"
         title="Drivers' championship"

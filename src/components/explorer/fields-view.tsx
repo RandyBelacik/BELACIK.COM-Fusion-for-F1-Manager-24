@@ -11,7 +11,7 @@ import { StatusMark } from "./status";
 import type { Explorer } from "./use-explorer";
 
 /** One line per field: meaning, type, how full it is, how varied, its range, and whether Fusion reads it. */
-export function FieldsView({ x, table, onField, developer }: { x: Explorer; table: RawTable; onField: (name: string) => void; developer: boolean }) {
+export function FieldsView({ x, table, onField, developer }: { x: Explorer; table: RawTable; onField: (name: string | null) => void; developer: boolean }) {
   const { worker, save, loc, registry } = x;
   const [profile, setProfile] = useState<RawTableProfile | null>(null);
   useEffect(() => {
@@ -54,7 +54,7 @@ export function FieldsView({ x, table, onField, developer }: { x: Explorer; tabl
             const read = lineageOf(table.name, c.name);
             const range = (v: number | null | undefined) => (v == null ? "—" : (converted(v, e.unit) ?? (Number.isInteger(v) ? v.toLocaleString("en-GB") : v.toPrecision(6).replace(/\.?0+$/, ""))));
             return (
-              <tr key={c.name} aria-selected={loc.field === c.name} className="cursor-pointer" onClick={() => onField(c.name)}>
+              <tr key={c.name} aria-selected={loc.field === c.name} className="cursor-pointer" onClick={() => onField(loc.field === c.name ? null : c.name)}>
                 <td>
                   <button type="button" className="font-mono text-[11px] text-fg hover:underline">
                     {c.name}

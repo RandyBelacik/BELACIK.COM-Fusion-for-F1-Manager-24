@@ -1,5 +1,6 @@
 import type { Core } from "@/lib/core/model";
 import { isoDay } from "@/lib/core/model";
+import { LAND } from "@/lib/core/geo";
 import { FAMILY_ORDER, type FormationId, type Layout } from "@/lib/core/layout";
 import { onDark, onLight } from "@/lib/color";
 import type { Family } from "@/lib/core/types";
@@ -53,9 +54,22 @@ export function paint(core: Core, l: Layout, by: ColorBy, light: boolean) {
   return { color, size, thread };
 }
 
-type Guide = { lines: [number, number, number][][]; labels: { p: [number, number, number]; text: string }[] };
+type P3 = [number, number, number];
+type Guide = {
+  lines: P3[][];
+  labels: { p: P3; text: string }[];
+  /** Land of the globe: dots on a ball around the middle, drawn only on the near side. */
+  dots?: P3[];
+  /** Names of the rows of the wall, written to the left of it. */
+  rows?: { p: P3; text: string }[];
+};
+const land = (): P3[] =>
+  Array.from({ length: LAND.length / 2 }, (_, i) => {
+    const [a, b] = [(LAND[i * 2] * Math.PI) / 180, (LAND[i * 2 + 1] * Math.PI) / 180];
+    return [Math.cos(b) * Math.sin(a), Math.sin(b), Math.cos(b) * Math.cos(a)];
+  });
 /** What the shape is read against: years around the ring, places up the funnel, years down the helix. */
-export function guides(core: Core): Record<FormationId, Guide> {
+export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
   const [lo, hi] = core.span;
   const first = Number(isoDay(lo).slice(0, 4));
   const last = Number(isoDay(hi).slice(0, 4));
@@ -75,6 +89,15 @@ export function guides(core: Core): Record<FormationId, Guide> {
     },
     cortex: { lines: [], labels: [] },
     helix: { lines: [[[0, 1.25, 0], [0, -1.25, 0]]], labels: years.map(({ y, t }) => ({ p: [0, 1.25 - 2.5 * t, 0], text: String(y) })) },
+    globe: { lines: [circle(1, 0)], labels: [], dots: land() },
+    wall: {
+      lines: layout.wall.years.map(({ x }): P3[] => [[x, layout.wall.height + 0.1, 0], [x, Math.min(...layout.wall.rows.map((r) => r.y), 0) - 0.05, 0]]),
+      labels: layout.wall.years.map(({ x, year }) => ({ p: [x + 0.12, layout.wall.height + 0.13, 0], text: String(year) })),
+      rows: layout.wall.rows.map(({ node, y }) => {
+        const name = core.nodes[node].k === "driver" ? (core.nodes[node].a?.[0] ?? core.nodes[node].n) : core.nodes[node].n;
+        return { p: [-layout.wall.width / 2 - 0.09, y, 0], text: name.length > 15 ? `${name.slice(0, 14).trimEnd()}…` : name };
+      }),
+    },
     archive: { lines: [circle(1.3, 0)], labels: [] },
   };
 }
@@ -105,8 +128,31 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
       }
       ctx.stroke();
     }
+    if (g.dots) {
+      // The far side of the ball is further away than its middle.
+      const mid = r.projectAt(0, 0, 0)?.[2] ?? 0;
+      ctx.fillStyle = ink.mute;
+      for (const p of g.dots) {
+        const s = r.projectAt(...p);
+        if (!s || s[2] > mid - 0.12) continue;
+        ctx.globalAlpha = Math.min(1, 0.25 + (mid - s[2]) * 0.9);
+        ctx.fillRect(s[0] - 1, s[1] - 1, 2, 2);
+      }
+      ctx.globalAlpha = 1;
+    }
     ctx.font = `11px ${font}`;
     ctx.textBaseline = "middle";
+    if (g.rows) {
+      ctx.textAlign = "right";
+      ctx.fillStyle = ink.mute;
+      let last = -Infinity;
+      for (const x of g.rows) {
+        const s = r.projectAt(...x.p);
+        if (!s || Math.abs(s[1] - last) < 11 || s[0] - ctx.measureText(x.text).width < 2 || m.covered.some((c) => s[0] > c[0] && s[0] - 60 < c[0] + c[2] && s[1] > c[1] && s[1] < c[1] + c[3])) continue;
+        last = s[1];
+        ctx.fillText(x.text, s[0], s[1]);
+      }
+    }
     ctx.textAlign = "center";
     ctx.fillStyle = ink.mute;
     for (const x of g.labels) {
@@ -155,6 +201,8 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
   const tag = (i: number, strong: boolean, brief = false) => {
     const s = r.project(i);
     if (!s || s[0] < 0 || s[1] < 0 || s[0] > width || s[1] > height) return;
+    // On the globe a name on the far side would seem to belong to the near one.
+    if (g.dots && !strong && s[2] > (r.projectAt(0, 0, 0)?.[2] ?? 0) + 0.1) return;
     const [name, more] = text(i);
     const sub = brief ? undefined : more;
     ctx.font = `600 11px ${font}`;

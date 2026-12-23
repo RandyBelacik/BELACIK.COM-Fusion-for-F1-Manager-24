@@ -12,6 +12,9 @@ import type { Signal } from "@/lib/core/signals";
 import { FAMILY_LABEL, KIND_LABEL, NODE_KINDS, type CoreNode, type Family, type NodeKind } from "@/lib/core/types";
 import { fmtDate } from "@/lib/format";
 import { withSeason } from "@/lib/context";
+import { about, type Note } from "@/lib/core/about";
+import { profile } from "@/lib/core/profile";
+import { Blocks, Columns, Notes } from "./profile-view";
 
 export type Actions = {
   open: (node: number) => void;
@@ -176,7 +179,7 @@ function questions(core: Core, i: number): string[] {
 }
 
 /** The file on one thing: stored facts, every record that names it, everything it is tied to. */
-export function Dossier({ i, season, archiveOwn, core, ...p }: Shared & { i: number; season: number | null; archiveOwn: boolean }) {
+export function Dossier({ i, season, archiveOwn, core, noted, note, ...p }: Shared & { i: number; season: number | null; archiveOwn: boolean; noted: string | null; note: (n: Note) => void }) {
   const n = core.nodes[i];
   const near = useMemo(() => neighbours(core, i), [core, i]);
   const groups = useMemo(() => {
@@ -188,6 +191,8 @@ export function Dossier({ i, season, archiveOwn, core, ...p }: Shared & { i: num
   const kinds = NODE_KINDS.map((k) => [k, near.filter((x) => core.nodes[x.node].k === k)] as const).filter(([, l]) => l.length);
   const known = near.filter((x) => p.seen.has(nodeKey(core.nodes[x.node]))).length;
   const ask = questions(core, i);
+  const blocks = useMemo(() => profile(core, i), [core, i]);
+  const notes = useMemo(() => about(core, i), [core, i]);
   return (
     <div className="core-file" key={i}>
       <p className="core-kind">
@@ -195,25 +200,24 @@ export function Dossier({ i, season, archiveOwn, core, ...p }: Shared & { i: num
         {n.d && <>, {n.d}</>}
       </p>
       <h2 className="core-title" style={{ overflowWrap: "anywhere" }}>{n.n}</h2>
-      <dl className="core-count">
-        <div><dt>records</dt><dd>{core.touching[i].length.toLocaleString("en-GB")}</dd></div>
-        <div><dt>links</dt><dd>{near.length}</dd></div>
-        <div><dt>opened</dt><dd>{known}<i>/{near.length}</i></dd></div>
-      </dl>
+      <p className="core-read">{core.touching[i].length.toLocaleString("en-GB")} {core.touching[i].length === 1 ? "record names" : "records name"} it. {near.length ? `Linked to ${near.length}, ${known} of them opened.` : ""}</p>
       {n.href && (
         <Link href={withSeason(n.href, season)} className="core-link">
           {n.k === "table" ? "Open the data explorer" : n.k === "design" ? "Open the car of the constructor" : "Open the full page"} <ArrowUpRight aria-hidden className="size-3.5" />
         </Link>
       )}
+      <Blocks list={blocks.slice(0, 1)} core={core} open={p.open} point={p.point} />
+      <Notes list={notes} active={noted} show={note} />
+      <Blocks list={blocks.slice(1)} core={core} open={p.open} point={p.point} />
       {facts.length > 0 && (
-        <dl className="core-facts">
+        <><h3 className="core-head">Stored facts</h3><dl className="core-facts">
           {facts.map(([l, v, f]) => (
             <div key={l} className={f === "text" && String(v).length > 28 ? "is-long" : undefined}>
               <dt>{l}</dt>
               <dd>{fmtCell(v, f)}</dd>
             </div>
           ))}
-        </dl>
+        </dl></>
       )}
       {n.k === "table" && !archiveOwn && <p className="core-note">This career did not come from a save file. The tables are those of the saves examined for the field registry.</p>}
       {ask.length > 0 && (
@@ -310,6 +314,7 @@ export function AnswerFile({ a, line, ...p }: Shared & { a: Answer; line: string
       {a.value && a.kind !== "path" && <p className="core-figure">{a.value}{a.lead && <span>{a.lead}</span>}</p>}
       <p className="core-read">{a.kind === "miss" ? a.read : <>Read as <span>{a.read}</span></>}</p>
       {a.notes.map((n) => <p key={n} className="core-note is-warn">{n}</p>)}
+      {a.course && <Columns rows={a.course} core={core} open={p.open} point={p.point} />}
       {a.kind === "versus" ? (
         <table className="core-duel">
           <thead><tr><th scope="col">{a.sides![0]}</th><th scope="col"><span className="sr-only">Measure</span></th><th scope="col">{a.sides![1]}</th></tr></thead>
@@ -379,7 +384,7 @@ export function SignalList({ list, show, active }: { list: Signal[]; show: (s: S
 }
 
 /** Records per slice of time, stacked by family, with a cursor that rewinds the career. */
-export function Timeline({ core, now, setNow }: { core: Core; now: number; setNow: (t: number) => void }) {
+export function Timeline({ core, now, span, year, setNow, setYear }: { core: Core; now: number; /** The year in view as a part of the axis. */ span: [number, number] | null; year: number | null; setNow: (t: number) => void; setYear: (y: number) => void }) {
   const BINS = 160;
   const { paths, years } = useMemo(() => {
     const bins = FAMILY_ORDER.map(() => new Float32Array(BINS));
@@ -412,16 +417,17 @@ export function Timeline({ core, now, setNow }: { core: Core; now: number; setNo
     const years = Array.from({ length: z - a + 1 }, (_, i) => a + i).map((y) => ({ y, t: Math.max(0, (day(`${y}-01-01`) - lo) / (hi - lo)) }));
     return { paths, years };
   }, [core]);
-  const at = Math.min(1, now);
+  const at = Math.min(span?.[1] ?? 1, now);
   const date = fmtDate(new Date((core.span[0] + at * (core.span[1] - core.span[0])) * 86_400_000).toISOString().slice(0, 10));
   return (
     <div className="core-time">
       <svg viewBox={`0 0 ${BINS} 100`} preserveAspectRatio="none" aria-hidden>
         {paths.map((d, i) => <path key={i} d={d} data-family={FAMILY_ORDER[i]} />)}
       </svg>
-      {years.map(({ y, t }) => <span key={y} aria-hidden className="core-year" style={{ left: `${t * 100}%` }}>{y}</span>)}
+      {span && <span aria-hidden className="core-veil is-before" style={{ width: `${span[0] * 100}%` }} />}
       <span aria-hidden className="core-veil" style={{ left: `${at * 100}%` }} />
       <input type="range" min={0} max={1000} value={Math.round(at * 1000)} aria-label="Career up to" aria-valuetext={date} onChange={(e) => setNow(Number(e.target.value) >= 1000 ? 2 : Number(e.target.value) / 1000)} />
+      {years.map(({ y, t }) => <button key={y} type="button" className="core-year" aria-pressed={y === year} title={y === year ? "The whole career" : `Only ${y}`} style={{ left: `${t * 100}%` }} onClick={() => setYear(y)}>{y}</button>)}
     </div>
   );
 }

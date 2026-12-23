@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { CoreNotes } from "@/components/core/core-notes";
 import { FieldFigure } from "@/components/core/field-figure";
 import { CoreLink } from "@/components/layout/core-link";
 import { ProfileHero } from "@/components/layout/profile-hero";
@@ -96,6 +97,7 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
         }
       />
       {tab && <Tabs items={tabs} current={tab} label="Constructor" href={(t) => `/teams/${id}?${new URLSearchParams({ ...(season ? { season: String(season.id) } : {}), ...(t === tabs[0].id ? {} : { tab: t }) })}`} />}
+      {tab === tabs[0]?.id && loops.length > 0 && <CoreNotes career={team.sourceId} season={season?.id ?? null} node={`team:${id}`} />}
       <div className="mt-4">
         {!tab && <EmptyState title="Nothing stored for this constructor beyond the name" />}
         {tab === "season" && season && <TeamSeason teamId={id} ov={await seasonOverview(season)} seasonId={season.id} stops={(await listSeasonPitStops(season.id)).stops} />}

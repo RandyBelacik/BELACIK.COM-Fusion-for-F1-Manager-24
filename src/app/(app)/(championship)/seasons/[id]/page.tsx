@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { LinkedStandings } from "@/components/analysis/linked-standings";
 import { RoundChart } from "@/components/charts/round-chart";
 import { BarRows, FactGrid } from "@/components/charts/rows";
+import { CoreNotes } from "@/components/core/core-notes";
 import { SeasonRing } from "@/components/core/field-figure";
 import { CoreLink } from "@/components/layout/core-link";
 import { PageHeader } from "@/components/layout/page-header";
@@ -68,6 +69,7 @@ async function Season({ params, searchParams }: Pick<PageProps<"/seasons/[id]">,
         }
       />
       <Tabs items={TABS} current={tab} label="Season" href={(t) => `/seasons/${id}${t === "drivers" ? "" : `?tab=${t}`}`} />
+      {tab === "drivers" && ov.results.length > 0 && <CoreNotes career={season.sourceId} season={id} node={`season:${id}`} />}
       <div className="mt-4">
         {!ov.results.length ? (
           <EmptyState title="No round has results yet" />

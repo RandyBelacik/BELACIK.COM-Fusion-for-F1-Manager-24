@@ -2,22 +2,8 @@
 
 import clsx from "clsx";
 import { Check, Loader2, Minus, X } from "lucide-react";
-import type { CSSProperties } from "react";
-import { CarTop, type CarArea, type PartWrapper } from "@/components/car/car-drawing";
-import { STAGES, stageStatus, type RunState, type StageId, type StageStatus } from "@/ingestion/browser/stages";
+import { STAGES, stageStatus, type RunState, type StageStatus } from "@/ingestion/browser/stages";
 import { fmtNumber } from "@/lib/format";
-
-/** Parts that are painted when a stage has finished: nothing is painted ahead of the work. */
-const PAINTS: Record<StageId, CarArea[]> = {
-  opening: ["front_wing"],
-  hashing: ["suspension", "tyres"],
-  unpacking: ["floor"],
-  states: ["side_pods"],
-  reading: ["engine", "ers", "gearbox"],
-  packing: ["body", "cockpit"],
-  storing: ["rear_wing"],
-};
-const STAGE_OF = Object.fromEntries(Object.entries(PAINTS).flatMap(([s, parts]) => parts.map((p) => [p, s]))) as Record<CarArea, StageId>;
 
 const ICON: Record<StageStatus, React.ReactNode> = {
   waiting: <span className="size-1.5 rounded-full bg-line-strong" />,
@@ -28,19 +14,6 @@ const ICON: Record<StageStatus, React.ReactNode> = {
 };
 const WORD: Record<StageStatus, string> = { waiting: "waiting", running: "running", done: "done", failed: "failed", cancelled: "cancelled" };
 export const fmtDuration = (ms: number) => (ms < 1000 ? `${Math.max(1, Math.round(ms))} ms` : `${fmtNumber(ms / 1000, 1)} s`);
-
-export function CarOutline({ run, className }: { run: RunState | null; className?: string }) {
-  const Part: PartWrapper = ({ id, children, className: cls }) => (
-    <g data-part={id} className={clsx("car-part", cls, stageStatus(run, STAGE_OF[id]) === "done" ? "is-built" : "is-outline")}>
-      {children}
-    </g>
-  );
-  return (
-    <svg viewBox="-20 -200 1180 400" aria-hidden className={clsx("car car-build", className)} style={{ "--car-base": "var(--color-plate)" } as CSSProperties}>
-      {CarTop({ Part })}
-    </svg>
-  );
-}
 
 /** Every stage with its real state: which one runs, how long the finished ones took, and where a run stopped. */
 export function StageList({ run }: { run: RunState }) {

@@ -8,6 +8,7 @@ import { DriverCareer } from "@/components/driver/career-view";
 import { DriverContract } from "@/components/driver/contract-view";
 import { DriverSeason } from "@/components/driver/season-view";
 import { DriverWeekends } from "@/components/driver/weekends-view";
+import { CoreNotes } from "@/components/core/core-notes";
 import { FieldFigure } from "@/components/core/field-figure";
 import { CoreLink } from "@/components/layout/core-link";
 import { FormChips, ProfileHero } from "@/components/layout/profile-hero";
@@ -115,6 +116,7 @@ async function Driver({ params, searchParams }: Pick<PageProps<"/drivers/[id]">,
         <FormChips label="Last races" results={form} />
       </ProfileHero>
       {tab && <Tabs items={tabs} current={tab} label="Driver" href={(t) => `/drivers/${id}?${new URLSearchParams({ ...(season ? { season: String(season.id) } : {}), ...(t === tabs[0].id ? {} : { tab: t }) })}`} />}
+      {tab === tabs[0]?.id && mine.length > 0 && <CoreNotes career={d.sourceId} season={season?.id ?? null} node={`driver:${id}`} />}
       <div className="mt-4">
         {!tab && <EmptyState title="Nothing stored for this driver beyond the name" />}
         {ov && season && <DriverSeason driverId={id} ov={ov} year={season.year} seasonId={season.id} />}

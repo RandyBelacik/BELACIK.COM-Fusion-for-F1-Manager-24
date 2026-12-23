@@ -1,6 +1,7 @@
 "use client";
 
 import clsx from "clsx";
+import { X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
@@ -42,7 +43,7 @@ const VIEWS: { id: CarView; label: string }[] = [
   { id: "exploded", label: "Exploded" },
 ];
 const AREAS: CarArea[] = [...GAME_PARTS, ...OTHER_AREAS];
-const isPart = (id: CarArea): id is GamePart => (GAME_PARTS as readonly string[]).includes(id);
+const isPart = (id: CarArea | null): id is GamePart => (GAME_PARTS as readonly string[]).includes(id ?? "");
 
 const digits = (v: number) => (Math.abs(v) < 20 ? 2 : 0);
 /** The value as the game shows it; the raw one where the save has nothing else. */
@@ -69,7 +70,8 @@ export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits }
   const car = pick("car", [1, 2], Number, 1);
   const vs = pick<number | null>("vs", [...ids.filter((i) => i !== teamId), null], Number, null);
   const view = pick("view", VIEWS.map((v) => v.id), (r) => r as CarView, "bodywork");
-  const area = pick<CarArea>("part", AREAS, (r) => r as CarArea, "front_wing");
+  /** `part=none` is the car as a whole: nothing is picked on it. */
+  const area = pick<CarArea | null>("part", [...AREAS, null], (r) => (r === "none" ? null : (r as CarArea)), "front_wing");
   const lens = pick("lens", ["livery", "condition", ...STAT_ORDER], String, "livery");
 
   // The view lives in the address, so it can be shared; all data is already here.
@@ -129,7 +131,8 @@ export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits }
     const part = having.find((c) => c.part === area)?.part ?? having[0]?.part;
     set({ lens: next === "livery" ? null : next, ...(part ? { part, stat: next } : {}) });
   };
-  const select = useCallback((id: CarArea) => set({ part: id, stat: null }), [set]);
+  // A second press lets the part go.
+  const select = useCallback((id: CarArea) => set({ part: id === area ? "none" : id, stat: null }), [set, area]);
 
   return (
     <div className="space-y-8">
@@ -194,7 +197,7 @@ export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits }
               <p>The same drawing for every constructor, to the 2022 to 2025 rules. The save holds no shapes.</p>
             </div>
           </div>
-          <Inspector data={data} area={area} stat={stat} team={team} teams={byId} car={car} vs={vs} asOf={asOf} onStat={(s) => set({ stat: s })} />
+          {area ? <Inspector data={data} area={area} stat={stat} team={team} teams={byId} car={car} vs={vs} asOf={asOf} onStat={(s) => set({ stat: s })} onClose={() => set({ part: "none", stat: null })} /> : <WholeCar data={data} cells={cells} team={team} car={car} onSelect={select} />}
           {isPart(area) && stat && <Meaning info={statInfo(area, stat)} />}
         </div>
       </div>
@@ -247,7 +250,7 @@ function LensLegend({ lens, info }: { lens: string; info?: StatInfo }) {
   );
 }
 
-function Inspector({ data, area, stat, team, teams, car, vs, asOf, onStat }: { data: CarData; area: CarArea; stat: string | null; team: Team; teams: Map<number, Team>; car: number; vs: number | null; asOf: string | null; onStat: (s: string) => void }) {
+function Inspector({ data, area, stat, team, teams, car, vs, asOf, onStat, onClose }: { data: CarData; area: CarArea; stat: string | null; team: Team; teams: Map<number, Team>; car: number; vs: number | null; asOf: string | null; onStat: (s: string) => void; onClose: () => void }) {
   const about = areaInfo(area);
   const part = isPart(area) ? area : null;
   const fit = part && fitOf(data, team.id, car, part);
@@ -264,10 +267,13 @@ function Inspector({ data, area, stat, team, teams, car, vs, asOf, onStat }: { d
         <span className="grid size-9 shrink-0 place-items-center bg-plate text-plate-ink">
           <PartIcon id={area} size={22} />
         </span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h2 className="display text-[22px] leading-6">{about.label}</h2>
           <p className="mt-1 text-xs leading-[18px] text-fg-2">{about.does}</p>
         </div>
+        <button type="button" className="icon-btn shrink-0" aria-label="Let go of the part" title="Let go of the part" onClick={onClose}>
+          <X className="size-4" />
+        </button>
       </div>
 
       {design ? (
@@ -327,6 +333,38 @@ function Inspector({ data, area, stat, team, teams, car, vs, asOf, onStat }: { d
   );
 }
 
+/** Nothing is picked: every part of the car in one list, with its condition and its best placed value. */
+function WholeCar({ data, cells, team, car, onSelect }: { data: CarData; cells: { part: GamePart; info: StatInfo; standing: FieldStanding | null }[]; team: Team; car: number; onSelect: (id: CarArea) => void }) {
+  return (
+    <aside className="inspector" aria-label="The whole car, details">
+      <div className="border-b border-line-strong pb-3">
+        <h2 className="display text-[22px] leading-6">Car {car} of {team.name}</h2>
+        <p className="mt-1 text-xs leading-[18px] text-fg-2">Nothing is picked. Select a part here or on the drawing; a second press lets it go.</p>
+      </div>
+      <ul className="stat-list">
+        {GAME_PARTS.map((p) => {
+          const fit = fitOf(data, team.id, car, p);
+          const design = designOn(data, team.id, car, p);
+          const best = cells.filter((c) => c.part === p && c.standing && canRank(c.info)).sort((a, b) => a.standing!.rank - b.standing!.rank)[0];
+          return (
+            <li key={p}>
+              <button type="button" className="whole-row" onClick={() => onSelect(p)}>
+                <PartIcon id={p} />
+                <span className="min-w-0 text-left">
+                  <span className="block font-semibold">{PART_INFO[p].short}</span>
+                  <span className="block truncate text-[11px] text-fg-3">{best ? `${rankText(best.standing!)} for ${lower(best.info.label)}` : design ? "No value to rank" : "No design stored"}</span>
+                </span>
+                <span className={clsx("num text-right", fit?.fault ? "text-warn" : "")}>{fit?.condition == null ? "—" : `${fmtNumber(fit.condition * 100)} %`}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="pt-1.5 text-[11px] leading-4 text-fg-3">Condition on the right. The line under a part names its best placed value in the field, calculated from the stored values.</p>
+    </aside>
+  );
+}
+
 function Fact({ label, value, note, warn }: { label: string; value: string; note?: string; warn?: boolean }) {
   return (
     <div className="min-w-0">
@@ -368,7 +406,7 @@ function Meaning({ info }: { info: StatInfo }) {
 }
 
 /** Rank of every value on the car. One row per value, one column per part. */
-function Profile({ cells, area, stat, team, car, onPick }: { cells: { part: GamePart; stat: string; info: StatInfo; design: CarDesign; standing: FieldStanding | null }[]; area: CarArea; stat: string | null; team: Team; car: number; onPick: (part: GamePart, stat: string) => void }) {
+function Profile({ cells, area, stat, team, car, onPick }: { cells: { part: GamePart; stat: string; info: StatInfo; design: CarDesign; standing: FieldStanding | null }[]; area: CarArea | null; stat: string | null; team: Team; car: number; onPick: (part: GamePart, stat: string) => void }) {
   const ranked = cells.filter((c) => c.standing && canRank(c.info));
   if (!ranked.length) return <EmptyState title="No values to rank">A rank needs the same value from at least three constructors.</EmptyState>;
   const stats = [...new Set(ranked.map((c) => c.stat))].sort(byStatOrder);
@@ -442,7 +480,7 @@ function Profile({ cells, area, stat, team, car, onPick }: { cells: { part: Game
   );
 }
 
-function Development({ data, area, stat, team, other, asOf, year }: { data: CarData; area: CarArea; stat: string | null; team: Team; other: Team | null; asOf: string | null; year: number }) {
+function Development({ data, area, stat, team, other, asOf, year }: { data: CarData; area: CarArea | null; stat: string | null; team: Team; other: Team | null; asOf: string | null; year: number }) {
   const part = isPart(area) ? area : null;
   const info = part && stat ? statInfo(part, stat) : null;
   const bought = part === "engine" || part === "ers" || part === "gearbox";

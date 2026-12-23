@@ -73,6 +73,28 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
   const [failed, setFailed] = useState(false);
   const [active, setActive] = useState(0);
   const [recent, setRecent] = useState<RecentVisit[]>([]);
+  /** What the Core answers to the line as it stands, found in the browser while the user types. */
+  const [answer, setAnswer] = useState<{ line: string; title: string; detail: string } | null>(null);
+  const line = query.trim();
+  const stored = !!index?.some((i) => i.kind === "season");
+  useEffect(() => {
+    if (line.length < 3 || !stored) return;
+    let gone = false;
+    const t = setTimeout(async () => {
+      const season = Number(new URLSearchParams(to("/teams").split("?")[1]).get("season")) || null;
+      const a = await Promise.all([import("@/components/core/graph"), import("@/lib/core/ask")])
+        .then(async ([{ graphFor }, { ask }]) => ask(await graphFor(season, index?.find((i) => i.kind === "season" && i.id === season)?.career), line, true))
+        // Without the records the row still leads to the Core, which says what is wrong.
+        .catch(() => null);
+      if (gone || !a) return;
+      const works = a.kind !== "miss" && a.kind !== "node";
+      setAnswer(works ? { line, title: a.value && a.kind !== "path" ? `${a.title}: ${a.value}` : a.title, detail: a.lead ?? (a.rows[0] ? [a.rows[0].label, a.rows[0].value].filter(Boolean).join(", ") : a.read) } : null);
+    }, 220);
+    return () => {
+      gone = true;
+      clearTimeout(t);
+    };
+  }, [line, stored, index, to]);
 
   const openSearch = useCallback(() => {
     setQuery("");
@@ -162,9 +184,13 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
     }).filter((g) => g.items.length);
     if (!terms.length) return found;
     // While searching, the group with the best match comes first. Whatever was typed can be asked; when nothing matches, that is all.
-    const line = query.trim();
-    return [...found.sort((a, b) => b.best - a.best), { kind: "ask" as const, label: "Ask the Core", best: 0, items: [{ kind: "ask" as const, label: line, detail: "Answered from the records of the career", href: `/core?ask=${encodeURIComponent(line)}`, keywords: "" }] }];
-  }, [query, index, recent, to]);
+    const answered = answer?.line === line ? answer : null;
+    const asked: { kind: Item["kind"]; label: string; best: number; items: Item[] } = { kind: "ask", label: "Ask the Core", best: 0, items: [{ kind: "ask", label: answered?.title ?? line, detail: answered?.detail ?? "Answered from the records of the career", href: `/core?ask=${encodeURIComponent(line)}`, keywords: "" }] };
+    // The answer to a question goes first, unless a name was typed in full. One word is more often a page or a name.
+    const sorted = found.sort((a, b) => b.best - a.best);
+    const named = sorted.some((g) => g.items.some((it) => it.label.toLowerCase().includes(q)));
+    return answered && terms.length > 1 && !named ? [asked, ...sorted] : [...sorted, asked];
+  }, [query, index, recent, to, answer, line]);
 
   const flat = groups.flatMap((g) => g.items);
   const offsets = groups.map((_, gi) => groups.slice(0, gi).reduce((sum, g) => sum + g.items.length, 0));

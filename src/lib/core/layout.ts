@@ -1,4 +1,5 @@
 import { col, day, recordDay, type Core } from "./model";
+import { CIRCUITS } from "./geo";
 import type { Family } from "./types";
 
 /**
@@ -10,6 +11,8 @@ export const FORMATIONS = [
   { id: "vortex", label: "Vortex", reads: "Height: finishing place, with the winners at the tip. Around the axis: date. The floor holds records without a place." },
   { id: "cortex", label: "Cortex", reads: "Clusters: constructors, with their drivers, staff and designs. Every record sits between the things it ties together." },
   { id: "helix", label: "Helix", reads: "Top to bottom: date. One strand is the track, the other everything off it. Each rung is a race weekend." },
+  { id: "globe", label: "Globe", reads: "The circuits at their places on Earth. Each spire: the race weekends held there, the oldest at the ground, winners in its axis. Inside: what has no place. Land and places are open data." },
+  { id: "wall", label: "Wall", reads: "Across: every race weekend. Down: every driver who raced, by points. The brighter, the better the finish. Below: the constructors." },
   { id: "archive", label: "Archive", reads: "Every dot on the sphere is one field of the save, grouped by subject. Pink: read by Fusion. Blue: not read. The career is the ball inside." },
 ] as const;
 export type FormationId = (typeof FORMATIONS)[number]["id"];
@@ -51,6 +54,8 @@ export type Layout = {
   row: Int32Array;
   /** First point of each set. */
   first: number[];
+  /** The frame of the wall: where each year begins, and the row of every driver and constructor. */
+  wall: { years: { year: number; x: number }[]; rows: { node: number; y: number }[]; width: number; height: number };
   /**
    * Threads, two vertices per segment. A driver's thread runs through every main race. The field lines (driver -1) belong
    * to a constructor: a bundle on the skin of the reactor that is as hot as the points it scored.
@@ -115,6 +120,46 @@ export function layoutCore(c: Core): Layout {
     return [Math.cos(a) * r, 1.25 - 2.5 * t, Math.sin(a) * r];
   };
 
+  // The globe: a place in degrees, a height above the ground, and a step aside in the plane that touches it.
+  const ground = (lon: number, lat: number, h: number, e = 0, n = 0): V3 => {
+    const [a, b] = [(lon * Math.PI) / 180, (lat * Math.PI) / 180];
+    const up: V3 = [Math.cos(b) * Math.sin(a), Math.sin(b), Math.cos(b) * Math.cos(a)];
+    const east: V3 = [Math.cos(a), 0, -Math.sin(a)];
+    const north: V3 = [-Math.sin(b) * Math.sin(a), Math.cos(b), -Math.sin(b) * Math.cos(a)];
+    return [0, 1, 2].map((k) => up[k] * h + east[k] * e + north[k] * n) as V3;
+  };
+  const lost = c.nodes.flatMap((n, i) => (n.k === "circuit" && !CIRCUITS[n.n] ? [i] : []));
+  /** Where a race was held. A circuit nobody has placed stands at the south pole, beside others like it. */
+  const spot = (n: number): [number, number] => {
+    const circuit = c.nodes[n].k === "circuit" ? n : (c.nodes[n].up?.find((u) => c.nodes[u].k === "circuit") ?? -1);
+    return circuit < 0 ? [0, -80] : (CIRCUITS[c.nodes[circuit].n]?.at ?? [(360 * lost.indexOf(circuit)) / lost.length, -70]);
+  };
+  const height = (t: number) => 1.03 + 0.34 * Math.max(0, t);
+
+  // The wall: a column for every race weekend, a row for every driver with a main race, the best scorer on top.
+  const W = { w: 3.5, h: 1.75, top: 1.0 };
+  const calendar = c.nodes.flatMap((n, i) => (n.k === "race" ? [i] : [])).sort((a, b) => (c.nodes[a].t ?? "").localeCompare(c.nodes[b].t ?? "") || a - b);
+  const column = new Map(calendar.map((n, i) => [n, ((i + 0.5) / calendar.length - 0.5) * W.w]));
+  const days = calendar.map((n) => (c.nodes[n].t ? at(day(c.nodes[n].t!)) : 0));
+  const across = (t: number) => {
+    if (!calendar.length) return (t - 0.5) * W.w;
+    const i = days.findIndex((d) => d >= t);
+    if (i <= 0) return column.get(calendar[i < 0 ? calendar.length - 1 : 0])!;
+    const u = (t - days[i - 1]) / Math.max(1e-6, days[i] - days[i - 1]);
+    return column.get(calendar[i - 1])! + (column.get(calendar[i])! - column.get(calendar[i - 1])!) * u;
+  };
+  const tally = new Map<number, number>();
+  const mainRaces = c.set("results");
+  if (mainRaces) {
+    const [session, points] = [col(mainRaces, "session"), col(mainRaces, "points")];
+    for (const r of mainRaces.rows) if (r[session] === "race") tally.set(r[0] as number, (tally.get(r[0] as number) ?? 0) + (Number(r[points]) || 0) + 1e-3);
+  }
+  const ranked = [...tally].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([d]) => d);
+  const cell = W.h / Math.max(8, ranked.length);
+  const line = new Map(ranked.map((d, i) => [d, W.top - (i + 0.5) * cell]));
+  const foot = W.top - cell * Math.max(8, ranked.length) - 0.09;
+  const band = (s: number) => foot - ((s + 0.5) / Math.max(1, teams.length)) * 0.42;
+
   /** The column in the middle: thin at its waist, wide at both ends. */
   const waist = (i: number) => (0.05 + 0.5 * Math.abs(noise(i + 3) - 0.5) ** 2 * 4) * (0.35 + 0.65 * noise(i));
 
@@ -171,6 +216,20 @@ export function layoutCore(c: Core): Layout {
       const x = helix(dated, false, n.k === "design" ? 0.7 : 0.9);
       put("helix", i, [x[0] + bell(i) * 0.08, x[1], x[2] + bell(i + 3) * 0.08]);
     }
+    const inner = (r: number): V3 => {
+      const [a, b] = [sphere(s, Math.max(1, teams.length), 0.42), sphere(k, total, r)];
+      return home[i] >= 0 ? [a[0] + b[0], a[1] + b[1], a[2] + b[2]] : sphere(k, total, 0.2);
+    };
+    put("globe", i, n.k === "circuit" ? ground(...spot(i), 1.0) : n.k === "race" ? ground(...spot(i), height(t)) : n.k === "season" ? sphere(k, total, 0.08) : n.k === "team" ? inner(0) : inner(n.k === "driver" ? 0.1 : 0.16));
+    const side = (k + 0.5) / total - 0.5;
+    put("wall", i,
+      n.k === "race" ? [column.get(i)!, W.top + 0.05, 0]
+      : n.k === "season" ? [across(t >= 0 ? t : days[calendar.findIndex((x) => c.nodes[x].up?.includes(i))] ?? 0), W.top + 0.13, 0]
+      : n.k === "circuit" ? [side * W.w, W.top + 0.24, 0]
+      : n.k === "driver" && line.has(i) ? [-W.w / 2 - 0.05, line.get(i)!, 0]
+      : n.k === "team" ? [-W.w / 2 - 0.05, band(s), 0]
+      : home[i] >= 0 && n.k !== "driver" ? [W.w / 2 + 0.08 + 0.3 * noise(i), band(s) + bell(i) * 0.012, 0]
+      : [side * W.w, foot - 0.52 - 0.05 * noise(i), 0]);
     put("archive", i, sphere(i, nodeCount, 0.24));
   });
 
@@ -197,13 +256,13 @@ export function layoutCore(c: Core): Layout {
         const own = sphere(ri, s.rows.length, 1.12);
         const read = r[col(s, "read")] === true;
         put("archive", i, read ? [own[0] * 1.04, own[1] * 1.04, own[2] * 1.04] : own);
-        for (const f of ["reactor", "vortex", "cortex", "helix"] as const) put(f, i, sphere(ri, s.rows.length, 2.7 + noise(i) * 1.4));
+        for (const f of ["reactor", "vortex", "cortex", "helix", "globe", "wall"] as const) put(f, i, sphere(ri, s.rows.length, 2.7 + noise(i) * 1.4));
         heat[i] = read ? 0.85 : 0.12;
         const t = r[0] as number;
         // A table stands where its fields begin.
         if (ri === 0 || s.rows[ri - 1][0] !== t) {
           put("archive", t, [own[0] * 1.13, own[1] * 1.13, own[2] * 1.13]);
-          for (const f of ["reactor", "vortex", "cortex", "helix"] as const) put(f, t, sphere(ri, s.rows.length, 3.3));
+          for (const f of ["reactor", "vortex", "cortex", "helix", "globe", "wall"] as const) put(f, t, sphere(ri, s.rows.length, 3.3));
         }
         return;
       }
@@ -237,15 +296,49 @@ export function layoutCore(c: Core): Layout {
       const B = positions.cortex.subarray(b * 3, b * 3 + 3);
       const z = 0.045 + 0.05 * noise(i + 9);
       put("cortex", i, [A[0] + (B[0] - A[0]) * m + j1 * z, A[1] + (B[1] - A[1]) * m + j2 * z, A[2] + (B[2] - A[2]) * m + j3 * z]);
+      // Globe: a race weekend is a layer of its spire, the winner in the middle. The rest stays inside with its constructor.
+      const raceCol = s.links.indexOf("race");
+      const held = raceCol >= 0 ? (r[raceCol] as number) : -1;
+      if (held >= 0) {
+        const wide = q >= 0 ? 0.006 + 0.06 * Math.min(1, q) : 0.035 + 0.035 * noise(i + 9);
+        const turn = TAU * noise(i + 13);
+        put("globe", i, ground(...spot(held), height(t) + j1 * 0.004, Math.cos(turn) * wide, Math.sin(turn) * wide));
+      } else {
+        const core = owner >= 0 ? sphere(sl, Math.max(1, teams.length), 0.42) : ([0, 0, 0] as V3);
+        const own = sphere(ri, s.rows.length, 0.03 + 0.12 * noise(i));
+        put("globe", i, [core[0] + own[0], core[1] + own[1], core[2] + own[2]]);
+      }
+      // Wall: the main race in front, sessions of the same weekend one behind the other.
+      const who = personCol >= 0 ? (r[personCol] as number) : -1;
+      const y = line.get(who) ?? (owner >= 0 ? band(sl) : foot - 0.5);
+      const tall = line.has(who) ? cell : 0.42 / Math.max(1, teams.length);
+      const main = s.id === "results" && r[col(s, "session")] === "race";
+      const thin = W.w / Math.max(1, calendar.length);
+      put("wall", i, main ? [column.get(held) ?? 0, y, 0.05]
+        : held >= 0 ? [(column.get(held) ?? 0) + j1 * thin * 0.32, y + j2 * tall * 0.3, -0.1 - 0.05 * (si % 8)]
+        : t >= 0 ? [across(t) + j1 * thin * 0.3, y + j2 * tall * 0.36, 0]
+        : // Without a date: to the right of the last round. The names stand on the left.
+          [W.w / 2 + 0.1 + 0.32 * noise(i + 3), y + j2 * tall * 0.36, 0]);
       put("archive", i, sphere(i - nodeCount, c.total, 0.1 + 0.16 * noise(i)));
     });
   });
 
-  return { count, nodeCount, positions, family, heat, time, team, set, row, first, threads: threads() };
+  const years = [...Map.groupBy(calendar.filter((n) => c.nodes[n].t), (n) => Number(c.nodes[n].t!.slice(0, 4)))].map(([year, l]) => ({ year, x: column.get(l[0])! - W.w / calendar.length / 2 }));
+  const wall = { years, rows: [...ranked.map((n) => ({ node: n, y: line.get(n)! })), ...teams.map((n, i) => ({ node: n, y: band(i) }))], width: W.w, height: W.top };
+  return { count, nodeCount, positions, family, heat, time, team, set, row, first, wall, threads: threads() };
 
   /** Each driver's main races as one line, smoothed between the rounds, and the field lines of the constructors. */
   function threads(): Layout["threads"] {
-    const STEP = 6;
+    /** From one race weekend to the next over the globe, along the shortest way. */
+    const flight = (from: number, to: number, ta: number, tb: number, u: number, aside: number): V3 => {
+      const [a, b] = [ground(...spot(from), 1, aside), ground(...spot(to), 1, aside)];
+      const d = Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+      const w = Math.acos(d);
+      const [x, y] = w < 1e-3 ? [1 - u, u] : [Math.sin((1 - u) * w) / Math.sin(w), Math.sin(u * w) / Math.sin(w)];
+      const h = height(ta + (tb - ta) * u) + 0.1 * w * Math.sin(Math.PI * u);
+      return [0, 1, 2].map((k) => (a[k] * x + b[k] * y) * h) as V3;
+    };
+    const STEP = 10;
     const out = Object.fromEntries(FORMATIONS.map((x) => [x.id, [] as number[]])) as Record<FormationId, number[]>;
     const tt: number[] = [];
     const teamOf: number[] = [];
@@ -293,6 +386,8 @@ export function layoutCore(c: Core): Layout {
               // Fibres from the driver to the race, bowed towards the middle.
               const bow = 1 - 0.35 * Math.sin(Math.PI * v);
               out.cortex.push((A[0] + (B[0] - A[0]) * v) * bow, (A[1] + (B[1] - A[1]) * v) * bow, (A[2] + (B[2] - A[2]) * v) * bow);
+              out.globe.push(...flight(list[i].race, list[i + 1].race, list[i].t, list[i + 1].t, u, (q - 0.5) * 0.05));
+              out.wall.push(across(t), (line.get(d) ?? 0) + (0.5 - q) * cell * 0.75, 0.02);
               out.archive.push(0, 0, 0);
               tt.push(t);
               teamOf.push(list[i].team);
@@ -311,17 +406,19 @@ export function layoutCore(c: Core): Layout {
           const e = u * u * (3 - 2 * u);
           return { t: a[0] + (b[0] - a[0]) * u, h: (a[1].points + (b[1].points - a[1].points) * e) / 44, q: a[1].q + (b[1].q - a[1].q) * e };
         };
-        for (let line = 0; line < LINES; line++)
+        for (let strand = 0; strand < LINES; strand++)
           for (let i = 0; i < list.length - 1; i++) {
             const steps = Math.max(5, Math.ceil((list[i + 1][0] - list[i][0]) * 260));
             for (let k = 0; k < steps; k++)
               for (const u of [k / steps, (k + 1) / steps]) {
                 const x = at(i, u);
-                const across = ((line + 0.5) / LINES - 0.5) * 2;
-                out.reactor.push(...reactor(x.t, sl, 1.04 - 0.05 * Math.abs(across), across * 1.05));
-                out.vortex.push(...vortex(x.t, x.q, across));
+                const beside = ((strand + 0.5) / LINES - 0.5) * 2;
+                out.reactor.push(...reactor(x.t, sl, 1.04 - 0.05 * Math.abs(beside), beside * 1.05));
+                out.vortex.push(...vortex(x.t, x.q, beside));
                 out.helix.push(...helix(x.t, true, 0.5 + 0.12 * x.q));
                 out.cortex.push(...positions.cortex.subarray(tm * 3, tm * 3 + 3));
+                out.globe.push(0, 0, 0);
+                out.wall.push(across(x.t), band(sl), 0);
                 out.archive.push(0, 0, 0);
                 tt.push(x.t);
                 teamOf.push(tm);

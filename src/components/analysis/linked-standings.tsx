@@ -91,7 +91,16 @@ export function LinkedStandings({ rows, rounds, kind, title, limit }: { rows: Li
             mode={mode}
             highlight={hovered}
             height={height}
-            toolbar={<Segmented label="What the chart shows" value={mode} options={MODES} onChange={setMode} />}
+            toolbar={
+              <>
+                <Segmented label="What the chart shows" value={mode} options={MODES} onChange={setMode} />
+                {selected.length > 0 && (
+                  <button type="button" className="link text-xs" onClick={() => setSelected([])}>
+                    Clear lines
+                  </button>
+                )}
+              </>
+            }
           />
         ) : (
           <p className="py-8 text-[13px] text-fg-3">No completed rounds yet.</p>

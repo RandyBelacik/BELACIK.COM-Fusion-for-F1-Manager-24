@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { BarRows } from "@/components/charts/rows";
+import { CoreNotes } from "@/components/core/core-notes";
 import { FieldFigure } from "@/components/core/field-figure";
 import { CoreLink } from "@/components/layout/core-link";
 import { PageHeader } from "@/components/layout/page-header";
@@ -92,6 +93,7 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
       ) : (
         <>
           <Tabs label="Sessions" items={tabs} current={tab} href={(t) => `/races/${id}${t === "race" ? "" : `?tab=${t}`}`} />
+          {tab === "race" && <CoreNotes career={season.sourceId} season={season.id} node={`race:${id}`} />}
           <div className="mt-4">
             {tab === "race" && (
               <>

@@ -27,6 +27,7 @@ self.onmessage = async (e: MessageEvent<ParseRequest>) => {
     const sha256 = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
     const dataset = await extractF1m24(bytes, file.name, { careerName }, { inflate: inflateWeb, openSqlite: openSqliteWeb }, (step, done, total) =>
       post({ type: "progress", step, done, total }),
+      { found: (tables) => post({ type: "tables", tables }), read: (name) => post({ type: "table", name }) },
     );
     if (dataset.report) dataset.report.durationMs = Math.round(performance.now() - started);
     post({ type: "done", dataset, sha256 });

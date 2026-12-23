@@ -33,6 +33,8 @@ export type Answer = {
   notes: string[];
   /** Lines to try next. */
   hints: string[];
+  /** Every value over races or seasons, in the order of time. */
+  course?: { label: string; value: string; /** Null: nothing stored for it. */ n: number | null; node: number }[];
   /** Head to head: names of the two sides. */
   sides?: [string, string];
 };
@@ -305,6 +307,20 @@ export function recordRow(c: Core, ref: RecordRef, without?: NodeKind): AnswerRo
 }
 
 const LIST = 12;
+/**
+ * A grouping over races or seasons is also a course in time. Races whose records hold no value stay in it, or distant races
+ * would look like neighbours: `zero` when a count of nothing is meant, otherwise a gap.
+ */
+function courseOf(c: Core, by: NodeKind, rows: { node: number; v: number }[], held: number[], zero: boolean, show: (v: number) => string): Answer["course"] {
+  if ((by !== "race" && by !== "season") || rows.length < 2) return undefined;
+  const value = new Map(rows.map((r) => [r.node, r.v]));
+  const when = (n: number) => c.nodes[n].t ?? c.nodes[n].a?.[0] ?? "";
+  const all = [...new Set([...rows.map((r) => r.node), ...held])].sort((a, b) => when(a).localeCompare(when(b))).map((node) => {
+    const n = value.get(node) ?? (zero ? 0 : null);
+    return { label: c.nodes[node].n, value: n == null ? "nothing stored" : show(n), n, node };
+  });
+  return all.length > 2 && all.some((x) => x.n !== all[0].n) ? all : undefined;
+}
 /** Bars: the longest is the best one shown. Of times and places the smallest is, so those bars are turned round. */
 const shares = (rows: (AnswerRow & { n: number })[], low = false): AnswerRow[] => {
   const least = Math.min(...rows.map((r) => r.n));
@@ -692,6 +708,7 @@ export function ask(c: Core, input: string, /** Leaves out the lines to try next
     lead: first ? (level > 1 ? `${level} level` : c.nodes[list[0].node].n) : undefined,
     rows: shares(list.map((r) => ({ label: c.nodes[r.node].n, sub: r.ref ? title(c, r.ref, group) || undefined : agg === "avg" ? (r.refs.length > 1 ? `${r.refs.length} records` : undefined) : low && chances.has(r.node) ? `of ${chances.get(r.node)}` : undefined, value: show(r.v), node: r.node, ref: r.ref, n: r.v })), m.best === "low" && dir === "low"),
     more: ranked.length - list.length,
+    course: courseOf(c, group, ranked, m.agg === "count" ? base.map((x) => x.node) : rank(c, { set: m.set, agg: "count" }, select(c, m.set, [], scope), group).map((x) => x.node), m.agg === "count", show),
     nodes: [...new Set([...ranked.map((r) => r.node), ...(entities.length > 12 ? [] : entities)])],
     refs: ranked.flatMap((r) => r.refs),
     focus: subject ? only(subject) : undefined,
@@ -960,7 +977,8 @@ function formal(c: Core, line: string): Answer | null {
     const ranked = rank(c, { set: s.id, field: t.field, agg: t.agg }, refs, t.by).sort((a, b) => (t.agg === "min" ? a.v - b.v : b.v - a.v));
     const f = t.agg === "count" ? "int" : (field?.f ?? "num");
     const list = ranked.slice(0, LIST);
-    return { ...empty, kind: "rank", title: `${t.agg === "count" ? "Count" : `${t.agg} of ${field!.label.toLowerCase()}`} by ${KIND_LABEL[t.by][0].toLowerCase()}`, read, value: `${refs.length} records`, rows: shares(list.map((r) => ({ label: c.nodes[r.node].n, value: fmtCell(t.agg === "avg" && f !== "num" ? Math.round(r.v) : r.v, f), node: r.node, ref: r.ref, n: r.v }))), more: ranked.length - list.length, nodes: ranked.map((r) => r.node), refs: ranked.flatMap((r) => r.refs) };
+    const show = (v: number) => fmtCell(t.agg === "avg" && f !== "num" ? Math.round(v) : v, f);
+    return { ...empty, kind: "rank", course: courseOf(c, t.by, ranked, rank(c, { set: s.id, agg: "count" }, select(c, s.id, [], within), t.by).map((x) => x.node), t.agg === "count", show), title: `${t.agg === "count" ? "Count" : `${t.agg} of ${field!.label.toLowerCase()}`} by ${KIND_LABEL[t.by][0].toLowerCase()}`, read, value: `${refs.length} records`, rows: shares(list.map((r) => ({ label: c.nodes[r.node].n, value: show(r.v), node: r.node, ref: r.ref, n: r.v }))), more: ranked.length - list.length, nodes: ranked.map((r) => r.node), refs: ranked.flatMap((r) => r.refs) };
   }
   if (sort) {
     const i = col(s, sort.k);

@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState, type Ref } from "react";
 import { complete } from "@/lib/core/ask";
+import { COMMANDS, commandWords } from "@/lib/core/commands";
 import type { Core } from "@/lib/core/model";
 import { MEASURES } from "@/lib/core/ask";
 
@@ -12,7 +13,7 @@ export function Console({ core, run, past, inputRef }: { core: Core; run: (line:
   const [pick, setPick] = useState(-1);
   const [focus, setFocus] = useState(false);
   const id = useId();
-  const options = useMemo(() => (focus && text.trim() && back < 0 ? complete(core, text) : []), [core, text, focus, back]);
+  const options = useMemo(() => (focus && text.trim() && back < 0 ? [...new Set([...commandWords(core, text), ...complete(core, text)])].slice(0, 7) : []), [core, text, focus, back]);
   const go = (line: string) => {
     if (!line.trim()) return;
     run(line.trim());
@@ -90,14 +91,21 @@ export function Console({ core, run, past, inputRef }: { core: Core; run: (line:
 }
 
 const KEYS: [string, string][] = [
-  ["1 to 5", "Formation"],
+  ["1 to 7", "Shape"],
   ["`", "Console"],
   ["D", "Drift to something you have not opened"],
   ["Backspace", "Back to the thing before"],
-  ["Esc", "Clear"],
+  ["Esc", "Let go of everything"],
+  ["Click on nothing", "Let go of what is chosen"],
+  ["Shift and click", "Compare with what is chosen, or find the chain between"],
   ["Space", "Replay the career, or stop"],
   ["C", "Colour by record family or constructor"],
   ["H", "Hide the panels"],
+  ["I", "Only what is chosen"],
+  ["P, B", "Pin what is open, open the board"],
+  ["T", "What is open as a table"],
+  ["S", "The career as a guided show"],
+  ["F", "Full screen"],
   ["Arrows, + and -", "Turn the picture, change the distance"],
 ];
 
@@ -119,6 +127,8 @@ export function Manual({ core, run, keys, setKeys }: { core: Core; run: (line: s
       <h3 className="core-head">As a query</h3>
       <p className="core-note">A kind of record, then conditions on its fields: <code>= != &lt; &gt; &lt;= &gt;=</code>, and <code>~</code> for a part of a text. Units work: <code>2.2s</code>, <code>20m</code>, <code>80%</code>. End with <code>count by team</code> or <code>sum points by driver</code> to group, or <code>sort grid</code>, with <code>desc</code> to turn it round.</p>
       <p className="mt-2 flex flex-wrap gap-1.5"><Try q="results grid>10 position<=3" run={run} /><Try q="money amount<-3m sort amount asc" run={run} /><Try q="fields meaning~tyre" run={run} /></p>
+      <h3 className="core-head">As a command</h3>
+      <dl className="core-facts">{COMMANDS.map(([k, v]) => <div key={k}><dt>{v}</dt><dd>{k}</dd></div>)}</dl>
       <h3 className="core-head">Kinds of records and their fields</h3>
       <dl className="core-lexicon">
         {core.sets.map((s) => (

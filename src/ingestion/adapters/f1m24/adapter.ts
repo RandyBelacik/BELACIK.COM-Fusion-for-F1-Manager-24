@@ -24,6 +24,8 @@ export type SavePlatform = { inflate: InflateFn; openSqlite: SqliteOpener };
 /** Steps of the extraction as they start; `done` and `total` count databases and career states. */
 export type ExtractStep = "unpacking" | "states" | "reading";
 export type ExtractProgress = (step: ExtractStep, done?: number, total?: number) => void;
+/** Hears of the tables of the newest state: all of them with their rows, then each one when it has been read. */
+export type TableWatch = { found: (tables: [name: string, rows: number][]) => void; read: (table: string) => void };
 
 type Cols<T extends Record<string, readonly string[]>> = { [K in keyof T]: string | null };
 
@@ -60,6 +62,7 @@ export async function extractF1m24(
   options: AdapterOptions,
   platform: SavePlatform,
   onProgress?: ExtractProgress,
+  watch?: TableWatch,
 ): Promise<CanonicalDatasetInput> {
   onProgress?.("unpacking");
   const candidates = await findSqliteDatabases(bytes, platform.inflate, undefined, (found) => onProgress?.("unpacking", found));
@@ -89,8 +92,9 @@ export async function extractF1m24(
     const usable = opened.filter((o) => o.day >= 0).sort((a, b) => b.day - a.day || b.results - a.results || a.index - b.index);
     if (!usable.length) throw new SchemaMismatchError("No embedded database matches the expected F1 Manager 24 tables.", problems);
     onProgress?.("reading", 0, usable.length);
+    watch?.found(usable[0].tables.map((t) => [t.name, t.rowCount]));
     const mapped = usable.map((o, i) => {
-      const read = { o, ds: mapDatabase(o.db, o.tables, filename, options), raw: profileDatabase(o.db) };
+      const read = { o, raw: profileDatabase(o.db, i === 0 ? watch?.read : undefined), ds: mapDatabase(o.db, o.tables, filename, options) };
       onProgress?.("reading", i + 1, usable.length);
       return read;
     });

@@ -20,6 +20,8 @@ const SHOTS: Record<string, Shot> = {
   core: { path: "/core", size: [1440, 900], phone: [390, 700], readme: "core", readmeOnly: true, core: true },
   cortex: { path: "/core?form=cortex&node=driver", size: [1440, 900], phone: [390, 700], readme: "cortex", readmeOnly: true, core: true },
   vortex: { path: "/core?form=vortex&ask=most%20wins", size: [1440, 900], phone: [390, 700], readme: "vortex", readmeOnly: true, core: true },
+  globe: { path: "/core?form=globe", size: [1440, 900], phone: [390, 700], readme: "globe", core: true },
+  file: { path: "/core?form=wall&node=driver", size: [1440, 900], phone: [390, 700], readme: "file", core: true },
   driver: { path: "/drivers/leader", size: [1440, 900], phone: [390, 700], readme: "driver", readmeOnly: true },
   dashboard: { path: "/dashboard", size: [1440, 900], phone: [390, 700], readme: "overview" },
   car: { path: "/car?part=floor", size: [1440, 900], phone: [390, 700], readme: "car" },

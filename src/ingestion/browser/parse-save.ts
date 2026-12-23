@@ -1,4 +1,5 @@
 import type { CanonicalDatasetInput } from "../canonical";
+import type { TableWatch } from "../adapters/f1m24/adapter";
 import type { ParseMessage } from "./protocol";
 
 export type ParseProgress = Extract<ParseMessage, { type: "progress" }>;
@@ -16,6 +17,7 @@ export function parseSaveInBrowser(
   careerName: string | undefined,
   onProgress: (p: ParseProgress) => void,
   signal?: AbortSignal,
+  watch?: TableWatch,
 ): Promise<{ dataset: CanonicalDatasetInput; sha256: string }> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./parse-worker.ts", import.meta.url), { type: "module" });
@@ -28,6 +30,8 @@ export function parseSaveInBrowser(
     worker.onmessage = (e: MessageEvent<ParseMessage>) => {
       const m = e.data;
       if (m.type === "progress") return onProgress(m);
+      if (m.type === "tables") return watch?.found(m.tables);
+      if (m.type === "table") return watch?.read(m.name);
       worker.terminate();
       signal?.removeEventListener("abort", stop);
       if (m.type === "done") resolve({ dataset: m.dataset, sha256: m.sha256 });

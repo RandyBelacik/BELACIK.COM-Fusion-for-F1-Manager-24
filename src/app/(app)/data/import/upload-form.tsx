@@ -12,7 +12,11 @@ import { putLocalSave } from "@/ingestion/browser/local-saves";
 import { advance, endRun, STAGES, startRun, type RunState, type StageId } from "@/ingestion/browser/stages";
 import { fmtBytes, fmtNumber } from "@/lib/format";
 import { importParsedAction, type UploadState } from "../actions";
-import { CarOutline, StageList } from "./import-run";
+import { forgetGraphs } from "@/components/core/graph";
+import { graphOfDataset } from "@/lib/core/from-dataset";
+import type { CoreGraph } from "@/lib/core/types";
+import { ImportCore, type Reading } from "./import-core";
+import { StageList } from "./import-run";
 
 type Problem = { message: string; details: string[]; importId?: number | null; stored?: string };
 const now = () => performance.now();
@@ -30,6 +34,9 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
   const [problem, setProblem] = useState<Problem | null>(null);
   const [outcome, setOutcome] = useState<UploadState["outcome"]>();
   const [dragging, setDragging] = useState(false);
+  /** What the worker has told about the tables of the save. Held outside the state: hundreds of names come within a second. */
+  const reading = useRef<Reading>({ tables: [], read: [] });
+  const [graph, setGraph] = useState<CoreGraph | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
@@ -42,6 +49,8 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
     setRun(null);
     setProblem(null);
     setOutcome(undefined);
+    setGraph(null);
+    reading.current = { tables: [], read: [] };
   };
 
   async function start() {
@@ -51,13 +60,23 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
     setProblem(null);
     setOutcome(undefined);
     setKept(null);
+    setGraph(null);
+    reading.current = { tables: [], read: [] };
     setRun(startRun(now()));
     const enter = (step: { stage: StageId; done?: number; total?: number }) => setRun((r) => r && advance(r, step, now()));
-    const stop = (end: NonNullable<RunState["end"]>) => setRun((r) => r && endRun(r, end, now()));
+    const stop = (end: NonNullable<RunState["end"]>) => {
+      setRun((r) => r && endRun(r, end, now()));
+      // Nothing was stored: the career does not go on growing beside the error.
+      if (end !== "finished") setGraph(null);
+    };
     const form = new FormData();
     try {
-      const { dataset, sha256 } = await parseSaveInBrowser(file, career.trim() || undefined, (p) => enter({ stage: p.step, done: p.done, total: p.total }), stopper.signal);
+      const { dataset, sha256 } = await parseSaveInBrowser(file, career.trim() || undefined, (p) => enter({ stage: p.step, done: p.done, total: p.total }), stopper.signal, {
+        found: (tables) => void (reading.current = { tables, read: [] }),
+        read: (name) => void reading.current.read.push(name),
+      });
       enter({ stage: "packing" });
+      setGraph(graphOfDataset(dataset));
       // Storage can be refused (private window, full disk); the import does not depend on it.
       if (keep) await putLocalSave(file, sha256).then(() => setKept(sha256), () => undefined);
       form.set("dataset", await gzipJson(dataset), "dataset.json.gz");
@@ -77,6 +96,7 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
         const ok = answer.outcome != null && answer.outcome.status !== "failed";
         startTransition(() => {
           setOutcome(answer.outcome);
+          if (ok) forgetGraphs();
           if (answer.error) setProblem({ message: answer.error, details: [] });
           else if (answer.outcome?.status === "failed") setProblem({ message: answer.outcome.error, details: answer.outcome.details, importId: answer.outcome.importId });
           stop(ok ? "finished" : "failed");
@@ -113,7 +133,7 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
           }}
           className={clsx("drop-bay relative border transition-colors duration-150 focus-within:border-accent", dragging ? "border-plate bg-accent-dim" : "border-line-strong bg-bg-2", !busy && !run && "hover:border-fg-3")}
         >
-          <CarOutline run={run} className={clsx("mx-auto w-full max-w-[44rem] px-4 pt-4", dragging && "is-ready")} />
+          <ImportCore run={run} reading={reading} graph={graph} ready={dragging || file != null} stored={outcome?.status === "succeeded"} />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-panel px-4 py-3">
             <div className="min-w-0 flex-1 basis-60">
               <label htmlFor="file" className={clsx("block truncate text-[15px] font-semibold", !busy && enabled && "cursor-pointer after:absolute after:inset-0 hover:underline")}>

@@ -12,11 +12,21 @@ const POINT_VS = `#version 300 es
 layout(location=0) in vec3 aFrom; layout(location=1) in vec3 aTo; layout(location=2) in vec3 aColor;
 layout(location=3) in vec4 aInfo; // size, state, time, seed
 layout(location=4) in vec2 aCrowd; // how much light a point keeps among its neighbours, in the last shape and in this one
-uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uScale, uLive;
+uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uScale, uLive;
 out vec3 vColor; out float vGlow;
 void main() {
   float m = clamp(uMix * 1.7 - aInfo.w * 0.7, 0.0, 1.0); m = m * m * (3.0 - 2.0 * m);
   vec3 p = mix(aFrom, aTo, m);
+  // Growth: a point falls in from far outside when its day comes; what has no day comes at a moment of its own.
+  float born = 1.0;
+  if (uGrow < 1.2) {
+    float g = clamp((uGrow - (aInfo.z >= 0.0 ? aInfo.z : aInfo.w)) * 7.0, 0.0, 1.0);
+    born = step(0.0001, g);
+    float e = 1.0 - pow(1.0 - g, 3.0);
+    float th = aInfo.w * 81.7, ph = fract(aInfo.w * 57.31) * 3.14159;
+    vec3 far = vec3(cos(th) * sin(ph), cos(ph), sin(th) * sin(ph)) * 3.4;
+    p = mix(far, p, e);
+  }
   float mid = sin(3.14159 * m);
   float a = aInfo.w * 6.283 + p.y * 3.0;
   p += vec3(cos(a), sin(a * 1.7), sin(a)) * mid * 0.22;
@@ -27,8 +37,9 @@ void main() {
   float flash = 0.0;
   if (uNow <= 1.0 && aInfo.z >= 0.0) {
     float d = uNow - aInfo.z;
-    if (d < 0.0) shown *= 0.0; else flash = exp(-d * 60.0);
+    if (d < 0.0 || aInfo.z < uFrom) shown *= 0.0; else if (uNow < 1.0) flash = exp(-d * 60.0);
   }
+  if (uGrow < 1.2) { float d = uGrow - (aInfo.z >= 0.0 ? aInfo.z : aInfo.w); shown *= born; flash = max(flash, d > 0.1 ? exp(-(d - 0.1) * 26.0) : 0.35 * born); }
   float depth = clamp(1.6 - (-v.z) * 0.22, 0.35, 1.25);
   shown *= mix(mix(aCrowd.x, aCrowd.y, m), 1.0, clamp(shown - 1.0, 0.0, 1.0));
   vGlow = shown * depth * (1.0 + flash * 2.5);
@@ -46,12 +57,14 @@ void main() {
 const LINE_VS = `#version 300 es
 layout(location=0) in vec3 aFrom; layout(location=1) in vec3 aTo; layout(location=2) in vec3 aColor;
 layout(location=3) in vec2 aInfo; // state, time
-uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uLive, uFade; out vec3 vColor;
+uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uLive, uFade; out vec3 vColor;
 void main() {
   float m = uMix * uMix * (3.0 - 2.0 * uMix);
   vec4 v = uView * vec4(mix(aFrom, aTo, m), 1.0); gl_Position = uProj * v;
   float pulse = exp(-pow((fract(aInfo.y - uClock * 0.045) - 0.5) * 22.0, 2.0)) * uLive;
-  float on = uNow <= 1.0 && aInfo.y > uNow ? 0.0 : 1.0;
+  float on = uNow <= 1.0 && (aInfo.y > uNow || aInfo.y < uFrom) ? 0.0 : 1.0;
+  float d = uGrow - 0.12 - aInfo.y;
+  if (uGrow < 1.2) on *= d < 0.0 ? 0.0 : 1.0 + 5.0 * exp(-d * 30.0);
   vColor = aColor * aInfo.x * on * uFade * (0.20 + pulse * 0.9) * clamp(1.6 - (-v.z) * 0.22, 0.3, 1.2);
 }`;
 const LINE_FS = `#version 300 es
@@ -88,14 +101,22 @@ const mul = (a: Mat, b: Mat): Mat => {
 };
 
 export type Camera = { yaw: number; pitch: number; dist: number; target: [number, number, number] };
+/** How large something of this width is drawn at the home distance of a shape, as a share of the height of a wide window. */
+export const drawnWidth = (id: FormationId, width: number) => (width / HOME[id].dist / Math.tan(FOV / 2)) * 0.5;
 export const HOME: Record<FormationId, Camera> = {
   reactor: { yaw: 0.5, pitch: 0.42, dist: 4.9, target: [0, 0, 0] },
   vortex: { yaw: 0.4, pitch: 0.2, dist: 4.9, target: [0, 0, 0] },
   cortex: { yaw: 0.2, pitch: 0.18, dist: 4.1, target: [0, 0, 0] },
   helix: { yaw: 0.6, pitch: 0.12, dist: 4.7, target: [0, 0, 0] },
+  globe: { yaw: 0.25, pitch: 0.36, dist: 4.5, target: [0, 0, 0] },
+  wall: { yaw: 0, pitch: 0, dist: 5.4, target: [-0.06, 0, 0] },
   archive: { yaw: 0, pitch: 0.2, dist: 4.2, target: [0, 0, 0] },
 };
 const FOV = 0.72;
+/** Growth is over once the last point has landed. */
+const GROWN = 1.2;
+/** What the user sets by hand; 1 is the usual strength. */
+export type Tuning = { glow: number; size: number; lines: number; turn: number };
 
 /** Light adds up, so a hundred points on one spot would be a white blot. Each keeps the share that leaves the spot bright and its points visible. */
 function crowd(p: Float32Array, count: number): Float32Array {
@@ -136,7 +157,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   const { count, threads } = layout;
   const cluster = new Float32Array(count * 3);
   for (let i = 0; i < count * 3; i++) cluster[i] = Math.sin(i * 12.9898) * 0.04;
-  let from: Float32Array = cluster;
+  let origin: Float32Array = cluster;
   let to = layout.positions[start];
   let mix = 0;
   const colors = new Float32Array(count * 3).fill(1);
@@ -175,7 +196,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   const crowdOf = (id: FormationId) => crowds.get(id) ?? (crowds.set(id, crowd(layout.positions[id], count)), crowds.get(id)!);
   const share = new Float32Array(count * 2);
   crowdOf(start).forEach((v, i) => share.fill(v, i * 2, i * 2 + 2));
-  const b = { from: buffer(from), to: buffer(to), color: buffer(colors), info: buffer(info), share: buffer(share) };
+  const b = { from: buffer(origin), to: buffer(to), color: buffer(colors), info: buffer(info), share: buffer(share) };
   const zero = new Float32Array(threads.count * 3);
   let lineFrom: Float32Array = zero;
   let lineTo = threads.positions[start];
@@ -245,6 +266,12 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
 
   // --- loop -------------------------------------------------------------------------------------------------
   let now = 2;
+  let from = 0;
+  let grow = GROWN;
+  let growTo = GROWN;
+  /** Share of the growth per second. */
+  let growing = 1;
+  let tuning: Tuning = { glow: 1, size: 1, lines: 1, turn: 1 };
   let live = true;
   let spin = true;
   /** Paused by the user: nothing moves on its own, changes still glide, and nothing is drawn in between. */
@@ -285,14 +312,15 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     }
     last = at;
     clock += live && !calm ? dt : 0;
-    if (live && spin && !calm) want.yaw += dt * 0.045;
+    if (live && spin && !calm) want.yaw += dt * 0.045 * tuning.turn;
     const k = live ? 1 - Math.exp(-dt * 6) : 1;
     cam.yaw += (want.yaw - cam.yaw) * k;
     cam.pitch += (want.pitch - cam.pitch) * k;
     cam.dist += (want.dist - cam.dist) * k;
     for (const i of [0, 1, 2]) cam.target[i] += (want.target[i] - cam.target[i]) * k;
     mix = live ? Math.min(1, mix + dt / 1.5) : 1;
-    const fadeTo = current === "archive" ? 0 : current === "cortex" ? 0.4 : 1;
+    if (grow < growTo) grow = live ? Math.min(growTo, grow + dt * growing) : growTo;
+    const fadeTo = current === "archive" ? 0 : current === "cortex" ? 0.4 : current === "globe" ? 0.7 : 1;
     threadFade += (fadeTo - threadFade) * k;
     if (settle > 0) {
       settle = live ? Math.max(0, settle - dt) : 0;
@@ -302,7 +330,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     }
     draw();
     hooks.frame();
-    const still = mix >= 1 && settle <= 0 && near(cam.yaw, want.yaw) && near(cam.pitch, want.pitch) && near(cam.dist, want.dist) && near(cam.target[0], want.target[0]) && near(cam.target[1], want.target[1]) && near(cam.target[2], want.target[2]);
+    const still = mix >= 1 && grow >= growTo && settle <= 0 && near(cam.yaw, want.yaw) && near(cam.pitch, want.pitch) && near(cam.dist, want.dist) && near(cam.target[0], want.target[0]) && near(cam.target[1], want.target[1]) && near(cam.target[2], want.target[2]);
     if ((live && !calm) || !still) raf ||= requestAnimationFrame(tick);
     else last = 0;
   }
@@ -313,7 +341,10 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     gl.uniformMatrix4fv(p.u("uProj"), false, proj);
     gl.uniform1f(p.u("uMix"), mix);
     gl.uniform1f(p.u("uClock"), clock);
-    gl.uniform1f(p.u("uNow"), now);
+    // A window that ends today still has an end, so that its beginning counts.
+    gl.uniform1f(p.u("uNow"), from > 0 ? Math.min(1, now) : now);
+    gl.uniform1f(p.u("uFrom"), from);
+    gl.uniform1f(p.u("uGrow"), grow);
     gl.uniform1f(p.u("uLive"), live && !calm ? 1 : 0);
   };
   const pass = (p: ReturnType<typeof program>, out: Target | null, tex: WebGLTexture, step?: [number, number]) => {
@@ -337,12 +368,12 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     gl!.blendFunc(gl!.ONE, gl!.ONE);
     if (threads.count) {
       common(lines);
-      gl!.uniform1f(lines.u("uFade"), threadFade);
+      gl!.uniform1f(lines.u("uFade"), threadFade * tuning.lines);
       gl!.bindVertexArray(lineVao);
       gl!.drawArrays(gl!.LINES, 0, threads.count);
     }
     common(points);
-    gl!.uniform1f(points.u("uScale"), (Math.min(width, height * 1.4) / 900) * scale * 4);
+    gl!.uniform1f(points.u("uScale"), (Math.min(width, height * 1.4) / 900) * scale * 4 * tuning.size);
     gl!.bindVertexArray(pointVao);
     gl!.drawArrays(gl!.POINTS, 0, count);
     gl!.disable(gl!.BLEND);
@@ -363,7 +394,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     gl!.activeTexture(gl!.TEXTURE2);
     gl!.bindTexture(gl!.TEXTURE_2D, b2.tex);
     gl!.uniform1i(final.u("uBloomB"), 2);
-    gl!.uniform1f(final.u("uBloom"), bloom ? 1 : 0);
+    gl!.uniform1f(final.u("uBloom"), bloom ? tuning.glow : 0);
     gl!.uniform1f(final.u("uPaper"), look.light ? 1 : 0);
     gl!.uniform3f(final.u("uBg"), ...look.bg);
     tri();
@@ -386,8 +417,10 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   const place = (i: number): [number, number, number] => {
     const m = mix >= 1 ? 1 : mix * mix * (3 - 2 * mix);
     const j = i * 3;
-    return [from[j] + (to[j] - from[j]) * m, from[j + 1] + (to[j + 1] - from[j + 1]) * m, from[j + 2] + (to[j + 2] - from[j + 2]) * m];
+    return [origin[j] + (to[j] - origin[j]) * m, origin[j + 1] + (to[j + 1] - origin[j + 1]) * m, origin[j + 2] + (to[j + 2] - origin[j + 2]) * m];
   };
+
+  const inTime = (i: number) => layout.time[i] < 0 || ((now > 1 || layout.time[i] <= now) && layout.time[i] >= from);
 
   return {
     wake,
@@ -396,7 +429,9 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     project: (i: number) => projectAt(...place(i)),
     projectAt,
     place,
-    morphing: () => mix < 1,
+    morphing: () => mix < 1 || grow < GROWN,
+    /** How much of the career has come in, 0 to 1. */
+    grown: () => Math.min(1, grow),
     formation(id: FormationId) {
       if (id === current) return;
       current = id;
@@ -409,19 +444,21 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
         share[i * 2 + 1] = next[i];
       }
       write(b.share, share);
-      from = at;
+      origin = at;
       to = layout.positions[id];
       const m = mix;
       const lineAt = lineFrom.map((v, i) => v + (lineTo[i] - v) * m);
       lineFrom = lineAt;
       lineTo = threads.positions[id];
-      write(b.from, from);
+      write(b.from, origin);
       write(b.to, to);
       write(lb.from, lineFrom);
       write(lb.to, lineTo);
       mix = 0;
       Object.assign(want, { pitch: HOME[id].pitch, dist: HOME[id].dist });
-      want.target = [0, 0, 0];
+      // The wall is read from the front.
+      if (id === "wall") want.yaw = Math.round(want.yaw / (2 * Math.PI)) * 2 * Math.PI;
+      want.target = [...HOME[id].target];
       wake();
     },
     /** Colours as r, g, b per point and per thread vertex; sizes per point. */
@@ -442,10 +479,35 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       write(lb.info, lineInfo);
       wake();
     },
-    /** 0 to 1: hides what happened later. Above 1: everything. */
-    until(t: number) {
+    /** 0 to 1: hides what happened later, and what happened before `since`. Above 1: everything. */
+    until(t: number, since = 0) {
       now = t;
+      from = since;
       wake();
+    },
+    /** Lets the career come in record by record. `to` below the end waits there for the next call. */
+    grow(seconds: number, to = 1, again = false) {
+      if (again) grow = 0;
+      growTo = Math.max(grow, to >= 1 ? GROWN : to);
+      growing = GROWN / Math.max(0.1, seconds);
+      // The shape stands from the first moment; only its points are still on the way.
+      mix = 1;
+      wake();
+    },
+    tune(t: Tuning) {
+      tuning = t;
+      wake();
+    },
+    /** Draws one frame at a given sharpness and hands the canvas over while it still holds it. */
+    still(sharpness: number, take: (c: HTMLCanvasElement) => void) {
+      const was = [scale, bloom] as const;
+      [scale, bloom] = [sharpness, true];
+      resize();
+      draw();
+      take(canvas);
+      [scale, bloom] = was;
+      resize();
+      draw();
     },
     motion(on: boolean) {
       live = on;
@@ -468,18 +530,19 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       room = scale;
       wake();
     },
-    visible: (i: number) => goal[i] > 0.05 && (now > 1 || layout.time[i] < 0 || layout.time[i] <= now),
+    visible: (i: number) => goal[i] > 0.05 && inTime(i),
     lit: (i: number) => goal[i],
     /** The point under the pointer: nodes win over records that are as close. */
     pick(x: number, y: number, reach = 11): number {
       let best = -1;
       let score = reach * reach;
       for (let i = 0; i < count; i++) {
-        if (goal[i] < 0.3 || (now <= 1 && layout.time[i] > now)) continue;
+        // While something is chosen the rest is dark: things can still be reached there, records cannot.
+        if (goal[i] < (i < layout.nodeCount ? 0.05 : 0.3) || !inTime(i)) continue;
         const j = i * 3;
         const s = projectAt(to[j], to[j + 1], to[j + 2]);
         if (!s) continue;
-        const d = ((s[0] - x) ** 2 + (s[1] - y) ** 2) * (i < layout.nodeCount ? 0.25 : 1) + s[2] * 0.8 - (goal[i] > 1 ? 12 : 0);
+        const d = ((s[0] - x) ** 2 + (s[1] - y) ** 2) * (i < layout.nodeCount ? 0.25 : 1) + s[2] * 0.8 - (goal[i] > 1 ? 12 : 0) + (goal[i] < 0.3 ? 30 : 0);
         if (d < score) {
           score = d;
           best = i;

@@ -47,6 +47,7 @@ export default function DocsIndexPage() {
       <DocSection title="4. Read the career">
         <p>
           After an import you stand in <Link href="/core" className="link">the Core</Link>: every record of the career as one body. Click a point to open its file, follow a link to the next, or ask the console a question such as <code>most wins 2025</code>.
+          What you choose you let go by clicking it again, by clicking empty space or with <code>Esc</code>. <i>Show</i> tells the career in scenes, and the play button replays it with the championship of each day.
           Type <code>help</code> there for the manual. It takes some learning; everything in it is also on the ordinary pages.
         </p>
         <p>
