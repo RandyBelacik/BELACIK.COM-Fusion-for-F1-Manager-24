@@ -74,9 +74,33 @@ happens when several saves are imported is described in [SNAPSHOTS.md](SNAPSHOTS
 - **Telemetry, fuel and tyre wear over a race:** not found. `Races_Strategies` holds example strategies of the
   2021 season that ship with the game, not what happened in the career.
 - **The cause of a retirement:** no field was identified.
-- **Seasons before the career** exist as partial history (some races with two rows, points that disagree with the
-  tables). Fusion imports seasons from the first game day on. In save B the career starts on 2024-12-28 while the
-  first results are from 2026; the reason is not known.
+
+## The time before the career
+
+A save also holds history from before its first race. The game seeds it when a career is created and uses it for its record pages.
+Fusion reads it since Build 0.1.190 and keeps it apart from the career (`adapters/f1m24/before.ts`). It is real Formula 1 only as
+far as the author of the database entered it: a modified database can say anything.
+
+| Data | Table | Save A (starts 2024) | Save B (starts 2026, modified) |
+|---|---|---|---|
+| Final championship tables | `Races_DriverStandings`, `Races_TeamStandings` | 2020 to 2023 | 2020 to 2025 |
+| Engine supplier of each season | `Parts_TeamHistory` | from 2021 | from 2021 |
+| Race results | `Races_Results` | 71 races of 2020 to 2023 | none |
+| Totals of the constructors | `Teams_RaceRecordBeforeGameStart` | present | empty; only the seasons entered (`Teams`) |
+| Totals of the drivers | `Staff_Driver_RaceRecordBeforeGameStart` | present for drivers still in the game | the same |
+
+What is wrong with it, and what the import does:
+
+- **People are missing.** Whoever has left the database is not in the final tables; save B holds 15 of the drivers of 2021. The page names the places that are missing.
+- **Points contradict the places** in 15 of the 71 races, all of 2023. They are left empty when they do not fall with the place, exceed 26 or
+  go to a place after the tenth.
+- **Constructors are mixed up** in 4 races, where three or more cars carry the same one. They are left empty for that race.
+- **Only the first two places** are stored for 15 races. Sprints, laps and usable lap times are missing for all.
+- **The totals end early**, for the constructors with 2021. `TotalDriverStarts` counts races here, but cars in the tables since the start.
+- **Holders of lap records** are not shown: in modified saves the id points to someone else.
+
+In save B the career starts on 2024-12-28 while the first results are from 2026. The seasons 2024 and 2025 are history too: their
+final tables are stored without a single result, and the game's own mark of the first race says 2026.
 
 ## Reading a save
 

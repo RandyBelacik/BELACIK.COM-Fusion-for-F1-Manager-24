@@ -37,6 +37,7 @@ The newest state, by date and then by completed races, is the **head**. Only the
 | Session detail of a race (qualifying, practice, pit stops, power units) | Replaces it for the races it delivers | Adds it for races that have none |
 | Dated records (transactions, part designs, budgets, objectives, season records) | Authoritative for the period it covers | Adds earlier periods |
 | Present state (ratings, contracts, staff, balances, facilities, fitted parts) | Replaces it | Not touched; kept as a snapshot |
+| The time before the career (final tables, results, totals) | Adds what is missing | Adds what is missing |
 
 Data that a newer save no longer contains is never deleted for that reason. The one exception: a race that was still
 to come and has left the calendar is removed.

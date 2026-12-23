@@ -13,6 +13,8 @@
 | Some names are shortened translation keys | The save holds a key instead of the text; the game's text files are not used |
 | Disqualified and not started never occur for real saves | The result tables do not mark them, only retirements |
 | Contract positions 6 and 7 are shown by number | Their meaning is not verified |
+| The time before the career is incomplete and in part wrong | The game stores it that way ([SAVE_FORMAT.md](SAVE_FORMAT.md#the-time-before-the-career)). Contradictions are left empty, and nothing of it counts into a figure of the career |
+| Careers imported before Build 0.1.190 show nothing from before the career, except the totals of drivers | Import the save again; the identical file is accepted once more |
 | Careers imported before Build 0.1.30 lack the newer fields | Import the save again; the identical file is accepted once more |
 
 ## Analysis

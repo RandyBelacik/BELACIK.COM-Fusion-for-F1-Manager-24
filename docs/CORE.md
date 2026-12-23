@@ -35,6 +35,11 @@ The same points in seven arrangements. In each, position has a meaning; it is wr
 | Wall | Across: every race weekend. Down: every driver who raced, by points, then the constructors. The brighter, the better the finish. Right of the last round: records without a date |
 | Archive | One dot for each field of the save, by subject. Pink: read by Fusion. Blue: not read |
 
+The time before the career is a family of its own, with a place outside the shape, because the axis of time begins with the career:
+a tilted orbit around the reactor (clockwise by date, the better place inside), a root under the floor of the vortex (the winner at its tip), clouds outside the
+constructors of the cortex, a coil above the helix, points under the ground of the globe at their circuits, and a strip below the wall.
+It is drawn only while it is shown, and never during a replay, the show or a single year.
+
 Light adds up, so where many points share one spot each is dimmed by the number of its neighbours; brightness of a crowded
 spot says that there are many records, not how many.
 
@@ -46,6 +51,9 @@ the files.
 
 - A click on a node opens its **file**: facts, what stands out about it, charts, the things it is linked to and by how many
   records, and the records themselves. A record opens too and names its table. Every file links to the ordinary page of the thing.
+- **Before the career.** `hide history` and `show history`, the box in the index and the setting are one switch for the whole application.
+  History ties nothing in the career together: a seat of 2021 makes nobody a team mate of today, and `most wins` counts the career alone.
+  `2021`, `finals 2021` and `pastresults 2021 position=1` ask for it by name.
 - **Letting go.** A second click on the same thing, a click on empty space, the cross of its chip, *Clear* and `Esc` all let go. Every
   restriction (choice, year, hidden family, isolation, replay) has a chip above the picture with its own cross.
 - `Shift` and a click on a second thing compares two of a kind, or finds the chain between two that differ.

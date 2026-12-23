@@ -200,7 +200,7 @@ Tabuľky, ktoré aplikácia z uloženej hry číta, uvádza tabuľka 2.
 **Špecifiká formátu.** Dátumy sú uložené ako poradové číslo dňa s počiatočným dátumom 30. 12. 1899 (napríklad
 45353 = 2. 3. 2024). Mená sú buď lokalizačné kľúče, alebo doslovné reťazce. Výsledky F2 a F3 sú v rovnakých
 tabuľkách ako výsledky F1 a musia sa odfiltrovať. Sezóny pred začiatkom kariéry obsahujú len čiastočnú
-históriu, preto sa neimportujú. Auto bez zastávky má v tabuľke ocenení ako čas najväčšie číslo typu
+históriu, preto sa ukladajú oddelene a do štatistík kariéry sa nezapočítavajú. Auto bez zastávky má v tabuľke ocenení ako čas najväčšie číslo typu
 s pohyblivou rádovou čiarkou (približne 3,4 · 10³⁸), ktoré treba interpretovať ako „bez času“. Každý
 takýto predpoklad aplikácia pri importe vypíše ako upozornenie.
 
@@ -508,9 +508,9 @@ parametre označené ako *Stored* (uložené hrou) alebo *Calculated* (vypočít
 
 ### 2.3 Database design a implementácia databázy
 
-**Dátový model.** Databáza PostgreSQL má 38 tabuliek: 11 základných (pracovné priestory, zdroje dát, importy,
-jazdci, tímy, okruhy, sezóny, preteky, výsledky, kvalifikácie a ich fázy), 23 tabuliek rozšírených údajov a 4 tabuľky
-pre stavy kariéry a profily súborov. Schéma je
+**Dátový model.** Databáza PostgreSQL má 42 tabuliek: 11 základných (pracovné priestory, zdroje dát, importy,
+jazdci, tímy, okruhy, sezóny, preteky, výsledky, kvalifikácie a ich fázy), 23 tabuliek rozšírených údajov, 4 tabuľky
+pre stavy kariéry a profily súborov a 4 tabuľky pre obdobie pred začiatkom kariéry. Schéma je
 v súbore `src/db/schema.ts`, podrobný opis v [`docs/DATABASE_DESIGN.md`](docs/DATABASE_DESIGN.md).
 Obrázok 3 zobrazuje hlavné entity a ich väzby, tabuľka 9 tabuľky rozšírených údajov.
 
@@ -559,13 +559,15 @@ erDiagram
 | `team_facilities`, `facility_history` | budovy sídla, ich úroveň, stav a dátumy vylepšení |
 | `part_designs`, `part_design_stats`, `team_expertise` | návrhy súčiastok, náklady, vlastnosti, úroveň know-how |
 | `car_parts`, `powertrain_usage` | namontované súčiastky a ich stav, použité pohonné jednotky |
+| `past_standings`, `past_races`, `past_results`, `past_team_totals` | obdobie pred začiatkom kariéry: konečné poradia, preteky, výsledky a súhrny tímov |
 
 **Návrhové rozhodnutia:**
 
 - **Výsledok uchováva tím z daného podujatia**, nie aktuálny tím jazdca. Inak by prestup jazdca spätne
   zmenil históriu.
 - **Poradie šampionátu sa neukladá, ale vždy odvodzuje** z výsledkov. Uložené poradie by sa mohlo rozísť
-  s výsledkami, čo by porušilo zásadu normalizácie.
+  s výsledkami, čo by porušilo zásadu normalizácie. Výnimkou sú konečné poradia sezón pred začiatkom kariéry: odvodiť sa
+  nedajú, pretože väčšina výsledkov, z ktorých vznikli, v uloženej hre chýba.
 - **Každý záznam patrí jednému zdroju dát** (`data_sources`) a ten jednému pracovnému priestoru. Kariéry
   rôznych hráčov sa nikdy nemiešajú.
 - **Zmluva patrí buď jazdcovi, alebo členovi personálu**, nikdy obom (tzv. exkluzívny oblúk). Databáza to
@@ -694,6 +696,11 @@ nepredpovedá a chýbajúca hodnota je v grafe medzera.
 **Porovnanie stavov.** Používateľ môže vybrať dva dátumy tej istej kariéry a zobraziť rozdiely medzi nimi, napríklad
 zmenu hodnotení jazdca, zostatku na účte alebo úrovne budov. Porovnanie opisuje, čo sa medzi dvoma dátumami zmenilo;
 kedy presne a z akého dôvodu zmena nastala, z neho zistiť nemožno.
+
+**Obdobie pred kariérou.** Uložená hra obsahuje aj históriu spred prvých pretekov kariéry: konečné poradia šampionátov, v jednej
+zo skúmaných hier aj výsledky pretekov z rokov 2020 až 2023 a súhrnné štatistiky tímov. Stránka *Before the career* ich zobrazuje po
+sezónach a uvádza, čo v nich chýba. Hodnoty, ktoré si navzájom odporujú, aplikácia nezobrazí. Používateľ môže celé obdobie jedným
+prepínačom skryť v celej aplikácii.
 
 **Prehliadač dát (Data explorer).** Prehliadač dát sprístupňuje všetky tabuľky uloženej hry vrátane tých, ktoré
 aplikácia inak nevyužíva. Používateľ môže riadky vyhľadávať, filtrovať a zoraďovať, zobraziť súvisiace záznamy,
@@ -938,7 +945,7 @@ takže overujú aj obmedzenia a transakcie databázy (tabuľka 12).
 | The Core | čítanie otázok a odmietnutie nečitateľných, rozdiel medzi nulou a chýbajúcou hodnotou, zúženie na sezónu, okruh a tím, prstenec z výsledkov, spojenia medzi uzlami, zistenia len z dostatočného počtu záznamov, oddelenie pracovných priestorov, zhoda grafu z prehliadača s grafom z databázy, príkazy, nástenka, sprievodca |
 | Farby a najlepšia hodnota | rozlíšiteľnosť farieb tímov aj po simulácii porúch farebného videnia, rôzne farby pre kolegov z tímu, určenie najlepšej hodnoty pri zhode |
 
-Stav k 23. 12. 2026: **259 automatických testov prešlo**, z toho dva na reálnej uloženej hre. Tieto testy sa spúšťajú
+Stav k 23. 12. 2026: **266 automatických testov prešlo**, z toho dva na reálnej uloženej hre. Tieto testy sa spúšťajú
 len lokálne cez premennú prostredia `F1M24_SAMPLE_SAV`, pretože uložená hra sa považuje za súkromné údaje používateľa
 a do repozitára sa neukladá. Pri každej verzii sa okrem toho kontrolujú typy (`tsc`), štýl kódu (ESLint) a produkčné
 zostavenie a pred vydaním sa stránky skontrolujú v prehliadači skriptom Playwright (mimo repozitára).
@@ -1003,11 +1010,11 @@ kariéry a zobrazí z nej overiteľné štatistiky. Tabuľka 14 sumarizuje splne
 | Cieľ | Výsledok |
 |---|---|
 | 1. Analýza formátu uloženej hry | splnený: formát GVAS so zlib a viacerými databázami SQLite zachytávajúcimi stav kariéry k rôznym dátumom, mapovanie overené na uložených hrách dvoch kariér, register 2 279 polí |
-| 2. Relačný dátový model | splnený: 38 tabuliek s historickou príslušnosťou jazdcov k tímom, stavmi kariéry k rôznym dátumom a integritnými obmedzeniami |
+| 2. Relačný dátový model | splnený: 42 tabuliek s historickou príslušnosťou jazdcov k tímom, stavmi kariéry k rôznym dátumom a integritnými obmedzeniami |
 | 3. Transakčný import s overením | splnený: schéma Zod, relačné kontroly, jedna transakcia, kontrola voči tabuľke šampionátu z hry |
 | 4. Štatistické ukazovatele | splnený: zdokumentované vzorce, rozlíšenie nameraných a vypočítaných hodnôt, chýbajúca hodnota nie je nula |
 | 5. Webové rozhranie | splnený: verejná aplikácia s analytickým pracovným priestorom, porovnaniami a prevádzkovými údajmi tímov |
-| 6. Oddelenie dát a testovanie | splnený: súkromné pracovné priestory, 259 automatických testov |
+| 6. Oddelenie dát a testovanie | splnený: súkromné pracovné priestory, 266 automatických testov |
 | 7. Strojové učenie a predikcie | čiastočne splnený: teória a návrh (1.6, 2.6, 2.7), implementácia zostáva na ďalší vývoj |
 
 Analýzou formátu sa zistilo, že uložená hra obsahuje komprimované databázy SQLite, z ktorých aplikácia číta

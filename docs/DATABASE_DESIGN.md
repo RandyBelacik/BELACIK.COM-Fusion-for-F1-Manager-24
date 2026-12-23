@@ -1,6 +1,6 @@
 # Database design
 
-PostgreSQL with 38 tables, defined in `src/db/schema.ts` (Drizzle ORM). Migrations are in `drizzle/`. Where the values
+PostgreSQL with 42 tables, defined in `src/db/schema.ts` (Drizzle ORM). Migrations are in `drizzle/`. Where the values
 come from is recorded per column in the [data dictionary](DATA_DICTIONARY.md).
 
 ## Core model
@@ -71,7 +71,10 @@ erDiagram
 - **Normal form and its exceptions.** Tables are in third normal form. JSON is used where the set of keys belongs to the
   game and is always read as a whole: attributes and facilities of a snapshot, budget categories, season rules, the
   import report and the file profile.
-- **Derived data is not stored.** Standings, totals and gaps are calculated on request.
+- **Derived data is not stored.** Standings, totals and gaps are calculated on request. The exception is the time before the career
+  (`past_standings`, `past_team_totals`): its final tables cannot be derived, because most results behind them are not in the save.
+- **History has tables of its own** (`past_standings`, `past_races`, `past_results`, `past_team_totals`). It names people who are no
+  drivers of the career, and no query of the career can count it by mistake.
 - **Two representations of the present.** Ratings, contracts and facilities exist as rows for the newest state and as
   a snapshot for every state. The rows carry constraints and detail (contract terms, staff) that a comparison of dates
   does not need. Both are written in the same transaction from the same input.
@@ -98,6 +101,7 @@ opened for 90 days is deleted by a later import. Deleting a career also deletes 
 | `0000` to `0001` | Core model, workspaces |
 | `0002`, `0003` | Extended save data, one career record per team and season |
 | `0004_career_snapshots` | Career identity, dated states, file profiles, race times, weather, qualifying stages, budgets, fitted parts, power units, expertise |
+| `0005_careful_mantis` | The time before the career: final tables, races, results, constructor totals; first grand prix of a circuit |
 
-`0004` only adds columns, tables and indexes, so existing careers stay readable. Their new columns are empty until a
-save is imported again. It gives up after 5 seconds if a table is locked, instead of blocking the running site.
+`0004` and `0005` only add columns, tables and indexes, so existing careers stay readable. Their new columns are empty until a
+save is imported again. They give up after 5 seconds if a table is locked, instead of blocking the running site.

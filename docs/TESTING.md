@@ -28,22 +28,25 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 | `core-desk` | The career built in the browser equals the one from the database (also on a real save), the table watch of an import names every table once, commands never hide a question, one year is cut exactly, pins survive a new reading, notes and charts of every single thing without broken figures, the championship on a day equals the standings, scenes of the show, rows of the wall |
 | `look` | Contrast of every text token and accent on every surface of both looks; colours of charts and of the Core equal the tokens |
 | `preferences` | Anything in browser storage is tolerated, colours only as HEX, sizes inside limits, chart options follow the settings |
+| `before` | History of a save: contradictions are left empty and counted, stored once, not lost by a later save, never joined to the career, read only by its owner |
 | `import-stages` | The stages shown are those the adapter reports, in order and with its counts; a run that failed claims nothing after it |
 | `build-number` | The build number equals the number of changes in the changelog |
 | `analysis-workspace`, `context`, `search`, `color` | Analysis data equal the standings, season carried between pages, search and page links limited to the workspace, distinguishable team colours |
 
 ## Latest results
 
-23 December 2026, Build 0.1.183, on a production build. Rows marked with a build were last run for that one:
+23 December 2026, Build 0.1.190, on a production build. Rows marked with a build were last run for that one:
 
 | Check | Result |
 |---|---|
-| Tests with a real save | 259 of 259 passed in 25 files, with either of the two saves |
+| Tests with a real save | 266 of 266 passed in 26 files with save A; the eight files that read a save or build the Core also with save B |
 | Typecheck, ESLint, production build | No errors |
 | Import in the browser (0.1.131) | A file that is no save, cancelling, a lost connection, success and a duplicate each end as described |
 | Chart export (0.1.131) | 17 charts on 16 pages saved as PNG and looked at, on dark, light and transparent ground |
 | Interaction script (0.1.131) | Look, accent, chart settings after a reload, full screen, table view, reset, car address, search, print: 16 of 16 |
-| axe-core, WCAG 2.0 to 2.2 A and AA | 46 pages at 1440 and 390 px in both looks and at 820 px in light, and globe, wall, board, table and show of the Core at 1440 and 390 px: no finding, except a few controls that lie half under the edge of the window until the page is scrolled |
+| Before the career | Two real saves imported over the careers stored before: history added, no result touched. Switch checked on five pages and in the Core: 12 of 12 |
+| axe-core on the ten pages changed in 0.1.190 | 1440 px dark and 390 px light: no sideways scrolling and no finding, except two checkboxes of a table that lie half under the edge of the window until the page is scrolled |
+| axe-core, WCAG 2.0 to 2.2 A and AA (0.1.183) | 46 pages at 1440 and 390 px in both looks and at 820 px in light, and globe, wall, board, table and show of the Core at 1440 and 390 px: no finding, except a few controls that lie half under the edge of the window until the page is scrolled |
 | Sideways scrolling | None on these pages at the three widths |
 | Core: steps in the history | Opening, asking, a record, another season, a page and back, a link from a page, a reload, back and forward: 11 of 11 |
 | Core: letting go, table, picture, year | 12 of 12, on a real career |
@@ -52,7 +55,7 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 | Independent review (0.1.131) | 8.6 of 10, target of 9 not met ([scores](archive/design/CRITIC_REVIEW_0.1.131.md)) |
 
 Upgrade from an older database, agreement of points with the game and the printed season report were last checked for Build 0.1.30;
-the database and the calculations of results have not changed since.
+the calculations of results have not changed since, and the database only gained tables.
 
 ## Not covered
 

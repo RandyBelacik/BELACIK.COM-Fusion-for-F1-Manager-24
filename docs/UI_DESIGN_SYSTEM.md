@@ -34,6 +34,9 @@ paper. The favicon (`src/app/icon.svg`) is a plain "F", a typographic placeholde
 | Public site | `app/(site)`, `data-theme="dark"` | The dark tokens, whatever the look of the application |
 | Season report, printouts | `app/(report)` | Light tokens |
 
+What lies **before the career** is hatched, carries `.past-only` and disappears with one switch (`fusion:before`, `data-before` on
+`<html>`), also from the rail. Its page stays reachable by address.
+
 `lib/appearance.ts` holds look (dark, light, system), accent (six), density of tables and motion. A short script in the
 document head applies them before the first paint, so nothing flashes. The dark tokens sit inside `@media screen`, so
 printouts use the light values. Variables that are built from other variables (`--section`, `--row-hover`,
@@ -163,7 +166,8 @@ measurable*, *Conversion unavailable*. There is no *Estimated value*, because no
 
 Motion confirms a change and is never needed to understand it: the plate slides to the chosen tab, parts leave along the axis they
 are mounted on (320 ms), the dots of a table light up when it has been read, menus fade in
-(100 ms). After an import the Core grows by date for 14 seconds;
+(100 ms). The title of a page is written in by a block of the accent (420 ms; the text is there from the start), and the lit corners of a
+panel reach out under the pointer. After an import the Core grows by date for 14 seconds;
 the figure beside it is the number of records drawn at that moment. Nothing loops except the mark of a running stage and the slow turn
 of the Core, which stops while something is in view. `prefers-reduced-motion` or *Motion: Off* removes it.
 
