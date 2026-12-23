@@ -41,7 +41,7 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 
 | Check | Result |
 |---|---|
-| Tests with a real save | 308 of 308 passed in 28 files; the four files that read a save or compare two also with save A and a third save of another user, 60 of 60 each |
+| Tests with a real save | 309 of 309 passed in 28 files; the four files that read a save or compare two also with save A and a third save of another user, 61 of 61 each |
 | Typecheck, ESLint, production build | No errors |
 | Import in the browser (0.1.131) | A file that is no save, cancelling, a lost connection, success and a duplicate each end as described |
 | Chart export (0.1.131) | 17 charts on 16 pages saved as PNG and looked at, on dark, light and transparent ground |

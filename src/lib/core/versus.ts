@@ -36,12 +36,15 @@ function both<T>(a: Core, b: Core, key: string, make: () => T): T {
   return mine.get(key) as T;
 }
 
+const bornOf = (c: Core, i: number) => c.nodes[i].facts?.find(([l]) => l === "Born")?.[1];
+const nearly = (x: string, y: string) => { const [p, q] = [x.split(" "), y.split(" ")]; return p.length > 1 && q.length > 1 && p.at(-1) === q.at(-1) && p[0].length > 1 && q[0].length > 1 && (p[0].startsWith(q[0]) || q[0].startsWith(p[0])); };
+
 /** Names that one career holds twice are only matched when the birthday or the day of the race tells them apart; a guess would mix two people. */
 const names = (c: Core, k: NodeKind) => once(c, `names ${k}`, () => {
   const [byName, exact] = [new Map<string, number>(), new Map<string, number>()];
   const put = (m: Map<string, number>, key: string, i: number) => m.set(key, m.has(key) ? -1 : i);
   for (const i of ofKind(c, k)) {
-    const born = k === "race" ? c.nodes[i].t : c.nodes[i].facts?.find(([l]) => l === "Born")?.[1];
+    const born = k === "race" ? c.nodes[i].t : bornOf(c, i);
     put(byName, plain(c.nodes[i].n), i);
     if (born) put(exact, `${plain(c.nodes[i].n)} ${born}`, i);
   }
@@ -54,17 +57,27 @@ export const pairs = (a: Core, b: Core): Pairs => both(a, b, "pairs", () => {
     const [x, y] = [names(a, k), names(b, k)];
     for (const [key, i] of x.exact) join(i, y.exact.get(key));
     for (const [key, i] of x.byName) join(i, y.byName.get(key));
+    if (k !== "driver" && k !== "staff") continue;
+    // "Alex" in one save is "Alexander" in the other: the same surname and birthday, and one first name begins the other.
+    const left = ofKind(b, k).filter((j) => !from.has(j));
+    for (const i of ofKind(a, k)) {
+      if (to.has(i) || !bornOf(a, i)) continue;
+      const alike = left.filter((j) => bornOf(b, j) === bornOf(a, i) && nearly(plain(a.nodes[i].n), plain(b.nodes[j].n)));
+      if (alike.length === 1) join(i, alike[0]);
+    }
   }
   return { to, from };
 });
 
 /** A result as text that means the same in both careers. */
-const lineOf = (c: Core, r: CoreResult) => `${r.session} ${plain(c.nodes[r.driverId].n)} ${r.finishPosition ?? r.status} ${r.points}`;
+const lineOf = (who: string, r: CoreResult) => `${r.session} ${who} ${r.finishPosition ?? r.status} ${r.points}`;
 const byRace = (c: Core) => once(c, "results by race", () => Map.groupBy(results(c), (r) => r.raceId));
 /** Whether a race ended the same in both: the same drivers in the same places with the same points. */
 export function sameRace(a: Core, b: Core, race: number, other: number): boolean {
-  const said = (c: Core, i: number) => (byRace(c).get(i) ?? []).map((r) => lineOf(c, r)).sort().join("|");
-  return said(a, race) === said(b, other);
+  const { from } = pairs(a, b);
+  // The second career is told with the names of the first, so that a driver who is written differently is still the same.
+  const said = (c: Core, i: number, who: (d: number) => string) => (byRace(c).get(i) ?? []).map((r) => lineOf(who(r.driverId), r)).sort().join("|");
+  return said(a, race, (d) => plain(a.nodes[d].n)) === said(b, other, (d) => { const same = from.get(d); return plain(same != null ? a.nodes[same].n : b.nodes[d].n); });
 }
 
 export type Trunk = {

@@ -97,6 +97,15 @@ describe("two saves side by side", () => {
     for (const i of ofKind(unborn, "driver").slice(0, 2)) expect(pairs(unborn, unborn).to.has(i)).toBe(false);
   });
 
+  it("takes a short and a long first name for one person only with the same surname and birthday", () => {
+    const [short, long, other] = [["Alex", "2001-05-05"], ["Alexander", "2001-05-05"], ["Alexander", "2002-05-05"]].map(([first, born]) => made((d) => { Object.assign(d.drivers[0], { firstName: first, lastName: "Vess", dateOfBirth: born }); }));
+    const who = (c: typeof short) => ofKind(c, "driver").find((i) => c.nodes[i].n.endsWith("Vess"))!;
+    expect(pairs(short, long).to.get(who(short))).toBe(who(long));
+    expect(pairs(short, other).to.has(who(short))).toBe(false);
+    // Written differently, the races are still the same ones.
+    expect(trunk(short, long).common.every((r) => r.same)).toBe(true);
+  });
+
   it("says that two careers of other years have no race in common, and still shows both", () => {
     const later = made((d) => d.seasons.forEach((s) => { s.year += 20; s.races.forEach((r) => { if (r.raceDate) r.raceDate = `${Number(r.raceDate.slice(0, 4)) + 20}${r.raceDate.slice(4)}`; }); }));
     expect(kinship(core, later)).toBe("The two have no race in common.");

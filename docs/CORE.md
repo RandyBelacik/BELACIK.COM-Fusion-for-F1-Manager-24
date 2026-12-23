@@ -87,7 +87,8 @@ A window shows what a page of the application shows, worked out in the browser f
 save file. The page `/compare/saves` shows the same window without the picture. A file is read in the browser as at an import, made into
 the graph there and never sent; it is forgotten when the page is closed.
 
-- Things are matched by name, people by name and date of birth, races by season, name and date. Ids are of no use between two careers.
+- Things are matched by name, people by name and date of birth, races by season, name and date. "Alex" and "Alexander" are one person
+  when surname and birthday agree. Ids are of no use between two careers.
 - A race is **the same** when both saves hold the same finishing order. How many races are the same says whether two saves
   share a past, and the window says it in a sentence. Careers from one shared base save can share an id and no race.
 - Totals count every race of a save, or only the races both have run. The default is every race when the two are states of one
