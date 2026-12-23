@@ -2,14 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { CarFront, CalendarDays, CornerDownLeft, Flag, History, Keyboard, LayoutGrid, Search, Shield, User, type LucideIcon } from "lucide-react";
+import { Atom, CarFront, CalendarDays, CornerDownLeft, Flag, History, Keyboard, LayoutGrid, Search, Shield, User, type LucideIcon } from "lucide-react";
 import clsx from "clsx";
 import type { SearchItem } from "@/services/data";
 import { ALL_GROUPS } from "./nav";
 import { CAR_PARTS } from "./car-parts";
 import { readRecent, type RecentVisit } from "./record-visit";
 
-type Item = { kind: SearchItem["kind"] | "page" | "action" | "recent"; label: string; detail: string; href?: string; action?: "help"; keywords: string; career?: number; id?: number; icon?: LucideIcon; /** Listed only for a search that matches it. */ whenAsked?: boolean };
+type Item = { kind: SearchItem["kind"] | "page" | "action" | "recent" | "ask"; label: string; detail: string; href?: string; action?: "help"; keywords: string; career?: number; id?: number; icon?: LucideIcon; /** Listed only for a search that matches it. */ whenAsked?: boolean };
 
 const GROUPS: { kind: Item["kind"]; label: string }[] = [
   { kind: "recent", label: "Recently viewed" },
@@ -18,9 +18,10 @@ const GROUPS: { kind: Item["kind"]; label: string }[] = [
   { kind: "race", label: "Races" },
   { kind: "driver", label: "Drivers" },
   { kind: "team", label: "Constructors" },
+  { kind: "ask", label: "Ask the Core" },
   { kind: "action", label: "Help" },
 ];
-const ICON = { recent: History, page: LayoutGrid, season: CalendarDays, race: Flag, driver: User, team: Shield, action: Keyboard } as const;
+const ICON = { recent: History, page: LayoutGrid, season: CalendarDays, race: Flag, driver: User, team: Shield, action: Keyboard, ask: Atom } as const;
 
 const PAGES: Item[] = [
   ...ALL_GROUPS.flatMap((n) => n.children.map((c) => ({ label: `${n.label}: ${c.label}`, href: c.href, detail: c.description ?? c.href, words: c.keywords ?? "", icon: c.icon }))),
@@ -34,6 +35,7 @@ const PAGES: Item[] = [
 
 /** "g" followed by a key jumps to a section (shown in the shortcuts dialog). */
 export const GO_KEYS: Record<string, { href: string; label: string }> = {
+  f: { href: "/core", label: "The Core" },
   o: { href: "/dashboard", label: "Overview" },
   s: { href: "/seasons", label: "Seasons" },
   r: { href: "/races", label: "Calendar and results" },
@@ -158,8 +160,10 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
         .sort((a, b) => b.s - a.s);
       return { ...g, best: scored[0]?.s ?? 0, items: scored.slice(0, terms.length ? PER_GROUP : 20).map((x) => x.it) };
     }).filter((g) => g.items.length);
-    // While searching, the group with the best match comes first.
-    return terms.length ? found.sort((a, b) => b.best - a.best) : found;
+    if (!terms.length) return found;
+    // While searching, the group with the best match comes first. Whatever was typed can be asked; when nothing matches, that is all.
+    const line = query.trim();
+    return [...found.sort((a, b) => b.best - a.best), { kind: "ask" as const, label: "Ask the Core", best: 0, items: [{ kind: "ask" as const, label: line, detail: "Answered from the records of the career", href: `/core?ask=${encodeURIComponent(line)}`, keywords: "" }] }];
   }, [query, index, recent, to]);
 
   const flat = groups.flatMap((g) => g.items);
@@ -195,7 +199,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
         className="flex h-7 items-center gap-2 sm:w-56 rounded border border-line-strong bg-panel px-2.5 text-[13px] text-fg-3 transition-colors hover:border-control hover:text-fg-2"
       >
         <Search className="size-3.5" aria-hidden />
-        <span className="flex-1 text-left max-sm:sr-only">Search</span>
+        <span className="flex-1 text-left max-sm:sr-only">Search or ask</span>
         <kbd aria-hidden className="hidden rounded border border-line-strong px-1 font-sans text-[11px] text-fg-3 sm:inline">Ctrl K</kbd>
       </button>
 
@@ -215,7 +219,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
               setActive(0);
             }}
             onKeyDown={onInputKey}
-            placeholder="Search drivers, constructors, races, seasons and pages"
+            placeholder="Find anything, or ask: fastest pit stop"
             className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-fg-3"
             role="combobox"
             aria-expanded="true"
@@ -228,7 +232,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
         <div id={listId} role="listbox" aria-label="Results" className="max-h-[min(60vh,480px)] overflow-y-auto p-1.5">
           {groups.map((g, gi) => (
             <div key={g.kind} role="group" aria-label={g.label} className="pb-1">
-              <p className="px-2 pb-1 pt-2 text-xs font-semibold text-fg-3">{g.label}</p>
+              <p className="mono px-2 pb-1 pt-2 text-[11px] text-fg-3">{g.label}</p>
               {g.items.map((it, ii) => {
                 const i = offsets[gi] + ii;
                 const Icon = it.icon ?? ICON[it.kind];
@@ -240,7 +244,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
                     aria-selected={i === current}
                     onMouseMove={() => i !== current && setActive(i)}
                     onClick={() => choose(it)}
-                    className={clsx("flex cursor-pointer items-center gap-3 rounded px-2 py-2 text-[13px]", i === current && "bg-accent-dim")}
+                    className={clsx("flex cursor-pointer items-center gap-3 rounded px-2 py-2 text-[13px]", i === current && "bg-plate text-plate-ink [&_*]:text-plate-ink")}
                   >
                     <Icon className={clsx("size-4 shrink-0", i === current ? "text-accent" : "text-fg-3")} aria-hidden />
                     <span className="min-w-0 flex-1 truncate font-medium">{it.label}</span>
@@ -312,7 +316,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
 export function ShortcutsButton({ className }: { className?: string }) {
   return (
     <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_SHORTCUTS))} className={className}>
-      Keyboard shortcuts
+      Shortcuts
     </button>
   );
 }

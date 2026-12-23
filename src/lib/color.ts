@@ -34,7 +34,7 @@ const mixHex = (hex: string, to: string, t: number) => {
 };
 /** The nearest shade of a colour that reaches `min`:1 on a surface, moving towards ink or white. */
 export function readableOn(hex: string, surface: string, min = 3): string {
-  const to = (luminance(surface) ?? 0) > 0.18 ? "#14181d" : "#ffffff";
+  const to = (luminance(surface) ?? 0) > 0.18 ? "#120e14" : "#ffffff";
   for (let t = 0; t <= 1; t += 0.05) {
     const c = mixHex(hex, to, t);
     if (contrast(c, surface) >= min) return c;
@@ -43,7 +43,7 @@ export function readableOn(hex: string, surface: string, min = 3): string {
 }
 
 /** A team colour that stays visible on paper: pale liveries are darkened until they reach 3:1 on white. */
-export function onLight(hex: string | null | undefined, fallback = "#5f6875"): string {
+export function onLight(hex: string | null | undefined, fallback = "#665c66"): string {
   return hex && luminance(hex) != null ? readableOn(hex, "#ffffff") : fallback;
 }
 
@@ -67,7 +67,7 @@ export function onDark(hex: string | null | undefined, fallback = "#b4bcc7"): st
 export const teamColor = (hex: string | null | undefined): string => (hex && !hex.startsWith("#") ? hex : `light-dark(${onLight(hex)}, ${onDark(hex)})`);
 
 /** Text on a filled team colour: whichever of ink and white contrasts more. */
-export const inkOn = (hex: string): "#0b1114" | "#ffffff" => ((luminance(hex) ?? 0) > 0.19 ? "#0b1114" : "#ffffff");
+export const inkOn = (hex: string): "#0a0508" | "#ffffff" => ((luminance(hex) ?? 0) > 0.19 ? "#0a0508" : "#ffffff");
 
 /** The same hue, lighter: used for the second driver of a team so teammates stay related but distinct. */
 export function lighter(hex: string, amount = 0.35): string {

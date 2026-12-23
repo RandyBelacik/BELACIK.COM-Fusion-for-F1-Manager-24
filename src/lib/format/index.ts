@@ -8,6 +8,9 @@ export function fmtNumber(v: number | null | undefined, digits = 0): string {
   return minus(v.toLocaleString("en-GB", { minimumFractionDigits: digits, maximumFractionDigits: digits }));
 }
 
+/** "1 point", "12 points". */
+export const nPoints = (v: number | null | undefined) => `${fmtPoints(v)} ${v === 1 ? "point" : "points"}`;
+
 export function fmtPoints(v: number | null | undefined): string {
   if (v == null) return DASH;
   return v.toLocaleString("en-GB", { minimumFractionDigits: Number.isInteger(v) ? 0 : 1, maximumFractionDigits: 1 });

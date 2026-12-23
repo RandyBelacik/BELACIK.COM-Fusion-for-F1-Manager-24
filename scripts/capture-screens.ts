@@ -15,8 +15,12 @@ import sharp from "sharp";
 import { buildSyntheticDb, wrapAsGvas } from "../tests/helpers/synthetic-save";
 import { resolveBuildInfo } from "./build-number.mjs";
 
-type Shot = { path: string; size: [number, number]; phone: [number, number]; clip?: string; phoneClip?: boolean; readme?: string; /** Not shown on the site. */ readmeOnly?: boolean; explorer?: boolean };
+type Shot = { path: string; size: [number, number]; phone: [number, number]; clip?: string; phoneClip?: boolean; readme?: string; /** Not shown on the site. */ readmeOnly?: boolean; explorer?: boolean; /** The Core: wait until the shape stands. */ core?: boolean };
 const SHOTS: Record<string, Shot> = {
+  core: { path: "/core", size: [1440, 900], phone: [390, 700], readme: "core", readmeOnly: true, core: true },
+  cortex: { path: "/core?form=cortex&node=driver", size: [1440, 900], phone: [390, 700], readme: "cortex", readmeOnly: true, core: true },
+  vortex: { path: "/core?form=vortex&ask=most%20wins", size: [1440, 900], phone: [390, 700], readme: "vortex", readmeOnly: true, core: true },
+  driver: { path: "/drivers/leader", size: [1440, 900], phone: [390, 700], readme: "driver", readmeOnly: true },
   dashboard: { path: "/dashboard", size: [1440, 900], phone: [390, 700], readme: "overview" },
   car: { path: "/car?part=floor", size: [1440, 900], phone: [390, 700], readme: "car" },
   workspace: { path: "/analysis", size: [1440, 860], phone: [390, 660], readme: "analysis" },
@@ -45,29 +49,38 @@ type Page = {
   waitForEvent(e: "download"): Promise<{ path(): Promise<string> }>;
   keyboard: { press(k: string): Promise<void> };
 };
-type Playwright = { chromium: { launch(): Promise<{ newContext(o: object): Promise<{ newPage(): Promise<Page> }>; close(): Promise<void> }> } };
+type Playwright = { chromium: { launch(o?: object): Promise<{ newContext(o: object): Promise<{ newPage(): Promise<Page> }>; close(): Promise<void> }> } };
 const { chromium } = createRequire(import.meta.url)("playwright") as Playwright;
 
 const small = (b: Buffer) => sharp(b).png({ palette: true, quality: 92, effort: 8 }).toBuffer();
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const context = await browser.newContext({ deviceScaleFactor: 2, reducedMotion: "reduce" });
 const page = await context.newPage();
 await page.goto(`${base}/open/${openId}`);
 await page.goto(`${base}/dashboard`);
 await page.waitForSelector("main table");
 const href = async (selector: string) => (await page.getAttribute(selector, "href"))!.split("?")[0];
+
+// The reactor of the landing page is the graph of the demo career. A real career must never be written here.
+const career = await page.evaluate<string>(`fetch("/api/core?part=career").then((r) => r.text())`);
+if ((JSON.parse(career) as { career?: { demo?: boolean } }).career?.demo !== true) throw new Error("This workspace does not show the demo career");
+mkdirSync("public/demo", { recursive: true });
+writeFileSync("public/demo/core.json", career);
+
 const season = await href('main a[href^="/seasons/"]');
 const race = await href('main section a[href^="/races/"], main a[href^="/races/"]:has-text("Race weekend")');
 
 // The constructor in the middle of the table: its gap has more to show than the leader's.
 const team = await page.evaluate<string>(`(() => { const ids = [...new Set([...document.querySelectorAll('main a[href^="/teams/"]')].map((a) => a.getAttribute("href").split("?")[0]))]; return ids[2]; })()`);
 
+const leader = (await href('main a[href^="/drivers/"]')).split("/").at(-1);
+
 const save = join(tmpdir(), "fusion-test-career.sav");
 writeFileSync(save, wrapAsGvas(await buildSyntheticDb({ withSprint: true })));
 
 mkdirSync(OUT, { recursive: true });
 for (const [name, s] of Object.entries(SHOTS)) {
-  const url = base + s.path.replace(/^season/, season).replace(/^race$/, race).replace(/^team$/, team);
+  const url = base + s.path.replace(/^season/, season).replace(/^race$/, race).replace(/^team$/, team).replace(/node=driver$/, `node=driver:${leader}`).replace(/leader$/, leader!);
   const take = async ([width, height]: [number, number], clip?: string) => {
     await page.setViewportSize({ width, height });
     await page.goto(url);
@@ -79,7 +92,7 @@ for (const [name, s] of Object.entries(SHOTS)) {
       await page.waitForSelector(".raw-table tbody tr");
       if (width > 1000) await page.click(".raw-table tbody tr:nth-child(3)");
     }
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(s.core ? 6000 : 1500);
     return clip ? page.locator(clip).first().screenshot() : page.screenshot();
   };
   const desktop = await take(s.size, s.clip);
@@ -102,15 +115,15 @@ for (const look of ["Dark", "Light"]) {
   writeFileSync(`${OUT}/export-${look.toLowerCase()}.png`, await small(readFileSync(await file.path())));
 }
 
-// Link preview: the supplied lockup, uncropped, over the analysis workspace.
+// Link preview: the supplied lockup, uncropped, over the Core.
 const data = (f: string) => `data:image/png;base64,${readFileSync(f).toString("base64")}`;
 await page.setViewportSize({ width: 1200, height: 630 });
-await page.setContent(`<body style="margin:0;background:#13171c;height:630px;overflow:hidden">
+await page.setContent(`<body style="margin:0;background:#07060a;height:630px;overflow:hidden">
 <img src="${data("public/brand/belacik-com-fusion-light.png")}" style="display:block;width:520px;margin:56px 0 0 72px">
-<div style="margin:44px 0 0 72px;width:1120px;border:1px solid #3f4956"><img src="${data(`${OUT}/workspace.png`)}" style="display:block;width:1120px"></div></body>`);
+<div style="margin:44px 0 0 72px;width:1120px;border:1px solid #453a53"><img src="${data("docs/screenshots/core.png")}" style="display:block;width:1120px"></div></body>`);
 await page.waitForTimeout(500);
 writeFileSync("src/app/opengraph-image.png", await small(await sharp(await page.screenshot()).resize(1200, 630).toBuffer()));
-writeFileSync("src/app/opengraph-image.alt.txt", "BELACIK.COM Fusion for F1 Manager 24: analysis workspace with three drivers over a season\n");
+writeFileSync("src/app/opengraph-image.alt.txt", "BELACIK.COM Fusion for F1 Manager 24: a career as a reactor of its records\n");
 
 const { version } = (await resolveBuildInfo()) as { version: string };
 writeFileSync(`${OUT}/manifest.json`, `${JSON.stringify({ build: version })}\n`);

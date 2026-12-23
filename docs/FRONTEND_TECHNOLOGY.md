@@ -28,6 +28,7 @@ costs the visitor. Sizes are gzip, measured by bundling the smallest useful impo
 | Hand-written SVG car | **Add** | About 12 KB, recoloured with CSS, every part is an element, no asset of the game or of a team |
 | Tailwind CSS 4 | **Keep** | Tokens and layout; one stylesheet |
 | Radix 1.9, shadcn/ui | Reject | Native `dialog`, links as tabs and one small popover cover the need; Radix adds 31 KB and a second style |
+| WebGL 2 without a library, for the Core | **Add** (after Build 0.1.131) | 17,000 to 26,000 points cannot be SVG elements. cosmos.gl and three.js were considered: the first computes a force layout, whose positions mean nothing, the second is far more than two shaders and a blur need |
 | lucide-react | **Keep** | One icon per page; the icons of car parts are drawn for Fusion on the same grid |
 | html-to-image and similar | Reject | 98 KB. Pictures are drawn again as SVG by our own code, which also places title and legend |
 

@@ -16,7 +16,7 @@ const VIEWS: { id: CarView; label: string }[] = [
   { id: "exploded", label: "Exploded" },
 ];
 
-/** The opening of the site: the drawing of the car page itself, with what a save holds for each part. No figures: no career is open here. */
+/** On the landing page: the drawing of the car page itself, with what a save holds for each part. No figures: no career is open here. */
 export function HeroCar({ children }: { children: ReactNode }) {
   const [part, setPart] = useState<GamePart>("floor");
   const [view, setView] = useState<CarView>("cutaway");
@@ -43,7 +43,7 @@ export function HeroCar({ children }: { children: ReactNode }) {
         </div>
       </div>
       <div className="relative mt-6">
-        <CarStage base="#2fb6cf" view={view} selected={part} onSelect={select} values={VALUES} labels={GAME_PARTS} side={false} className="hero-car mx-auto max-w-[1120px]" />
+        <CarStage base="#d9cfdd" view={view} selected={part} onSelect={select} values={VALUES} labels={GAME_PARTS} side={false} className="hero-car mx-auto max-w-[1120px]" />
         <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
           <Segmented label="View" value={view} onChange={setView} options={VIEWS} />
           <div className="hero-parts flex flex-wrap justify-center gap-1" role="group" aria-label="Parts">

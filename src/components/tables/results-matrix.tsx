@@ -47,7 +47,7 @@ export function ResultsMatrix({ rows, races, results, qualifying }: { rows: Row[
             {rows.map((row, i) => (
               <tr key={row.key}>
                 <th scope="row" className="sticky left-0 z-[1] bg-panel text-left font-medium">
-                  <Link href={`/drivers/${row.driver.id}`} className="flex items-center gap-2 hover:text-accent">
+                  <Link href={`/drivers/${row.driver.id}`} className="flex min-h-6 items-center gap-2 hover:text-accent">
                     <span className="num w-5 text-right text-fg-3">{i + 1}</span>
                     <TeamSwatch color={row.team?.color ?? null} />
                     <span className="truncate">{row.name}</span>

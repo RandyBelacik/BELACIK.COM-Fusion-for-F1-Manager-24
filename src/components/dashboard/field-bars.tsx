@@ -10,9 +10,9 @@ import type { SeasonOverview } from "@/services/views";
 export function FieldBars({ ov, seasonId }: { ov: SeasonOverview; seasonId: number }) {
   const top = Math.max(1, ov.teamTable[0]?.points ?? 1);
   return (
-    <section aria-labelledby="constructors" className="flex-1 bg-panel px-4 pb-3 pt-2.5">
+    <section aria-labelledby="constructors" className="panel-primary flex-1 px-4 pb-3 pt-2.5">
       <div className="mb-1 flex items-center justify-between">
-        <h2 id="constructors" className="display text-[15px]">
+        <h2 id="constructors" className="panel-title">
           Constructors&apos; championship
         </h2>
         <span className="flex items-center gap-2">

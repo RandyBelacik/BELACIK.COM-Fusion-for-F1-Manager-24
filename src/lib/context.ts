@@ -22,13 +22,13 @@ export function contextHref(pathname: string, params: URLSearchParams, season: n
     const list = /^\/(drivers|teams)\/\d+$/.exec(pathname);
     if (list) return `/${list[1]}?season=${season}`;
     // Selected drivers, teams and snapshots belong to one career.
-    for (const k of ["ids", "d", "vs", "ref", "r", "drivers", "driver", "team", "source", "scope", "career", "from", "to"]) next.delete(k);
+    for (const k of ["ids", "d", "vs", "ref", "r", "drivers", "driver", "team", "source", "scope", "career", "from", "to", "node", "ask"]) next.delete(k);
   }
   return `${pathname}?${next.toString()}`;
 }
 
 /** Pages that show one season at a time; links to them carry the season so each tab keeps its own context. */
-const SEASON_PAGES = ["/dashboard", "/races", "/analysis", "/qualifying", "/reliability", "/car", "/paddock", "/drivers", "/teams", "/compare", "/career"];
+const SEASON_PAGES = ["/core", "/dashboard", "/races", "/analysis", "/qualifying", "/reliability", "/car", "/paddock", "/drivers", "/teams", "/compare", "/career"];
 export const usesSeason = (pathname: string) => SEASON_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 /** Pages that show the newest dated state of the career, whichever season is chosen. */

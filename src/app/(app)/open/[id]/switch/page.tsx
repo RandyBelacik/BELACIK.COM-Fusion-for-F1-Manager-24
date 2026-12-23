@@ -38,7 +38,7 @@ async function Switch({ params }: { params: PageProps<"/open/[id]/switch">["para
         <form action={switchWorkspaceAction} className="flex flex-wrap gap-2">
           <input type="hidden" name="id" value={id} />
           <button className={buttonClass("primary")}>Open the other workspace</button>
-          <ButtonLink href="/dashboard">Keep my workspace</ButtonLink>
+          <ButtonLink href="/core">Keep my workspace</ButtonLink>
         </form>
       </div>
     </Panel>

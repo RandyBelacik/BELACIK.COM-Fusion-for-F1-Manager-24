@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { FieldFigure } from "@/components/core/field-figure";
+import { CoreLink } from "@/components/layout/core-link";
 import { ProfileHero } from "@/components/layout/profile-hero";
 import { RecordVisit } from "@/components/layout/record-visit";
 import { SeasonInView } from "@/components/layout/season-in-view";
@@ -14,7 +16,8 @@ import { Badge, FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { pickTab, Tabs } from "@/components/ui/tabs";
 import { constructorStandings, nextInTable } from "@/lib/analytics";
-import { fmtDate, fmtPoints } from "@/lib/format";
+import { careerLoops } from "@/lib/core/field";
+import { fmtDate, fmtPoints, nPoints } from "@/lib/format";
 import { getTeam, layoutByRace, listDriversOfSource, listRaces, listSeasons, loadFacts, resolveSeason } from "@/services/data";
 import { getSnapshot, getTeamExtended, listBudgets, listCarParts, listExpertise, listFacilityHistory, listObjectives, listPowertrain, listSeasonPitStops, listTeamBalances } from "@/services/extended";
 import { seasonOverview, shortNames } from "@/services/views";
@@ -60,6 +63,7 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
   const standing = table.find((s) => s.key === id);
   const rival = standing && nextInTable(table, table.indexOf(standing));
   const gap = standing && rival ? standing.points - rival.points : null;
+  const loops = careerLoops(results, (r) => r.teamId === id, new Map(seasons.map((s) => [s.id, s.year])), season?.id ?? null, () => team.color);
   const dated = tab === "car" || tab === "money" || tab === "organisation";
 
   return (
@@ -75,10 +79,11 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
             {snapshot?.playerTeamId === id && <Badge>Yours</Badge>}
           </>
         }
+        field={loops.length > 0 && <FieldFigure loops={loops} label={`Races of ${team.name}`} reads={`One loop for each car in a race, clockwise by date: the better the finish, the larger. Bright: ${season?.year}. Broken: not classified.`} />}
         meta={[
           { label: `${season?.year ?? ""} championship`, value: standing ? `P${standing.position}` : null },
           { label: "Points", value: standing ? fmtPoints(standing.points) : null },
-          { label: gap != null && gap >= 0 ? "Lead" : rival ? `To P${rival.position}` : "", value: gap == null ? null : `${fmtPoints(Math.abs(gap))} points` },
+          { label: gap != null && gap >= 0 ? "Lead" : rival ? `To P${rival.position}` : "", value: gap == null ? null : `${nPoints(Math.abs(gap))}` },
           { label: "Nationality", value: team.nationality },
           { label: "State", value: dated && snapshot?.asOfDate ? fmtDate(snapshot.asOfDate) : null },
         ]}
@@ -86,6 +91,7 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
           <>
             <ButtonLink href={`/compare/teams?ids=${[id, rival?.key].filter(Boolean).join(",")}${season ? `&season=${season.id}` : ""}`}>Compare</ButtonLink>
             {season && <ButtonLink href={`/analysis?season=${season.id}&team=${id}`}>Analyse</ButtonLink>}
+            <CoreLink node={`team:${id}`} season={inView?.id} />
           </>
         }
       />

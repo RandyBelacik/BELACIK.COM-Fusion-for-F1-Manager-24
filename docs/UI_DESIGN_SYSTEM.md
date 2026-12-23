@@ -1,10 +1,13 @@
 # UI design system
 
-Direction since Build 0.1.131: **engineering workstation**. The application is the screen on the pit wall: petrol
-black, dense, where team colours carry the data, a white plate marks what is chosen and purple the best value. Its
-signature is the car: a technical drawing whose parts are controls, on the car page, the overview, the constructors page, the
-import and the opening of the public site. The documentation stays the printed classification sheet: paper, black type,
-tables. Titles and the slanted slab of a team take their angle and weight from the supplied wordmark.
+Direction since the redesign after Build 0.1.131: **a reactor in a dark room**. Fusion is taken by its word: the career
+is plasma held in a ring, every page is a console around it. Near-black with a violet cast, one hot colour (plasma pink) for what
+is chosen, linked or live, mono type for everything the machine says, wide Archivo for names and titles, square corners, corner
+ticks on panes. The signature is [the Core](CORE.md), which is also the opening of the public site. The atmosphere belongs to frame and
+labels; tables keep their contrast, alignment and team colours, because they are read for hours.
+
+It was asked for by the author with ten reference pictures (particle fields, plasma, annotated point clouds). What was taken from
+other work and what was avoided is under *Interaction patterns*.
 
 Earlier directions and their reviews are in `docs/archive/design/`; the technical choices with sizes and measurements in
 [FRONTEND_TECHNOLOGY.md](FRONTEND_TECHNOLOGY.md).
@@ -26,12 +29,12 @@ paper. The favicon (`src/app/icon.svg`) is a plain "F", a typographic placeholde
 
 | Surface | Where | Look |
 |---|---|---|
-| Application, dark (default) | `[data-shell="app"]` | Canvas #0B1114, panes #111A1F, headers and controls #1A262C, sunken #070B0D |
-| Application, light | `html[data-look="light"]` | The paper of the public site: canvas #F2F4F6, panes white. Not an inversion; every colour has its own light value |
-| Documentation, about | `app/(site)` | Light tokens |
-| Site header, landing hero and tour, footer | `data-theme="dark"` on a section | The dark tokens inside the light page |
+| Application, dark (default) | `[data-shell="app"]` | Canvas #07060A with a dotted floor, panes #0D0B12, headers and controls #18131F, sunken #040306 |
+| Application, light | `html[data-look="light"]` | The instrument bleached: bone paper #F1EEEA, black ink, black plates. Every colour has its own light value |
+| Public site | `app/(site)`, `data-theme="dark"` | The dark tokens, whatever the look of the application |
+| Season report, printouts | `app/(report)` | Light tokens |
 
-`lib/appearance.ts` holds look (dark, light, system), accent (five), density of tables and motion. A short script in the
+`lib/appearance.ts` holds look (dark, light, system), accent (six), density of tables and motion. A short script in the
 document head applies them before the first paint, so nothing flashes. The dark tokens sit inside `@media screen`, so
 printouts use the light values. Variables that are built from other variables (`--section`, `--row-hover`,
 `--matrix-base`, `--chevron`) are re-declared per surface, because a `var()` resolves where it is declared.
@@ -50,6 +53,7 @@ carried from page to page in the address (`lib/context.ts`), so a drill-down fro
 
 | Group | Pages |
 |---|---|
+| Core | The Core `/core`: the start after an import |
 | Championship | Overview `/dashboard`, Seasons `/seasons`, Calendar and results `/races`, Drivers `/drivers`, Constructors `/teams` |
 | Analysis | Analysis workspace `/analysis`, Qualifying `/qualifying`, Reliability `/reliability`, Compare drivers and constructors `/compare/*`, Career states `/career` |
 | Operations | Car engineering `/car`, Contracts and market, Finances, Car development, Facilities, Pit crews (`/paddock/*`) |
@@ -58,7 +62,7 @@ carried from page to page in the address (`lib/context.ts`), so a drill-down fro
 Detail pages (season, race, driver, constructor) open on a summary and keep the rest in tabs whose names are the
 question they answer. The tab is part of the address.
 
-Active item: elevated fill, full-strength text and a 2 px marker in the brand magenta on the left. Icons:
+Active item: a plate in the accent. Driver, constructor, race and season pages have a button that opens the same thing in the Core. Icons:
 lucide-react, 16 px, stroke 1.75, one distinct icon per page (they identify pages in the rail), never
 decorative.
 
@@ -66,33 +70,30 @@ decorative.
 
 | Token | Dark | Light | Use |
 |---|---|---|---|
-| `bg` / `bg-2` | #0B1114 / #070B0D | #F2F4F6 / #FFFFFF | Canvas / sunken |
-| `panel` / `elevated` / `selected` | #111A1F / #1A262C / #17343D | #FFFFFF / #EEF0F3 / #E3F0F5 | Panes / headers, controls, hover / selected rows |
-| `line` / `line-strong` / `control` | #24333B / #425660 / #708691 | #DDE1E6 / #C5CBD3 / #7F8894 | Hairlines / outlines / borders of inputs (3:1) |
-| `fg` / `fg-2` / `fg-3` | #EDF2F3 / #B7C4C9 / #93A4AC | #14181D / #4A5360 / #5F6875 | Text levels |
-| `plate` / `plate-ink` | #EDF2F3 / #0B1114 | #14181D / #FFFFFF | What is chosen: tab, segment, part, primary button. One per group |
-| `accent` | #58C7E0 (Ice) | #0D6F86 | Interaction only: links, focus, sliders. The visitor may choose Blue, Green, Amber or Coral |
+| `bg` / `bg-2` | #07060A / #040306 | #F1EEEA / #F8F6F3 | Canvas / sunken |
+| `panel` / `elevated` / `selected` | #0D0B12 / #18131F / #32101F | #FBFAF8 / #E9E5E0 / #F9DFE8 | Panes / headers, controls, hover / selected rows |
+| `line` / `line-strong` / `control` | #251E2E / #453A53 / #7F718F | #DCD6D0 / #BDB4AE / #83797C | Hairlines / outlines / borders of inputs |
+| `fg` / `fg-2` / `fg-3` | #F5EFF6 / #C6BBCB / #9D91A4 | #120E14 / #4A414B / #665C66 | Text levels |
+| `plate` / `plate-ink` | accent / #0A0508 | #120E14 / #FBFAF8 | What is chosen: tab, segment, part, primary button, page in the rail. One per group |
+| `accent` | #FF4A8D (Plasma) | #BF1650 | Links, focus, sliders, plates. The visitor may choose Cyan, Blue, Green, Amber or Coral |
 | `best` | #B9A3FF | #6A3FC8 | The single best value in a comparable set (`.best`) |
-| `brand` | #F04CC0 | #B5179E | "Fusion" in the wordmark and the active navigation marker, nothing else |
-| `pos` / `warn` / `neg` | #7CC47F / #E2A54A / #F2836F | #2F7A3A / #8F5A00 / #C2341F | Status only |
-| `heat-1` … `heat-5`, `div-*` | #18242A … #476672 | #E3F0F5 … #4B9DB6 | Shade of a value within its column; stronger = higher |
+| `brand` | #F04CC0 | #B5179E | "Fusion" in the wordmark, nothing else |
+| `pos` / `warn` / `neg` | #7CC47F / #FFB454 / #FF7350 | #27692F / #845200 / #B52F1B | Status only. Loss is orange-red, so that it is not taken for the accent |
+| `heat-1` … `heat-5`, `div-*` | #1D0E18 … #A9265D | #FBE9EF … #DB5F8A | Shade of a value within its column; stronger = higher |
 | `gold` / `silver` / `bronze` | #E3B341 / #C8D4E4 / #D6925F | darker equivalents | Medals as text and marks. Chips use `medal-1` to `medal-3`, the same metals in both looks under dark figures |
 
-Contrast is checked with axe-core on 37 addresses in both looks (see [TESTING.md](TESTING.md)). Radius: 2 px for controls,
-3 px for panes, 4 px for floating layers. Only menus and dialogs cast a shadow. The only gradients are the shading of the car.
+`tests/look.test.ts` computes the contrast of every text token on every surface of both looks (4.5:1 or more) and of every accent.
+Corners are square. Only menus and dialogs cast a shadow. Glow exists only where the reactor is drawn: the Core, its landing
+version and the ring in the head of a page; panes, buttons and tables have none.
 
 ## Typography
 
-**Archivo** (Google Fonts, variable, width axis 62–125, self-hosted by `next/font`) is the only text
-family; width is the hierarchy. Condensed (`.display`, `font-stretch: 78%`) for page titles, figures and
-headline numbers; normal width for UI and body. Page and panel titles (`h1`, `h2` with `.display`) use the heavy
-italic (weight 800), the cut of "BELACIK" in the brand lockup, so the application is recognisable without the image;
-figures stay upright. **JetBrains Mono** only for identifiers and timing
-values in dense analysis views: driver codes in the analysis workspace, file names, import ids. Tables show full
-names without codes; lap times and gaps use Archivo with tabular figures (`.num`). Sizes: 11 px
-(captions, column headers) · 12 · 13 (UI and table body) · 15 · 24–32 (titles, figures) · 52–96
-(landing headline). Labels and headers are sentence case; nothing is set in uppercase except data such
-as driver codes. Geist was dropped (and its npm package removed).
+**Archivo** (Google Fonts, variable, width axis 62–125, self-hosted by `next/font`) carries names, titles and text. Titles and
+headline names (`.display`) are wide and heavy, set upright; running text and table names use the normal width.
+**JetBrains Mono** is the voice of the machine: figures (`.num`, tabular), column headers, panel titles, tabs, segments, breadcrumbs,
+the console, identifiers. The heavy italic of the supplied lockup (`.brand-cut`) is kept for the wordmark alone. Sizes: 11 px
+(captions, column headers) · 12 · 13 (UI and table body) · 15 · 24–32 (titles, figures) · 52–96 (landing headline). Labels are
+sentence case; nothing is set in uppercase except data such as driver codes.
 
 ## Data presentation rules
 
@@ -162,14 +163,15 @@ measurable*, *Conversion unavailable*. There is no *Estimated value*, because no
 
 Motion confirms a change and is never needed to understand it: the plate slides to the chosen tab, parts leave along the axis they
 are mounted on (320 ms), a part of the outline is painted when its import stage has finished (240 ms), menus fade in
-(100 ms). Nothing loops except the mark of a running stage; nothing counts up. `prefers-reduced-motion` or *Motion: Off* removes it.
+(100 ms). Nothing loops except the mark of a running stage and the slow turn of the Core, which stops while
+something is in view; nothing counts up. `prefers-reduced-motion` or *Motion: Off* removes it.
 
 ## Earlier directions
 
 Build 0.1.16–0.1.19 used a light theme with values from Oracle JET 21.1.1 Redwood (warm greys, teal,
 Geist). Build 0.1.20 replaced it after the audit in `docs/archive/design/VISUAL_AUDIT.md`; the brand red
 was kept until Build 0.1.28 and then gave way to the magenta of the supplied lockup. Builds 0.1.20 to 0.1.99 used
-graphite panes with outlined controls.
+graphite panes with outlined controls, Build 0.1.131 petrol black with white plates and a teal accent.
 
 ## Versioning
 
@@ -183,6 +185,10 @@ Shown at the bottom of the application rail and in the site footer.
 |---|---|
 | `layout/app-shell` | Left rail (all pages, Data group, documentation, build number, shortcuts), top bar with breadcrumbs and search, mobile sheet. Only real routes (`layout/nav.ts`) |
 | `site/SiteTopBar`, `site/SitePublicFooter`, `site/DocsNav`, `site/prose` | Public site: paper header with "Open the app", dark three-column footer (product, documentation, project incl. GitHub and Instagram), documentation sidebar and text blocks |
+| `core/core-view`, `core/parts`, `core/console`, `core/gl`, `core/marks` | The Core: desk and keys, files and index, console, WebGL drawing, labels. See [CORE.md](CORE.md) |
+| `core/field-figure` | Ring in the head of driver, constructor, race and season pages: one loop per race, see [CORE.md](CORE.md) |
+| `layout/CoreLink`, `layout/Welcome` | Way into the Core from a page; what an empty workspace shows |
+| `site/HeroCore` | The reactor of the landing page, from the graph of the demo career |
 | `layout/PageHeader` | Title band: title, one line of scope, figures on the right, actions; tabs stand on its lower edge |
 | `layout/ProfileHero`, `FormChips` | Entity header for drivers and teams: slanted slab in the team colour, name, facts row; form as a row of positions (win in purple, retirement in red, no fills) |
 | `analysis/LinkedStandings` | Season page: drivers' standings table linked to the points chart (tick a row to draw it, hover a row to emphasise its line) |
@@ -231,8 +237,14 @@ controls without a function. The season results grid follows the convention of e
 tables, which the F1 Manager community tool DatabaseEditor also uses for its season review (used as
 inspiration only; no code taken).
 
-Keyboard: Ctrl/⌘+K or `/` search, `?` shortcuts list, `g` then o/s/r/d/t/a/p/c/i/h jumps to a section (h = documentation).
-Shortcuts are ignored while typing in a field and never use single letters without the `g` prefix, so
+The Core takes from the OSINT Framework that a large field is opened branch by branch, and from link-analysis tools such as Maltego
+that a thing is a node whose links are the evidence. Interfaces of films are mostly texture: numbers that mean nothing and motion
+that never stops. The rule against that is simple: **every point, line, label and number in Fusion is a stored record or is calculated
+from them**, and decoration is limited to frame, ticks and the dotted floor. The price is accepted by the author: the Core has to be learned.
+The manual (`help` in the console), a line under each formation and the ordinary pages keep the way in open.
+
+Keyboard: Ctrl/⌘+K or `/` search, `?` shortcuts list, `g` then f/o/s/r/d/t/a/p/c/i/h jumps to a section (f = Core, h = documentation).
+Shortcuts are ignored while typing in a field. Outside the Core they never use single letters without the `g` prefix, so
 they do not collide with screen-reader quick keys in browse mode.
 
 ## States

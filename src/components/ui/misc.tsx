@@ -22,7 +22,7 @@ export function EntityLink({ href, color, children, className, sub }: { href: st
 export function podiumChip(position: number | null | undefined): string | null {
   if (position == null || position > 3) return null;
   return clsx(
-    "chip num inline-grid h-5 min-w-5 place-items-center rounded-sm px-1 font-semibold leading-none text-[#0b1114]",
+    "chip num inline-grid h-5 min-w-5 place-items-center rounded-sm px-1 font-semibold leading-none text-[#0a0508]",
     position === 1 ? "bg-medal-1" : position === 2 ? "bg-medal-2" : "bg-medal-3",
   );
 }

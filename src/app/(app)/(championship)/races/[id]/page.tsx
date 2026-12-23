@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { BarRows } from "@/components/charts/rows";
+import { FieldFigure } from "@/components/core/field-figure";
+import { CoreLink } from "@/components/layout/core-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { RecordVisit } from "@/components/layout/record-visit";
 import { SeasonInView } from "@/components/layout/season-in-view";
@@ -18,6 +20,7 @@ import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { pickTab, Tabs, type TabItem } from "@/components/ui/tabs";
 import { driverStandings, raceGaps, standingsMovement } from "@/lib/analytics";
+import { raceLoops } from "@/lib/core/field";
 import { driverName, fmtDate, fmtSigned } from "@/lib/format";
 import { getDriversByIds, getRace, getRaceNeighbours, getRaceResults, getTeamsByIds, loadFacts } from "@/services/data";
 import { getRaceExtended } from "@/services/extended";
@@ -66,9 +69,11 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
             R{race.round} {race.name} {race.hasSprint && <Badge>Sprint weekend</Badge>} <FixtureBadge kind={found.sourceKind} />
           </span>
         }
+        field={main.length > 0 && <FieldFigure loops={raceLoops(main.map((r) => ({ key: r.driver.id, name: driverName(r.driver), color: r.team.color, grid: r.result.gridPosition, place: r.result.finishPosition })))} label={`Grid and finish of the ${race.name}`} reads="One loop for each car: around the ring the grid, from the front clockwise, and the better the finish, the larger. Bright: the podium. Broken: not classified." />}
         description={[circuit?.name, fmtDate(race.raceDate), laps ? `${laps} laps` : null].filter(Boolean).join(", ")}
         actions={
           <>
+            <CoreLink node={`race:${race.id}`} season={race.seasonId} />
             {nav.prev && (
               <ButtonLink href={`/races/${nav.prev.id}`} variant="ghost" aria-label={`R${nav.prev.round}, previous: ${nav.prev.name}`}>
                 <ChevronLeft className="size-4" /> R{nav.prev.round}

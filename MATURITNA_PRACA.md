@@ -601,35 +601,45 @@ o importe vypíše aj s príkladom jazdca.
 
 ### 2.4 User interface (UI) a správa dát
 
-**Stránky.** Aplikácia obsahuje prehľad sezóny, zoznam sezón, kalendár a výsledky pretekov (odstupy, postup zo štartu
+**Stránky.** Aplikácia sa začína obrazovkou *The Core*, ktorá zobrazuje celú kariéru ako jeden graf. Ďalej obsahuje prehľad sezóny, zoznam sezón, kalendár a výsledky pretekov (odstupy, postup zo štartu
 do cieľa, kvalifikácia po fázach, tréningy, zastávky rozložené na fázy), stránky jazdcov a tímov, analytický pracovný
 priestor, stránky *Qualifying* a *Reliability*, porovnania, sekciu *Operations* (inžiniersky pohľad na auto, zmluvy a trh jazdcov,
 financie, vývoj auta, budovy, posádky v boxoch) a správu dát. Mimo aplikácie je verejná úvodná stránka (`/`), dokumentácia (`/docs`)
 a stránka o projekte (`/about`). Pojem *kolo šampionátu* v ďalšom texte označuje poradie podujatia v sezóne, *kolo* bez
 prívlastku jeden okruh trate.
 
-**Informačná architektúra.** Navigácia je usporiadaná podľa úloh používateľa do skupín *Championship*, *Analysis*,
+**Informačná architektúra.** Navigácia je usporiadaná podľa úloh používateľa do skupín *Core*, *Championship*, *Analysis*,
 *Operations* a *Data*. V aplikácii je to stály ľavý panel so všetkými stránkami, podobne ako v nástroji Grafana [18]
 alebo v databázových klientoch; horná lišta ukazuje cestu, zvolenú kariéru a sezónu a vyhľadávanie. Zvolená sezóna sa
 prenáša v adrese, takže prechod zo šampionátu na tím, jazdca a konkrétne preteky zostáva v tej istej sezóne. Stránky
 s podrobnosťami sa začínajú súhrnom a ďalšie údaje majú na kartách. Navigácia je definovaná na jednom mieste
 (`src/components/layout/nav.ts`), z ktorého sa tvorí panel, mobilná ponuka, cesta aj vyhľadávanie.
 
-**Vizuálny štýl.** Dokumentácia je svetlá („papier“), samotná aplikácia je v predvolenom nastavení tmavá
-pracovná plocha, aby husté tabuľky a grafy pôsobili ako inžiniersky nástroj; používateľ môže zvoliť aj svetlý vzhľad. Verzie 0.1.16–0.1.19 boli celé
-svetlé s paletou prevzatou z témy Redwood (Oracle JET 21.1.1 [13]); verzia 0.1.20 ju po vizuálnom audite
-(`docs/archive/design/VISUAL_AUDIT.md`) nahradila súčasným riešením. Písmo Archivo sa používa
-v zúženom reze na nadpisy a čísla, v bežnom reze na text; číslice majú rovnakú šírku (tabuľkové číslice), aby
-boli stĺpce zarovnané. JetBrains Mono sa používa len na identifikátory. Kontrast každej farby textu voči každej tmavej
-ploche bol vypočítaný podľa WCAG 2.2 [14] a je najmenej 4,5 : 1. Farby majú pevné významy: zvýrazňovacia farba označuje len
-interaktívne prvky, biela plocha zvolenú položku, fialová len najlepšiu hodnotu v porovnávanej skupine (zvyklosť z časomiery F1), zlatá,
-strieborná a bronzová len 1. až 3. miesto. Panely nemajú tiene ani farebné prechody.
+**Vizuálny štýl.** Vzhľad vychádza z názvu projektu: kariéra je znázornená ako plazma vo fúznom reaktore a ostatné stránky pôsobia
+ako jeho ovládacie pulty. Aplikácia aj verejná stránka sú tmavé, s jednou výraznou ružovou farbou; používateľ môže v aplikácii zvoliť aj
+svetlý vzhľad a iný odtieň. Výrazné prvky sú obmedzené na rám, nadpisy a obrazovku *The Core*. Tabuľky a grafy zostávajú striedme,
+pretože slúžia na dlhé čítanie. Staršie vzhľady a ich hodnotenia sú v `docs/archive/design`. Písmo Archivo sa používa na názvy a
+text, neproporcionálne písmo JetBrains Mono na číslice, hlavičky stĺpcov a identifikátory, takže číslice sú v stĺpcoch zarovnané.
+Kontrast každej farby textu voči každej ploche v tmavom aj svetlom vzhľade počíta automatický test podľa WCAG 2.2 [14] a je najmenej
+4,5 : 1. Farby majú pevné významy: zvýrazňovacia farba označuje interaktívne a zvolené prvky, oranžovočervená stratu, fialová len
+najlepšiu hodnotu v porovnávanej skupine (zvyklosť z časomiery F1), zlatá, strieborná a bronzová len 1. až 3. miesto.
 
 **Vizuálna identita.** Produkt BELACIK.COM Fusion vystupuje pod značkou BELACIK.COM. Úvodná stránka a
 README repozitára používajú dodané logotypy (biely variant pre tmavé plochy, svetlý a tmavý variant README
 podľa farebnej témy GitHubu); v aplikácii je značka vysadená písmom, pretože logotyp by v úzkej lište bol
-nečitateľný. Názvy stránok a panelov preberajú z logotypu tučný šikmý rez a aktívnu položku navigácie označuje jeho
-purpurová farba.
+nečitateľný. Šikmý rez a purpurová farba logotypu patria len tomuto nápisu.
+
+**Obrazovka The Core.** Každá entita kariéry (sezóna, preteky, okruh, jazdec, tím, zamestnanec, návrh súčiastky) je uzol grafu a každý
+uložený riadok je záznam, ktorý uzly spája. Tie isté body možno usporiadať piatimi spôsobmi, v ktorých má poloha vždy určený
+význam, napríklad dátum po obvode prstenca alebo umiestnenie v cieli ako výšku. Ďalšia vrstva ukazuje polia uloženej hry a to, ktoré z nich
+aplikácia číta. Po výbere uzla sa otvorí jeho spis s väzbami a záznamami. Konzola odpovedá na otázky zapísané anglickými slovami
+(napríklad *most wins 2025*), pričom vždy uvedie, ako otázku pochopila. Otázku zodpovie celú, alebo ju odmietne a pomenuje slovo, ktorému nerozumie; nič nevynechá
+bez upozornenia. Nula sa uvedie len vtedy, ak existujú záznamy, v ktorých sa dalo počítať, inak hodnota chýba. Zistenia sú
+pravidlá nad uloženými záznamami a každé uvádza svoje pravidlo. Nejde o umelú inteligenciu ani o jazykový model: slová sa priraďujú k názvom,
+ukazovateľom a poliam podľa pevných pravidiel. Obraz sa kreslí technológiou WebGL 2 bez knižnice; bez nej zostáva dostupný zoznam, spisy
+aj konzola. Zámernou nevýhodou je, že obrazovku sa treba naučiť používať, preto obsahuje návod a všetky údaje sú dostupné
+aj na bežných stránkach. Stránky jazdca, tímu, pretekov a sezóny majú v záhlaví prstenec z vlastných výsledkov: každé preteky sú jedna
+slučka a lepšie umiestnenie ju zväčšuje, takže každý jazdec má vlastný tvar. Podrobnosti sú v [`docs/CORE.md`](docs/CORE.md).
 
 **Farby v grafoch.** Farby tímov sa v grafe použijú, len ak sa dajú od seba rozlíšiť: pre každú dvojicu sa
 počíta vzdialenosť v percepčnom farebnom priestore OKLab [19] (najmenej 15) a aj po simulácii protanopie a
@@ -695,7 +705,7 @@ poradie, výsledky podľa kôl šampionátu, tím hráča a poznámky o pôvode 
 
 **Stavy rozhrania.** Každá stránka má kostru pri načítaní v tvare stránky, prázdny stav s ďalším krokom a
 chybovú stránku s odkazmi späť do aplikácie. Import ukazuje skutočné kroky spracovania s nameraným časom, nie odhad v percentách;
-pri chybe pomenuje krok, v ktorom nastala, a do odoslania sa dá zrušiť. Animácie len potvrdzujú zmenu; ak má používateľ
+pri chybe pomenuje krok, v ktorom nastala, a do odoslania sa dá zrušiť. Animácie okrem pomalého otáčania obrazovky *The Core* len potvrdzujú zmenu; ak má používateľ
 v systéme zapnuté obmedzenie pohybu (`prefers-reduced-motion`), vypnú sa.
 
 **Správa dát.** Sekcia *Data* obsahuje import uloženej hry so správou o overení, históriu importov (počty
@@ -920,9 +930,10 @@ takže overujú aj obmedzenia a transakcie databázy (tabuľka 12).
 | Register polí | každý stĺpec čítaný adaptérom má záznam v registri, dátový slovník zodpovedá registru |
 | Vyhľadávanie | index vyhľadávania obsahuje len záznamy aktuálneho pracovného priestoru |
 | Parametre a zistenia | body v kole so šprintom, poradie po kole, odstupy len z časov kôl, medzery pri nedokončených pretekoch, kvartily, štatistiky za úsek (smerodajná odchýlka, zmena, trend), zistenia len nad minimálnou vzorkou |
+| The Core | čítanie otázok a odmietnutie nečitateľných, rozdiel medzi nulou a chýbajúcou hodnotou, zúženie na sezónu, okruh a tím, prstenec z výsledkov, spojenia medzi uzlami, zistenia len z dostatočného počtu záznamov, oddelenie pracovných priestorov |
 | Farby a najlepšia hodnota | rozlíšiteľnosť farieb tímov aj po simulácii porúch farebného videnia, rôzne farby pre kolegov z tímu, určenie najlepšej hodnoty pri zhode |
 
-Stav k 22. 12. 2026: **191 automatických testov prešlo**, z toho jeden na reálnej uloženej hre. Tento test sa spúšťa
+Stav k 23. 12. 2026: **242 automatických testov prešlo**, z toho jeden na reálnej uloženej hre. Tento test sa spúšťa
 len lokálne cez premennú prostredia `F1M24_SAMPLE_SAV`, pretože uložená hra sa považuje za súkromné údaje používateľa
 a do repozitára sa neukladá. Pri každej verzii sa okrem toho kontrolujú typy (`tsc`), štýl kódu (ESLint) a produkčné
 zostavenie a pred vydaním sa stránky skontrolujú v prehliadači skriptom Playwright (mimo repozitára).
@@ -991,7 +1002,7 @@ kariéry a zobrazí z nej overiteľné štatistiky. Tabuľka 14 sumarizuje splne
 | 3. Transakčný import s overením | splnený: schéma Zod, relačné kontroly, jedna transakcia, kontrola voči tabuľke šampionátu z hry |
 | 4. Štatistické ukazovatele | splnený: zdokumentované vzorce, rozlíšenie nameraných a vypočítaných hodnôt, chýbajúca hodnota nie je nula |
 | 5. Webové rozhranie | splnený: verejná aplikácia s analytickým pracovným priestorom, porovnaniami a prevádzkovými údajmi tímov |
-| 6. Oddelenie dát a testovanie | splnený: súkromné pracovné priestory, 191 automatických testov |
+| 6. Oddelenie dát a testovanie | splnený: súkromné pracovné priestory, 242 automatických testov |
 | 7. Strojové učenie a predikcie | čiastočne splnený: teória a návrh (1.6, 2.6, 2.7), implementácia zostáva na ďalší vývoj |
 
 Analýzou formátu sa zistilo, že uložená hra obsahuje komprimované databázy SQLite, z ktorých aplikácia číta

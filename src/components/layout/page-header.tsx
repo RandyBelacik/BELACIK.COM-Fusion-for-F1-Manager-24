@@ -6,10 +6,11 @@ export type MetaItem = { label: string; value: ReactNode };
  * Page head: a band across the pane with the title, what it covers, a few headline facts and actions. Tabs that follow
  * join the band. Explanations belong in /docs.
  */
-export function PageHeader({ title, description, actions, meta }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; meta?: MetaItem[] }) {
+export function PageHeader({ title, description, actions, meta, field }: { /** Its shape in the Core. */ field?: ReactNode; title: ReactNode; description?: ReactNode; actions?: ReactNode; meta?: MetaItem[] }) {
   return (
     <header className="page-band">
-      <div className="min-w-0">
+      {field}
+      <div className={field ? "min-w-0 basis-full" : "min-w-0"}>
         <h1 className="display text-[28px] leading-8 text-fg sm:text-[32px] sm:leading-9">{title}</h1>
         {description && <p className="mt-0.5 text-[13px] leading-5 text-fg-3">{description}</p>}
       </div>

@@ -3,7 +3,7 @@
  * small script before the first paint, so a reload never flashes the other look and no page has to be dynamic.
  */
 export type Look = "dark" | "light" | "system";
-export type Accent = "ice" | "green" | "amber" | "coral" | "blue";
+export type Accent = "plasma" | "cyan" | "green" | "amber" | "coral" | "blue";
 export type Density = "compact" | "default" | "comfortable";
 export type Motion = "system" | "off";
 export type Appearance = { look: Look; accent: Accent; motion: Motion };
@@ -11,11 +11,12 @@ export type Appearance = { look: Look; accent: Accent; motion: Motion };
 export const APPEARANCE_KEY = "fusion:appearance";
 /** Row height of every table. Shared with the button in the table toolbar. */
 export const DENSITY_KEY = "grid:density";
-export const DEFAULT_APPEARANCE: Appearance = { look: "dark", accent: "ice", motion: "system" };
+export const DEFAULT_APPEARANCE: Appearance = { look: "dark", accent: "plasma", motion: "system" };
 
 export const LOOKS: Look[] = ["dark", "light", "system"];
 export const ACCENTS: { id: Accent; label: string; dark: string; light: string }[] = [
-  { id: "ice", label: "Ice", dark: "#58c7e0", light: "#0d6f86" },
+  { id: "plasma", label: "Plasma", dark: "#ff4a8d", light: "#bf1650" },
+  { id: "cyan", label: "Cyan", dark: "#58c7e0", light: "#0d6f86" },
   { id: "blue", label: "Blue", dark: "#82b1ff", light: "#1f5fc4" },
   { id: "green", label: "Green", dark: "#6fcf83", light: "#23743a" },
   { id: "amber", label: "Amber", dark: "#f0b34a", light: "#8a5a00" },
@@ -49,7 +50,7 @@ export function applyAppearance(appearanceKey: string, densityKey: string) {
   const h = document.documentElement;
   const light = a.look === "light" || (a.look === "system" && matchMedia("(prefers-color-scheme: light)").matches);
   h.dataset.look = light ? "light" : "dark";
-  if (["green", "amber", "coral", "blue"].includes(a.accent)) h.dataset.accent = a.accent;
+  if (["cyan", "green", "amber", "coral", "blue"].includes(a.accent)) h.dataset.accent = a.accent;
   else delete h.dataset.accent;
   if (a.motion === "off") h.dataset.motion = "off";
   else delete h.dataset.motion;

@@ -113,6 +113,17 @@ The sentences on the car page are written for Fusion; no text, picture or model 
 Listed with the decisions in [FRONTEND_TECHNOLOGY.md](FRONTEND_TECHNOLOGY.md). One reference named by the author,
 hycaffe.sk, refused automated access and could not be studied.
 
+## The Core and the look around it (read 2026-12-23)
+
+| Source | Used for |
+|---|---|
+| Description of the OSINT Framework explorer (https://osintframework.com), https://www.greptile.com/grepository/lockfale/osint-framework/docs/public-osint-explorer-ui | A large field opened branch by branch; the index of the Core |
+| Bellingcat toolkit, Maltego, https://bellingcat.gitbook.io/toolkit/more/all-tools/maltego | Link analysis: things as nodes, links as evidence |
+| cosmos.gl, https://github.com/cosmosgl/graph | How large graphs are drawn on the graphics processor; not used, because a force layout gives positions without meaning |
+| The Godfather of FUI, https://riagenic.com/blog/the-godfather-of-fui and Built In, sci-fi UI, https://builtin.com/articles/sci-fi-ui | Interfaces of films, and why most of them would not work as tools |
+
+Ten pictures supplied by the author served as reference for form and colour. None of them is part of the repository.
+
 ## Still to research
 
 Normal forms (a database textbook), sports statistics literature beyond the above.

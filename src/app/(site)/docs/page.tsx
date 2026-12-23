@@ -46,7 +46,11 @@ export default function DocsIndexPage() {
       </DocSection>
       <DocSection title="4. Read the career">
         <p>
-          Championship, Analysis, Operations and Data are in the rail on the left. The season you choose at the top applies to every page. Follow a name to go deeper: championship, constructor, driver, race, session. Press <code>Ctrl K</code> to
+          After an import you stand in <Link href="/core" className="link">the Core</Link>: every record of the career as one body. Click a point to open its file, follow a link to the next, or ask the console a question such as <code>most wins 2025</code>.
+          Type <code>help</code> there for the manual. It takes some learning; everything in it is also on the ordinary pages.
+        </p>
+        <p>
+          Core, Championship, Analysis, Operations and Data are in the rail on the left. The season you choose at the top applies to every page. Follow a name to go deeper: championship, constructor, driver, race, session. Press <code>Ctrl K</code> to
           search and <code>?</code> for keyboard shortcuts.
         </p>
         <p>

@@ -31,6 +31,8 @@
 | Grid penalties are not shown | The save lists them with team, car and reason, but without the race, so they cannot be put next to a grid. The Data explorer shows the table |
 | 14 sponsor targets contradict the finish | In four races of the two careers examined the game counted a target as met although the car finished lower or retired. They are shown as stored and marked |
 | The game's own season records can differ from totals of the results | They are shown apart and labelled; which sessions the game counts is not fully known |
+| The console of the Core understands a fixed set of English words | It matches words to names, measures and fields and refuses the rest. There is no language model behind it |
+| Distance between points inside a cluster of the Core has no meaning | Points of the same place and day are spread so that they do not cover each other. Values are in the files, not in the picture |
 | No predictions, no machine learning | Planned (thesis 2.6, 2.7) |
 
 ## Operation
@@ -44,5 +46,7 @@
 | Statistics are calculated on every request | Fast enough for the careers tested; a very long career may need stored aggregates |
 | Charts made of rows have fewer settings than drawn ones | Colour, size of marks, row height and text size; they have no axes to switch off |
 | Exported pictures follow the browser | Text is placed by the browser that exports, so two browsers can differ by a pixel |
+| The picture of the Core needs WebGL 2 and a graphics processor | On a slow device resolution and glow are reduced; without WebGL 2 the index, files and console remain |
+| The Core loads the whole career at once | About 0.4 MB compressed for the largest career tested; a career of many more seasons would need loading in parts |
 | No automated browser tests in CI | Browser checks are scripted but started by hand |
 | Appearance, looks of charts, own colours, grid columns, density and recent pages are kept per browser | There are no accounts to keep them in |

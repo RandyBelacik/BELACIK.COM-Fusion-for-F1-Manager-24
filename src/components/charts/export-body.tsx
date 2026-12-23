@@ -67,7 +67,7 @@ export function ExportBody({ title, draw, table, defaultGround }: ExportProps) {
               {GROUNDS.map((g) => (
                 <label key={g.id} className={clsx("flex cursor-pointer items-center gap-2 rounded-sm px-1.5 py-1 hover:bg-elevated", picked === g.id && "bg-elevated")}>
                   <input type="radio" name={`ground-${title}`} checked={picked === g.id} onChange={() => setGround(g.id)} className="size-3.5 accent-accent" />
-                  <span aria-hidden className={clsx("size-4 rounded-sm border border-line-strong", g.id.startsWith("clear") && "checker")} style={g.id === "dark" ? { background: "#0b1114" } : g.id === "light" ? { background: "#fff" } : undefined} />
+                  <span aria-hidden className={clsx("size-4 rounded-sm border border-line-strong", g.id.startsWith("clear") && "checker")} style={g.id === "dark" ? { background: "#07060a" } : g.id === "light" ? { background: "#fff" } : undefined} />
                   {g.label}
                 </label>
               ))}

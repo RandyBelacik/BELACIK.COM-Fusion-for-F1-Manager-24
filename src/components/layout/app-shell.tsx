@@ -46,11 +46,10 @@ function RailItem({ link, pathname, onNavigate, muted, to = same }: { link: NavL
         title={link.description ? `${link.label}: ${link.description}` : link.label}
         className={clsx(
           "relative flex h-9 items-center gap-2.5 lg:h-7 [@media(max-height:960px)]:lg:h-6.5 rounded-sm px-2.5 text-[13px] transition-colors duration-100",
-          here ? "bg-elevated font-medium text-fg" : muted ? "text-fg-3 opacity-60 hover:bg-elevated/60 hover:text-fg-2 hover:opacity-100" : "text-fg-2 hover:bg-elevated/60 hover:text-fg",
+          here ? "bg-plate font-semibold text-plate-ink" : muted ? "text-fg-3 hover:bg-elevated/60 hover:text-fg-2" : "text-fg-2 hover:bg-elevated/60 hover:text-fg",
         )}
       >
-        {here && <span aria-hidden className="absolute inset-y-1.5 left-0 w-[2px] rounded-full bg-brand" />}
-        <Icon aria-hidden className={clsx("size-4 shrink-0", here ? "text-fg" : "text-fg-3")} strokeWidth={1.75} />
+        <Icon aria-hidden className={clsx("size-4 shrink-0", here ? "" : "text-fg-3", muted && !here && "opacity-50")} strokeWidth={1.75} />
         <span className="truncate lg:max-xl:sr-only">{link.label}</span>
         <PendingHint />
       </Link>
@@ -61,7 +60,7 @@ function RailItem({ link, pathname, onNavigate, muted, to = same }: { link: NavL
 function RailGroup({ group, pathname, onNavigate, muted, to }: { group: NavGroup; pathname: string; onNavigate?: () => void; muted?: boolean; to?: ToHref }) {
   return (
     <div className="mt-3 first:mt-0 lg:max-xl:border-t lg:max-xl:border-line lg:max-xl:pt-3 lg:max-xl:first:border-0 lg:max-xl:first:pt-0">
-      <div className="flex items-baseline justify-between gap-2 px-2.5 pb-1 text-xs font-medium text-fg-3 lg:max-xl:sr-only">
+      <div className="flex items-baseline justify-between gap-2 px-2.5 mono pb-1 text-[11px] text-fg-3 lg:max-xl:sr-only">
         {group.label}
         {muted && <span className="font-normal">Needs a real save</span>}
       </div>
@@ -108,7 +107,7 @@ export function AppRailView({ pathname, ops, to }: { pathname: string; ops?: boo
   return (
     <aside aria-label="Menu" className="sticky top-0 hidden h-dvh w-[52px] shrink-0 flex-col xl:w-[232px] border-r border-line bg-band lg:flex">
       <div className="flex h-11 shrink-0 items-center border-b border-line px-4">
-        <Link href="/dashboard" className="hidden xl:block">
+        <Link href="/core" className="hidden xl:block">
           <Wordmark compact />
         </Link>
       </div>
@@ -128,7 +127,7 @@ function Crumbs({ pathname, to = same }: { pathname: string; to?: ToHref }) {
   if (!crumbs.length) return null;
   return (
     <nav aria-label="Breadcrumb" className="min-w-0">
-      <ol className="flex min-w-0 items-center text-[13px]">
+      <ol className="mono flex min-w-0 items-center text-xs">
         {crumbs.map((c, i) => {
           const last = i === crumbs.length - 1;
           return (
@@ -182,7 +181,7 @@ export function AppTopBarView({ pathname, ops, context, to }: { pathname: string
         >
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
-        <Link href="/dashboard" className="shrink-0 xl:hidden">
+        <Link href="/core" className="shrink-0 xl:hidden">
           <Wordmark compact />
         </Link>
         <div className="hidden min-w-0 flex-1 md:block">

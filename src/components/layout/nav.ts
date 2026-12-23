@@ -1,5 +1,6 @@
 import {
   Activity,
+  Atom,
   BookOpen,
   Building2,
   CalendarRange,
@@ -40,6 +41,12 @@ export type NavGroup = {
  * command menu. Only routes that exist are listed. Two levels at most: group, then page.
  */
 export const APP_NAV: NavGroup[] = [
+  {
+    id: "core",
+    label: "Core",
+    match: ["/core"],
+    children: [{ href: "/core", label: "The Core", icon: Atom, description: "Every record of the career as one living graph, with a console that answers questions", keywords: "brain graph network reactor explore connections links ask question console query everything map 3d" }],
+  },
   {
     id: "championship",
     label: "Championship",

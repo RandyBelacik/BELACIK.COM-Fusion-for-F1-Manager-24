@@ -4,6 +4,41 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## The Core, and a new look (Build 0.1.156)
+
+Added
+- **The Core**: a whole career as one living body of its records, drawn with WebGL 2. Every point is a stored row.
+- Five formations of the same records: Reactor, Vortex, Cortex, Helix and Archive, each with a written meaning of position.
+- A console that answers questions from the records, such as `most wins 2025`, `slowest pit stop` or `results grid>10 position<=3`,
+  and always says how it read them. It works by rules; no language model takes part.
+- Head to head of any two drivers or constructors, and the shortest chain of records between any two things, typed in the console.
+- A file for every season, race, circuit, driver, constructor, staff member, part design and table: facts, links and records.
+- Findings: rules that point out what stands out in a career, each with its rule and the records behind it.
+- Archive formation: every field of the save by subject, and whether Fusion reads it.
+- Replay of a career along a timeline.
+- Count of the things opened, and *Drift* to one that was not.
+- Way into the Core from driver, constructor, race and season pages and from the overview, and questions passed on from search.
+- Landing page opens with a running reactor of the demo career and shows what the console can be asked.
+- Ring in the head of every driver, constructor, race and season page: one loop per race, drawn from its own results, so that
+  each has a shape of its own.
+- Accent *Plasma*, now the first choice; *Cyan* takes the place of *Ice*.
+
+Changed
+- New look of the whole application and of the public site: violet black, plasma pink, square corners, corner ticks and mono figures.
+- Light look: bone paper with black ink and black plates instead of blue-grey.
+- Chosen items are plates in the accent, also in the rail.
+- After an import, and from the private link, the application opens in the Core.
+- Colours of values on the car run from blue to plasma pink, and loss is orange-red, so that it is not taken for the accent.
+- An empty workspace explains what to do in one screen, shared by the Core and the overview.
+
+Fixed
+- On a screen 1440 px wide the points column of the drivers list and the last column of the facilities were cut off.
+- Money of a constructor and ability of a driver left large empty areas beside short panels.
+- "1 points" now reads "1 point".
+- On a phone the state of the career pushed some pages 16 px too wide.
+- Links in dense tables and the definition buttons of the analysis workspace were less than 24 px high.
+- Quiet entries of the rail were too faint to read.
+
 ## Car engineering, own charts and a new look (Build 0.1.131)
 
 Added

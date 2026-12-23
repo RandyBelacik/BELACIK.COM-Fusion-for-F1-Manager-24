@@ -29,7 +29,7 @@ export function SeasonStrip({ ov }: { ov: SeasonOverview }) {
                   {race.round}
                   {race.hasSprint && <span title="Sprint weekend">S</span>}
                 </span>
-                <span className={clsx("display truncate pb-1 text-[14px] font-bold leading-4", win && "text-fg")}>{driver ? driverCode(driver) : race.id === next ? "Next" : race.completed ? "—" : ""}</span>
+                <span className={clsx("display truncate pb-1 text-[13px] font-bold leading-4 [font-stretch:92%]", win && "text-fg")}>{driver ? driverCode(driver) : race.id === next ? "Next" : race.completed ? "—" : ""}</span>
                 <span className="sr-only">
                   {race.name}
                   {driver && `, won by ${driver.lastName}`}

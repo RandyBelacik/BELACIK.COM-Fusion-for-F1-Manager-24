@@ -41,10 +41,11 @@ Without `DATABASE_URL`, the app and scripts use PGlite in `./.data/pglite` (sing
 ## Layout
 
 ```
-src/app/            (site)/ landing, docs, about; (app)/ (championship) (analysis) drivers teams car paddock/* data/* settings; (report)/ printable report; api/search
-src/components/     layout/, ui/, tables/, charts/, car/, appearance/, driver/ team/ race/ (one view per tab), explorer/, data/, report/
+src/app/            (site)/ landing, docs, about; (app)/ core (championship) (analysis) drivers teams car paddock/* data/* settings; (report)/ printable report; api/search
+src/components/     layout/, ui/, tables/, charts/, car/, core/, appearance/, driver/ team/ race/ (one view per tab), explorer/, data/, report/
 src/services/       server-only data access + view models (UI never queries the DB directly)
 src/lib/analytics/  pure metric functions (single source of truth for definitions)
+src/lib/core/       the Core: graph model, layout, findings, console
 src/lib/format/     formatting; missing values render as "—"
 src/ingestion/      canonical model (Zod), adapters/, career.ts (identity, snapshots), persist*.ts, import-service.ts,
                     registry/ (field meanings, lineage, coverage), raw/ (profile, explorer), browser/ (workers, IndexedDB)
@@ -107,14 +108,20 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
   `public/brand/belacik-com-light.png` (site footer); README uses the theme pair in `docs/assets/brand/` with the
   `#gh-light-mode-only` / `#gh-dark-mode-only` URL fragments (they follow the GitHub theme setting; `<picture>` with
   `prefers-color-scheme` showed the wrong variant for a light GitHub theme). Never recolour, crop or redraw them, and never place the white lockups on paper. Inside the app the
-  brand stays the name in type (`layout/Wordmark`), because the lockup is unreadable at rail size. Petrol-black application by default,
-  light or system by choice (`data-look` on `<html>`, set before the first paint, `lib/appearance.ts`); light paper docs, dark landing hero and
-  header; tokens in `globals.css` (dark values re-declare derived variables such as `--section`, `--matrix-base`). Chosen items are white plates (`plate`). Archivo (condensed `.display` for titles and figures) and
-  JetBrains Mono only for identifiers. 1 px borders, no gradients/glass/glows/shadows on panels (the brand lockup's own gradient is artwork, not a UI style), one teal accent,
-  brand magenta (from the lockup) only for "Fusion" in the wordmark and the active nav marker; `h1`/`h2` titles in Archivo 800 italic, the lockup's cut. Purple (`.best`, `lib/analytics/best.ts`) only for
+  brand stays the name in type (`layout/Wordmark`), because the lockup is unreadable at rail size.
+- Look ("a reactor in a dark room", asked for by the owner): violet-black application and public site, plasma pink accent, orange-red for
+  loss; light look = the same bleached to bone and black (`data-look` on `<html>`, set before the first paint, `lib/appearance.ts`). Tokens in
+  `globals.css` (dark values re-declare derived variables such as `--section`, `--matrix-base`); the same hex values stand in
+  `charts/theme.ts` and `core/marks.ts`, and `tests/look.test.ts` checks both and the contrast. Square corners, 1 px borders, corner ticks
+  on panes; glow only in the drawing of the Core, no gradients/glass/shadows on panels. Chosen items are plates in the accent (`plate`).
+  Archivo wide and heavy (`.display`) for names and titles, JetBrains Mono for figures (`.num`), column headers, panel titles, tabs and
+  identifiers. The lockup's heavy italic (`.brand-cut`) and the magenta belong to the wordmark. Purple (`.best`, `lib/analytics/best.ts`) only for
   the best value of a comparable set; P1–P3 use medal chips (`podiumChip()`). Icons: lucide, 16 px, stroke 1.75, never decorative.
-  Motion only confirms a change (tabs, menus, exploded view, finished import stage); off under reduced motion or by setting. Inputs/selects use `.field`. See docs/UI_DESIGN_SYSTEM.md
-  and docs/archive/ (audits and studies of earlier builds).
+  Motion confirms a change, except the slow turn of the Core; off under reduced motion or by setting. Inputs/selects use `.field`. See
+  docs/UI_DESIGN_SYSTEM.md and docs/archive/ (audits and studies of earlier builds).
+- The Core (`app/(app)/core`, `components/core`, `lib/core`, `services/core.ts`, docs/CORE.md): the start of the application. Every point is a stored
+  record; position has a written meaning per formation; a finding states its rule and records; the console refuses what it cannot
+  read and says how it read a line. No language model. The canvas is never the only way to something (index, files and console as text).
 - Route groups: `app/(site)` = public landing, `/docs/*`, `/about` (own header/footer, static, no DB); `app/(app)` = the
   application with a left rail and breadcrumb top bar (`layout/app-shell.tsx`, no footer). Nav lives only in
   `components/layout/nav.ts` (`APP_NAV`, `DATA_NAV`, `SITE_NAV`): rail, mobile sheet, breadcrumbs and command menu

@@ -64,7 +64,7 @@ export async function RaceBrief({ race, circuit, season, sourceId }: { race: Fou
               {podium[0]?.gridPosition != null && `, won from P${podium[0].gridPosition}`}
             </span>
             {podium.map((p) => (
-              <span key={p.driverId} className={p.finishPosition === 1 ? "brand-cut block truncate text-[24px] leading-8" : "flex items-baseline gap-2 text-[13px] leading-6"}>
+              <span key={p.driverId} className={p.finishPosition === 1 ? "display block truncate text-[22px] font-extrabold leading-8" : "flex items-baseline gap-2 text-[13px] leading-6"}>
                 {p.finishPosition !== 1 && <span className="num w-5 text-xs text-fg-3">P{p.finishPosition}</span>}
                 <span className="truncate">{driver.get(p.driverId)?.lastName}</span>
               </span>

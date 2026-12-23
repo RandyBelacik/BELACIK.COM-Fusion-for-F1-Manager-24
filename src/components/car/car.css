@@ -4,24 +4,24 @@
  */
 @layer components {
 .car, .car .car-part {
-  --car-body: color-mix(in oklab, var(--car-base, #7c8b94) 86%, #14181d);
-  --car-body-hi: color-mix(in oklab, var(--car-base, #7c8b94) 76%, #fff);
-  --car-body-lo: color-mix(in oklab, var(--car-base, #7c8b94) 46%, #0c0f13);
+  --car-body: color-mix(in oklab, var(--car-base, #8a7f92) 86%, #16121a);
+  --car-body-hi: color-mix(in oklab, var(--car-base, #8a7f92) 76%, #fff);
+  --car-body-lo: color-mix(in oklab, var(--car-base, #8a7f92) 46%, #0d0a10);
 }
 .car {
-  --car-ink: #0a0d11;
-  --car-accent: #0f1317;
-  --car-carbon: #1a1f26;
-  --car-carbon-hi: #232a33;
-  --car-edge: #8a96a5;
+  --car-ink: #0a070c;
+  --car-accent: #110d15;
+  --car-carbon: #1e1926;
+  --car-carbon-hi: #292233;
+  --car-edge: #9388a0;
   display: block;
   overflow: visible;
 }
 /* A part that shows a value: carbon, metal and cells take the colour as well, so a floor reads like a wing. */
 .car .car-part.is-tinted {
-  --car-carbon: color-mix(in oklab, var(--car-base) 46%, #0c0f13);
-  --car-carbon-hi: color-mix(in oklab, var(--car-base) 62%, #0c0f13);
-  --car-accent: color-mix(in oklab, var(--car-base) 60%, #0c0f13);
+  --car-carbon: color-mix(in oklab, var(--car-base) 46%, #0d0a10);
+  --car-carbon-hi: color-mix(in oklab, var(--car-base) 62%, #0d0a10);
+  --car-accent: color-mix(in oklab, var(--car-base) 60%, #0d0a10);
 }
 /* A gradient takes its colours where it is defined, not where it is used: a part that shows a value is filled flat. */
 .car .is-tinted [fill^="url("]:not([fill$="podx)"]) { fill: var(--car-body); }
@@ -59,26 +59,26 @@
 .car .car-hair { stroke: #000; stroke-opacity: 0.55; stroke-width: 1; fill: none; }
 .car .car-crease { stroke: #fff; stroke-opacity: 0.35; stroke-width: 1.2; fill: none; }
 .car .car-spine { stroke: var(--car-ink); stroke-opacity: 0.6; stroke-width: 2.4; fill: none; }
-.car .car-dark { fill: #07090c; stroke: var(--car-edge); stroke-opacity: 0.5; stroke-width: 0.8; }
+.car .car-dark { fill: #070509; stroke: var(--car-edge); stroke-opacity: 0.5; stroke-width: 0.8; }
 .car .car-fin { fill: var(--car-carbon-hi); stroke: var(--car-edge); stroke-opacity: 0.8; stroke-width: 0.9; }
 .car .car-carbon-solid { fill: var(--car-carbon-hi); stroke: var(--car-edge); stroke-opacity: 0.6; stroke-width: 0.8; }
-.car .car-arm { fill: #2c343e; stroke: var(--car-edge); stroke-width: 0.8; stroke-opacity: 0.8; }
-.car .car-arm-hi { fill: #46515e; }
-.car .car-arm-line { stroke: #6c7787; stroke-width: 4; fill: none; }
-.car .car-tyre { fill: #0e1115; stroke: #56606d; stroke-width: 1; }
-.car .car-tread { fill: #1a1e24; }
+.car .car-arm { fill: #332b3d; stroke: var(--car-edge); stroke-width: 0.8; stroke-opacity: 0.8; }
+.car .car-arm-hi { fill: #51465d; }
+.car .car-arm-line { stroke: #786c86; stroke-width: 4; fill: none; }
+.car .car-tyre { fill: #100d13; stroke: #61566d; stroke-width: 1; }
+.car .car-tread { fill: #1e1a24; }
 .car .car-tyre-mark { stroke: #e3b341; stroke-opacity: 0.85; stroke-width: 1.6; fill: none; }
-.car .car-rim { fill: #2a313b; stroke: #56606d; }
-.car .car-metal { fill: #59636f; stroke: #aab4c0; stroke-width: 0.9; stroke-opacity: 0.7; }
-.car .car-metal-hi { fill: #7a8592; stroke: #c5cbd3; stroke-width: 0.9; stroke-opacity: 0.7; }
+.car .car-rim { fill: #312a3b; stroke: #61566d; }
+.car .car-metal { fill: #645a70; stroke: #b6abc0; stroke-width: 0.9; stroke-opacity: 0.7; }
+.car .car-metal-hi { fill: #857a92; stroke: #cdc5d3; stroke-width: 0.9; stroke-opacity: 0.7; }
 .car .car-cell { fill: #8a5a12; stroke: #e2a54a; stroke-width: 1; }
 .car .car-cell-in { fill: #c98a2e; }
 .car .car-cable { stroke: #e2843a; stroke-width: 3; fill: none; }
 .car .car-pipe { stroke: #a8876a; stroke-width: 5; fill: none; }
 .car .car-pipe-wide { stroke-width: 9; }
-.car .car-shaft { stroke: #8b97a6; stroke-width: 4; fill: none; }
-.car .car-halo { stroke: #0a0d11; stroke-width: 9; fill: none; }
-.car .car-halo-hi { stroke: #56606d; stroke-width: 2.5; fill: none; }
+.car .car-shaft { stroke: #978ba6; stroke-width: 4; fill: none; }
+.car .car-halo { stroke: #0a070c; stroke-width: 9; fill: none; }
+.car .car-halo-hi { stroke: #61566d; stroke-width: 2.5; fill: none; }
 .car .car-plank { stroke: #8e6a3f; stroke-width: 3; }
 .car .car-accent-line { stroke: var(--car-base); stroke-width: 5; fill: none; }
 

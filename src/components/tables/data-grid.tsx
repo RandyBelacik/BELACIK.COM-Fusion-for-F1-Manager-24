@@ -259,7 +259,7 @@ export function DataGrid<R>({
         <PanelHeading
           title={heading.title}
           subtitle={heading.subtitle}
-          level={level}
+         
           actions={
             <>
               {heading.actions}

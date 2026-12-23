@@ -5,7 +5,7 @@ import { StatTable, type StatCell } from "@/components/tables/stat-table";
 import { Panel } from "@/components/ui/panel";
 import { bothCars, decisiveRounds, leadDriverShare, mean, medianGap, nextInTable, pitStopSummary, pointsGap, pointsShare, qualifyingTrend, retirementRate, teamRaceGap, type PitStopFact, type ResultFact, type SwingSide } from "@/lib/analytics";
 import { teamColor } from "@/lib/color";
-import { fmtNumber, fmtPercent, fmtPoints, fmtSigned } from "@/lib/format";
+import { fmtNumber, fmtPercent, fmtPoints, fmtSigned, nPoints } from "@/lib/format";
 import type { SeasonOverview } from "@/services/views";
 
 /** One season of a constructor: where it stands against the field and why, who scored, and both cars in every round. */
@@ -161,7 +161,7 @@ function Field({ teamId, ov, seasonId, stops }: { teamId: number; ov: SeasonOver
   });
   // The largest parts of the gap first: a low rank in a metric that costs no points is not the headline.
   const gap = rival && pointsGap(teamId, rival.key, results);
-  const lead = gap && gap.total !== 0 ? `${fmtPoints(Math.abs(gap.total))} points ${gap.total > 0 ? "ahead of" : "behind"} P${rival!.position}: ${gap.parts.filter((p) => p.own !== p.rival).sort((a, b) => Math.sign(gap.total) * (b.own - b.rival - (a.own - a.rival))).map((p) => `${PART[p.part].toLowerCase().replace(" of each race", "")} ${signed(p.own - p.rival)}`).join(", ")}.` : undefined;
+  const lead = gap && gap.total !== 0 ? `${nPoints(Math.abs(gap.total))} ${gap.total > 0 ? "ahead of" : "behind"} P${rival!.position}: ${gap.parts.filter((p) => p.own !== p.rival).sort((a, b) => Math.sign(gap.total) * (b.own - b.rival - (a.own - a.rival))).map((p) => `${PART[p.part].toLowerCase().replace(" of each race", "")} ${signed(p.own - p.rival)}`).join(", ")}.` : undefined;
   const one = (v: number) => fmtNumber(v, 1);
   const pct = (v: number) => `${fmtSigned(v, 2)} %`;
   return (

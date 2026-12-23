@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { loadFixtureAction } from "@/app/(app)/data/actions";
+import { HeroCore } from "@/components/site/hero-core";
 import { HeroCar } from "@/components/site/hero-car";
 import { INSTAGRAM_URL, REPO_URL, THESIS_URL } from "@/components/site/links";
 import { Tour, type TourStop } from "@/components/site/tour";
@@ -33,7 +34,7 @@ export const metadata: Metadata = {
 };
 
 /*
- * Landing page: the car of the engineering page as the opening, then the product in captures, then paper and tables.
+ * Landing page: the Core on the demo career as the opening, what it can be asked, the car, then the product in captures.
  * Every picture is an unedited capture (or a chart export) made by scripts/capture-screens.ts from the fictional demo
  * career; the manifest holds its build.
  */
@@ -71,6 +72,14 @@ const SHEET: { area: string; contents: string; kept: Kept; open: [string, string
   { area: "Laps, sectors, telemetry", contents: "The tables for laps and sectors exist but hold no rows; no telemetry was found", kept: "Empty", open: [] },
 ];
 
+const ASK: [string, string][] = [
+  ["most wins", "A ranking over the whole career, with every win behind it"],
+  ["spending by team", "Sums and counts, grouped by constructor, driver, race or season"],
+  ["slowest pit stop", "One record, and the race, crew and driver it belongs to"],
+  ["results grid>10 position<=3", "An exact query over the fields of a kind of record"],
+  ["fields meaning~tyre", "What the save itself holds, field by field"],
+];
+
 const PRIVACY: [string, string][] = [
   ["The save file", "On your device. The Data explorer keeps a copy in this browser only if you ask it to."],
   ["The extracted career", "In our database, in a workspace opened by your private link."],
@@ -82,13 +91,13 @@ export default function LandingPage() {
   return (
     <>
       <section data-theme="dark" className="hero bg-bg text-fg">
-        <HeroCar>
+        <HeroCore>
           <h1>
             <Image src="/brand/belacik-com-fusion-light.png" alt="BELACIK.COM Fusion" width={1466} height={326} priority unoptimized className="h-auto w-full max-w-[520px]" />
             <span className="sr-only"> for F1 Manager 24</span>
           </h1>
           <p className="mt-5 max-w-[36rem] text-[19px] leading-8 text-fg-2">
-            Open an F1 Manager 24 career save and read it as data: every race and season, the money, the contracts, and the car part by part.
+            Load an F1 Manager 24 career save. Every result, contract, pit stop and payment in it becomes a point of light you can open, follow and question.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Link href="/data/import" className={`${buttonClass("primary")} h-10 px-5 text-sm`}>
@@ -101,7 +110,7 @@ export default function LandingPage() {
               Source on GitHub
             </a>
           </div>
-        </HeroCar>
+        </HeroCore>
         <div className="border-t border-line">
           <dl className="mx-auto grid max-w-[1320px] gap-x-8 px-4 text-[13px] sm:grid-cols-2 md:px-6 lg:grid-cols-5">
             {SPEC.map(([k, v]) => (
@@ -112,6 +121,35 @@ export default function LandingPage() {
             ))}
           </dl>
         </div>
+      </section>
+
+      <section aria-labelledby="ask" className="border-t border-line bg-bg-2">
+        <div className="mx-auto grid max-w-[1320px] gap-x-14 gap-y-8 px-4 py-14 md:px-6 md:py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div>
+            <h2 id="ask" className="display text-[40px] leading-[44px] max-sm:text-[30px] max-sm:leading-9">Ask it anything the save knows</h2>
+            <p className="mt-4 text-[15px] leading-7 text-fg-2">
+              The Core has a console. It reads plain questions, comparisons and exact queries, shows how it understood them, and answers from the stored records. There is no language model behind it: nothing is guessed, and nothing leaves for another service.
+            </p>
+            <p className="mt-3 text-[15px] leading-7 text-fg-2">Start with a name. Every answer leads to the records behind it, and every record to the next thing.</p>
+          </div>
+          <dl className="border-t border-line-strong">
+            {ASK.map(([line, what]) => (
+              <div key={line} className="grid items-baseline gap-x-6 gap-y-0.5 border-b border-line py-2.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <dt className="min-w-0">
+                  <Link href={`/core?ask=${encodeURIComponent(line)}`} className="mono text-[13px] text-accent hover:underline">&gt; {line}</Link>
+                </dt>
+                <dd className="text-[13px] leading-5 text-fg-2">{what}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section aria-labelledby="car-part-by-part" className="border-t border-line bg-bg">
+        <HeroCar>
+          <h2 id="car-part-by-part" className="display text-[40px] leading-[44px] max-sm:text-[30px] max-sm:leading-9">The car, part by part</h2>
+          <p className="mt-4 max-w-[36rem] text-[15px] leading-7 text-fg-2">Choose a part to see which values a save holds for it. In your career each one is ranked against every other constructor.</p>
+        </HeroCar>
       </section>
 
       <section id="capabilities" data-theme="dark" className="scroll-mt-4 border-t border-line bg-bg-2 text-fg">

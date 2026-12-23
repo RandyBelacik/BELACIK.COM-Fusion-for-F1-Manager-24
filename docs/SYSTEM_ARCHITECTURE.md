@@ -29,6 +29,7 @@ flowchart LR
 |---|---|---|
 | Presentation | `src/app`, `src/components` | Server Components by default; client components for charts, grids, pickers and the explorer. Never queries the database |
 | Services | `src/services` | All reads, scoped to the visitor's workspace, and the view models of the pages |
+| The Core | `src/lib/core`, `src/services/core.ts`, `src/app/api/core` | The career as a graph, sent once; layout, findings and console run in the browser. See [CORE.md](CORE.md) |
 | Analytics | `src/lib/analytics` | Pure functions over plain rows, and the definition of every metric and parameter |
 | Ingestion | `src/ingestion` | Adapters, canonical dataset, validation, career identity, persistence |
 | Registry | `src/ingestion/registry` | What each raw field means (`f1m24.json`) and where it goes (`lineage.ts`); source of the data dictionary, the coverage page and the explorer's explanations |
@@ -64,6 +65,7 @@ printable season report.
 | Validation | Zod, relational checks, database constraints | Three independent layers |
 | Save reading | sql.js (SQLite in WebAssembly), `DecompressionStream` or `node:zlib` | Same code in the browser and in Node |
 | Charts | Apache ECharts 6, SVG | Several linked panels with one cursor and zoom |
+| Drawing of the Core | WebGL 2, written by hand | Tens of thousands of points at the frame rate of the screen; a 3D library would cost 135 KB or more for two shaders |
 | Styling | Tailwind CSS 4 with tokens in `globals.css` | Hand-written components, no component library |
 | Type | Archivo, JetBrains Mono (self-hosted by `next/font`) | Tabular figures and a condensed width; no request to Google at runtime |
 | Tests | Vitest | Unit and integration tests in one runner |

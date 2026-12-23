@@ -36,7 +36,7 @@ async function Detail({ params }: { params: PageProps<"/data/history/[id]">["par
           </>
         }
         description={[sourceName?.replace(/^F1 Manager 24 · /, ""), fmtDateTime(imp.startedAt)].filter(Boolean).join(", ")}
-        actions={imp.status === "succeeded" && <ButtonLink href="/dashboard">Open the career</ButtonLink>}
+        actions={imp.status === "succeeded" && <ButtonLink href="/core">Open the career</ButtonLink>}
       />
       <div className="space-y-6">
         {imp.error && (

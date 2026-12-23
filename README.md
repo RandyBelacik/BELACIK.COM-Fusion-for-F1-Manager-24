@@ -23,7 +23,7 @@ season, race, contract and car part in PostgreSQL.
 [Thesis (Slovak)](MATURITNA_PRACA.md) ·
 [Changelog](CHANGELOG.md)
 
-![Car engineering: the car as a drawing with the values of the selected part](docs/screenshots/car.png)
+![The Core: a career as a reactor of its records, with index, findings, timeline and console](docs/screenshots/core.png)
 
 <sub>Screenshots show the built-in demo career, which is fictional.</sub>
 
@@ -35,6 +35,7 @@ season, race, contract and car part in PostgreSQL.
 
 | Feature | What you get |
 |---|---|
+| <img src="docs/assets/icons/atom.svg" width="20" align="absmiddle" alt=""> **The Core** | Every record of the career as one living graph in five formations, with a console that answers questions such as `most wins 2025` or `slowest pit stop` ([how it works](docs/CORE.md)) |
 | <img src="docs/assets/icons/trophy.svg" width="20" align="absmiddle" alt=""> **Championship** | Standings after every round, the title fight, a results grid and a printable season report |
 | <img src="docs/assets/icons/flag.svg" width="20" align="absmiddle" alt=""> **Race weekends** | Gaps, grid to finish, overtakes, pit stops, weather and safety cars |
 | <img src="docs/assets/icons/user-round.svg" width="20" align="absmiddle" alt=""> **Drivers** | Qualifying and race pace, teammate comparison, form, ratings and contract |
@@ -57,6 +58,17 @@ season, race, contract and car part in PostgreSQL.
 | Race weekend | Data explorer |
 |---|---|
 | ![Race page: classification with gaps, places gained and overtakes](docs/screenshots/race.png) | ![Data explorer: tables by area, records with resolved names and the inspector of one record](docs/screenshots/explorer.png) |
+
+| Car engineering | The Core, Cortex formation |
+|---|---|
+| ![Car engineering: the car as a drawing with the values of the selected part](docs/screenshots/car.png) | ![The Core: a driver selected, with the records and people around them](docs/screenshots/cortex.png) |
+
+| Driver, with a ring of loops from their own races | The Core, Vortex formation |
+|---|---|
+| ![Driver page: a ring with one loop per race in the head, then the season round by round](docs/screenshots/driver.png) | ![The Core: the answer to "most wins", with the wins lit at the tip of the vortex](docs/screenshots/vortex.png) |
+
+| | |
+|---|---|
 | **Where the points went**<br>A standings table says how far a constructor is behind. Fusion splits the gap into the better car of each race, the other car and sprints, and lists the rounds that made most of it. | ![Constructor page: the points gap to the next constructor in parts, and the rounds that made it](docs/screenshots/gap.png) |
 
 ## What it cannot show
@@ -94,6 +106,7 @@ flowchart LR
 | PostgreSQL, Drizzle ORM | Relational model, constraints and migrations |
 | SQLite (sql.js) | Opens the databases inside the save, in the browser |
 | Apache ECharts | Interactive charts |
+| WebGL 2 | The Core, drawn without a library |
 | Vercel, Neon | Hosting and the production database |
 
 Standings and statistics are calculated from the stored results on every request, so they always agree with the

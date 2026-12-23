@@ -58,7 +58,7 @@ async function Facilities({ searchParams }: { searchParams: PageProps<"/paddock/
           },
         }))}
       />
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
         <StatTable
           id="facility-teams"
           title="By constructor"

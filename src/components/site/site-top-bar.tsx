@@ -22,7 +22,7 @@ export function SiteTopBar() {
             ))}
           </ul>
         </nav>
-        <Link href="/dashboard" className={`${buttonClass("primary")} ml-auto`}>
+        <Link href="/core" className={`${buttonClass("primary")} ml-auto`}>
           Open the app
         </Link>
       </div>

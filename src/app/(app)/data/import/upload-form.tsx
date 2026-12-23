@@ -200,7 +200,7 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
           <StatusBadge status="duplicate" /> This exact file was imported before, so nothing was added.
           <span className="ml-auto flex gap-2">
             <ButtonLink href={`/data/history/${outcome.duplicateOf}`}>See that import</ButtonLink>
-            <ButtonLink href="/dashboard" variant="primary">
+            <ButtonLink href="/core" variant="primary">
               Open the career
             </ButtonLink>
           </span>
@@ -216,7 +216,7 @@ export function UploadForm({ enabled, maxBytes }: { enabled: boolean; maxBytes: 
             <span className="ml-auto flex flex-wrap gap-2">
               <ButtonLink href={kept ? `/data/explorer?save=${kept}` : "/data/explorer"}>Raw data</ButtonLink>
               <ButtonLink href="/data/coverage">Field coverage</ButtonLink>
-              <ButtonLink href="/dashboard" variant="primary">
+              <ButtonLink href="/core" variant="primary">
                 Open the career
               </ButtonLink>
             </span>

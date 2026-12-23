@@ -31,11 +31,11 @@ function Side({ row, place, second }: { row: LinkedRow; place: string; second?: 
       <p className="truncate text-xs text-fg-3">
         {place}, {row.teamName}
       </p>
-      <Link href={row.href} className="brand-cut block truncate text-[30px] leading-9 hover:text-accent">
+      <Link href={row.href} className="display block truncate text-[28px] font-extrabold leading-9 hover:text-accent">
         {row.shortName}
       </Link>
-      <p className="num mt-0.5 text-[13px] text-fg-2">
-        <b className="display text-[19px] font-bold text-fg">{fmtPoints(row.points)}</b> pts, {row.wins} {row.wins === 1 ? "win" : "wins"}, {row.podiums} podiums
+      <p className="mt-0.5 text-[13px] text-fg-2">
+        <b className="num display text-[19px] font-bold text-fg">{fmtPoints(row.points)}</b> pts, {row.wins} {row.wins === 1 ? "win" : "wins"}, {row.podiums} podiums
       </p>
       {row.form && <FormChips results={row.form} className={clsx("mt-2", second && "sm:justify-end")} />}
     </div>

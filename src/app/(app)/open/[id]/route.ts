@@ -5,7 +5,7 @@ import { openWorkspace } from "@/lib/workspace";
 export async function GET(request: NextRequest, ctx: RouteContext<"/open/[id]">) {
   const { id } = await ctx.params;
   const ws = await openWorkspace(id);
-  const target = new URL(ws === "confirm" ? `/open/${id}/switch` : ws ? "/dashboard" : "/data/sources?link=unknown", request.url);
+  const target = new URL(ws === "confirm" ? `/open/${id}/switch` : ws ? "/core" : "/data/sources?link=unknown", request.url);
   const res = NextResponse.redirect(target, 303);
   res.headers.set("Cache-Control", "no-store");
   res.headers.set("X-Robots-Tag", "noindex");

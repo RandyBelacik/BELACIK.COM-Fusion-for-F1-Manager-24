@@ -20,7 +20,7 @@ export function TeamCard({ ov, seasonId, hasCars }: { ov: SeasonOverview; season
       <div className="flex items-start justify-between gap-3 px-4 pt-3.5">
         <div className="min-w-0">
           <p className="text-xs text-fg-3">{own ? "Your team" : "Leading constructor"}</p>
-          <Link href={`/teams/${row.key}?season=${seasonId}`} className="brand-cut block truncate text-[22px] leading-7 hover:text-accent">
+          <Link href={`/teams/${row.key}?season=${seasonId}`} className="display block truncate text-[20px] font-extrabold leading-7 hover:text-accent">
             {row.team.name}
           </Link>
         </div>
@@ -31,7 +31,7 @@ export function TeamCard({ ov, seasonId, hasCars }: { ov: SeasonOverview; season
       </div>
       <div className="grid min-h-64 flex-1 grid-cols-[minmax(0,1fr)_minmax(7rem,42%)] gap-2 pb-3">
         <div className="flex flex-col justify-end px-4 text-[13px]">
-          <dl className="num">
+          <dl>
             {drivers.map((d) => (
               <Fact key={d.key} label={ov.short.get(d.key)!} value={`P${d.position}`} note={`${fmtPoints(d.points)} pts`} />
             ))}
@@ -61,7 +61,7 @@ function Fact({ label, value, note }: { label: string; value: string; note?: str
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-line py-1.5">
       <dt className="truncate text-xs text-fg-3">{label}</dt>
-      <dd className="shrink-0 font-semibold">
+      <dd className="num shrink-0 font-semibold">
         {value} {note && <span className="font-normal text-fg-2">{note}</span>}
       </dd>
     </div>

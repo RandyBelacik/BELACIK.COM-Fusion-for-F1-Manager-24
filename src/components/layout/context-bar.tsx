@@ -76,8 +76,8 @@ export function ContextBar({ seasons, current }: { seasons: ContextSeason[]; cur
         </span>
       )}
       {state ? (
-        <span className="num whitespace-nowrap text-[13px] text-fg-2" title="This page shows the newest state of the career, not a season">
-          {season.asOf ? `State ${fmtDate(season.asOf)}` : "Newest state"}
+        <span className="num whitespace-nowrap text-xs text-fg-2" title="This page shows the newest state of the career, not a season">
+          {season.asOf ? <><span className="max-sm:sr-only">State </span>{fmtDate(season.asOf)}</> : "Newest state"}
         </span>
       ) : (
       <select aria-label="Season" className="field field-sm num" value={season.id} onChange={(e) => go(seasons.find((s) => s.id === Number(e.target.value))!)}>

@@ -6,7 +6,7 @@ const COLUMNS: { title: string; links: { label: string; href: string; external?:
   {
     title: "Product",
     links: [
-      { label: "Open the app", href: "/dashboard" },
+      { label: "Open the app", href: "/core" },
       { label: "Import a save", href: "/data/import" },
       { label: "Analysis workspace", href: "/analysis" },
       { label: "Changelog", href: CHANGELOG_URL, external: true },

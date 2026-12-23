@@ -24,6 +24,8 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 | `raw-explorer` | Profiles hold no text, paging, filters, search by readable name, names checked before SQL, read-only SQL, comparison of two states |
 | `analytics`, `metrics`, `parameters`, `best`, `definitions` | Every metric on hand-built results: retirements, non-starts, sprints, ties, missing data, small samples; the documented definitions match the code |
 | `car` | Figures of the car page: the design on each car, places with ties, no mixing of scales, unknown stays unknown; every part value has an explanation and a statement of what it cannot tell |
+| `core` | The Core: spans, neighbours, chains, reading of console lines, refusal that names the part in the way, narrowing by season, circuit and constructor, zero against missing, exact queries, the ring of the page heads, findings with enough records only, finite positions in every formation, no access to a career of another workspace |
+| `look` | Contrast of every text token and accent on every surface of both looks; colours of charts and of the Core equal the tokens |
 | `preferences` | Anything in browser storage is tolerated, colours only as HEX, sizes inside limits, chart options follow the settings |
 | `import-stages` | The stages shown are those the adapter reports, in order and with its counts; a run that failed claims nothing after it |
 | `build-number` | The build number equals the number of changes in the changelog |
@@ -31,18 +33,19 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 
 ## Latest results
 
-23 December 2026, Build 0.1.131, on a production build:
+23 December 2026, Build 0.1.156, on a production build. Rows marked with a build were last run for that one:
 
 | Check | Result |
 |---|---|
-| Tests with a real save | 207 of 207 passed in 22 files |
+| Tests with a real save | 242 of 242 passed in 24 files, with either of the two saves |
 | Typecheck, ESLint, production build | No errors |
-| Import in the browser | A file that is no save, cancelling, a lost connection, success and a duplicate each end as described |
-| Chart export | 17 charts on 16 pages saved as PNG and looked at, on dark, light and transparent ground |
-| Interaction script | Look, accent, chart settings after a reload, full screen, table view, reset, car address, search, print: 16 of 16 |
-| axe-core, WCAG 2.0 to 2.2 A and AA | 37 pages at 1440, 820 and 390 px in dark or light: no finding, except one button that the demo notice covers until the page is scrolled |
+| Import in the browser (0.1.131) | A file that is no save, cancelling, a lost connection, success and a duplicate each end as described |
+| Chart export (0.1.131) | 17 charts on 16 pages saved as PNG and looked at, on dark, light and transparent ground |
+| Interaction script (0.1.131) | Look, accent, chart settings after a reload, full screen, table view, reset, car address, search, print: 16 of 16 |
+| axe-core, WCAG 2.0 to 2.2 A and AA | 46 pages at 1440 and 390 px in both looks and at 820 px in light: no finding, except one button that the demo notice covers until the page is scrolled |
 | Sideways scrolling | None on these pages at the three widths |
-| Independent review | 8.6 of 10, target of 9 not met ([scores](archive/design/CRITIC_REVIEW_0.1.131.md)) |
+| Core: steps in the history | Opening, asking, a record, another season, a page and back, a link from a page, a reload, back and forward: 11 of 11 |
+| Independent review (0.1.131) | 8.6 of 10, target of 9 not met ([scores](archive/design/CRITIC_REVIEW_0.1.131.md)) |
 
 Upgrade from an older database, agreement of points with the game and the printed season report were last checked for Build 0.1.30;
 the database and the calculations of results have not changed since.

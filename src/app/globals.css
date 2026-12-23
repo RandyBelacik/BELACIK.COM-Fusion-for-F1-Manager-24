@@ -1,42 +1,42 @@
 @import "tailwindcss";
 @import "../components/car/car.css";
+@import "../components/core/core.css";
 
 /*
  * BELACIK.COM Fusion design tokens. See docs/UI_DESIGN_SYSTEM.md.
- * Two surfaces, one system ("timing screen and classification sheet"):
- *  - the application (route group "(app)", [data-theme="dark"]) is a petrol-black workspace, or paper by choice;
- *  - the public site ("(site)") is light paper. The @theme values below are the light (paper) tokens;
- *    the dark block further down re-declares the same names, so every utility follows the surface.
- * Colour carries data (team colours, chart series, status). One accent is for interaction only, the "plate" (ink on
- * ivory, or the reverse on paper) marks what is chosen and the one primary action;
- * purple marks the single best value in a comparable column (src/lib/analytics/best.ts).
- * Contrast ratios for every text token on every surface: docs/archive/design/team/03-design-system.md.
+ * One idea: a reactor in a dark room. Near-black with a violet cast, plasma pink for what is hot (chosen, linked, live),
+ * mono type for everything the machine says, wide Archivo for names and titles.
+ *  - The application (route group "(app)") and the public site ([data-theme="dark"]) are dark.
+ *  - The light look of the application is the same instrument bleached: bone paper, black ink. The @theme values below
+ *    are those light tokens; printouts use them too. The dark block re-declares the same names.
+ * Purple marks the single best value in a comparable column (src/lib/analytics/best.ts); orange-red is loss and failure.
+ * Every text token has 4.5:1 or more on every surface (tests/look.test.ts).
  */
 @theme static {
-  --color-bg: #f2f4f6;
-  --color-bg-2: #ffffff;
-  --color-panel: #ffffff;
-  --color-elevated: #eef0f3;
-  --color-selected: #e3f0f5;
-  --color-line: #dde1e6;
-  --color-line-strong: #c5cbd3;
-  --color-control: #7f8894;
-  --color-fg: #14181d;
-  --color-fg-2: #4a5360;
-  --color-fg-3: #5f6875;
-  --color-fg-disabled: #a2a9b2;
-  --color-accent: var(--user-accent, #0d6f86);
-  --color-plate: #14181d;
-  --color-plate-hover: #2c343e;
-  --color-plate-ink: #ffffff;
-  --color-accent-dim: #e3f0f5;
+  --color-bg: #f1eeea;
+  --color-bg-2: #f8f6f3;
+  --color-panel: #fbfaf8;
+  --color-elevated: #e9e5e0;
+  --color-selected: #f9dfe8;
+  --color-line: #dcd6d0;
+  --color-line-strong: #bdb4ae;
+  --color-control: #83797c;
+  --color-fg: #120e14;
+  --color-fg-2: #4a414b;
+  --color-fg-3: #665c66;
+  --color-fg-disabled: #a49aa0;
+  --color-accent: var(--user-accent, #bf1650);
+  --color-plate: #120e14;
+  --color-plate-hover: #000000;
+  --color-plate-ink: #fbfaf8;
+  --color-accent-dim: #f9dfe8;
   --color-best: #6a3fc8;
   --color-brand: #b5179e;
-  --color-band: #12161b;
-  --color-band-2: #232932;
-  --color-pos: #2f7a3a;
-  --color-warn: #8f5a00;
-  --color-neg: #c2341f;
+  --color-band: #120e14;
+  --color-band-2: #2a232d;
+  --color-pos: #27692f;
+  --color-warn: #845200;
+  --color-neg: #b52f1b;
   --color-gold: #8a6a00;
   --color-silver: #5d6874;
   --color-bronze: #8e5326;
@@ -46,26 +46,26 @@
   --color-medal-2: #c3ccd6;
   --color-medal-3: #d6925f;
   /* Data marks without an identity, unselected context lines, sequential and diverging table fills. */
-  --color-data: #5d6874;
-  --color-context: #b3bac4;
-  --color-heat-1: #e3f0f5;
-  --color-heat-2: #c3e0ea;
-  --color-heat-3: #9ccddd;
-  --color-heat-4: #6fb4c9;
-  --color-heat-5: #4b9db6;
+  --color-data: #6b606a;
+  --color-context: #b8aeb0;
+  --color-heat-1: #fbe9ef;
+  --color-heat-2: #f6cfdc;
+  --color-heat-3: #efabc2;
+  --color-heat-4: #e584a5;
+  --color-heat-5: #db5f8a;
   --color-div-neg2: #e9a99d;
   --color-div-neg1: #f3d3cc;
-  --color-div-mid: #eef0f3;
+  --color-div-mid: #e9e5e0;
   --color-div-pos1: #cfe5d2;
   --color-div-pos2: #a0cda8;
 
   --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-code), ui-monospace, "SFMono-Regular", monospace;
 
-  --radius-sm: 2px;
-  --radius: 3px;
-  --radius-md: 3px;
-  --radius-lg: 4px;
+  --radius-sm: 0px;
+  --radius: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
 
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
@@ -75,7 +75,7 @@
   --ease-move: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Surfaces are separated by 1 px rules, not shadows; only floating layers (menus, dialogs) cast one. */
-  --shadow-raised: 0 12px 32px -8px rgb(20 24 29 / 0.28);
+  --shadow-raised: 0 12px 32px -8px rgb(18 14 20 / 0.3);
 }
 
 /* Interaction accent alias used by components; row hover, matrix base and select chevron per surface. */
@@ -83,80 +83,81 @@
   --section: var(--color-accent);
   --row-hover: color-mix(in oklab, var(--color-fg) 3.5%, var(--color-panel));
   --matrix-base: var(--color-panel);
-  --grid-paper: rgb(20 24 29 / 0.06);
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235f6875' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+  --grid-paper: rgb(18 14 20 / 0.1);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23665c66' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
 }
 
 /*
- * Application surface: petrol black, unless the person chose the light look (data-look on <html>, set before the first
- * paint by lib/appearance.ts). Text is 5:1 or more on canvas, panel, elevated and selected; control borders 3.4:1.
+ * The dark room, unless the person chose the light look (data-look on <html>, set before the first paint by
+ * lib/appearance.ts).
  * Screen only, so printouts fall back to the light tokens.
  */
 @media screen {
   [data-theme="dark"],
   html:not([data-look="light"]) [data-shell="app"] {
     color-scheme: dark;
-    --color-bg: #0b1114;
-    --color-bg-2: #070b0d;
-    --color-panel: #111a1f;
-    --color-elevated: #1a262c;
-    --color-selected: #17343d;
-    --color-line: #24333b;
-    --color-line-strong: #425660;
-    --color-control: #708691;
-    --color-fg: #edf2f3;
-    --color-fg-2: #b7c4c9;
-    --color-fg-3: #93a4ac;
-    --color-fg-disabled: #65767e;
-    --color-accent: var(--user-accent, #58c7e0);
-    --color-accent-dim: #17323a;
-    --color-plate: #edf2f3;
-    --color-plate-hover: #ffffff;
-    --color-plate-ink: #0b1114;
+    --color-bg: #07060a;
+    --color-bg-2: #040306;
+    --color-panel: #0d0b12;
+    --color-elevated: #18131f;
+    --color-selected: #32101f;
+    --color-line: #251e2e;
+    --color-line-strong: #453a53;
+    --color-control: #7f718f;
+    --color-fg: #f5eff6;
+    --color-fg-2: #c6bbcb;
+    --color-fg-3: #9d91a4;
+    --color-fg-disabled: #6a5f72;
+    --color-accent: var(--user-accent, #ff4a8d);
+    --color-accent-dim: #32101f;
+    --color-plate: var(--color-accent);
+    --color-plate-hover: color-mix(in oklab, var(--color-accent) 78%, white);
+    --color-plate-ink: #0a0508;
     --color-best: #b9a3ff;
     --color-brand: #f04cc0;
-    --color-band: #080d10;
-    --color-band-2: #1a262c;
+    --color-band: #050408;
+    --color-band-2: #18131f;
     --color-pos: #7cc47f;
-    --color-warn: #e2a54a;
-    --color-neg: #f2836f;
-    --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%230b1114' stroke-width='2'%3E%3Cpath d='m2.5 6.2 2.4 2.4 4.600-5'/%3E%3C/svg%3E");
+    --color-warn: #ffb454;
+    --color-neg: #ff7350;
+    --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%230a0508' stroke-width='2'%3E%3Cpath d='m2.5 6.2 2.4 2.4 4.600-5'/%3E%3C/svg%3E");
     --color-gold: #e3b341;
     --color-silver: #c8d4e4;
     --color-bronze: #d6925f;
-    --color-data: #8799a2;
-    --color-context: #52636c;
-    --color-heat-1: #18242a;
-    --color-heat-2: #22323a;
-    --color-heat-3: #2d424c;
-    --color-heat-4: #39545f;
-    --color-heat-5: #476672;
-    --color-div-neg2: #a8503f;
-    --color-div-neg1: #6e3f38;
-    --color-div-mid: #24333b;
+    --color-data: #8e8198;
+    --color-context: #574b63;
+    --color-heat-1: #1d0e18;
+    --color-heat-2: #351428;
+    --color-heat-3: #551a38;
+    --color-heat-4: #7c1f49;
+    --color-heat-5: #a9265d;
+    --color-div-neg2: #a3462a;
+    --color-div-neg1: #5e2f25;
+    --color-div-mid: #231c2b;
     --color-div-pos1: #2f5a47;
     --color-div-pos2: #357a52;
-    --shadow-raised: 0 12px 32px -8px rgb(0 0 0 / 0.6);
+    --shadow-raised: 0 16px 48px -8px rgb(0 0 0 / 0.85);
     /* Variables built from other variables resolve where declared, so they are re-declared per surface. */
     --section: var(--color-accent);
-    --row-hover: #17232a;
-    --matrix-base: #0b1114;
-    --grid-paper: rgb(147 164 172 / 0.07);
-    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2393a4ac' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+    --row-hover: color-mix(in oklab, var(--color-accent) 9%, #0d0b12);
+    --matrix-base: #07060a;
+    --grid-paper: rgb(200 170 215 / 0.075);
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239d91a4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
   }
+  html:has(body > [data-theme="dark"]),
   html:not([data-look="light"]):has([data-shell="app"]) {
-    background: #0b1114;
+    background: #07060a;
     color-scheme: dark;
   }
-  /* The light application is the paper of the public site, not an inversion: white panes on cool grey. */
+  /* Bleached: the rail and the bar take the paper too. */
   html[data-look="light"] [data-shell="app"] {
-    --color-band: #ffffff;
-    --color-bg-2: #ffffff;
+    --color-band: #f8f6f3;
   }
   /*
    * Interaction accents a person can choose. Each has a value per surface: 4.5:1 or more on panes of both. The
    * unregistered variable is resolved where it is used, so light-dark() follows the surface.
    */
+  html[data-accent="cyan"] { --user-accent: light-dark(#0d6f86, #58c7e0); }
   html[data-accent="green"] { --user-accent: light-dark(#23743a, #6fcf83); }
   html[data-accent="amber"] { --user-accent: light-dark(#8a5a00, #f0b34a); }
   html[data-accent="coral"] { --user-accent: light-dark(#b23c1c, #ff9478); }
@@ -176,7 +177,8 @@
     -webkit-font-smoothing: antialiased;
   }
   ::selection {
-    background: color-mix(in oklab, var(--color-accent) 30%, transparent);
+    background: var(--color-accent);
+    color: var(--color-bg);
   }
   :focus-visible {
     outline: 2px solid var(--color-accent);
@@ -189,18 +191,28 @@
 }
 
 @layer components {
-  /* Numbers in data views always use tabular figures so columns align. */
+  /* What the machine says is mono: numbers, table heads, panel titles, controls. Columns align by themselves. */
   .num {
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum";
   }
-  /* Condensed Archivo for titles and headline figures (width axis 78). */
-  .display {
-    font-stretch: 78%;
-    letter-spacing: -0.005em;
+  .num:not(.display),
+  .mono {
+    font-family: var(--font-mono);
+    letter-spacing: -0.02em;
+    font-variant-ligatures: none;
   }
-  /* Titles take the heavy italic cut of the BELACIK.COM lockup; figures stay upright. */
-  :is(h1, h2).display,
+  /* Names, titles and headline figures: Archivo set wide and heavy. */
+  .display {
+    font-stretch: 108%;
+    letter-spacing: -0.02em;
+  }
+  :is(h1, h2, h3).display {
+    font-stretch: 118%;
+    font-weight: 800;
+    text-wrap: balance;
+  }
+  /* The heavy italic of the BELACIK.COM lockup belongs to the wordmark. */
   .brand-cut {
     letter-spacing: 0;
     word-spacing: 0.08em;
@@ -224,20 +236,53 @@
     text-decoration: underline;
   }
   /*
-   * Panel levels. Primary: the answer to the page's question (lighter fill, 2 px top rule), one per page.
-   * Secondary: a 1 px rule above the title, no box. Well: plot areas and raw data.
+   * Panels are plates of dark glass on a dotted floor, with two lit corners. Primary: the answer to the page's question,
+   * one per page, its corners in the accent. Secondary: what supports it. Well: plot areas and raw data.
    */
   .panel {
     background: var(--color-panel);
-    border-radius: var(--radius-md);
+  }
+  .panel-primary,
+  .panel-secondary {
+    --tick-c: var(--color-control);
+    position: relative;
+    border: 1px solid var(--color-line);
+    background: var(--color-panel);
   }
   .panel-primary {
-    background: var(--color-panel);
-    border-top: 2px solid var(--color-line-strong);
+    --tick-c: var(--color-accent);
+    border-color: var(--color-line-strong);
   }
-  .panel-secondary {
-    border-top: 1px solid var(--color-line-strong);
+  :is(.panel-primary, .panel-secondary)::before,
+  :is(.panel-primary, .panel-secondary)::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    width: 9px;
+    height: 9px;
+    pointer-events: none;
+    border: 1px solid var(--tick-c);
   }
+  :is(.panel-primary, .panel-secondary)::before { inset: -1px auto auto -1px; border-right: 0; border-bottom: 0; }
+  :is(.panel-primary, .panel-secondary)::after { inset: auto -1px -1px auto; border-left: 0; border-top: 0; }
+  .panel-title {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--color-fg);
+  }
+  .panel-title::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 0.5rem;
+    vertical-align: 1px;
+    background: var(--color-line-strong);
+  }
+  .panel-primary .panel-title::before { background: var(--color-accent); }
   .panel-well {
     background: var(--color-bg-2);
     border: 1px solid var(--color-line);
@@ -300,9 +345,11 @@
     height: 1.75rem;
     background: var(--color-elevated);
     color: var(--color-fg-2);
-    font-size: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 11px;
     line-height: 1rem;
     font-weight: 500;
+    letter-spacing: -0.02em;
     text-align: left;
     vertical-align: middle;
     padding: 0 0.75rem;
@@ -317,6 +364,16 @@
     text-align: left;
     font-weight: 400;
     white-space: nowrap;
+  }
+  /* A name in a dense row is still a target of 24 px (WCAG 2.2, 2.5.8). */
+  .table-data tbody :is(td, th) > a[class*="flex"] { min-height: 1.5rem; }
+  .table-data tbody :is(td, th) > a:not([class*="flex"], [class*="block"], [class*="grid"]) {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    line-height: 1.5rem;
+    text-overflow: ellipsis;
+    vertical-align: middle;
   }
   .table-data.comfortable tbody :is(td, th) {
     height: 2.25rem;
@@ -532,16 +589,16 @@
     border-bottom: 0;
   }
   .m-p1 {
-    background: #ecd9a0;
+    background: #ead79f;
   }
   .m-p2 {
-    background: #d5dae0;
+    background: #dad5d8;
   }
   .m-p3 {
     background: #e6c9b3;
   }
   .m-pts {
-    background: #dcebe0;
+    background: #dfe8d9;
   }
   .m-ret {
     color: var(--color-neg);
@@ -551,16 +608,16 @@
       color: #fff;
     }
     :is([data-theme="dark"], html:not([data-look="light"]) [data-shell="app"]) .m-p1 {
-      background: #77653d;
+      background: #7a6330;
     }
     :is([data-theme="dark"], html:not([data-look="light"]) [data-shell="app"]) .m-p2 {
-      background: #5d6570;
+      background: #5f5a6b;
     }
     :is([data-theme="dark"], html:not([data-look="light"]) [data-shell="app"]) .m-p3 {
-      background: #644535;
+      background: #6b4130;
     }
     :is([data-theme="dark"], html:not([data-look="light"]) [data-shell="app"]) .m-pts {
-      background: #2c4139;
+      background: #2b1c33;
     }
   }
   /* Static placeholder blocks at the final size; no looping shimmer. */
@@ -704,7 +761,7 @@ html[data-motion="off"] *::after {
     min-width: 1.1rem;
     padding: 0 0.25rem;
     border: 1px solid var(--color-line-strong);
-    border-radius: 3px;
+    border-radius: 0;
     font-family: var(--font-sans);
     font-size: 11px;
     line-height: 1rem;
@@ -915,11 +972,12 @@ html[data-motion="off"] *::after {
     padding: 1px;
   }
   .seg > button {
+    font-family: var(--font-mono);
     flex: 1 0 auto;
     height: 1.5rem;
     border-radius: var(--radius-sm);
     padding-inline: 0.5rem;
-    font-size: 0.75rem;
+    font-size: 11.5px;
     white-space: nowrap;
     color: var(--color-fg-2);
     transition: background-color 0.12s, color 0.12s;
@@ -949,7 +1007,7 @@ html[data-motion="off"] *::after {
     width: 1.875rem;
     height: 1rem;
     border: 1px solid var(--color-control);
-    border-radius: 2px;
+    border-radius: 0;
     cursor: pointer;
   }
   .switch::after {
@@ -974,7 +1032,7 @@ html[data-motion="off"] *::after {
     width: 1.5rem;
     height: 1.5rem;
     border: 1px solid var(--color-control);
-    border-radius: 2px;
+    border-radius: 0;
     padding: 0;
     background: none;
     cursor: pointer;
@@ -983,13 +1041,20 @@ html[data-motion="off"] *::after {
   .color-well::-webkit-color-swatch { border: 0; }
   .color-well::-moz-color-swatch { border: 0; }
   .checker {
-    background: conic-gradient(#9aa3ad 25%, #fff 0 50%, #9aa3ad 0 75%, #fff 0) 0 0 / 8px 8px;
+    background: conic-gradient(#a49aa8 25%, #fff 0 50%, #a49aa8 0 75%, #fff 0) 0 0 / 8px 8px;
   }
 }
 /* The frame is a stacking context of its own, so its open menu has to rise above what follows it. */
 .chart-frame:has(.menu-pop) {
   position: relative;
   z-index: 35;
+}
+
+/* The dotted floor under the panes. */
+@media screen {
+  [data-shell="app"] > div > main {
+    background: radial-gradient(circle at 1px 1px, var(--grid-paper) 1px, transparent 1.5px) 0 0 / 20px 20px;
+  }
 }
 
 /* Page head: a band from edge to edge. Tabs that follow stand on its lower edge. */
@@ -1003,8 +1068,35 @@ html[data-motion="off"] *::after {
     gap: 0.5rem 1.75rem;
     margin: -1.25rem -1rem 1.25rem;
     border-bottom: 1px solid var(--color-line);
-    background: var(--color-bg-2);
-    padding: 1.125rem 1rem 1rem;
+    background: linear-gradient(90deg, color-mix(in oklab, var(--color-accent) 7%, var(--color-bg-2)), var(--color-bg-2) 55%);
+    padding: 1.375rem 1rem 1.125rem;
+  }
+  /* A page about one thing carries its field: the ring of the reactor with its own races as loops. */
+  .page-band:has(> .core-ring) {
+    justify-content: flex-start;
+    align-content: flex-end;
+    overflow: hidden;
+  }
+  .core-ring { position: absolute; inset: 0 0 0 auto; }
+  .core-ring svg { height: 100%; overflow: visible; }
+  .core-ring circle {
+    fill: none;
+    stroke: var(--loop);
+    stroke-width: 0.9;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.34;
+    transition: opacity 0.15s, stroke-width 0.15s;
+  }
+  .core-ring circle.is-strong { opacity: 0.95; stroke-width: 1.15; }
+  .core-ring circle.is-out { stroke-dasharray: 3 3; }
+  .core-ring circle:hover { opacity: 1; stroke: var(--color-fg); stroke-width: 2.25; }
+  [data-theme="dark"] .core-ring g, html:not([data-look="light"]) [data-shell="app"] .core-ring g { filter: drop-shadow(0 0 3px var(--loop)); mix-blend-mode: screen; }
+  .core-ring figcaption { position: absolute; right: 100%; top: 0.75rem; width: 15rem; text-align: right; font-size: 11px; line-height: 0.875rem; color: var(--color-fg-3); }
+  @media (width >= 64rem) { .page-band:has(> .core-ring) { min-height: 13rem; padding-right: 22rem; } }
+  @media (width < 80rem) { .core-ring figcaption { display: none; } }
+  @media (width < 64rem) {
+    .page-band:has(> .core-ring) { min-height: 9.5rem; }
+    .core-ring { right: -6rem; opacity: 0.45; pointer-events: none; mask: linear-gradient(90deg, transparent, #000 45%); }
   }
   .page-band.is-profile {
     overflow: hidden;
@@ -1035,11 +1127,12 @@ html[data-motion="off"] *::after {
   }
   .tab {
     position: relative;
+    font-family: var(--font-mono);
     display: flex;
     height: 2.125rem;
     align-items: center;
     padding-inline: 0.875rem;
-    font-size: 0.8125rem;
+    font-size: 12px;
     white-space: nowrap;
     color: var(--color-fg-2);
   }
@@ -1056,6 +1149,7 @@ html[data-motion="off"] *::after {
   }
   @media print {
     .page-band { margin: 0 0 0.75rem; padding: 0; background: none; }
+    .page-band:has(> .core-ring) { min-height: 0; padding-right: 0; }
     .page-band.is-profile { padding-left: 1rem; }
     .page-slab { width: 0.375rem; clip-path: none; print-color-adjust: exact; }
   }

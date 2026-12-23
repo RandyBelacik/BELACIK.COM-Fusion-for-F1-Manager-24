@@ -643,7 +643,7 @@ function ParameterBrowser({
                       aria-expanded={open === p.id}
                       aria-label={`Definition of ${p.label}`}
                       onClick={() => setOpen(open === p.id ? null : p.id)}
-                      className="rounded p-0.5 text-fg-3 hover:bg-line hover:text-fg"
+                      className="rounded -m-[3px] p-[5px] text-fg-3 hover:bg-line hover:text-fg"
                     >
                       <Info className="size-3.5" />
                     </button>

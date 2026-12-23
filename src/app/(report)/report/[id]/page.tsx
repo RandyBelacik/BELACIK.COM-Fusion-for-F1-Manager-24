@@ -10,7 +10,7 @@ import { ResultsMatrix } from "@/components/tables/results-matrix";
 import { FixtureBadge } from "@/components/ui/badge";
 import { PageSkeleton } from "@/components/ui/misc";
 import { balanceSteps, bothCars, constructorStandings, driverStandings, financeByCategory, pointsShare, retirementRate, wonFromP1 } from "@/lib/analytics";
-import { driverName, fmtDate, fmtMoney, fmtNumber, fmtPercent, fmtPoints, fmtSeconds, fmtSigned } from "@/lib/format";
+import { driverName, fmtDate, fmtMoney, fmtNumber, fmtPercent, fmtPoints, fmtSeconds, fmtSigned, nPoints } from "@/lib/format";
 import { getDriversByIds, getTeamsByIds, listSeasons, loadFacts } from "@/services/data";
 import { getTeamExtended, listTeamBalances } from "@/services/extended";
 import { seasonOverview } from "@/services/views";
@@ -69,8 +69,8 @@ async function Report({ params }: Pick<PageProps<"/report/[id]">, "params">) {
           <Section title="Season in brief">
             <FactGrid
               items={[
-                { label: title?.champion != null ? "Champion" : "Championship leader", value: short.get(title?.champion ?? driverTable[0].key), note: `${fmtPoints(driverTable[0].points)} points` },
-                { label: "Leading constructor", value: teamTable[0].team.name, note: `${fmtPoints(teamTable[0].points)} points` },
+                { label: title?.champion != null ? "Champion" : "Championship leader", value: short.get(title?.champion ?? driverTable[0].key), note: `${nPoints(driverTable[0].points)}` },
+                { label: "Leading constructor", value: teamTable[0].team.name, note: `${nPoints(teamTable[0].points)}` },
                 { label: "Different winners", value: driverTable.filter((d) => d.wins).length, note: `in ${completed.length} races` },
                 { label: "Won from P1", value: `${p1.converted} of ${p1.races}` },
                 { label: "Retirements", value: out ? `${out.k} of ${out.n}` : "—", note: "starts" },
@@ -151,9 +151,9 @@ async function Report({ params }: Pick<PageProps<"/report/[id]">, "params">) {
       <Section keep title={`Your constructor: ${team.team.name}`}>
         <FactGrid
           items={[
-            { label: "Championship", value: `P${team.position}`, note: `${fmtPoints(team.points)} points` },
+            { label: "Championship", value: `P${team.position}`, note: `${nPoints(team.points)}` },
             { label: "Share of all points awarded", value: fmtPercent(share.awarded, 1) },
-            ...team.stats.driverContribution.map((d) => ({ label: short.get(d.driverId) ?? "—", value: `${fmtPoints(d.points)} points`, note: d.share == null ? undefined : fmtPercent(d.share, 0) })),
+            ...team.stats.driverContribution.map((d) => ({ label: short.get(d.driverId) ?? "—", value: `${nPoints(d.points)}`, note: d.share == null ? undefined : fmtPercent(d.share, 0) })),
             { label: "Average finish", value: fmtNumber(team.stats.avgFinish, 1), note: "classified" },
             { label: "Both cars in the points", value: `${both.points} of ${both.races}` },
             { label: "Retirements", value: stops ? `${stops.k} of ${stops.n}` : "—", note: "starts of both cars" },

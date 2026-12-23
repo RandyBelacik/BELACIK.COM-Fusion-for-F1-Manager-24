@@ -48,7 +48,7 @@ export async function loadFixtureAction(): Promise<void> {
   const ws = await ensureWorkspace();
   const db = await getDb();
   await importDataset(db, ws.id, buildDevFixture(), "demo career");
-  redirect("/dashboard");
+  redirect("/core");
 }
 
 /** Deletes ONLY the fictional development fixture source of this workspace. */
@@ -71,7 +71,7 @@ export async function deleteSourceAction(form: FormData): Promise<void> {
 export async function switchWorkspaceAction(form: FormData): Promise<void> {
   const id = form.get("id");
   const ws = typeof id === "string" ? await openWorkspace(id, true) : null;
-  redirect(ws ? "/dashboard" : "/data/sources?link=unknown");
+  redirect(ws ? "/core" : "/data/sources?link=unknown");
 }
 
 /** Deletes this workspace and everything in it, and forgets it in this browser. */
@@ -79,5 +79,5 @@ export async function deleteWorkspaceAction(): Promise<void> {
   const ws = await getCurrentWorkspace();
   if (ws) await deleteWorkspaces(await getDb(), [ws.id]);
   await forgetWorkspace();
-  redirect("/dashboard");
+  redirect("/core");
 }

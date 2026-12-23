@@ -2,23 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { DatabaseZap, Upload } from "lucide-react";
 import { LinkedStandings } from "@/components/analysis/linked-standings";
 import { SeasonInsights } from "@/components/analysis/season-insights";
 import { SeasonStrip } from "@/components/dashboard/season-strip";
 import { TeamCard } from "@/components/dashboard/team-card";
 import { TitleFight } from "@/components/dashboard/title-fight";
+import { Welcome } from "@/components/layout/welcome";
+import { SeasonRing } from "@/components/core/field-figure";
+import { CoreLink } from "@/components/layout/core-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { FactLines, Podium, weekendFacts } from "@/components/race/race-summary";
 import { FieldBars } from "@/components/dashboard/field-bars";
-import { ButtonLink, buttonClass, EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { seasonInsights } from "@/lib/analytics";
 import { driverName } from "@/lib/format";
-import { webMutationsEnabled } from "@/lib/mutations";
 import { getRaceResults, resolveSeason } from "@/services/data";
 import { seasonOverview } from "@/services/views";
-import { loadFixtureAction } from "../../data/actions";
 
 export const metadata: Metadata = { title: "Championship overview" };
 
@@ -52,6 +52,8 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
       <PageHeader
         title={`${season.year} championship`}
         description={!latest ? `${season.totalRaces} rounds scheduled, none run yet` : `After round ${latest.race.round} of ${season.totalRaces}, ${latest.race.name}`}
+        field={<SeasonRing ov={ov} year={season.year} />}
+        actions={<CoreLink season={season.id} label="Enter the Core" />}
         meta={[
           { label: "Can still win the title", value: title && title.champion == null && left > 0 ? `${title.alive.size} drivers` : null },
           {
@@ -122,36 +124,5 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
         </Panel>
       </div>
     </div>
-  );
-}
-
-function Welcome() {
-  const enabled = webMutationsEnabled();
-  return (
-    <section className="max-w-2xl py-6">
-      <h1 className="display text-[28px] font-extrabold leading-8">No career in this workspace yet</h1>
-      <p className="mt-2 text-[13px] leading-5 text-fg-2">
-        Import an F1 Manager 24 save to see its championships, race weekends, cars and finances. The file is read in your browser; only the extracted career
-        data is stored, in a workspace only you can open.
-      </p>
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <ButtonLink href="/data/import" variant="primary" className="h-9 px-4">
-          <Upload className="size-4" strokeWidth={1.75} /> Import a save
-        </ButtonLink>
-        {enabled && (
-          <form action={loadFixtureAction}>
-            <button className={`${buttonClass("secondary")} h-9 px-4`}>
-              <DatabaseZap className="size-4" strokeWidth={1.75} /> Load the demo career
-            </button>
-          </form>
-        )}
-        <ButtonLink href="/docs" variant="ghost" className="h-9">
-          How it works
-        </ButtonLink>
-      </div>
-      <p className="mt-3 text-xs text-fg-3">
-        {enabled ? "The demo career is fictional and labelled as such on every page." : "Imports are temporarily disabled on this deployment."}
-      </p>
-    </section>
   );
 }

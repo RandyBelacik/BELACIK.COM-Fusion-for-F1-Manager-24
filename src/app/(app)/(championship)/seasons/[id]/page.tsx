@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { LinkedStandings } from "@/components/analysis/linked-standings";
 import { RoundChart } from "@/components/charts/round-chart";
 import { BarRows, FactGrid } from "@/components/charts/rows";
+import { SeasonRing } from "@/components/core/field-figure";
+import { CoreLink } from "@/components/layout/core-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { RecordVisit } from "@/components/layout/record-visit";
 import { SeasonInView } from "@/components/layout/season-in-view";
@@ -16,7 +18,7 @@ import { Panel } from "@/components/ui/panel";
 import { pickTab, Tabs } from "@/components/ui/tabs";
 import { effectiveNumber, startConversion, wonFromP1, type EntrantKind } from "@/lib/analytics";
 import { onDark } from "@/lib/color";
-import { fmtNumber, fmtPercent, fmtPoints } from "@/lib/format";
+import { fmtNumber, fmtPercent, fmtPoints, nPoints } from "@/lib/format";
 import { listSeasons } from "@/services/data";
 import { seasonOverview, type SeasonOverview } from "@/services/views";
 
@@ -55,11 +57,13 @@ async function Season({ params, searchParams }: Pick<PageProps<"/seasons/[id]">,
             {season.year} season <FixtureBadge kind={season.sourceKind} />
           </>
         }
+        field={<SeasonRing ov={ov} year={season.year} />}
         description={`${season.completedRaces} of ${season.totalRaces} rounds run, ${ov.raceList.filter((r) => r.race.hasSprint).length} sprint weekends`}
         actions={
           <>
             <ButtonLink href={`/races?season=${id}`}>Calendar</ButtonLink>
             <ButtonLink href={`/report/${id}`}>Report</ButtonLink>
+            <CoreLink node={`season:${id}`} season={id} />
           </>
         }
       />
@@ -111,10 +115,10 @@ function Championship({ ov, kind, year }: { ov: SeasonOverview; kind: EntrantKin
                 ? { label: "Champion", value: name(t.champion), note: h.clinchRound && h.clinchRound < ov.calendar.length ? `decided after round ${h.clinchRound}, ${race(h.clinchRound)}` : "decided in the last round" }
                 : { label: "Points still available", value: fmtPoints(t.available), note: `${t.alive.size} can still win` },
               { label: "Lead changes", value: h.leadChanges, note: h.leaders === 1 ? "one leader all season" : `${h.leaders} different leaders` },
-              { label: "Largest lead", value: h.largestLead ? `${fmtPoints(h.largestLead.points)} points` : "—", note: h.largestLead ? `after round ${h.largestLead.round}, ${race(h.largestLead.round)}` : undefined },
+              { label: "Largest lead", value: h.largestLead ? `${nPoints(h.largestLead.points)}` : "—", note: h.largestLead ? `after round ${h.largestLead.round}, ${race(h.largestLead.round)}` : undefined },
               ...(t.champion == null
                 ? [
-                    { label: "Leader needs to be sure", value: `${fmtPoints(t.toClinch)} points`, note: "whatever the others score" },
+                    { label: "Leader needs to be sure", value: `${nPoints(t.toClinch)}`, note: "whatever the others score" },
                     { label: "Second has to gain", value: t.swingPerRound != null ? `${fmtNumber(t.swingPerRound, 1)} points` : "—", note: "on the leader in every remaining round" },
                   ]
                 : []),

@@ -1,0 +1,336 @@
+import { col, day, recordDay, type Core } from "./model";
+import type { Family } from "./types";
+
+/**
+ * Formations of the Core. Each places every record by its values, so a shape can be read: the angle, the height or the
+ * distance means something and FORMATIONS says what. Deterministic: the same career always takes the same shape.
+ */
+export const FORMATIONS = [
+  { id: "reactor", label: "Reactor", reads: "Around the ring: date. Each band of field lines is a constructor, hot where it scored. Inside: every dated record. Column: the present state." },
+  { id: "vortex", label: "Vortex", reads: "Height: finishing place, with the winners at the tip. Around the axis: date. The floor holds records without a place." },
+  { id: "cortex", label: "Cortex", reads: "Clusters: constructors, with their drivers, staff and designs. Every record sits between the things it ties together." },
+  { id: "helix", label: "Helix", reads: "Top to bottom: date. One strand is the track, the other everything off it. Each rung is a race weekend." },
+  { id: "archive", label: "Archive", reads: "Every dot on the sphere is one field of the save, grouped by subject. Pink: read by Fusion. Blue: not read. The career is the ball inside." },
+] as const;
+export type FormationId = (typeof FORMATIONS)[number]["id"];
+export const FAMILY_ORDER: Family[] = ["track", "people", "money", "factory", "archive"];
+
+type V3 = [number, number, number];
+const TAU = Math.PI * 2;
+
+/** A fixed pseudo-random number per seed, 0 to 1. */
+export const noise = (n: number) => {
+  let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+};
+/** Bell-shaped, about -1 to 1. */
+const bell = (n: number) => (noise(n) + noise(n + 7919) + noise(n + 104729)) * (2 / 3) - 1;
+const sphere = (i: number, n: number, r: number): V3 => {
+  const y = n < 2 ? 0 : 1 - (2 * (i + 0.5)) / n;
+  const s = Math.sqrt(1 - y * y);
+  const a = i * Math.PI * (3 - Math.sqrt(5));
+  return [Math.cos(a) * s * r, y * r, Math.sin(a) * s * r];
+};
+
+export type Layout = {
+  /** Points: first all nodes, then all records in the order of the sets. */
+  count: number;
+  nodeCount: number;
+  /** x, y, z per point, per formation. */
+  positions: Record<FormationId, Float32Array>;
+  family: Uint8Array;
+  /** 0 to 1: how strongly a point glows by itself (a win more than a last place). */
+  heat: Float32Array;
+  /** Place on the time axis, 0 to 1; -1 for the present state. */
+  time: Float32Array;
+  /** Constructor (node index) or -1. */
+  team: Int32Array;
+  /** Set index per record point, -1 for nodes. */
+  set: Int16Array;
+  row: Int32Array;
+  /** First point of each set. */
+  first: number[];
+  /**
+   * Threads, two vertices per segment. A driver's thread runs through every main race. The field lines (driver -1) belong
+   * to a constructor: a bundle on the skin of the reactor that is as hot as the points it scored.
+   */
+  threads: { positions: Record<FormationId, Float32Array>; time: Float32Array; team: Int32Array; driver: Int32Array; heat: Float32Array; count: number };
+};
+
+/** The ring, the tube, and how often a line winds around the tube over the whole career. */
+const REACTOR = { R: 1.06, a: 0.66, turns: 3 };
+
+export function layoutCore(c: Core): Layout {
+  const nodeCount = c.nodes.length;
+  const count = nodeCount + c.total;
+  const positions = Object.fromEntries(FORMATIONS.map((x) => [x.id, new Float32Array(count * 3)])) as Record<FormationId, Float32Array>;
+  const family = new Uint8Array(count);
+  const heat = new Float32Array(count);
+  const time = new Float32Array(count).fill(-1);
+  const team = new Int32Array(count).fill(-1);
+  const set = new Int16Array(count).fill(-1);
+  const row = new Int32Array(count);
+  const first: number[] = [];
+  const put = (id: FormationId, i: number, p: V3) => positions[id].set(p, i * 3);
+
+  const teams = c.nodes.flatMap((n, i) => (n.k === "team" ? [i] : []));
+  const slot = new Map(teams.map((t, i) => [t, i]));
+  const [lo, hi] = c.span;
+  const at = (d: number | null) => (d == null ? -1 : Math.min(1, Math.max(0, (d - lo) / (hi - lo))));
+
+  // The constructor a node belongs to most often, for its place in the cortex and in the tube.
+  const home = c.nodes.map((n, i) => {
+    if (n.k === "team") return i;
+    const own = n.up?.find((u) => c.nodes[u].k === "team");
+    if (own != null) return own;
+    if (n.k !== "driver" && n.k !== "staff") return -1;
+    const tally = new Map<number, number>();
+    for (const [si, ri] of c.touching[i]) {
+      const s = c.sets[si];
+      const t = s.links.indexOf("team");
+      if (t >= 0 && (s.rows[ri][t] as number) >= 0) tally.set(s.rows[ri][t] as number, (tally.get(s.rows[ri][t] as number) ?? 0) + 1);
+    }
+    return [...tally].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? -1;
+  });
+
+  // --- Places of a moment, a constructor and a rank in each shape. Shared by points and threads. ---
+  const reactor = (t: number, teamAt: number, q: number, j1 = 0, j2 = 0): V3 => {
+    const theta = TAU * (0.02 + 0.96 * t);
+    const phi = TAU * ((teamAt < 0 ? 0 : teamAt) + 0.5 + j1 * 0.42) / Math.max(1, teams.length) + theta * REACTOR.turns;
+    const r = REACTOR.a * (0.5 + 0.5 * q + j2 * 0.02);
+    // The tube is pinched towards the axis, like the field lines of a tokamak.
+    const inward = Math.cos(phi) * r;
+    const d = REACTOR.R + (inward < 0 ? inward * 1.4 : inward);
+    return [Math.cos(theta) * d, Math.sin(phi) * r * 1.25, Math.sin(theta) * d];
+  };
+  const vortex = (t: number, q: number, j = 0): V3 => {
+    const y = q ** 0.85;
+    const r = 0.03 + 1.05 * y ** 1.7 + j * 0.03 * (0.3 + y);
+    const a = TAU * t + y * 4.2;
+    return [Math.cos(a) * r, -1.05 + 2.15 * y, Math.sin(a) * r];
+  };
+  const helix = (t: number, track: boolean, r = 0.55): V3 => {
+    const a = t * TAU * 2.6 + (track ? 0 : Math.PI);
+    return [Math.cos(a) * r, 1.25 - 2.5 * t, Math.sin(a) * r];
+  };
+
+  /** The column in the middle: thin at its waist, wide at both ends. */
+  const waist = (i: number) => (0.05 + 0.5 * Math.abs(noise(i + 3) - 0.5) ** 2 * 4) * (0.35 + 0.65 * noise(i));
+
+  // --- Nodes ---
+  const kinds = new Map<string, number[]>();
+  c.nodes.forEach((n, i) => (kinds.get(n.k) ?? kinds.set(n.k, []).get(n.k)!).push(i));
+  const rank = c.nodes.map((n, i) => kinds.get(n.k)!.indexOf(i));
+  const cortexTeam = new Map(teams.map((t, i) => [t, sphere(i, teams.length, 0.98)]));
+  c.nodes.forEach((n, i) => {
+    const total = kinds.get(n.k)!.length;
+    const k = rank[i];
+    const t = n.t ? at(day(n.t)) : -1;
+    const h = home[i] >= 0 ? cortexTeam.get(home[i])! : null;
+    const near = (r: number): V3 => {
+      const o = sphere(k * 7 + 3, Math.max(24, total * 7), r * (0.75 + 0.5 * noise(i)));
+      return h ? [h[0] + o[0], h[1] + o[1], h[2] + o[2]] : sphere(k, total, 1.55 + 0.2 * noise(i));
+    };
+    team[i] = home[i];
+    time[i] = t;
+    heat[i] = 1;
+    family[i] = FAMILY_ORDER.indexOf(n.k === "table" ? "archive" : n.k === "design" ? "factory" : n.k === "driver" || n.k === "staff" ? "people" : "track");
+    if (n.k === "table") {
+      // Placed with their fields below.
+      return;
+    }
+    const s = slot.get(home[i]) ?? 0;
+    const ring = (r: number, y: number): V3 => [Math.cos((TAU * k) / total) * r, y, Math.sin((TAU * k) / total) * r];
+    if (n.k === "race") {
+      put("reactor", i, reactor(t, 0, 0));
+      const p = reactor(t, 0, 0);
+      const f = Math.hypot(p[0], p[2]);
+      put("reactor", i, [(p[0] / f) * 1.92, 0, (p[2] / f) * 1.92]);
+      put("vortex", i, [Math.cos(TAU * t) * 1.42, -1.12, Math.sin(TAU * t) * 1.42]);
+      put("helix", i, [0, helix(t, true)[1], 0]);
+      put("cortex", i, ring(0.34, ((k % 5) - 2) * 0.05));
+    } else if (n.k === "season" || n.k === "circuit") {
+      const r = n.k === "season" ? 0.1 : 0.2;
+      put("reactor", i, ring(r, n.k === "season" ? 0 : ((k % 3) - 1) * 0.12));
+      put("vortex", i, ring(n.k === "season" ? 0.25 : 1.6, -1.2));
+      put("cortex", i, ring(r, 0));
+      put("helix", i, n.k === "season" ? [0, 1.35, (k - total / 2) * 0.1] : [Math.cos((TAU * k) / total) * 1.05, 1.25 - (2.5 * k) / total, Math.sin((TAU * k) / total) * 1.05]);
+    } else if (n.k === "team") {
+      const a = (TAU * s) / Math.max(1, teams.length);
+      put("reactor", i, [Math.cos(a) * 1.92, 0.34, Math.sin(a) * 1.92]);
+      put("vortex", i, [Math.cos(a) * 1.25, 1.2, Math.sin(a) * 1.25]);
+      put("cortex", i, cortexTeam.get(i)!);
+      put("helix", i, [Math.cos(a) * 0.95, 0.9 - (1.8 * s) / Math.max(1, teams.length - 1), Math.sin(a) * 0.95]);
+    } else {
+      const a = (TAU * (s + noise(i + 5))) / Math.max(1, teams.length);
+      const dated = t >= 0 ? t : noise(i + 11);
+      put("reactor", i, n.k === "design" ? reactor(dated, s, 1.12, bell(i)) : home[i] >= 0 ? [Math.cos(a) * (0.95 + 0.25 * noise(i + 2)), (noise(i) - 0.5) * 0.5, Math.sin(a) * (0.95 + 0.25 * noise(i + 2))] : sphere(k, total, 2.2));
+      put("vortex", i, n.k === "design" ? [Math.cos(TAU * dated) * (1 + 0.3 * noise(i)), -1.15, Math.sin(TAU * dated) * (1 + 0.3 * noise(i))] : [Math.cos(a) * 1.45, 0.2 + noise(i), Math.sin(a) * 1.45]);
+      put("cortex", i, near(n.k === "driver" ? 0.2 : n.k === "staff" ? 0.27 : 0.34));
+      const x = helix(dated, false, n.k === "design" ? 0.7 : 0.9);
+      put("helix", i, [x[0] + bell(i) * 0.08, x[1], x[2] + bell(i + 3) * 0.08]);
+    }
+    put("archive", i, sphere(i, nodeCount, 0.24));
+  });
+
+  // --- Records ---
+  let p = nodeCount;
+  c.sets.forEach((s, si) => {
+    first.push(p);
+    const teamCol = s.links.indexOf("team");
+    const personCol = s.links.findIndex((k) => k === "driver" || k === "staff");
+    const position = s.family === "track" ? col(s, "position") : -1;
+    const status = col(s, "status");
+    const fam = FAMILY_ORDER.indexOf(s.family);
+    const amount = s.id === "money" ? col(s, "amount") : -1;
+    const values = s.fields.findIndex((x) => x.k === "value");
+    let top = 0;
+    if (values >= 0) for (const r of s.rows) top = Math.max(top, Number(r[s.links.length + values]) || 0);
+    s.rows.forEach((r, ri) => {
+      const i = p++;
+      set[i] = si;
+      row[i] = ri;
+      family[i] = fam;
+      if (s.family === "archive") {
+        // The sphere, and a wide shell around the other shapes: what the save holds beyond the career.
+        const own = sphere(ri, s.rows.length, 1.12);
+        const read = r[col(s, "read")] === true;
+        put("archive", i, read ? [own[0] * 1.04, own[1] * 1.04, own[2] * 1.04] : own);
+        for (const f of ["reactor", "vortex", "cortex", "helix"] as const) put(f, i, sphere(ri, s.rows.length, 2.7 + noise(i) * 1.4));
+        heat[i] = read ? 0.85 : 0.12;
+        const t = r[0] as number;
+        // A table stands where its fields begin.
+        if (ri === 0 || s.rows[ri - 1][0] !== t) {
+          put("archive", t, [own[0] * 1.13, own[1] * 1.13, own[2] * 1.13]);
+          for (const f of ["reactor", "vortex", "cortex", "helix"] as const) put(f, t, sphere(ri, s.rows.length, 3.3));
+        }
+        return;
+      }
+      const t = at(recordDay(c, s, r));
+      time[i] = t;
+      const owner = teamCol >= 0 && (r[teamCol] as number) >= 0 ? (r[teamCol] as number) : personCol >= 0 && (r[personCol] as number) >= 0 ? home[r[personCol] as number] : -1;
+      team[i] = owner;
+      const sl = slot.get(owner) ?? 0;
+      const place = position >= 0 ? (r[position] as number | null) : null;
+      // A retirement has no place; it goes to the rim, behind the last one.
+      const q = place != null ? Math.min(1, (place - 1) / 21) : status >= 0 ? 1.05 : -1;
+      heat[i] = place != null ? 0.18 + 0.82 * (1 - q) ** 2.2 : amount >= 0 ? Math.min(1, 0.15 + Math.abs(r[amount] as number) / 1.5e7) : values >= 0 && top ? 0.15 + 0.6 * ((Number(r[s.links.length + values]) || 0) / top) : 0.3;
+      const j1 = bell(i);
+      const j2 = bell(i + 17);
+      const j3 = bell(i + 31);
+      // Reactor: dated records in the tube, the present state in the column.
+      put("reactor", i, t >= 0 ? reactor(t, sl, q >= 0 ? q : 0.55 + 0.45 * noise(i), j1, j2) : [Math.cos(i) * waist(i), (noise(i + 3) - 0.5) * 2.1, Math.sin(i) * waist(i)]);
+      // Vortex: places in the funnel, the rest on its floor.
+      const spread = 0.4 + 0.95 * Math.sqrt(noise(i + 2));
+      put("vortex", i, t >= 0 && q >= 0 ? vortex(t + j1 * 0.008, q, j2) : [Math.cos(TAU * (t >= 0 ? t : noise(i))) * spread, -1.12 + j2 * 0.025, Math.sin(TAU * (t >= 0 ? t : noise(i))) * spread]);
+      // Helix: undated records describe the day of the save, so they gather at the lower end.
+      const hp = helix(t >= 0 ? t : 1, s.family === "track");
+      const w = t >= 0 ? 0.055 : 0.13;
+      put("helix", i, [hp[0] + j1 * w, hp[1] + j2 * w * 0.7, hp[2] + j3 * w]);
+      // Cortex: between the things the record ties together.
+      const ends = r.slice(0, s.links.length).filter((x): x is number => typeof x === "number" && x >= 0);
+      const a = ends[0] ?? 0;
+      const b = ends.length > 1 ? ends[1 + (i % (ends.length - 1))] : home[a] >= 0 ? home[a] : a;
+      const m = ends.length > 1 ? noise(i + 5) * 0.8 : 0.1 * noise(i);
+      const A = positions.cortex.subarray(a * 3, a * 3 + 3);
+      const B = positions.cortex.subarray(b * 3, b * 3 + 3);
+      const z = 0.045 + 0.05 * noise(i + 9);
+      put("cortex", i, [A[0] + (B[0] - A[0]) * m + j1 * z, A[1] + (B[1] - A[1]) * m + j2 * z, A[2] + (B[2] - A[2]) * m + j3 * z]);
+      put("archive", i, sphere(i - nodeCount, c.total, 0.1 + 0.16 * noise(i)));
+    });
+  });
+
+  return { count, nodeCount, positions, family, heat, time, team, set, row, first, threads: threads() };
+
+  /** Each driver's main races as one line, smoothed between the rounds, and the field lines of the constructors. */
+  function threads(): Layout["threads"] {
+    const STEP = 6;
+    const out = Object.fromEntries(FORMATIONS.map((x) => [x.id, [] as number[]])) as Record<FormationId, number[]>;
+    const tt: number[] = [];
+    const teamOf: number[] = [];
+    const driverOf: number[] = [];
+    const hot: number[] = [];
+    const s = c.set("results");
+    if (s) {
+      const session = col(s, "session");
+      const pos = col(s, "position");
+      const pts = col(s, "points");
+      type Stop = { t: number; slot: number; team: number; q: number; race: number };
+      const by = new Map<number, Stop[]>();
+      const scored = new Map<number, Map<number, { race: number; points: number; q: number }>>();
+      for (const r of s.rows) {
+        if (r[session] !== "race") continue;
+        const t = at(recordDay(c, s, r));
+        if (t < 0) continue;
+        const stop: Stop = { t, slot: slot.get(r[1] as number) ?? 0, team: r[1] as number, q: r[pos] == null ? 1 : Math.min(1, ((r[pos] as number) - 1) / 21), race: r[2] as number };
+        const races = scored.get(stop.team) ?? scored.set(stop.team, new Map()).get(stop.team)!;
+        const sum = races.get(t) ?? races.set(t, { race: stop.race, points: 0, q: 1 }).get(t)!;
+        sum.points += Number(r[pts]) || 0;
+        sum.q = Math.min(sum.q, stop.q);
+        (by.get(r[0] as number) ?? by.set(r[0] as number, []).get(r[0] as number)!).push(stop);
+      }
+      for (const [d, list] of by) {
+        list.sort((a, b) => a.t - b.t);
+        const smooth = (k: "t" | "slot" | "q", i: number, u: number) => {
+          const v = (n: number) => list[Math.min(list.length - 1, Math.max(0, n))][k];
+          const e = u * u * (3 - 2 * u);
+          return k === "t" ? v(i) + (v(i + 1) - v(i)) * u : v(i) + (v(i + 1) - v(i)) * e;
+        };
+        for (let i = 0; i < list.length - 1; i++) {
+          // A pause of more than four months is a winter or a lost seat: the line stops.
+          if ((list[i + 1].t - list[i].t) * (hi - lo) > 120) continue;
+          for (let k = 0; k < STEP; k++)
+            for (const u of [k / STEP, (k + 1) / STEP]) {
+              const t = smooth("t", i, u);
+              const q = smooth("q", i, u);
+              out.reactor.push(...reactor(t, smooth("slot", i, u), q));
+              out.vortex.push(...vortex(t, q));
+              out.helix.push(...helix(t, true, 0.5 + 0.12 * q));
+              const A = positions.cortex.subarray(d * 3, d * 3 + 3);
+              const B = positions.cortex.subarray(list[i].race * 3, list[i].race * 3 + 3);
+              const v = (k + (u === k / STEP ? 0 : 1)) / STEP;
+              // Fibres from the driver to the race, bowed towards the middle.
+              const bow = 1 - 0.35 * Math.sin(Math.PI * v);
+              out.cortex.push((A[0] + (B[0] - A[0]) * v) * bow, (A[1] + (B[1] - A[1]) * v) * bow, (A[2] + (B[2] - A[2]) * v) * bow);
+              out.archive.push(0, 0, 0);
+              tt.push(t);
+              teamOf.push(list[i].team);
+              driverOf.push(d);
+              hot.push(0.4);
+            }
+        }
+      }
+      // A one-two with the fastest lap brings 44 points: the hottest a constructor can run.
+      const LINES = 9;
+      for (const [tm, races] of scored) {
+        const list = [...races].sort((a, b) => a[0] - b[0]);
+        const sl = slot.get(tm) ?? 0;
+        const at = (i: number, u: number) => {
+          const [a, b] = [list[i], list[i + 1]];
+          const e = u * u * (3 - 2 * u);
+          return { t: a[0] + (b[0] - a[0]) * u, h: (a[1].points + (b[1].points - a[1].points) * e) / 44, q: a[1].q + (b[1].q - a[1].q) * e };
+        };
+        for (let line = 0; line < LINES; line++)
+          for (let i = 0; i < list.length - 1; i++) {
+            const steps = Math.max(5, Math.ceil((list[i + 1][0] - list[i][0]) * 260));
+            for (let k = 0; k < steps; k++)
+              for (const u of [k / steps, (k + 1) / steps]) {
+                const x = at(i, u);
+                const across = ((line + 0.5) / LINES - 0.5) * 2;
+                out.reactor.push(...reactor(x.t, sl, 1.04 - 0.05 * Math.abs(across), across * 1.05));
+                out.vortex.push(...vortex(x.t, x.q, across));
+                out.helix.push(...helix(x.t, true, 0.5 + 0.12 * x.q));
+                out.cortex.push(...positions.cortex.subarray(tm * 3, tm * 3 + 3));
+                out.archive.push(0, 0, 0);
+                tt.push(x.t);
+                teamOf.push(tm);
+                driverOf.push(-1);
+                hot.push(Math.min(1, x.h));
+              }
+          }
+      }
+    }
+    return { positions: Object.fromEntries(FORMATIONS.map((x) => [x.id, new Float32Array(out[x.id])])) as Record<FormationId, Float32Array>, time: new Float32Array(tt), team: new Int32Array(teamOf), driver: new Int32Array(driverOf), heat: new Float32Array(hot), count: tt.length };
+  }
+}

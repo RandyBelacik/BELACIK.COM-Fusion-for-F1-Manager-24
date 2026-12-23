@@ -8,6 +8,8 @@ import { DriverCareer } from "@/components/driver/career-view";
 import { DriverContract } from "@/components/driver/contract-view";
 import { DriverSeason } from "@/components/driver/season-view";
 import { DriverWeekends } from "@/components/driver/weekends-view";
+import { FieldFigure } from "@/components/core/field-figure";
+import { CoreLink } from "@/components/layout/core-link";
 import { FormChips, ProfileHero } from "@/components/layout/profile-hero";
 import { RecordVisit } from "@/components/layout/record-visit";
 import { SeasonInView } from "@/components/layout/season-in-view";
@@ -15,6 +17,7 @@ import { FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { pickTab, Tabs } from "@/components/ui/tabs";
 import { recentForm } from "@/lib/analytics";
+import { careerLoops } from "@/lib/core/field";
 import { ageAt, driverName } from "@/lib/format";
 import { getDriver, getRacesByIds, listSeasons, listTeamsOfSource, loadFacts, resolveSeason } from "@/services/data";
 import { getDriverExtended, getSnapshot, listDriverMarket, listDriverStates } from "@/services/extended";
@@ -69,6 +72,7 @@ async function Driver({ params, searchParams }: Pick<PageProps<"/drivers/[id]">,
   const shared = Map.groupBy(inSeason.filter((r) => r.session === "race" && r.driverId !== id && inSeason.some((m) => m.driverId === id && m.raceId === r.raceId && m.teamId === r.teamId)), (r) => r.driverId);
   const mate = [...shared].sort((a, b) => b[1].length - a[1].length)[0]?.[0];
   const form = recentForm(id, inSeason, 5);
+  const loops = careerLoops(results, (r) => r.driverId === id, new Map(seasons.map((s) => [s.id, s.year])), season?.id ?? null, (t) => teams.get(t)?.color ?? null);
 
   const [ov, market, states, raceRows] = await Promise.all([
     tab === "season" && season ? seasonOverview(season) : null,
@@ -86,6 +90,7 @@ async function Driver({ params, searchParams }: Pick<PageProps<"/drivers/[id]">,
         title={driverName(d)}
         color={team?.color}
         badge={<FixtureBadge kind={row.sourceKind} />}
+        field={loops.length > 0 && <FieldFigure loops={loops} label={`Races of ${driverName(d)}`} reads={`One loop for each race, clockwise by date: the better the finish, the larger. Bright: ${season?.year}. Broken: not classified.`} />}
         meta={[
           {
             label: raceTeam || x.contract ? "Constructor" : "",
@@ -103,6 +108,7 @@ async function Driver({ params, searchParams }: Pick<PageProps<"/drivers/[id]">,
           <>
             <ButtonLink href={`/compare/drivers?ids=${[id, mate].filter(Boolean).join(",")}${season ? `&season=${season.id}` : ""}`}>Compare</ButtonLink>
             {season && <ButtonLink href={`/analysis?season=${season.id}&d=${id}`}>Analyse</ButtonLink>}
+            <CoreLink node={`driver:${id}`} season={inView?.id} />
           </>
         }
       >
