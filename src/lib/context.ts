@@ -28,7 +28,7 @@ export function contextHref(pathname: string, params: URLSearchParams, season: n
 }
 
 /** Pages that show one season at a time; links to them carry the season so each tab keeps its own context. */
-const SEASON_PAGES = ["/core", "/dashboard", "/races", "/analysis", "/qualifying", "/reliability", "/car", "/paddock", "/drivers", "/teams", "/compare", "/career", "/before"];
+const SEASON_PAGES = ["/core", "/dashboard", "/races", "/analysis", "/qualifying", "/reliability", "/car", "/paddock", "/drivers", "/teams", "/compare", "/patterns", "/career", "/before"];
 export const usesSeason = (pathname: string) => SEASON_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 /** Pages that show the newest dated state of the career, whichever season is chosen. */

@@ -20,7 +20,7 @@ export function Terminal({ core, log, run, open, point, close, tall, setTall }: 
         onPointerDown={(e) => {
           e.preventDefault();
           const el = e.currentTarget;
-          const [y, was, room] = [e.clientY, tall, el.closest<HTMLElement>(".core-stage")!.clientHeight];
+          const [y, was, room] = [e.clientY, tall, (el.closest<HTMLElement>(".core-stage") ?? document.documentElement).clientHeight];
           el.setPointerCapture(e.pointerId);
           const move = (m: PointerEvent) => setTall(clamp(was + ((y - m.clientY) / room) * 100));
           const up = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); };

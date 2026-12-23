@@ -1,6 +1,7 @@
 import { longest } from "./about";
-import { circuitOf, first, finished, results, sprintQualifyingFacts, standings } from "./facts";
+import { circuitOf, first, finished, once, results, sprintQualifyingFacts, standings } from "./facts";
 import { col, day, fmtCell, recordDay, type Core, type RecordRef } from "./model";
+import { patternSignals } from "./found";
 import type { Cell, RecordSet } from "./types";
 
 /**
@@ -12,7 +13,9 @@ export type Signal = { id: string; title: string; text: string; value: string; n
 
 const num = (v: Cell) => (typeof v === "number" ? v : null);
 
-export function signals(c: Core): Signal[] {
+export const signals = (c: Core): Signal[] => once(c, "signals", () => [...stored(c), ...patternSignals(c)]);
+
+function stored(c: Core): Signal[] {
   const out: Signal[] = [];
   const name = (i: number) => c.nodes[i].n;
   const si = (id: string) => c.sets.findIndex((s) => s.id === id);

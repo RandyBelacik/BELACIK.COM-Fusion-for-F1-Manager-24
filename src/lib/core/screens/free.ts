@@ -2,7 +2,7 @@ import { mean } from "@/lib/analytics/statistics";
 import { pickOf, pickTitle } from "../pick";
 import { ask, askAll, MEASURES, type Answer } from "../ask";
 import { finished, once, results, standings } from "../facts";
-import { findNode, fmtCell, ofKind, type Core, type RecordRef } from "../model";
+import { findNode, fmtCell, ofKind, recordsUnder, type Core, type RecordRef } from "../model";
 import { about } from "../about";
 import { signals } from "../signals";
 import { KIND_LABEL, type Cell, type Format } from "../types";
@@ -153,7 +153,7 @@ const answer: ScreenDef = {
 /** The records a line stands for: a thing, a finding, a kind of record, or whatever a question rests on. */
 export function recordsOf(c: Core, q: string): { title: string; refs: readonly RecordRef[] } | null {
   const thing = /^node:(.+)$/.exec(q);
-  if (thing) { const i = findNode(c, thing[1]); return i < 0 ? null : { title: c.nodes[i].n, refs: c.touching[i] }; }
+  if (thing) { const i = findNode(c, thing[1]); return i < 0 ? null : { title: c.nodes[i].n, refs: recordsUnder(c, i) }; }
   const hit = /^find:(.+)$/.exec(q);
   if (hit) { const s = signals(c).find((k) => k.id === hit[1]); return s ? { title: s.title, refs: s.refs } : null; }
   const note = /^note:(\w+:[^/]+)\/(.+)$/.exec(q);
@@ -162,7 +162,7 @@ export function recordsOf(c: Core, q: string): { title: string; refs: readonly R
   const si = c.sets.findIndex((s) => s.id === q.trim().toLowerCase());
   if (si >= 0) return { title: c.sets[si].label, refs: c.sets[si].rows.map((_, i) => [si, i] as const) };
   const a = ask(c, q, true);
-  return a.kind === "miss" || !a.refs.length ? null : { title: a.title, refs: a.kind === "node" && a.focus != null ? c.touching[a.focus] : a.refs };
+  return a.kind === "miss" || !a.refs.length ? null : { title: a.title, refs: a.kind === "node" && a.focus != null ? recordsUnder(c, a.focus) : a.refs };
 }
 /** Records of one kind as they are stored, with every field. */
 export function recordTable(c: Core, si: number, rows: number[]): Block {

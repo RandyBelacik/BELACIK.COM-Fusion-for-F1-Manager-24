@@ -48,7 +48,8 @@ export function ticks(lo: number, hi: number, n: number): number[] {
   return out;
 }
 const PLACES = [1, 5, 10, 15, 20, 25, 30];
-const stroke = (c: string | null | undefined) => (c ? teamColor(c) : "var(--color-accent)");
+/** `second`: the other side of a comparison. Without a colour the line is drawn in the accent. */
+const stroke = (c: string | null | undefined) => (c === "second" ? "var(--color-second)" : c ? teamColor(c) : "var(--color-accent)");
 const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const axisText = (v: number, a: Axis) => valueText(v, { ...a, unit: a.unit === "%" ? "%" : undefined, signed: false });
 /** Labels one above the other, moved apart until none covers another. */
@@ -101,7 +102,7 @@ function Lines({ b, open, point }: Of<"lines">) {
     const loud = ends.filter((e) => !b.series[e.k].quiet);
     const named = (loud.length ? [...loud, ...ends.filter((e) => b.series[e.k].quiet)] : ends).slice(0, fit);
     const ys = spreadOut(named.map((e) => e.y), 11.5, T + 4, T + ih);
-    return { x, y, paths, names: named.map((e, i) => ({ ...e, ly: ys[i] })), marks: b.y.places ? PLACES.filter((v) => v <= z) : ticks(a, z, Math.max(2, Math.floor(ih / 44))) };
+    return { x, y, paths, names: named.map((e, i) => ({ ...e, ly: ys[i] })), marks: b.y.places ? PLACES.filter((v) => v <= z) : ticks(a, z, Math.max(2, Math.floor(ih / 44))).filter((v) => b.y.f !== "int" || Number.isInteger(v)) };
   }, [b, lo, hi, L, T, iw, ih]);
   const sharp = b.x.length <= 40 || hi - lo < 40;
   const gap = Math.max(1, Math.ceil((hi - lo + 1) / Math.max(1, iw / (Math.max(...b.x.map((x) => x.short.length), 1) * 6.6 + 10))));

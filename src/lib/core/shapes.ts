@@ -3,8 +3,8 @@ import { once, results, seasonOf, type CoreResult } from "./facts";
 import type { FormationId, Layout } from "./layout";
 
 /**
- * Four shapes that are built from the results of the drivers: the city, the dial, the ridge and the space with three
- * axes of the user's choice. Like the others they are deterministic and every place in them has a written meaning.
+ * Five shapes that are built from the results of the drivers: the city, the dial, the ridge, the collider and the space
+ * with three axes of the user's choice. Like the others they are deterministic and every place in them has a written meaning.
  */
 type V3 = [number, number, number];
 type Placed = Pick<Layout, "count" | "nodeCount" | "positions" | "time" | "team" | "set" | "row" | "first" | "threads" | "family">;
@@ -155,7 +155,7 @@ export function layoutSpace(c: Core, l: Placed, axes: Axes): SpaceFrame {
   return { points, threads, ticks, shown, of: list.length };
 }
 
-// ------------------------------------------------------------------------------------------------ city, dial, ridge
+// -------------------------------------------------------------------------------------- city, dial, ridge, collider
 export type Plot = { node: number; x: number; z: number; half: number; top: number };
 export type Shapes = {
   /** The districts of the city, one per constructor. */
@@ -164,6 +164,8 @@ export type Shapes = {
   dial: { node: number; year: number; r0: number; r1: number }[];
   /** The rows of the ridge, one per driver, and its width, depth and height per point. */
   ridge: { rows: { node: number; z: number }[]; years: { year: number; x: number }[]; width: number; depth: number; unit: number };
+  /** The discs of the collider: season and place on the axis; how far a place at the flag is from it. */
+  collider: { discs: { node: number; year: number; x: number }[]; radius: (place: number) => number };
 };
 export const GROUND = -0.92;
 
@@ -257,6 +259,17 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
   const high = new Map(list.map((r) => [`${r.driverId} ${r.raceId}`, r]));
   const yard = (n: number) => D / 2 + 0.1 + 0.3 * ((teamRank.get(n) ?? teams.length) / Math.max(1, teams.length));
 
+  // --- Collider: a disc per season on one axis, around it a coil of everything else, one turn per year -------------
+  const gap = Math.min(1.5, 3 / Math.max(1, seasons.length));
+  const disc = (s: number) => (s - (seasons.length - 1) / 2) * gap;
+  const away = (q: number) => 0.09 + 0.98 * Math.min(1.06, q);
+  const spin = (x: number, u: number, r: number): V3 => [x, Math.cos(TAU * u) * r, -Math.sin(TAU * u) * r];
+  const hub = seasons.length ? Math.floor(years[0]) : 0;
+  /** The coil runs on through the winter: from one disc to the next in a year. */
+  const coil = (d: number, r: number, off = 0): V3 => { const y = Number(isoDay(d).slice(0, 4)); const u = clock(d); return spin(Math.max(-1, Math.min(seasons.length, y - hub + u - 0.5)) * gap + disc(0) + off, u, r); };
+  const front = disc(Math.max(0, seasons.length - 1)) + Math.min(0.55, gap * 0.6);
+  const behind = disc(0) - Math.min(0.55, gap * 0.6);
+
   // --- Things ------------------------------------------------------------------------------------------------------
   const kinds = new Map<string, number[]>();
   c.nodes.forEach((n, i) => (kinds.get(n.k) ?? kinds.set(n.k, []).get(n.k)!).push(i));
@@ -270,6 +283,7 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
       put("city", i, around(u, n.k === "past" ? 1.62 : 1.5, GROUND - 0.5));
       put("dial", i, around(n.k === "past" ? 0 : u, n.k === "past" ? 0.3 + 0.34 * u : 0.26, 0));
       put("ridge", i, [(u - 0.5) * W, floor - 0.34, D / 2 + 0.55]);
+      put("collider", i, n.k === "past" ? spin(behind - 0.9 + 0.8 * u, 0.5, 0.5) : spin(behind - 0.06, u, 0.62));
       return;
     }
     const tower = n.k === "driver" ? towers.get(lastTower.get(i) ?? "") : undefined;
@@ -297,6 +311,20 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
       : [W / 2 + 0.1 + 0.3 * noise(i), floor, l.team[i] >= 0 ? yard(l.team[i]) : (noise(i + 4) - 0.5) * D]);
   });
 
+  c.nodes.forEach((n, i) => {
+    if (n.k === "table" || n.k === "past" || n.k === "former") return;
+    const mine = kinds.get(n.k)!;
+    const u = (mine.indexOf(i) + 0.5) / mine.length;
+    const d = n.t ? day(n.t) : null;
+    put("collider", i, n.k === "season" ? spin(disc(ringOf.get(i) ?? ring(day(`${n.n.match(/\d{4}/)?.[0] ?? "2024"}-06-01`))), 0, 1.3)
+      : n.k === "race" && d != null ? spin(disc(ring(d)), clock(d), 1.13)
+      : n.k === "design" && d != null ? coil(d, 1.42)
+      : n.k === "team" ? spin(front, u, 0.3)
+      : n.k === "driver" ? spin(front, (driverRank.get(i) ?? mine.indexOf(i)) / Math.max(mine.length, driverRank.size), driverRank.has(i) ? 0.62 : 0.74)
+      : n.k === "circuit" ? spin(front, u, 0.95)
+      : spin(front + 0.1 * noise(i), noise(i + 2), 0.12 + 0.7 * noise(i + 4)));
+  });
+
   // --- Records -----------------------------------------------------------------------------------------------------
   c.sets.forEach((s, si) => {
     if (s.family === "archive") return;
@@ -315,6 +343,7 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
         put("city", i, around(n2, 0.2 + 1.35 * Math.sqrt(n3), GROUND - 0.28 - 0.5 * u));
         put("dial", i, around(n2, k < 0 ? 0.24 + 0.03 * n3 : 0.3 + (0.34 * (k + 0.15 + 0.7 * n3)) / Math.max(1, pasts.length), 0));
         put("ridge", i, [(u - 0.5) * W, floor - 0.3 - 0.2 * n2, D / 2 + 0.45 + 0.3 * n3]);
+        put("collider", i, spin(behind - 0.9 + 0.8 * u, n2, 0.12 + 0.34 * Math.sqrt(n3)));
         return;
       }
       const main = s.id === "results" ? high.get(`${who} ${race}`) : undefined;
@@ -343,6 +372,12 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
         put("dial", i, result ? dialAt(at, u + (own ? 0 : (n1 - 0.5) * 0.008), rankOf(result) + (own ? 0 : (n2 - 0.5) * 0.03), own ? 0 : (n3 - 0.5) * 0.02) : around(u, R0 + wide * (at + 0.92 + 0.05 * n2), layer * (0.4 + 0.6 * n3)));
       }
 
+      // Collider: results on the disc of their season, the rest on the coil, undated in the rod.
+      const wire = s.family === "people" ? 1.24 : s.family === "money" ? 1.32 : 1.4;
+      put("collider", i, d == null ? spin(behind + (front - behind) * n1, n2, 0.045 * Math.sqrt(n3))
+        : result ? spin(disc(ring(d)) + (own ? 0 : (n3 - 0.5) * 0.05), clock(d) + (own ? 0 : (n1 - 0.5) * 0.008), away(rankOf(result)) + (own ? 0 : (n2 - 0.5) * 0.03))
+        : coil(d, wire + 0.03 * n2, (n3 - 0.5) * 0.03));
+
       // Ridge: the weekend fills the hill below its result.
       const z = rowOf.get(who);
       if (result && z != null) put("ridge", i, [column.get(race)! + (own ? 0 : (n1 - 0.5) * (W / calendar.length) * 0.5), floor + result.points * unit * (own ? 1 : n2), z + (own ? 0 : (n3 - 0.5) * 0.012)]);
@@ -353,7 +388,7 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
   // The archive stays the wide shell around these shapes too.
   c.sets.forEach((s, si) => {
     if (s.family !== "archive") return;
-    for (const id of ["city", "dial", "ridge", "space"] as const) {
+    for (const id of ["city", "dial", "ridge", "collider", "space"] as const) {
       const [a, z] = [l.first[si] * 3, (l.first[si] + s.rows.length) * 3];
       l.positions[id].set(l.positions.reactor.subarray(a, z), a);
       for (const n of ofKind(c, "table")) put(id, n, [...l.positions.reactor.subarray(n * 3, n * 3 + 3)] as V3);
@@ -376,6 +411,7 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
       line("city", [p.x + a, GROUND, p.z + b]);
       line("dial", [0, 0, 0]);
       line("ridge", [across(lo + l.threads.time[i] * (hi - lo)), floor, yard(team[i])]);
+      line("collider", coil(lo + l.threads.time[i] * (hi - lo), 1.2 + 0.26 * ((teamRank.get(team[i]) ?? 0) / Math.max(1, teams.length)) + 0.012 * (strand % 3)));
       continue;
     }
     const [a, b] = [byPoint.get(from[i]), byPoint.get(to[i])];
@@ -392,10 +428,13 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
     const [qa, qb] = [rankOf(a), rankOf(b)];
     // Over a winter the line would cross the rings: it stops at the end of its own.
     line("dial", sa === sb ? dialAt(sa, clock(a.day) + (clock(b.day) - clock(a.day)) * u, qa + (qb - qa) * e) : dialAt(sa, clock(a.day), qa));
+    // From one season to the next the line leaves its disc and goes on around the axis.
+    const [ua, ub] = [clock(a.day), clock(b.day) + (sb - sa)];
+    line("collider", spin(disc(sa) + (disc(sb) - disc(sa)) * e, ua + (ub - ua) * u, away(qa + (qb - qa) * e)));
     line("ridge", [column.get(a.raceId)! + (column.get(b.raceId)! - column.get(a.raceId)!) * u, floor + (a.points + (b.points - a.points) * e) * unit, rowOf.get(a.driverId)!]);
   }
 
   const starts = [...Map.groupBy(calendar, (n) => c.nodes[seasonOf(c, n)]?.n.match(/\d{4}/)?.[0] ?? "")].flatMap(([y, l2]) => (y ? [{ year: Number(y), x: column.get(l2[0])! - W / calendar.length / 2 }] : []));
-  return { city, dial: seasons.map((node, i) => ({ node, year: years[i], r0: R0 + wide * i, r1: R0 + wide * (i + 1) })), ridge: { rows: rows.map((node) => ({ node, z: rowOf.get(node)! })), years: starts, width: W, depth: D, unit } };
+  return { city, dial: seasons.map((node, i) => ({ node, year: years[i], r0: R0 + wide * i, r1: R0 + wide * (i + 1) })), ridge: { rows: rows.map((node) => ({ node, z: rowOf.get(node)! })), years: starts, width: W, depth: D, unit }, collider: { discs: seasons.map((node, i) => ({ node, year: years[i], x: disc(i) })), radius: (p) => away((p - 1) / 21) } };
 }
 export const RIDGE_FLOOR = -0.42;

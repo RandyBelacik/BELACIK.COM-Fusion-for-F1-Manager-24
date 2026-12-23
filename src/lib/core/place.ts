@@ -18,6 +18,8 @@ const PLACES: [RegExp, (id: string, year: string) => string][] = [
   [/^\/reliability$/, (_, y) => `reliability ${y}`],
   [/^\/compare\/drivers$/, (_, y) => `compare ${y}`],
   [/^\/compare\/teams$/, (_, y) => `compare teams ${y}`],
+  [/^\/compare\/seasons$/, () => "compare seasons"],
+  [/^\/patterns$/, (_, y) => `elo rating ${y};title race ${y};head to head ${y};grid value`],
   [/^\/compare\/saves$/, () => "compare saves"],
   [/^\/career$/, () => "career states"],
   [/^\/car$/, () => "car values"],

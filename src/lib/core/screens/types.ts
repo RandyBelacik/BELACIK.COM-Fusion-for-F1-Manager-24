@@ -22,6 +22,7 @@ export type Axis = { label: string; f: Format; unit?: string; /** Places: the be
 export type Series = {
   name: string;
   node?: number;
+  /** Colour of a constructor, or `second` for the other side of a comparison. Null: the accent. */
   color?: string | null;
   /** The second car of a constructor. */
   dash?: boolean;
@@ -68,6 +69,8 @@ export type Screen = {
   href?: string;
   /** What lights up in the Core while the window is in front. */
   nodes?: number[];
+  /** Lit in another colour: the other side of a comparison. */
+  second?: number[];
   refs?: RecordRef[];
   /** Lines to try when there is nothing to show. */
   hints?: string[];
@@ -90,10 +93,12 @@ export type ScreenDef = {
   words: string[];
   label: string;
   about: string;
-  group: "Championship" | "Analysis" | "People" | "Operations" | "Anything";
+  group: "Championship" | "Analysis" | "Patterns" | "People" | "Operations" | "Anything";
   /** Tabs, so that a line can name one: `standings 2026 places`. */
   views: [id: string, label: string][];
   season?: boolean;
+  /** Option that takes a second year of the line: `compare seasons 2026 2027`. */
+  second?: string;
   /** Kinds of things it can be about, and how many. Needs: without one there is nothing to show. */
   takes?: { kinds: NodeKind[]; max: number; needs?: boolean };
   /** Words that set an option: `teams` sets of=teams. */

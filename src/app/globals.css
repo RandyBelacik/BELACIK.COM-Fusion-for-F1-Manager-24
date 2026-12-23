@@ -31,6 +31,8 @@
   --color-plate-hover: #000000;
   --color-plate-ink: #fbfaf8;
   --color-accent-dim: #f9dfe8;
+  /* The other side of a comparison. */
+  --color-second: #0b5f8f;
   --color-best: #6a3fc8;
   --color-brand: #b5179e;
   --color-band: #120e14;
@@ -111,6 +113,7 @@
     --color-fg-disabled: #6a5f72;
     --color-accent: var(--user-accent, #ff4a8d);
     --color-accent-dim: #32101f;
+    --color-second: #6fd0ff;
     --color-plate: var(--color-accent);
     --color-plate-hover: color-mix(in oklab, var(--color-accent) 78%, white);
     --color-plate-ink: #0a0508;
@@ -279,11 +282,10 @@
     :is(.panel-primary, .panel-secondary):hover::after { width: 22px; height: 22px; border-color: var(--color-accent); }
   }
   .panel-title {
-    font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: 13px;
     line-height: 1.25rem;
     font-weight: 700;
-    letter-spacing: -0.01em;
+    font-stretch: 112%;
     color: var(--color-fg);
   }
   .panel-title::before {
@@ -356,7 +358,8 @@
     top: 0;
     z-index: 1;
     height: 1.75rem;
-    background: var(--color-elevated);
+    border-bottom: 1px solid var(--color-line-strong);
+    background: var(--color-panel);
     color: var(--color-fg-2);
     font-family: var(--font-mono);
     font-size: 11px;
@@ -1016,25 +1019,31 @@ html[data-motion="off"] *::after {
       height: 2.125rem;
     }
   }
+  /* Drawn 16 px high; the box that takes the click is 24. */
   .switch {
     appearance: none;
     position: relative;
     flex: none;
     width: 1.875rem;
-    height: 1rem;
-    border: 1px solid var(--color-control);
-    border-radius: 0;
+    height: 1.5rem;
     cursor: pointer;
+  }
+  .switch::before {
+    content: "";
+    position: absolute;
+    inset: 0.25rem 0;
+    border: 1px solid var(--color-control);
+    transition: background-color 0.14s;
   }
   .switch::after {
     content: "";
     position: absolute;
-    inset: 2px auto 2px 2px;
+    inset: calc(0.25rem + 3px) auto calc(0.25rem + 3px) 3px;
     width: 0.75rem;
     background: var(--color-control);
     transition: translate 0.14s var(--ease-move);
   }
-  .switch:checked {
+  .switch:checked::before {
     background: var(--color-plate);
     border-color: var(--color-plate);
   }
@@ -1069,8 +1078,37 @@ html[data-motion="off"] *::after {
 /* The dotted floor under the panes. */
 @media screen {
   [data-shell="app"] > div > main {
+    position: relative;
+    z-index: 1;
     background: radial-gradient(circle at 1px 1px, var(--grid-paper) 1px, transparent 1.5px) 0 0 / 20px 20px;
   }
+}
+
+/* The menu: icons at the edge, the words over the page while they are needed. */
+@layer components {
+  .rail { position: sticky; top: 0; z-index: 40; display: none; width: 52px; height: 100dvh; flex: none; }
+  .rail-in { position: absolute; inset: 0 auto 0 0; display: flex; width: 52px; flex-direction: column; overflow: hidden; border-right: 1px solid var(--color-line); background: var(--color-band); }
+  @media (width >= 64rem) {
+    .rail { display: block; }
+    .rail-list { scrollbar-width: none; }
+    .rail :is(a, button) { white-space: nowrap; }
+    .rail-word { opacity: 0; }
+    .rail-group { position: relative; }
+    .rail-group:not(:first-child)::before { content: ""; position: absolute; top: 0.75rem; left: 0.625rem; width: 1rem; border-top: 1px solid var(--color-line-strong); }
+    .rail-in { transition: width 0.18s var(--ease-move); }
+    .rail-word { transition: opacity 0.12s; }
+    .rail:is(:hover, :has(:focus-visible)) .rail-in { width: 240px; box-shadow: 24px 0 48px -16px rgb(0 0 0 / 0.6); transition-delay: 0.14s; }
+    .rail:is(:hover, :has(:focus-visible)) .rail-word { opacity: 1; transition-delay: 0.18s; }
+    .rail:is(:hover, :has(:focus-visible)) .rail-group::before { opacity: 0; }
+    html[data-rail="wide"] .rail:not([data-core]), html[data-rail="wide"] .rail:not([data-core]) .rail-in { width: 240px; box-shadow: none; }
+    html[data-rail="wide"] .rail:not([data-core]) .rail-word { opacity: 1; }
+    html[data-rail="wide"]:has(.rail:not([data-core])) .bar-mark { display: none; }
+    html[data-rail="wide"] .rail:not([data-core]) .rail-group::before { display: none; }
+  }
+  @media print { .rail { display: none; } }
+
+  /* The lower edge of every page: the console, and above it whatever it opened. */
+  .foot { position: sticky; bottom: 0; z-index: 32; }
 }
 
 /* Page head: a band from edge to edge. Tabs that follow stand on its lower edge. */
@@ -1087,6 +1125,9 @@ html[data-motion="off"] *::after {
     background: linear-gradient(90deg, color-mix(in oklab, var(--color-accent) 7%, var(--color-bg-2)), var(--color-bg-2) 55%);
     padding: 1.375rem 1rem 1.125rem;
   }
+  /* With the Core behind the page the head is a window onto it. */
+  html[data-behind] .page-band { background: linear-gradient(90deg, color-mix(in oklab, var(--color-bg-2) 92%, transparent) 20%, transparent 62%); }
+  html[data-behind] .tabs { background: linear-gradient(90deg, color-mix(in oklab, var(--color-bg-2) 92%, transparent) 20%, color-mix(in oklab, var(--color-bg-2) 40%, transparent) 62%); }
   /* A page about one thing carries its field: the ring of the reactor with its own races as loops. */
   .page-band:has(> .core-ring) {
     justify-content: flex-start;
@@ -1159,9 +1200,9 @@ html[data-motion="off"] *::after {
   }
   .tab:first-child { margin-left: -0.125rem; }
   .tab:hover:not(.is-on) { background: var(--color-elevated); color: var(--color-fg); }
-  .tab.is-on { font-weight: 600; color: var(--color-plate-ink); }
+  .tab.is-on { font-weight: 700; color: var(--color-fg); }
   .tab:focus-visible { outline-offset: -2px; }
-  .tab-plate { position: absolute; inset: 0; background: var(--color-plate); }
+  .tab-plate { position: absolute; inset: auto 0 0; height: 2px; background: var(--color-accent); }
   @media (pointer: coarse) { .tab { height: 2.75rem; } }
   @media (width >= 64rem) {
     .page-band { margin-inline: -1.5rem; padding-inline: 1.5rem; }

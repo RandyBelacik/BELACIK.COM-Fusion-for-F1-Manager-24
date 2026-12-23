@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance } from "@/lib/appearance";
 import { ask, plain, type Answer } from "@/lib/core/ask";
 import { command, COMMANDS, type Command } from "@/lib/core/commands";
-import { fmtCell, type Core } from "@/lib/core/model";
+import { fmtCell, recordsUnder, type Core } from "@/lib/core/model";
 import { available, DESKS, readScreen, sayScreen, screenOf, type Spec } from "@/lib/core/screens";
 import { screenText } from "@/lib/core/screens/text";
 import { FAMILY_LABEL, KIND_LABEL } from "@/lib/core/types";
+import { meant } from "@/lib/core/meant";
 import { sense } from "@/lib/core/sense";
 import { man, shell, SHELL, steps, PIPES, type Pipe, type Shell } from "@/lib/core/shell";
 import { arrange, closeAll, closeWindow, cycle, fill, front, keep, lowerAll, NO_WINDOWS, openWindow, parseKept, parseWindows, raiseAll, recall, reopen, type Kept, type Windows } from "@/lib/core/windows";
@@ -163,7 +164,9 @@ export function useShell(x: ShellActs) {
     const a = ask(core, line);
     // The beginning of one name only is that name; of several it stays a question.
     const only = a.kind === "miss" ? sense(core, line) : null;
-    if (only?.nodes.length === 1 && !quiet) { x.openNode(only.best); return { say: `Read as ${core.nodes[only.best].n}.` }; }
+    if (only?.nodes.length === 1 && only.best >= 0 && !quiet) { x.openNode(only.best); return { say: `Read as ${core.nodes[only.best].n}.` }; }
+    const other = a.kind === "miss" ? meant(core, line) : null;
+    if (other && line !== other) { const o = one(other, pipes); if (!quiet) x.say(`Read as: ${other}`); return { ...o, say: [`Read as ${other}.`, o.say].filter(Boolean).join(" ") }; }
     if (a.kind === "miss") { if (!quiet) x.showAnswer(a, line); return { bad: true, say: a.read || a.title, tries: a.hints }; }
     const answer: Spec = a.kind === "node" && a.focus != null ? { id: "records", q: line } : { id: "answer", q: line };
     if (has("table")) x.openScreen({ id: "records", q: line });
@@ -172,14 +175,14 @@ export function useShell(x: ShellActs) {
     if (has("full")) desk.set((d) => { const w = front(d); return w && d.full !== w.id ? fill(d, w.id) : d; });
     if (has("pin")) x.pin(a.kind === "node" ? { node: a.focus } : { line });
     if (has("isolate")) x.isolate();
-    if (has("count")) say.push(`${(a.kind === "node" && a.focus != null ? core.touching[a.focus] : a.refs).length.toLocaleString("en-GB")} records`);
+    if (has("count")) say.push(`${(a.kind === "node" && a.focus != null ? recordsUnder(core, a.focus) : a.refs).length.toLocaleString("en-GB")} records`);
     if (has("csv") || has("copy")) {
       const sc = screenOf(core, answer, until);
       if (sc && has("csv")) exportCsv(core, sc, answer, (t) => say.push(t));
       if (sc && has("copy")) copyText(screenText(core, sc, undefined, head ?? 200), x.say, "Copied as text.");
     }
     if (quiet && !prints) return { say: say.join(" ") };
-    if (a.kind === "node" && a.focus != null) return { say: `${core.nodes[a.focus].n}: ${KIND_LABEL[core.nodes[a.focus].k][0].toLowerCase()}, ${core.touching[a.focus].length.toLocaleString("en-GB")} records.${say.length ? ` ${say.join(" ")}` : ""}` };
+    if (a.kind === "node" && a.focus != null) return { say: `${core.nodes[a.focus].n}: ${KIND_LABEL[core.nodes[a.focus].k][0].toLowerCase()}, ${recordsUnder(core, a.focus).length.toLocaleString("en-GB")} records.${say.length ? ` ${say.join(" ")}` : ""}` };
     return { say: [`${a.title}${a.value ? `: ${a.value}` : ""}${a.lead ? `, ${a.lead}` : ""}.`, ...say, `Read as ${a.read}`].join(" "), rows: a.rows.slice(0, head ?? (has("text") ? 40 : 10)).map((r) => ({ label: r.label, sub: r.sub, value: r.value, node: r.node })) };
   };
 

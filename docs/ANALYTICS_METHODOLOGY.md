@@ -133,6 +133,37 @@ Figures of the car page. Each belongs to one part and one value. They are never 
 | Development by day | Value of the newest finished design on each day; it holds until the next one is finished. | game scale | The state of development, not of the car: a finished design may never be fitted. | The median of the field needs a finished design of every constructor. | `developmentByDay` |
 | Power unit allocation left | Allowed number of the season − components used. | components | Below zero when the limit was exceeded. | — when the save holds no limit. | `allocationLeft` |
 
+## Patterns
+
+Figures of the windows under Patterns. They read finishing orders, grid places and points of the main races together. The Elo rating is a model of this project, not a value of the game.
+
+| Metric | Calculation | Unit | How to read it | Without data | Code |
+|---|---|---|---|---|---|
+| Title decided | First round after which no rival can reach the leader with the points that are left; changes of the lead: rounds after which another entrant led than before. | round | Exact for the points rules of the season. A decided title says nothing about when it became likely. | Open while a rival can still catch up. | `titleHistory` |
+| Elo rating against teammates | Start 1500. After each race: + 32 × (share of teammates beaten − expected share), expected against one rival = 1 ÷ (1 + 10^((rival − own) ÷ 400)). | rating | Only classified teammates are compared, so both had the same model of car; drivers who change teams tie the pairs together. Equal pairs say nothing about the level of the pair. The window states how many places change with half and with twice the step. | From 10 compared races on. Retirements do not count, because the save does not say why a car stopped. | `eloRatings, eloOrder, eloSwing` |
+| Elo rating against the field | The same, compared with every classified car of the race. | rating | Contains the car: it describes driver and car together. | From 10 compared races on. | `eloRatings` |
+| Order change | Pairs of cars that finished in the other order than they started ÷ all pairs (normalised Kemény distance). | % | 0 is the order of the grid, about 50 what chance would give, 100 the reverse. Strategy and retirements of others move cars too, so it is no number of overtakes. | From 5 classified cars with a grid place on. | `orderChange, raceOrderChange` |
+| Value of a grid place | Per place: starts, wins, podiums, starts with points, mean points per start, mean classified finish. | per start | What was reached from there in this career. Fast cars start in front, so it is no effect of the place alone. | Starts without a stored grid place are left out. | `gridSlots, gridToFinish` |
+| Duel | Races in which the first of two drivers finished ahead ÷ races that at least one of them finished. | races | A classified finish beats a retirement. Between different teams it compares the cars as well. | Races that neither finished do not count. | `ahead, duels, sharedPodiums` |
+| Streak | Longest unbroken series of starts that meet the condition, and the one still open after the last start. | races | Races a driver did not start neither extend nor end it. | — without such a start. | `runs` |
+| Points of another era | Finishing places of the main races × the points of that era. | points | Compares scales, not seasons: everyone would have raced differently. All results count, also where the era dropped the worst; sprints and bonus points are left out. | No value without such races. | `standingsUnder` |
+| Gain in the rain, with a safety car | Mean points per start in such races − mean points per start in the others. | points per start | Few races of one kind make a large difference easily; the number of races stands beside it. | From 3 starts of each kind on. | `splitBy` |
+| Rolling form | Mean points of the last 3, 5 or 8 starts, after every start. | points per start | Runs on over the winter within the career. | Nothing before there are as many starts. | `rollingPoints` |
+| Age on a day | Full years and days between the stored date of birth and the day of the race. | years and days | Dates of the save, so of the game's calendar. | — without a stored date of birth. | `ageOn` |
+
+## Comparing seasons
+
+Two seasons of one career side by side. By default both are cut to the rounds that both have run, so that a running season is not measured against a finished one.
+
+| Metric | Calculation | Unit | How to read it | Without data | Code |
+|---|---|---|---|---|---|
+| Same rounds | Results of the first n rounds of both, n = rounds run in the shorter one. | rounds | The calendars may differ, so round 5 need not be the same circuit; the tab Circuits compares by circuit. | Nothing to compare before the first race. | `firstRounds` |
+| Lead in wins | Points between first and second ÷ points of a win in that season. | wins | Makes seasons with different points comparable. | — with one driver only. | `seasonProfile` |
+| Winners, constructors as if equal | 1 ÷ Σ share², over wins per driver or points per constructor. | number | The number of equal parties that would share out the wins or points like this (Laakso and Taagepera). 1 is a monopoly. | — without a win or a point. | `seasonProfile` |
+| Order changed in the race | Mean order change over the races of the season. | % | See order change. | — when no race has enough classified cars with a grid place. | `seasonProfile` |
+| Winner ahead by | Median of the gap between first and second, where both drove the same laps. | seconds | The median, so that one runaway win does not decide it. | — without stored race times. | `seasonProfile` |
+| Table against table | Order change between the final positions of those who stand in both. | % | How much the championship order was reshuffled from one season to the other. | From 5 entrants in both on. | `tableChange` |
+
 ## Season insights
 
 Rule-based findings of the overview. Each appears only when its smallest sample is met and names it. They describe the season so far.

@@ -107,6 +107,8 @@ export function recordLine(s: RecordSet, row: Cell[], max = 4): string {
 
 /** The time before the career ties nothing in the career together: a seat of 2021 makes nobody a team mate of today. */
 const isOld = (c: Core, i: number) => c.nodes[i].k === "past" || c.nodes[i].k === "former";
+/** The records of a thing: those that name it, and for a season or a circuit those of the race weekends in it. */
+export const recordsUnder = (c: Core, node: number): RecordRef[] => (c.nodes[node].k === "season" || c.nodes[node].k === "circuit" ? [...c.touching[node], ...c.below[node].flatMap((r) => (c.nodes[r].k === "race" ? c.touching[r] : []))] : c.touching[node]);
 export const tiesOf = (c: Core, node: number, old = isOld(c, node)) => (old ? c.touching[node] : c.touching[node].filter(([si]) => c.sets[si].family !== "before"));
 
 /** Nodes a node is tied to, through records or directly, the closest ties first. */

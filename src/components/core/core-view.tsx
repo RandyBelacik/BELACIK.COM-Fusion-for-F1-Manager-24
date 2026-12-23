@@ -11,8 +11,9 @@ import { askPin, MAX_PINS, nodePin, parsePins, recordPin, resolve, type Pin } fr
 import { STYLES, yearWindow, type Command } from "@/lib/core/commands";
 import { championshipOn, results } from "@/lib/core/facts";
 import { FAMILY_ORDER, FORMATIONS, placeSpace, type FormationId } from "@/lib/core/layout";
-import { findNode, fmtCell, isoDay, neighbours, nodeKey, ofKind, recordLine, type Core, type RecordRef } from "@/lib/core/model";
+import { findNode, fmtCell, isoDay, neighbours, nodeKey, ofKind, recordLine, recordsUnder, type Core, type RecordRef } from "@/lib/core/model";
 import { comparable, keepPick, pickTitle, toggled, type Picked } from "@/lib/core/pick";
+import { meant } from "@/lib/core/meant";
 import { DESKS, readScreen, sameScreen, sayScreen, screenFor, screenOf, type Spec } from "@/lib/core/screens";
 import { AXES, axis, PLAIN_AXES, readAxes, spaceSample, type Axes, type AxisId } from "@/lib/core/shapes";
 import { signals, type Signal } from "@/lib/core/signals";
@@ -30,13 +31,13 @@ import { Console, Manual } from "./console";
 import { builtCore, loadCore, session, type Loaded } from "./load";
 import { createRenderer, drawnWidth, FIELD_LINES, FRONT, HOME, type Renderer, type Tuning } from "./gl";
 import { Live } from "./live";
-import { COLOR_BY, drawMarks, FAMILY_COLOR, guides, paint, PLACE_COLOR, spaceGuide, UNMARKED, yearColor, yearsOf, type ColorBy, type Guide, type Marked, type Words } from "./marks";
+import { COLOR_BY, drawMarks, FAMILY_COLOR, guides, paint, PLACE_COLOR, raceAt, spaceGuide, tint, UNMARKED, yearColor, yearsOf, type ColorBy, type Guide, type Marked, type Words } from "./marks";
 import { PointMenu, type MenuAt } from "./menu";
 import { AnswerFile, Dossier, IndexTree, RecordFile, SignalList, Timeline } from "./parts";
 import { PickFile } from "./pick-view";
 import { brush } from "./plot";
 import { ScreenMenu } from "./screen-menu";
-import { listen } from "./seek";
+import { listen, TAKEN } from "./seek";
 import { Show } from "./show";
 import { Terminal } from "./terminal";
 import { useShell, useWindows } from "./use-shell";
@@ -230,7 +231,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
   const pinKey = selected >= 0 ? nodePin(core, selected) : answer ? askPin(answer.line) : record ? recordPin(core, record) : null;
   const pinned = !!pinKey && pins.some((p) => p.key === pinKey);
   /** The records behind what is open. */
-  const refs: readonly RecordRef[] = useMemo(() => noted?.refs ?? (record ? [record] : answer ? answer.a.refs : signal ? signal.refs : picked ? picked.refs : selected >= 0 ? core.touching[selected] : []), [core, noted, record, answer, signal, picked, selected]);
+  const refs: readonly RecordRef[] = useMemo(() => noted?.refs ?? (record ? [record] : answer ? answer.a.refs : signal ? signal.refs : picked ? picked.refs : selected >= 0 ? recordsUnder(core, selected) : []), [core, noted, record, answer, signal, picked, selected]);
   const title = noted?.title ?? (record ? core.sets[record[0]].label : answer ? answer.a.title : signal ? signal.title : picked ? pickTitle(picked) : selected >= 0 ? core.nodes[selected].n : "");
   const found = useMemo(() => signals(core), [core]);
   const things = useMemo(() => core.nodes.filter((n) => n.k !== "table").length, [core]);
@@ -399,11 +400,15 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
   }, [core, refs, noted, record, answer, signal, picked, selected, openScreen, say]);
   /** What is open, as the window that says most about it. */
   const frame = useCallback(() => {
-    if (selected >= 0) openScreen(screenFor(core, selected));
+    const own = (noted ?? signal)?.line;
+    const spec = own ? readScreen(core, own) : null;
+    if (spec) openScreen(spec);
+    else if (own) openScreen({ id: "answer", q: own });
+    else if (selected >= 0) openScreen(screenFor(core, selected));
     else if (answer && answer.a.kind !== "miss") openScreen({ id: "answer", q: answer.line });
     else if (picked && comparable(core, picked.nodes).length > 1) openScreen({ id: "compare", keys: comparable(core, picked.nodes).slice(0, 4).map((n) => nodeKey(core.nodes[n])), ...(core.nodes[comparable(core, picked.nodes)[0]].k === "team" ? { opt: { of: "teams" } } : {}) });
     else if (picked) tabulate();
-  }, [core, selected, answer, picked, openScreen, tabulate]);
+  }, [core, selected, noted, signal, answer, picked, openScreen, tabulate]);
   /** A selection takes the place of the one before, so that adding a point is not a step in the history. */
   const choose = useCallback((p: Picked | null) => {
     const under = views.at(-1)?.is === "set" ? views.slice(0, -1) : views;
@@ -541,7 +546,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | undefined;
     const stop = listen({
-      career: core.career.id,
+      career: core.career.id, opens: true,
       hear: (line, from) => {
         clearTimeout(t);
         if (!line?.trim()) return setHint(null);
@@ -589,11 +594,14 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
       return;
     }
     const q = new URLSearchParams(window.location.search);
-    const line = q.get("ask")?.slice(0, 200).trim();
+    const asked = q.get("ask")?.slice(0, 200).trim();
+    // A link is read as the console reads a line: a window first, everyday words last.
+    const means = !asked ? null : readScreen(core, asked) ? asked : ask(core, asked, true).kind === "miss" ? meant(core, asked) : null;
+    const line = means ? undefined : asked;
     const node = findNode(core, q.get("node"));
     const hit = q.get("find") ? signals(core).find((s) => s.id === q.get("find")) : undefined;
     // A link can name windows: they open over the Core, beside those that are open already.
-    const specs = (q.get("open") ?? "").slice(0, 1500).split(";").flatMap((l) => DESKS.find((d) => d.id === l.trim())?.lines ?? [l]).flatMap((l) => (l.trim() ? (readScreen(core, l.trim()) ?? []) : [])).filter((x) => screenOf(core, x)).slice(0, 8);
+    const specs = `${q.get("open") ?? ""};${means ?? ""}`.slice(0, 1500).split(";").flatMap((l) => DESKS.find((d) => d.id === l.trim())?.lines ?? [l]).flatMap((l) => (l.trim() ? (readScreen(core, l.trim()) ?? []) : [])).filter((x) => screenOf(core, x)).slice(0, 8);
     if (specs.length) {
       // Two tabs of one screen in the same link are two windows.
       setWindows((d) => specs.reduce((a, x, i) => openWindow(a, x, specs.slice(0, i).some((y) => sameScreen(x, y) && x.view !== y.view) && !a.list.some((w) => sameScreen(w.spec, x) && w.spec.view === x.view)), d));
@@ -634,6 +642,15 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
+  // A line that was typed on another page and needs the picture.
+  useEffect(() => {
+    let line: string | null = null;
+    try { line = sessionStorage.getItem(TAKEN); sessionStorage.removeItem(TAKEN); } catch { /* without storage there is nothing to take */ }
+    if (!line) return;
+    const t = setTimeout(() => latest.current.run(line), 60);
+    return () => clearTimeout(t);
+  }, []);
+
   // A row that opens a file disappears with its list. The focus then goes to the title of the file, not to the page.
   const inView = viewKey(top);
   const lastShown = useRef(inView);
@@ -654,6 +671,13 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     const kept = <T,>(make: (i: number) => T) => { const at = new Map<number, T>(); return (i: number) => { if (!at.has(i)) at.set(i, make(i)); return at.get(i)!; }; };
     const names = (i: number) => { const [s, row] = rowOf(i); return s.links.flatMap((k, c) => ((row[c] as number) >= 0 && k !== "team" ? [core.nodes[row[c] as number].n] : [])).slice(0, 2).join(", ") || core.nodes[row[s.links.indexOf("team")] as number]?.n || s.label; };
     return {
+      last: kept((i) => {
+        const n = i < layout.nodeCount ? core.nodes[i].k : null;
+        if (n !== "driver" && n !== "team") return null;
+        const own = results(core).filter((r) => r.session === "race" && (n === "driver" ? r.driverId : r.teamId) === i);
+        const races = [...Map.groupBy(own, (r) => r.raceId).values()].slice(-16);
+        return races.length > 2 ? races.map((l) => { const best = Math.min(...l.map((r) => r.finishPosition ?? 99)); return best > 98 ? null : Math.max(0, 1 - (best - 1) / 21); }) : null;
+      }),
       tag: kept((i): [string, string?] => {
         if (i < layout.nodeCount) return [core.nodes[i].n, core.nodes[i].k === "table" ? (core.nodes[i].d ?? undefined) : captionOf(core, i)];
         const [s, row] = rowOf(i);
@@ -893,7 +917,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     return { title: n.n, sub: KIND_LABEL[n.k][0], items: [
       { label: "Open the file", do: () => open(i) },
       { label: "Open as a window", hint: "Double click", do: () => openScreen(screenFor(core, i)) },
-      ...(core.touching[i].length ? [{ label: `Table of ${core.touching[i].length.toLocaleString("en-GB")} records`, do: () => openScreen({ id: "records", q: `node:${nodeKey(n)}` }) }] : []),
+      ...(recordsUnder(core, i).length ? [{ label: `Table of ${recordsUnder(core, i).length.toLocaleString("en-GB")} records`, do: () => openScreen({ id: "records", q: `node:${nodeKey(n)}` }) }] : []),
       { label: "Only this", hint: "I", do: () => { if (selected !== i) open(i); setAlone(true); } },
       null, add, pinIt(nodePin(core, i)),
       ...(same ? [{ label: `Compare with ${core.nodes[other].n}`, hint: "Shift click", do: () => openScreen({ id: "compare", keys: [other, i].map((k) => nodeKey(core.nodes[k])), ...(n.k === "team" ? { opt: { of: "teams" } } : {}) }) }] : []),
@@ -970,9 +994,11 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
   }, [form]);
   useEffect(() => {
     const p = paint(core, layout, by, tone === "light");
-    renderer.current?.paint(p.color, p.size, p.thread);
+    const sides = shining?.second ? ([new Set(shining.nodes), new Set(shining.second)] as const) : null;
+    const q = sides ? tint(core, layout, p, [...sides], tone === "light") : p;
+    renderer.current?.paint(q.color, p.size, q.thread);
     renderer.current?.theme(tone === "light" ? { light: true, bg: [0.953, 0.945, 0.933] } : { light: false, bg: [0.022, 0.016, 0.03] });
-  }, [core, layout, by, tone, life]);
+  }, [core, layout, by, tone, life, shining]);
   useEffect(() => renderer.current?.motion(pace === "live"), [pace, layout, life]);
   // Behind windows that cover it the picture rests.
   useEffect(() => renderer.current?.calm(!turning || buried), [turning, buried, life]);
@@ -1059,6 +1085,9 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
       const drivers = new Set(own.filter((n) => core.nodes[n].k === "driver"));
       const teams = new Set(own.filter((n) => core.nodes[n].k === "team"));
       for (let i = 0; i < layout.threads.count; i++) if (drivers.has(layout.threads.driver[i]) || (teams.has(layout.threads.team[i]) && (layout.threads.driver[i] >= 0 || FIELD_LINES.has(form)))) thread[i] = drivers.size + teams.size > 6 ? 0.8 : 2.4;
+      // A season, or two of them: the lines of everyone who raced in it.
+      const weekends = shining?.second && !hint && !scene ? new Set([...(shining.nodes ?? []), ...shining.second]) : !hint && !scene && !noted && selected >= 0 && core.nodes[selected].k === "season" ? new Set(core.below[selected]) : null;
+      if (weekends) for (let i = 0; i < layout.threads.count; i++) if (layout.threads.driver[i] >= 0 && weekends.has(raceAt(core, layout, layout.threads.to[i]))) thread[i] = 0.7;
     } else if (off.has("track")) thread.fill(0);
     // What was not lit before comes on in the order of its dates, so that an answer runs through the career once.
     const about = hint ? hint.key : scene ? scene.title : `${inView}${noted?.id ?? ""}${shining ? sayScreen(core, inFront!.spec) : ""}`;
@@ -1077,7 +1106,9 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     // The archive is labelled by subject: the largest table of each stands for it.
     const subjects = quiet && !focused ? [...Map.groupBy(ofKind(core, "table"), (i) => core.nodes[i].d ?? "").values()].map((l) => l.reduce((a, b) => (core.touching[b].length > core.touching[a].length ? b : a))) : [];
     const from = hint?.from ?? null;
-    marked.current = { ...marked.current, hovered: -1, beam: from && hint!.best >= 0 && pace === "live" ? { ...from, to: hint!.best, since: marked.current.beam?.to === hint!.best ? marked.current.beam.since : performance.now() } : null, selected: scene || hint ? -1 : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected, lit: own.slice(0, 12), labels: focused ? near.filter((n) => core.nodes[n].k !== "table").slice(0, 9) : quiet ? subjects : form === "wall" || form === "dial" || form === "ridge" ? [] : form === "globe" ? heavy("circuit", 24) : [...heavy("team", 11), ...(form === "reactor" ? [] : heavy("driver", 6))], brief: !focused && !quiet, old: !off.has("before") && !scene && part == null, links: record ? own : near.slice(0, 60) };
+    // Of two seasons only the seasons are named: the names of their races would hide them.
+    const named = shining?.second && own === shining.nodes ? [...new Set([shining.nodes[0], shining.second[0]].flatMap((r) => core.nodes[r]?.up?.filter((u) => core.nodes[u].k === "season") ?? []))] : own;
+    marked.current = { ...marked.current, hovered: -1, beam: from && hint!.best >= 0 && pace === "live" ? { ...from, to: hint!.best, since: marked.current.beam?.to === hint!.best ? marked.current.beam.since : performance.now() } : null, selected: scene || hint ? -1 : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected, lit: named.slice(0, 12), labels: focused ? near.filter((n) => core.nodes[n].k !== "table").slice(0, 9) : quiet ? subjects : form === "wall" || form === "dial" || form === "ridge" || form === "collider" ? [] : form === "globe" ? heavy("circuit", 24) : [...heavy("team", 11), ...(form === "reactor" ? [] : heavy("driver", 6))], brief: !focused && !quiet, old: !off.has("before") && !scene && part == null, links: record ? own : near.slice(0, 60) };
     // The camera moves when something else is in view, and stays where it was put otherwise.
     const at = scene ? -1 : hint ? hint.best : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected;
     const place = `${form} ${scene?.title ?? ""} ${hint?.best ?? ""} ${inView} ${life}`;
@@ -1348,7 +1379,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
             <span>{live ? "Championship" : "Findings"}</span>
           )}
           {pinKey && <button type="button" className="core-tool ml-auto" aria-pressed={pinned} title={pinned ? "Take off the board (P)" : "Pin to the board (P)"} onClick={pinThis}>{pinned ? <PinOff aria-hidden className="size-3.5" /> : <PinIcon aria-hidden className="size-3.5" />}{pinned ? "Unpin" : "Pin"}</button>}
-          {(selected >= 0 || (answer && answer.a.kind !== "miss")) && <button type="button" className="core-tool" title="As a window over the Core, with charts and tables (O)" onClick={frame}><AppWindow aria-hidden className="size-3.5" /> Window</button>}
+          {(selected >= 0 || signal?.line || (answer && answer.a.kind !== "miss")) && <button type="button" className="core-tool" title="As a window over the Core, with charts and tables (O)" onClick={frame}><AppWindow aria-hidden className="size-3.5" /> Window</button>}
           {refs.length > 0 && <button type="button" className={clsx("core-tool", !pinKey && "ml-auto")} title="Every record behind it, with every field (T)" onClick={tabulate}><Table2 aria-hidden className="size-3.5" /> Table</button>}
           {(file || signal || chips.length > 0) && <button type="button" className={clsx("core-tool", !pinKey && !refs.length && "ml-auto")} title="Let go of everything (Esc)" onClick={release}><X aria-hidden className="size-3.5" /> Clear</button>}
           <button type="button" className="core-tool lg:hidden" aria-label="Close" onClick={() => setSheet(null)}><X className="size-4" /></button>

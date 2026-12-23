@@ -35,10 +35,12 @@ export function story(c: Core): Scene[] {
       nodes: [a.key, b.key], refs: all.filter((r) => r.seasonId === s && (r.driverId === a.key || r.driverId === b.key)).map((r) => r.ref), span: Number.isFinite(year) ? yearWindow(c, year) : undefined,
     });
   }
+  const raced = ofKind(c, "season").filter((s) => all.some((r) => r.seasonId === s));
+  if (raced.length > 1) out.push({ id: "side", form: "collider", head: "Season against season", title: "The same day, the same angle", figure: `${raced.length} seasons`, text: "One disc for each on a common axis, winners in the middle. Write two years, such as " + `${c.nodes[raced.at(-2)!].a?.[0]} vs ${c.nodes[raced.at(-1)!].a?.[0]}, to set them against each other.`, nodes: [], refs: [] });
   // Findings that make a picture, each in the shape that shows it best.
-  const FORM: Record<string, FormationId> = { row: "ridge", streak: "dial", climb: "vortex", back: "vortex", wet: "globe", home: "globe", close: "globe", mates: "city", moves: "city", attrition: "wall", passes: "wall", title: "wall", stop: "reactor", money: "cortex", cost: "cortex", unread: "archive" };
+  const FORM: Record<string, FormationId> = { row: "ridge", streak: "dial", climb: "vortex", back: "vortex", wet: "globe", home: "globe", close: "globe", mates: "city", moves: "city", attrition: "wall", passes: "wall", title: "wall", stop: "reactor", money: "cortex", cost: "cortex", unread: "archive", elo: "city", early: "ridge", shuffled: "wall", share: "collider", now: "dial" };
   const found = signals(c);
-  for (const id of ["row", "streak", "climb", "back", "close", "wet", "home", "mates", "title", "passes", "attrition", "stop", "moves", "cost", "money", "unread"]) {
+  for (const id of ["row", "streak", "climb", "back", "close", "wet", "home", "mates", "title", "early", "share", "elo", "shuffled", "now", "passes", "attrition", "stop", "moves", "cost", "money", "unread"]) {
     const x = found.find((f) => f.id === id);
     if (x) out.push({ id: x.id, form: FORM[id], head: "What the Core noticed", title: x.title, figure: x.value, text: `${x.text}${x.text.endsWith(".") ? "" : "."}`, nodes: x.nodes, refs: x.refs });
   }

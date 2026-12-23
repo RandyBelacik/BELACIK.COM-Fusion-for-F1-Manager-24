@@ -17,3 +17,5 @@ export * from "./insights";
 export * from "./best";
 export * from "./definitions";
 export * from "./car";
+export * from "./patterns";
+export * from "./seasons";

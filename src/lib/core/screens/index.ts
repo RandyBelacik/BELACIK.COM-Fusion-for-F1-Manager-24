@@ -4,7 +4,9 @@ import { findNode, type Core } from "../model";
 import { keyOf, seasonsAll, seasonsRun, yearOf } from "./base";
 import { FACTORY, TEAM } from "./factory";
 import { FREE, MAIN } from "./free";
+import { PATTERNS } from "./patterns";
 import { PEOPLE } from "./people";
+import { SEASONS } from "./seasons";
 import { TRACK } from "./track";
 import { sideOf } from "../versus";
 import { VERSUS } from "./versus";
@@ -14,8 +16,8 @@ export type { Block, Column, Control, MatrixCell, Row, Screen, ScreenDef, Series
 export { recordsOf } from "./free";
 
 /** Every screen, in the order of the menu. */
-export const SCREENS: ScreenDef[] = [MAIN.career, ...TRACK.slice(0, 4), PEOPLE[0], TEAM, TRACK[4], MAIN.before, ...TRACK.slice(5, 10), MAIN.compare, VERSUS, ...PEOPLE.slice(1), ...FACTORY, TRACK[10], ...FREE];
-export const SCREEN_GROUPS = ["Championship", "Analysis", "People", "Operations", "Anything"] as const;
+export const SCREENS: ScreenDef[] = [MAIN.career, ...TRACK.slice(0, 4), PEOPLE[0], TEAM, TRACK[4], MAIN.before, ...TRACK.slice(5, 10), MAIN.compare, SEASONS, VERSUS, ...PATTERNS, ...PEOPLE.slice(1), ...FACTORY, TRACK[10], ...FREE];
+export const SCREEN_GROUPS = ["Championship", "Analysis", "Patterns", "People", "Operations", "Anything"] as const;
 const byId = new Map(SCREENS.map((s) => [s.id, s]));
 export const screenDef = (id: string) => byId.get(id);
 export const available = (c: Core) => SCREENS.filter((s) => s.has(c));
@@ -39,6 +41,9 @@ export function readScreen(c: Core, line: string): Spec | null {
   const named = [...line.matchAll(/@([a-z]+:\S+)/g)].map((m) => m[1]).filter((k) => findNode(c, k) >= 0);
   const bare = line.replace(/@[a-z]+:\S+/g, " ").replace(/\b([a-z]+)=("[^"]*"|\S+)/gi, (_, k: string, v: string) => ((pairs[k.toLowerCase()] = v.replace(/^"|"$/g, "")), " ")).replace(/^\s*(?:open|window|screen)\s+/i, "").trim();
   const q = plain(bare);
+  // Two seasons and nothing else: one against the other.
+  const pair = [...q.matchAll(/\b(?:19|20)\d\d\b/g)].map((m) => m[0]);
+  if (pair.length === 2 && pair[0] !== pair[1] && !named.length && !Object.keys(pairs).length && pair.every((y) => seasonsRun(c).some((s) => yearOf(c, s) === y)) && /^(compare )?(the )?(seasons? )?\d{4}( (and|vs|versus|against|to|with|or))? \d{4}$/.test(q)) return { id: "seasons", year: pair[0], opt: { and: pair[1] } };
   const hit = WORDS.find(({ w, id }) => (q === w || q.startsWith(`${w} `)) && byId.get(id)!.has(c));
   if (!hit) return null;
   const def = byId.get(hit.id)!;
@@ -81,6 +86,8 @@ export function readScreen(c: Core, line: string): Spec | null {
   }
   rest = ` ${rest} `;
   if (def.season && y) spec.year = y;
+  const y2 = def.second ? [...rest.matchAll(/\b(?:19|20)\d\d\b/g)].map((m) => m[0]).find((v) => v !== y) : undefined;
+  if (y2) spec.opt = { [def.second!]: y2, ...spec.opt };
   rest = rest.replace(/\s(?:19|20)\d\d(?=\s)/g, " ");
   const take = (w: string) => { if (!rest.includes(` ${w} `)) return false; rest = rest.replace(` ${w} `, " "); return true; };
   const words = def.words2 ?? {};
@@ -96,10 +103,11 @@ export function sayScreen(c: Core, s: Spec): string {
   if (!def) return s.id;
   const names = (s.keys ?? []).map((k) => c.nodes[findNode(c, k)]?.n).filter(Boolean);
   const words = Object.entries(def.words2 ?? {});
-  const opts = Object.entries(s.opt ?? {}).filter(([, v]) => v !== "").map(([k, v]) => words.find(([, o]) => o[0] === k && o[1] === v)?.[0] ?? `${k}=${/\s/.test(v) ? `"${v}"` : v}`);
+  const opts = Object.entries(s.opt ?? {}).filter(([k, v]) => v !== "" && !(k === def.second && s.year)).map(([k, v]) => words.find(([, o]) => o[0] === k && o[1] === v)?.[0] ?? `${k}=${/\s/.test(v) ? `"${v}"` : v}`);
   const view = s.view && s.view !== def.views[0][0] ? [`view=${s.view}`] : [];
   const year = def.season && !def.free && s.year && !(def.takes?.kinds.includes("race")) ? [s.year] : def.free && def.season && s.year && !s.q?.includes(s.year) ? [`year=${s.year}`] : [];
-  return [def.words[0], ...(s.q ? [s.q] : []), ...names, ...year, ...opts, ...view].join(" ");
+  const second = def.second && s.year && s.opt?.[def.second] ? [s.opt[def.second]] : [];
+  return [def.words[0], ...(s.q ? [s.q] : []), ...names, ...year, ...second, ...opts, ...view].join(" ");
 }
 
 /** Works a screen out. `until`: only what had happened by that day. Null: this career holds nothing for it. */
@@ -146,6 +154,8 @@ export const DESKS: { id: string; label: string; about: string; lines: string[] 
   { id: "garage", label: "Garage", about: "Car values, development, reliability, pit crews", lines: ["car performance", "car development view=course", "reliability", "pit crews spread"] },
   { id: "office", label: "Office", about: "Finances, contracts, headquarters, board", lines: ["finances", "market", "headquarters", "board objectives"] },
   { id: "paddock", label: "Paddock", about: "Drivers: ratings, teammates, salaries, comparison", lines: ["driver ratings", "teammates", "market view=value", "compare view=radar"] },
+  { id: "analyst", label: "Analyst", about: "Elo rating, title race, duels, grid value", lines: ["elo rating", "title race", "head to head", "grid value"] },
+  { id: "seasons", label: "Two seasons", about: "Compare seasons, balance of power, streaks, order changes", lines: ["compare seasons", "balance of power", "streaks", "order changes"] },
   { id: "record book", label: "Record book", about: "Career, circuits, all-time totals, before the career", lines: ["overview", "circuits", "career records", "before the career"] },
 ];
 

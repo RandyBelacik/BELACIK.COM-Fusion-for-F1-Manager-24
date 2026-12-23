@@ -295,7 +295,7 @@ export function WindowArea({ state, covers, ...p }: WindowProps & { /** Tells wh
 }
 
 /** The bar of the open windows: one tab for each, in the order of the arrangement. A tab can be dragged to another place. */
-export function WindowBar({ core, state, set, until, children, arrange, closeAll, clear, more }: Pick<WindowProps, "core" | "state" | "set" | "until"> & { children?: ReactNode; arrange: (w?: Way) => void; closeAll: () => void; clear: () => void; more: () => void }) {
+export function WindowBar({ core, state, set, until, children, arrange, closeAll, clear, more, back }: Pick<WindowProps, "core" | "state" | "set" | "until"> & { children?: ReactNode; arrange: (w?: Way) => void; closeAll: () => void; clear: () => void; more: () => void; /** What stands behind the windows, when it is not the Core. */ back?: string }) {
   const [drag, setDrag] = useState<number | null>(null);
   const top = front(state);
   const hand = shown(state).some((w) => w.at);
@@ -325,7 +325,7 @@ export function WindowBar({ core, state, set, until, children, arrange, closeAll
             </select>
           </label>
         )}
-        {shown(state).length > 0 && <button type="button" className="core-tool" title="Put every window down and show the Core (X)" onClick={clear}><Minus aria-hidden className="size-3.5" /><span className="max-sm:sr-only">Show the Core</span></button>}
+        {shown(state).length > 0 && <button type="button" className="core-tool" title={back ? `${back} (Esc)` : "Put every window down and show the Core (X)"} onClick={clear}><Minus aria-hidden className="size-3.5" /><span className="max-sm:sr-only">{back ?? "Show the Core"}</span></button>}
         <button type="button" className="core-tool" title="Close every window" onClick={closeAll}><X aria-hidden className="size-3.5" /><span className="max-sm:sr-only">Close all</span></button>
       </span>
     </nav>

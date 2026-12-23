@@ -1,21 +1,18 @@
 "use client";
 
-import { ArrowLeftRight, Atom, Copy, Download } from "lucide-react";
+import { ArrowLeftRight } from "lucide-react";
 import { useEffect, useMemo, useState, type DragEvent } from "react";
 import clsx from "clsx";
 import { MiniCore } from "@/components/core/mini-core";
 import { SidePicker } from "@/components/core/side-picker";
-import { Body, Choice, copyText, exportCsv, viewOf } from "@/components/core/windows";
-import { ButtonLink, buttonClass } from "@/components/ui/misc";
+import { Sheet } from "@/components/core/sheet";
 import { DROPPED, isSave, takeDropped } from "@/lib/dropped";
 import { fmtDate, fmtNumber } from "@/lib/format";
 import { nodeKey } from "@/lib/core/model";
-import { changed, screenOf, type Spec } from "@/lib/core/screens";
-import { screenText } from "@/lib/core/screens/text";
+import { screenOf, type Spec } from "@/lib/core/screens";
 import { kinship, sideOf, trunk, type Side } from "@/lib/core/versus";
 import { results } from "@/lib/core/facts";
 
-const quiet = () => {};
 const START: Spec = { id: "versus" };
 
 /**
@@ -33,7 +30,6 @@ export function SavesView({ a, b, inView }: { a?: string; b?: string; inView: st
   const [A, B] = useMemo(() => [sideOf(keys.a), sideOf(keys.b)], [keys, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const full = useMemo((): Spec => ({ ...spec, opt: { ...spec.opt, ...(keys.b ? { with: keys.b } : {}) } }), [spec, keys.b]);
   const sc = A && B ? screenOf(A.core, full) : null;
-  const view = sc && viewOf(sc, full);
 
   useEffect(() => {
     // Two careers of the workspace make an address that can be opened again; a file has none.
@@ -104,21 +100,10 @@ export function SavesView({ a, b, inView }: { a?: string; b?: string; inView: st
         <button type="button" className="versus-swap" disabled={!keys.a || !keys.b} aria-label="Swap the two" title="Swap the two" onClick={swap}><ArrowLeftRight aria-hidden className="size-4" /></button>
         {plate("b", B)}
       </div>
-      {sc && view ? (
+      {sc ? (
         <>
           <p className="versus-says">{kinship(A!.core, B!.core)}{apart && apart.a.size + apart.b.size > 0 && <small>Strongest in the two pictures: races only one of them has, and races that ended differently.</small>}</p>
-          <section className="versus-sheet" aria-label="Comparison">
-            <div className="core-win-bar">
-              <div role="tablist" aria-label="View" className="core-tabs-in">{sc.views.map((v) => <button key={v.id} type="button" role="tab" aria-selected={v === view} onClick={() => setSpec((s) => ({ ...s, view: v.id }))}>{v.label}</button>)}</div>
-              {sc.controls?.filter((c) => !c.only || c.only.includes(view.id)).map((c) => <Choice key={c.id} c={c} set={(v) => setSpec((s) => changed(s, c.id, v))} />)}
-              <span className="versus-tools">
-                <button type="button" className={buttonClass("ghost", "sm")} onClick={() => exportCsv(A!.core, sc, full, say)}><Download aria-hidden className="size-3.5" />CSV</button>
-                <button type="button" className={buttonClass("ghost", "sm")} onClick={() => copyText(screenText(A!.core, sc, view.id, 60), say, "Copied as text.")}><Copy aria-hidden className="size-3.5" />Copy</button>
-                {link && <ButtonLink variant="ghost" href={link} className="!h-7 !px-2.5 !text-xs"><Atom aria-hidden className="size-3.5" />In the Core</ButtonLink>}
-              </span>
-            </div>
-            <div className="core-win-body"><Body core={A!.core} spec={full} until={Infinity} numbers={false} find="" open={open} record={quiet} point={quiet} /></div>
-          </section>
+          <Sheet core={A!.core} sc={sc} spec={full} set={(n) => setSpec({ ...n, opt: Object.fromEntries(Object.entries(n.opt ?? {}).filter(([k]) => k !== "with")) })} open={open} say={say} label="Comparison" link={link} />
         </>
       ) : (
         <p className="versus-says">{keys.a && keys.b ? "Reading both…" : "Two saves are needed: careers of this workspace, or save files that are read here and stored nowhere."}</p>

@@ -1,7 +1,7 @@
 /** The colours of globals.css: every text token has to be readable on every surface it can stand on, in both looks and with every accent. */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FAMILY_COLOR } from "@/components/core/marks";
+import { FAMILY_COLOR, SECOND_COLOR } from "@/components/core/marks";
 import { CHART_THEMES } from "@/components/charts/theme";
 import { ACCENTS } from "@/lib/appearance";
 import { contrast } from "@/lib/color";
@@ -16,7 +16,7 @@ const SURFACES = ["bg", "bg-2", "panel", "elevated"];
 
 describe.each([["dark", dark], ["light", light]] as const)("%s look", (look, t) => {
   it("has readable text on every surface", () => {
-    for (const s of SURFACES) for (const f of ["fg", "fg-2", "fg-3", "accent", "best", "pos", "warn", "neg", "brand"]) expect(contrast(t.get(f)!, t.get(s)!), `${f} on ${s}`).toBeGreaterThanOrEqual(4.5);
+    for (const s of SURFACES) for (const f of ["fg", "fg-2", "fg-3", "accent", "second", "best", "pos", "warn", "neg", "brand"]) expect(contrast(t.get(f)!, t.get(s)!), `${f} on ${s}`).toBeGreaterThanOrEqual(4.5);
     for (const s of SURFACES) expect(contrast(t.get("control")!, t.get(s)!), `control on ${s}`).toBeGreaterThanOrEqual(3);
   });
   it("has readable accents to choose from, as text and under the ink of a plate", () => {
@@ -32,5 +32,6 @@ describe.each([["dark", dark], ["light", light]] as const)("%s look", (look, t) 
     expect([c.text, c.muted, c.ink, c.axis, c.neg, c.best]).toEqual(["fg-2", "fg-3", "fg", "line-strong", "neg", "best"].map((k) => t.get(k)));
     const fam = look === "light" ? tokens(block("  :root {", core)) : tokens(block('    html:not([data-look="light"]) [data-shell="app"] {', core));
     expect(Object.fromEntries(fam)).toEqual(FAMILY_COLOR[look]);
+    expect(SECOND_COLOR[look]).toBe(t.get("second"));
   });
 });

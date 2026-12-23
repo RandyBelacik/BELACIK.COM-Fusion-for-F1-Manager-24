@@ -1,6 +1,6 @@
 import { fmtDate, fmtPoints } from "@/lib/format";
 import { circuitOf, finished, once, results, rounds, standings } from "./facts";
-import { fmtCell, type Core } from "./model";
+import { fmtCell, recordsUnder, type Core } from "./model";
 import { KIND_LABEL, type Cell, type RecordSet } from "./types";
 
 /**
@@ -69,7 +69,8 @@ export function factsOf(c: Core, i: number): Line[] {
     const top = [...won].sort((a, b) => b[1].length - a[1].length);
     if (top.length && top.filter((x) => x[1].length === top[0][1].length).length === 1) out.push(["Most wins", `${c.nodes[top[0][0]].n}, ${top[0][1].length}`]);
   } else for (const [label, v, f] of n.facts ?? []) if (v != null && v !== "" && out.length < 4) out.push([label, fmtCell(v, f)]);
-  if (c.touching[i].length) out.push(["Records", c.touching[i].length.toLocaleString("en-GB")]);
+  const own = recordsUnder(c, i).length;
+  if (own) out.push(["Records", own.toLocaleString("en-GB")]);
   return out.slice(0, 6);
 }
 
@@ -86,7 +87,7 @@ export function captionOf(c: Core, i: number): string {
     : n.k === "season" ? [f.has("Races") && (/ of /.test(f.get("Races")!) ? `${f.get("Races")} races` : count(Number(f.get("Races")), "race")), f.has("Champion") ? `${f.get("Champion")} champion` : f.has("Leads") && `${f.get("Leads")} leads`]
     : n.k === "circuit" ? [count(Number(f.get("Races held")), "race held", "races held")] : [];
   const said = parts.filter(Boolean).join(" · ");
-  return said || `${KIND_LABEL[n.k][0].toLowerCase()} · ${count(c.touching[i].length, "record")}`;
+  return said || `${KIND_LABEL[n.k][0].toLowerCase()} · ${count(recordsUnder(c, i).length, "record")}`;
 }
 
 /** The fields of a record as lines, without empty ones. */

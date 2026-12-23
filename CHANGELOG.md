@@ -4,6 +4,46 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Two seasons side by side, patterns, and one look for pages and Core (Build 0.1.286)
+
+Added
+- **Compare seasons**, as a page and as a window: title race, table, who gained, line-ups and circuits of any two seasons, and every season in one table. A running season is compared over the rounds both have run.
+- **Patterns**, a page for what shows only when results are read together. Each of its twelve sheets is also a window of the Core.
+- Title race: who led, by how much, when it was decided, in every season.
+- Elo rating from the finishing orders, against teammates or the whole field, with its course and how sure it is.
+- Duels: every driver against every other, in races, qualifying and on the podium.
+- Grid value: what each place on the grid was worth, and a map from grid to finish.
+- Order changes: how much each race turned the grid around, by circuit, rain and safety car.
+- Points systems: the same results under the points of other eras.
+- Form over the last three, five or eight starts.
+- Balance of power: how the points and wins are shared out, by race and season.
+- Rain and safety cars: who gains in them and who loses.
+- Circuit form: every driver and constructor at every circuit.
+- Streaks: the longest and those still running.
+- Ages: youngest and oldest winners, and points against age.
+- **Collider**, a shape of the Core: one disc per season on a common axis.
+- Questions in everyday words, such as `who can still win the title`, open the window that answers. The console says how it read them; the search and links understand them too.
+- `2026 vs 2027` puts two seasons side by side.
+- The console stands on every page and opens windows over it.
+- The Core stands behind every page on wide windows and lights what the page is about.
+- Eight kinds of findings, among them the race that turned the grid around most, a title that sprints decided, and who gains under other points.
+- Windows about a driver, constructor, race, circuit or season in its file.
+- The last 16 races as bars beside a name under the pointer.
+- A light runs along the lines of what is chosen, by date.
+- Two ready sets of windows: analyst and two seasons.
+- Settings for the Core behind the pages and for a menu that stays open.
+
+Changed
+- Pages and windows share menu, tabs, heads of tables and titles of panels, and the way from a page into the Core is one movement.
+- The menu of the pages is narrow as in the Core, opens under the pointer and can be kept open.
+- Two sides, of seasons or saves, have the same two colours in tables and in the picture.
+- Findings that have a window open it.
+- A season or circuit that is chosen in the Core lights everything of its race weekends.
+
+Fixed
+- Words that name a window lit nothing up while they were typed.
+- On a phone the last shapes of the Core on the landing page could not be reached.
+
 ## Sprint qualifying, closer views and two saves side by side (Build 0.1.254)
 
 Added

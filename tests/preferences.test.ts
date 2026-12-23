@@ -16,6 +16,11 @@ describe("stored settings", () => {
     }
   });
 
+  it("keeps the menu and the Core behind the pages only as offered", () => {
+    expect(parseAppearance({ rail: "wide", behind: "off" }, DEFAULT_APPEARANCE)).toMatchObject({ rail: "wide", behind: "off" });
+    expect(parseAppearance({ rail: "huge", behind: 1 }, DEFAULT_APPEARANCE)).toMatchObject({ rail: "slim", behind: "on" });
+  });
+
   it("accepts colours only as HEX, so nothing else reaches a style", () => {
     expect(parseHex("#ABC")).toBe("#aabbcc");
     expect(parseHex("338ced")).toBe("#338ced");

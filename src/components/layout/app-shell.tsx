@@ -3,13 +3,15 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Atom, BookOpen, Home, Menu, X } from "lucide-react";
+import { Atom, BookOpen, Home, Menu, PanelLeftClose, X } from "lucide-react";
 import clsx from "clsx";
 import { CommandMenu, ShortcutsButton } from "./command-menu";
 import { APP_NAV, DATA_NAV, type NavGroup, type NavLink, groupFor, isActive } from "./nav";
 import { Wordmark } from "./wordmark";
 import { useEntityCrumb } from "./entity-crumb";
+import { APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance } from "@/lib/appearance";
 import { coreHref } from "@/lib/core/place";
+import { useStored } from "@/lib/use-stored";
 import { useCurrentSeason, useSeasonHref } from "./season-in-view";
 import { ContextBar, type ContextSeason } from "./context-bar";
 
@@ -30,7 +32,7 @@ function PendingHint() {
   return <span aria-hidden className={clsx("pending-line", pending && "is-pending")} />;
 }
 
-function RailItem({ link, pathname, onNavigate, muted, to = same, slim }: { link: NavLink; pathname: string; onNavigate?: () => void; muted?: boolean; to?: ToHref; slim?: boolean }) {
+function RailItem({ link, pathname, onNavigate, muted, to = same }: { link: NavLink; pathname: string; onNavigate?: () => void; muted?: boolean; to?: ToHref }) {
   const here = isActive(pathname, link.href);
   const Icon = link.icon;
   // Twenty pages stand in the rail: each is fetched ahead once the pointer or the focus reaches its link, not all at once.
@@ -51,23 +53,25 @@ function RailItem({ link, pathname, onNavigate, muted, to = same, slim }: { link
         )}
       >
         <Icon aria-hidden className={clsx("size-4 shrink-0", here ? "" : "text-fg-3", muted && !here && "opacity-50")} strokeWidth={1.75} />
-        <span className={clsx("truncate", slim ? "lg:sr-only" : "lg:max-xl:sr-only")}>{link.label}</span>
+        <span className="rail-word truncate">{link.label}</span>
         <PendingHint />
       </Link>
     </li>
   );
 }
 
-function RailGroup({ group, pathname, onNavigate, muted, to, slim }: { group: NavGroup; pathname: string; onNavigate?: () => void; muted?: boolean; to?: ToHref; slim?: boolean }) {
+function RailGroup({ group, pathname, onNavigate, muted, to }: { group: NavGroup; pathname: string; onNavigate?: () => void; muted?: boolean; to?: ToHref }) {
   return (
-    <div className={clsx("mt-3 first:mt-0", slim ? "lg:border-t lg:border-line lg:pt-3 lg:first:border-0 lg:first:pt-0" : "lg:max-xl:border-t lg:max-xl:border-line lg:max-xl:pt-3 lg:max-xl:first:border-0 lg:max-xl:first:pt-0")}>
-      <div className={clsx("flex items-baseline justify-between gap-2 px-2.5 mono pb-1 text-[11px] text-fg-3", slim ? "lg:sr-only" : "lg:max-xl:sr-only")}>
-        {group.label}
-        {muted && <span className="font-normal">Needs a real save</span>}
-      </div>
+    <div className="rail-group mt-2 first:mt-0">
+      {group.children.length > 1 && (
+        <div className="rail-word flex h-6 items-center justify-between gap-2 px-2.5 mono text-[11px] text-fg-3">
+          {group.label}
+          {muted && <span className="font-normal">Needs a real save</span>}
+        </div>
+      )}
       <ul>
         {group.children.map((c) => (
-          <RailItem key={c.href} link={c} pathname={pathname} onNavigate={onNavigate} muted={muted} to={to} slim={slim} />
+          <RailItem key={c.href} link={c} pathname={pathname} onNavigate={onNavigate} muted={muted} to={to} />
         ))}
       </ul>
     </div>
@@ -75,22 +79,22 @@ function RailGroup({ group, pathname, onNavigate, muted, to, slim }: { group: Na
 }
 
 /** `ops`: whether any career in the workspace holds operations data; without it that group is shown muted. */
-function RailNav({ pathname, onNavigate, ops = true, to, slim }: { pathname: string; onNavigate?: () => void; ops?: boolean; to?: ToHref; slim?: boolean }) {
+function RailNav({ pathname, onNavigate, ops = true, to }: { pathname: string; onNavigate?: () => void; ops?: boolean; to?: ToHref }) {
   const version = process.env.NEXT_PUBLIC_BUILD_VERSION || "0.1.dev";
   return (
     <>
-      <nav aria-label="Application" className="flex-1 overflow-y-auto px-2 py-3">
+      <nav aria-label="Application" className="rail-list flex-1 overflow-y-auto overflow-x-hidden px-2 py-2">
         {APP_NAV.map((g) => (
-          <RailGroup key={g.id} group={g} pathname={pathname} onNavigate={onNavigate} muted={g.id === "operations" && !ops} to={to} slim={slim} />
+          <RailGroup key={g.id} group={g} pathname={pathname} onNavigate={onNavigate} muted={g.id === "operations" && !ops} to={to} />
         ))}
-        <RailGroup group={DATA_NAV} pathname={pathname} onNavigate={onNavigate} slim={slim} />
+        <RailGroup group={DATA_NAV} pathname={pathname} onNavigate={onNavigate} />
       </nav>
       <div className="border-t border-line px-2 py-2">
         <ul>
-          <RailItem link={{ href: "/docs", label: "Documentation", icon: BookOpen }} pathname={pathname} onNavigate={onNavigate} slim={slim} />
-          <RailItem link={{ href: "/", label: "Product home", icon: Home }} pathname={pathname} onNavigate={onNavigate} slim={slim} />
+          <RailItem link={{ href: "/docs", label: "Documentation", icon: BookOpen }} pathname={pathname} onNavigate={onNavigate} />
+          <RailItem link={{ href: "/", label: "Product home", icon: Home }} pathname={pathname} onNavigate={onNavigate} />
         </ul>
-        <div className={clsx("flex items-center justify-between px-2.5 pb-1 pt-2 text-xs text-fg-3", slim ? "lg:hidden" : "lg:max-xl:hidden")}>
+        <div className="rail-word flex items-center justify-between whitespace-nowrap px-2.5 pb-1 pt-2 text-xs text-fg-3">
           <span className="num">Build {version}</span>
           <ShortcutsButton className="hover:text-fg" />
         </div>
@@ -99,24 +103,28 @@ function RailNav({ pathname, onNavigate, ops = true, to, slim }: { pathname: str
   );
 }
 
-/** Desktop rail: icons with tooltips from lg on, labels from xl on. */
+/** Desktop rail: icons, with the words while the pointer or the keyboard is on it. The words can be kept, except beside the Core. */
 export function AppRail({ ops }: { ops?: boolean }) {
   return <AppRailView pathname={usePathname()} ops={ops} to={useSeasonHref()} />;
 }
 
 export function AppRailView({ pathname, ops, to }: { pathname: string; ops?: boolean; to?: ToHref }) {
-  // The Core needs the room: beside it the rail shows icons at every width.
-  const slim = pathname === "/core";
+  const [look, setLook] = useStored(APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance);
+  const wide = look.rail === "wide";
+  const core = pathname === "/core";
   return (
-    <aside aria-label="Menu" className={clsx("sticky top-0 hidden h-dvh w-[52px] shrink-0 flex-col border-r border-line bg-band lg:flex", !slim && "xl:w-[232px]")}>
-      <div className="flex h-11 shrink-0 items-center border-b border-line px-4">
-        {!slim && (
-          <Link href="/core" className="hidden xl:block">
-            <Wordmark compact />
-          </Link>
-        )}
+    <aside aria-label="Menu" className="rail" data-core={core || undefined}>
+      <div className="rail-in">
+        <div className="flex h-11 shrink-0 items-center overflow-hidden border-b border-line">
+          {core ? <span aria-hidden className="grid h-11 w-[51px] shrink-0 place-items-center text-fg-3"><Menu className="size-4.5" strokeWidth={1.75} /></span> : (
+            <button type="button" aria-pressed={wide} aria-label="Keep the menu open" title={wide ? "Show only the icons" : "Keep the menu open"} onClick={() => setLook({ ...look, rail: wide ? "slim" : "wide" })} className="grid h-11 w-[51px] shrink-0 place-items-center text-fg-2 hover:text-accent">
+              {wide ? <PanelLeftClose aria-hidden className="size-4.5" strokeWidth={1.75} /> : <Menu aria-hidden className="size-4.5" strokeWidth={1.75} />}
+            </button>
+          )}
+          <Link href="/core" tabIndex={-1} aria-hidden className="rail-word shrink-0"><Wordmark compact /></Link>
+        </div>
+        <RailNav pathname={pathname} ops={ops} to={to} />
       </div>
-      <RailNav pathname={pathname} ops={ops} to={to} slim={slim} />
     </aside>
   );
 }
@@ -211,7 +219,7 @@ export function AppTopBarView({ pathname, ops, context, to }: { pathname: string
         >
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
-        <Link href="/core" className={clsx("shrink-0", pathname !== "/core" && "xl:hidden")}>
+        <Link href="/core" className="bar-mark shrink-0">
           <Wordmark compact />
         </Link>
         <div className="hidden min-w-0 flex-1 md:block">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { seek, seekable } from "@/components/core/seek";
+import { seek, seekable, seen } from "@/components/core/seek";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AppWindow, Atom, CarFront, CalendarDays, CornerDownLeft, Flag, History, Keyboard, LayoutGrid, Search, Shield, User, type LucideIcon } from "lucide-react";
 import clsx from "clsx";
@@ -78,7 +78,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
   /** The windows of the Core, loaded with the first search. */
   const [windows, setWindows] = useState<Item[]>([]);
   /** What the Core answers to the line as it stands, found in the browser while the user types. */
-  const [answer, setAnswer] = useState<{ line: string; title: string; detail: string } | null>(null);
+  const [answer, setAnswer] = useState<{ line: string; title: string; detail: string; /** The window that answers a question in everyday words. */ open?: string } | null>(null);
   const line = query.trim();
   const stored = !!index?.some((i) => i.kind === "season");
   useEffect(() => {
@@ -86,13 +86,21 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
     let gone = false;
     const t = setTimeout(async () => {
       const season = Number(new URLSearchParams(to("/teams").split("?")[1]).get("season")) || null;
-      const a = await Promise.all([import("@/components/core/graph"), import("@/lib/core/ask")])
-        .then(async ([{ graphFor }, { ask }]) => ask(await graphFor(season, index?.find((i) => i.kind === "season" && i.id === season)?.career), line, true))
+      const [a, sc, open] = await Promise.all([import("@/components/core/graph"), import("@/lib/core/ask"), import("@/lib/core/meant"), import("@/lib/core/screens")])
+        .then(async ([{ graphFor }, { ask }, { meant }, { readScreen, screenOf }]) => {
+          const core = await graphFor(season, index?.find((i) => i.kind === "season" && i.id === season)?.career);
+          const a = ask(core, line, true);
+          // As in the console: the line of a window first, everyday words last.
+          const l = readScreen(core, line) ? line : a.kind === "miss" ? meant(core, line) : null;
+          const spec = l ? readScreen(core, l) : null;
+          return [a, spec && screenOf(core, spec), l] as const;
+        })
         // Without the records the row still leads to the Core, which says what is wrong.
-        .catch(() => null);
+        .catch(() => []);
       if (gone || !a) return;
       const works = a.kind !== "miss" && a.kind !== "node";
-      setAnswer(works ? { line, title: a.value && a.kind !== "path" ? `${a.title}: ${a.value}` : a.title, detail: a.lead ?? (a.rows[0] ? [a.rows[0].label, a.rows[0].value].filter(Boolean).join(", ") : a.read) } : null);
+      if (sc?.views.length) setAnswer({ line, title: sc.title, detail: sc.sub ?? "Window of the Core", open: open! });
+      else setAnswer(works ? { line, title: a.value && a.kind !== "path" ? `${a.title}: ${a.value}` : a.title, detail: a.lead ?? (a.rows[0] ? [a.rows[0].label, a.rows[0].value].filter(Boolean).join(", ") : a.read) } : null);
     }, 220);
     return () => {
       gone = true;
@@ -194,7 +202,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
     if (!terms.length) return found;
     // While searching, the group with the best match comes first. Whatever was typed can be asked; when nothing matches, that is all.
     const answered = answer?.line === line ? answer : null;
-    const asked: { kind: Item["kind"]; label: string; best: number; items: Item[] } = { kind: "ask", label: "Ask the Core", best: 0, items: [{ kind: "ask", label: answered?.title ?? line, detail: answered?.detail ?? "Answered from the records of the career", href: `/core?ask=${encodeURIComponent(line)}`, keywords: "" }] };
+    const asked: { kind: Item["kind"]; label: string; best: number; items: Item[] } = { kind: "ask", label: "Ask the Core", best: 0, items: [{ kind: "ask", label: answered?.title ?? line, detail: answered?.detail ?? "Answered from the records of the career", href: answered?.open ? `/core?open=${encodeURIComponent(answered.open)}` : `/core?ask=${encodeURIComponent(line)}`, keywords: "" }] };
     // The answer to a question goes first, unless a name was typed in full. One word is more often a page or a name.
     const sorted = found.sort((a, b) => b.best - a.best);
     const named = sorted.some((g) => g.items.some((it) => it.label.toLowerCase().includes(q)));
@@ -208,7 +216,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
   // On the page of the Core every hit is shown in it while the list is read, and things open there; their file leads on to the page.
   const pointed = flat[current];
   const inCore = (it: Item | undefined) => !!it && it.id != null && it.career != null && it.career === seekable() && ["driver", "team", "race", "season"].includes(it.kind);
-  const shown = !line || !pointed ? null : inCore(pointed) ? pointed.label : pointed.kind === "ask" ? line : null;
+  const shown = !line || !pointed ? null : pointed.id != null && seen(pointed.career) && ["driver", "team", "race", "season"].includes(pointed.kind) ? pointed.label : pointed.kind === "ask" ? line : null;
   useEffect(() => seek(shown, input.current?.parentElement), [shown]);
 
   const choose = (it: Item | undefined) => {

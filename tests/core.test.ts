@@ -14,6 +14,7 @@ import { command } from "@/lib/core/commands";
 import { careerLoops, loopSize, raceLoops, seasonLoops, SMALLEST } from "@/lib/core/field";
 import { FORMATIONS, layoutCore } from "@/lib/core/layout";
 import { col, connection, createCore, day, findNode, neighbours, nodeKey, withArchive, type Core } from "@/lib/core/model";
+import { readScreen } from "@/lib/core/screens";
 import { signals } from "@/lib/core/signals";
 import type { Archive, CoreGraph } from "@/lib/core/types";
 
@@ -333,7 +334,7 @@ describe("findings", () => {
     for (const s of list) {
       expect(s.refs.length + s.nodes.length, s.id).toBeGreaterThan(0);
       for (const [set, row] of s.refs) expect(core.sets[set].rows[row], s.id).toBeDefined();
-      if (s.line) expect(ask(core, s.line).kind, s.id).not.toBe("miss");
+      if (s.line) expect(readScreen(core, s.line) ? "window" : ask(core, s.line).kind, s.id).not.toBe("miss");
       expect(`${s.text} ${s.value}`).not.toMatch(/NaN|undefined|null/);
     }
   });

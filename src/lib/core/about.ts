@@ -1,6 +1,7 @@
 import { circuitOf, finished, first as firstOf, results, standings, type CoreResult } from "./facts";
 import { median } from "../analytics/statistics";
 import { col, fmtCell, type Core, type RecordRef } from "./model";
+import { patternNotes } from "./found";
 import type { Signal } from "./signals";
 import type { Cell } from "./types";
 
@@ -181,7 +182,9 @@ function person(c: Core, i: number): Note[] {
   return out;
 }
 
-export function about(c: Core, i: number): Note[] {
+export const about = (c: Core, i: number): Note[] => [...own(c, i), ...patternNotes(c, i)];
+
+function own(c: Core, i: number): Note[] {
   switch (c.nodes[i].k) {
     case "driver": return [...racer(c, i, "driverId"), ...person(c, i)];
     case "team": return racer(c, i, "teamId");

@@ -25,11 +25,14 @@ const SHOTS: Record<string, Shot> = {
   globe: { path: "/core?form=globe", size: [1440, 900], phone: [390, 700], readme: "globe", core: true },
   windows: { path: "/core?open=race%20control", size: [1440, 900], phone: [390, 700], readme: "windows", core: true },
   city: { path: "/core?form=city", size: [1440, 900], phone: [390, 700], readme: "city", readmeOnly: true, core: true },
+  collider: { path: "/core?form=collider", size: [1440, 900], phone: [390, 700], readme: "collider", readmeOnly: true, core: true },
   file: { path: "/core?form=wall&node=driver", size: [1440, 900], phone: [390, 700], readme: "file", core: true },
   driver: { path: "/drivers/leader", size: [1440, 900], phone: [390, 700], readme: "driver", readmeOnly: true },
   dashboard: { path: "/dashboard", size: [1440, 900], phone: [390, 700], readme: "overview" },
   car: { path: "/car?part=floor", size: [1440, 900], phone: [390, 700], readme: "car" },
   workspace: { path: "/analysis", size: [1440, 860], phone: [390, 660], readme: "analysis" },
+  patterns: { path: "/patterns?show=head+to+head", size: [1440, 900], phone: [390, 700], readme: "patterns" },
+  seasons: { path: "/compare/seasons", size: [1440, 900], phone: [390, 700], readme: "seasons" },
   states: { path: "/career", size: [1100, 700], phone: [390, 620] },
   explorer: { path: "/data/explorer", size: [1180, 720], phone: [390, 620], explorer: true, readme: "explorer" },
   "results-grid": { path: "season?tab=results", size: [1440, 1000], phone: [390, 620], clip: "main .panel-primary" },
@@ -100,7 +103,8 @@ for (const [name, s] of Object.entries(SHOTS).filter(([n]) => !only || only.spli
       await page.waitForSelector(".raw-table tbody tr");
       if (width > 1000) await page.click(".raw-table tbody tr:nth-child(3)");
     }
-    await page.waitForTimeout(s.core ? 6000 : 1500);
+    // The Core behind a page is drawn on wide windows only, and after the page itself.
+    await page.waitForTimeout(s.core ? 6000 : width >= 1024 && !clip ? 5000 : 1500);
     return clip ? page.locator(clip).first().screenshot() : page.screenshot();
   };
   const desktop = await take(s.size, s.clip);

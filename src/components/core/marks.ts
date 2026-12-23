@@ -15,6 +15,8 @@ export const FAMILY_COLOR: Record<"dark" | "light", Record<Family, string>> = {
   dark: { track: "#ff3d85", people: "#a378ff", money: "#ffae57", factory: "#e9dfe6", archive: "#6d7cff", before: "#6fb8a4" },
   light: { track: "#c2185b", people: "#6235c9", money: "#a65300", factory: "#3c3440", archive: "#3949c6", before: "#1c6f5b" },
 };
+/** The other side of a comparison; the values equal --color-second in globals.css. */
+export const SECOND_COLOR = { dark: "#6fd0ff", light: "#0b5f8f" };
 type Renderer = NonNullable<ReturnType<typeof createRenderer>>;
 export type ColorBy = "family" | "team" | "finish" | "season";
 export const COLOR_BY: { id: ColorBy; label: string; says: string }[] = [
@@ -91,6 +93,27 @@ export function paint(core: Core, l: Layout, by: ColorBy, light: boolean) {
     thread.set(t, i * 3);
   }
   return { color, size, thread };
+}
+
+/** The race a record belongs to, or -1. */
+export const raceAt = (core: Core, l: Layout, i: number): number => { if (i < l.nodeCount) return -1; const s = core.sets[l.set[i]]; const k = s.links.indexOf("race"); return k < 0 ? -1 : (s.rows[l.row[i]][k] as number); };
+/** Two groups of races in two colours, with everything recorded at them: the sides of a comparison. */
+export function tint(core: Core, l: Layout, p: { color: Float32Array; thread: Float32Array }, sides: [ReadonlySet<number>, ReadonlySet<number>], light: boolean): { color: Float32Array; thread: Float32Array } {
+  const out = p.color.slice();
+  const thread = p.thread.slice();
+  const tone = light ? "light" : "dark";
+  const hues = [FAMILY_COLOR[tone].track, SECOND_COLOR[tone]].map(rgb);
+  const put = (i: number, side: number, h: number) => { const white = Math.max(0, h - 0.8) * 1.2; for (let k = 0; k < 3; k++) out[i * 3 + k] = (hues[side][k] + (1 - hues[side][k]) * white) * (0.35 + 0.6 * h); };
+  core.sets.forEach((s, si) => {
+    const at = s.links.indexOf("race");
+    if (at >= 0) s.rows.forEach((r, i) => { const side = sides.findIndex((x) => x.has(r[at] as number)); if (side >= 0) put(l.first[si] + i, side, l.heat[l.first[si] + i]); });
+  });
+  sides.forEach((x, side) => x.forEach((i) => put(i, side, 0.9)));
+  for (let i = 0; i < l.threads.count; i++) {
+    const side = l.threads.driver[i] < 0 ? -1 : sides.findIndex((x) => x.has(raceAt(core, l, l.threads.to[i])));
+    if (side >= 0) thread.set(hues[side], i * 3);
+  }
+  return { color: out, thread };
 }
 
 type P3 = [number, number, number];
@@ -180,6 +203,19 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
         rows: rows.map(({ node, z }) => ({ p: [x0 - 0.06, RIDGE_FLOOR, z] as P3, text: short(core, node) })),
       };
     })(),
+    collider: (() => {
+      const { discs, radius } = layout.shapes.collider;
+      const hoop = (x: number, r: number): P3[] => Array.from({ length: 73 }, (_, i) => [x, Math.cos((TAU * i) / 72) * r, Math.sin((TAU * i) / 72) * r]);
+      const x = discs.at(-1)?.x ?? 0;
+      return {
+        lines: [...discs.flatMap((d) => [hoop(d.x, 1.13), ...(discs.length < 5 ? [hoop(d.x, radius(10))] : [])]), ...(discs.length > 1 ? [[[discs[0].x, 0, 0], [x, 0, 0]] as P3[]] : [])],
+        labels: [
+          ...discs.map((d) => ({ p: [d.x, 1.42, 0] as P3, text: String(d.year), head: true })),
+          ...[10, 20].map((p) => ({ p: [x, -radius(p), 0] as P3, text: `P${p}` })),
+          ...[3, 6, 9].map((m) => ({ p: [x, Math.cos((TAU * m) / 12) * 1.2, -Math.sin((TAU * m) / 12) * 1.2] as P3, text: MONTHS[m] })),
+        ],
+      };
+    })(),
     space: spaceGuide(core, layout.space, PLAIN_AXES),
     archive: { lines: [circle(1.3, 0)], labels: [] },
   });
@@ -193,7 +229,7 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
 export type Marked = { selected: number; hovered: number; lit: number[]; labels: number[]; /** Names only, when nothing is chosen. */ brief: boolean; /** The time before the career is shown. */ old: boolean; links: number[]; /** Areas of the window that panels cover: no label goes there. */ covered: [number, number, number, number][]; /** The points nearest to the middle, once the camera has come closer, and how much is written beside them: 1 names, 2 a line, 3 cards. */ near: number[]; level: number; /** When the chosen thing was chosen, for the frame that closes in on it. */ since: number; /** A line that runs from a place on the window, the search, to the thing it means. */ beam: { x: number; y: number; /** Runs across first, not up. */ flat: boolean; /** From a name that is only pointed at. */ quiet?: boolean; to: number; since: number } | null };
 export const UNMARKED: Marked = { selected: -1, hovered: -1, lit: [], labels: [], brief: true, old: false, links: [], covered: [], near: [], level: 0, since: 0, beam: null };
 /** What is written beside a point: its name and a line, the fewest characters, a card. */
-export type Words = { tag: (i: number) => [string, string?]; short: (i: number) => string; lines: (i: number) => Line[] };
+export type Words = { tag: (i: number) => [string, string?]; short: (i: number) => string; lines: (i: number) => Line[]; /** The last races of a driver or constructor, 0 to 1 each; null for a retirement. */ last?: (i: number) => (number | null)[] | null };
 
 /** Labels, leader lines and guides on the plain canvas above the Core. */
 export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core, l: Layout, g: Guide, m: Marked, ink: { fg: string; mute: string; line: string; plate: string; plateInk: string; box: string }, words: Words, font: string, at = performance.now()) {
@@ -360,8 +396,9 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
     ctx.font = `600 11px ${font}`;
     const w1 = ctx.measureText(name).width;
     ctx.font = `11px ${font}`;
-    const w = Math.max(w1, sub ? ctx.measureText(sub).width : 0) + 14;
-    const h = sub ? 33 : 19;
+    const last = strong && !brief ? (words.last?.(i) ?? null) : null;
+    const w = Math.max(w1, sub ? ctx.measureText(sub).width : 0, last ? last.length * 6 : 0) + 14;
+    const h = (sub ? 33 : 19) + (last ? 21 : 0);
     for (const [dx, dy] of [[26, -22], [-26 - w, -22], [26, 14], [-26 - w, 14], [40, -46], [-40 - w, 38], [-w / 2, -52], [-w / 2, 34]]) {
       const b: [number, number, number, number] = [Math.round(s[0] + dx), Math.round(s[1] + dy), w, h];
       if (!free(b)) continue;
@@ -387,6 +424,15 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
         ctx.font = `11px ${font}`;
         ctx.fillText(sub, b[0] + 7, b[1] + 23);
       }
+      // The last races as bars: the higher, the better; a gap with a dot is a race that was not finished.
+      last?.forEach((v, k) => {
+        const [x, y] = [b[0] + 7 + k * 6, b[1] + h - 5];
+        ctx.fillStyle = ink.plateInk;
+        ctx.globalAlpha = v == null ? 0.6 : 0.45 + 0.55 * v;
+        if (v == null) ctx.fillRect(x + 1, y - 2, 2, 2);
+        else ctx.fillRect(x, y - 1 - 14 * v, 4, 1 + 14 * v);
+      });
+      ctx.globalAlpha = 1;
       return;
     }
   };

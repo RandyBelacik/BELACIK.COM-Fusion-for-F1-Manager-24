@@ -4,6 +4,10 @@ import type { Archive, CoreGraph } from "@/lib/core/types";
 
 export type Loaded = { core: Core; layout: Layout; archiveOwn: boolean; /** Career and content it was built from. */ stamp: string };
 
+const laid = new WeakMap<Core, Layout>();
+/** The places of the points, worked out once for a career. */
+export const layoutOf = (core: Core): Layout => laid.get(core) ?? (laid.set(core, layoutCore(core)), laid.get(core)!);
+
 /** Until the next reload of the page: whether the career has already been seen growing. */
 export const session = { grown: false };
 
@@ -36,7 +40,7 @@ export async function loadCore(career: number, season: number, signal?: AbortSig
   if (built?.stamp !== stamp) {
     const own = a ? (JSON.parse(a) as Archive) : null;
     const core = createCore(withArchive(JSON.parse(graph) as CoreGraph, own));
-    built = { career, stamp, core, layout: layoutCore(core), archiveOwn: own?.own ?? false };
+    built = { career, stamp, core, layout: layoutOf(core), archiveOwn: own?.own ?? false };
   }
   return built;
 }

@@ -18,6 +18,7 @@ export const FORMATIONS = [
   { id: "dial", label: "Dial", reads: "One ring per season, the oldest inside, January at the top. Within a ring: the finishing place, winners outside. The same angle is the same day of the year." },
   { id: "ridge", label: "Ridge", reads: "Across: race weekends. Into the depth: drivers, the best at the back. Height: points of the race. In front: the constructors." },
   { id: "space", label: "Space", reads: "Every race result between three axes that you choose. The lines follow each driver from race to race." },
+  { id: "collider", label: "Collider", reads: "One disc per season on a common axis, the newest in front. Around: day of the year, January at the top. Away from the axis: finishing place, winners in the middle. The coil: everything else, by date. Rod: the present state." },
   { id: "archive", label: "Archive", reads: "Every dot on the sphere is one field of the save, grouped by subject. Pink: read by Fusion. Blue: not read. The career is the ball inside." },
 ] as const;
 export type FormationId = (typeof FORMATIONS)[number]["id"];

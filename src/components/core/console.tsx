@@ -9,8 +9,8 @@ import type { Kept } from "@/lib/core/windows";
 import { seek } from "./seek";
 
 /** The line at the lower edge: a name, a question or a query. Tab takes the first completion, the arrows walk the lines before. */
-export function Console({ core, run, past, inputRef, macros, kept, terminal }: { core: Core; run: (line: string) => void; past: string[]; inputRef: Ref<HTMLInputElement>; macros: Record<string, string>; kept: Kept[]; terminal: () => void }) {
-  const [text, setText] = useState("");
+export function Console({ core, run, past, inputRef, macros, kept, terminal, start = "", hint = "Name, question or window, such as standings 2026" }: { /** What was typed before the console was ready. */ start?: string; hint?: string; core: Core; run: (line: string) => void; past: string[]; inputRef: Ref<HTMLInputElement>; macros: Record<string, string>; kept: Kept[]; terminal: () => void }) {
+  const [text, setText] = useState(start);
   const [back, setBack] = useState(-1);
   const [pick, setPick] = useState(-1);
   const [focus, setFocus] = useState(false);
@@ -78,7 +78,7 @@ export function Console({ core, run, past, inputRef, macros, kept, terminal }: {
             else (e.target as HTMLInputElement).blur();
           }
         }}
-        placeholder="Name, question or window, such as standings 2026"
+        placeholder={hint}
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}

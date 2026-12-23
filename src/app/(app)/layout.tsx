@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AppRail, AppRailView, AppTopBar, AppTopBarView } from "@/components/layout/app-shell";
+import { Deck } from "@/components/core/deck";
 import { DropSave } from "@/components/layout/drop-save";
 import { FixtureBanner } from "@/components/layout/fixture-banner";
 import type { ContextSeason } from "@/components/layout/context-bar";
@@ -28,10 +29,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Suspense fallback={null}>
           <DropSave />
         </Suspense>
-        {/* Last in the column, stuck to the window: it appears without moving the page. */}
-        <Suspense fallback={null}>
-          <DemoNotice />
-        </Suspense>
+        {/* Last in the column, stuck to the window: the console of the Core and the notice of the demo appear without moving the page. */}
+        <div className="foot">
+          <Suspense fallback={null}>
+            <Foot />
+          </Suspense>
+        </div>
       </div>
     </div>
   );
@@ -54,10 +57,10 @@ async function TopBar() {
   return <AppTopBar ops={ops} context={context} />;
 }
 
-async function DemoNotice() {
+async function Foot() {
   await connection();
   const context = await seasonContext().catch(() => null);
-  return context && <FixtureBanner {...context} />;
+  return context && <><Deck {...context} /><FixtureBanner {...context} /></>;
 }
 
 async function seasonContext(): Promise<{ seasons: ContextSeason[]; current: number | null }> {

@@ -2,18 +2,20 @@
 
 import Link from "next/link";
 import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowUpRight, ChevronRight } from "lucide-react";
+import { AppWindow, ArrowUpRight, ChevronRight } from "lucide-react";
 import clsx from "clsx";
 import { FAMILY_ORDER } from "@/lib/core/layout";
 import type { Answer } from "@/lib/core/ask";
 import { recordRow } from "@/lib/core/ask";
-import { col, day, fmtCell, neighbours, nodeKey, ofKind, recordDay, type Core, type RecordRef } from "@/lib/core/model";
+import { col, day, fmtCell, neighbours, nodeKey, ofKind, recordDay, recordsUnder, type Core, type RecordRef } from "@/lib/core/model";
 import type { Signal } from "@/lib/core/signals";
 import { FAMILY_LABEL, KIND_LABEL, NODE_KINDS, type CoreNode, type Family, type NodeKind } from "@/lib/core/types";
 import { fmtDate } from "@/lib/format";
 import { withSeason } from "@/lib/context";
 import { about, type Note } from "@/lib/core/about";
+import { windowsAbout } from "@/lib/core/found";
 import { profile } from "@/lib/core/profile";
+import { readScreen, screenDef, screenOf } from "@/lib/core/screens";
 import { Blocks, Columns, Notes } from "./profile-view";
 
 export type Actions = {
@@ -185,13 +187,14 @@ export function Dossier({ i, season, archiveOwn, core, noted, note, ...p }: Shar
   const near = useMemo(() => neighbours(core, i), [core, i]);
   const groups = useMemo(() => {
     const m = new Map<number, RecordRef[]>();
-    for (const r of core.touching[i]) (m.get(r[0]) ?? m.set(r[0], []).get(r[0])!).push(r);
+    for (const r of recordsUnder(core, i)) (m.get(r[0]) ?? m.set(r[0], []).get(r[0])!).push(r);
     return [...m];
   }, [core, i]);
   const facts = (n.facts ?? []).filter(([, v]) => v != null && v !== "");
   const kinds = NODE_KINDS.map((k) => [k, near.filter((x) => core.nodes[x.node].k === k)] as const).filter(([, l]) => l.length);
   const known = near.filter((x) => p.seen.has(nodeKey(core.nodes[x.node]))).length;
   const ask = questions(core, i);
+  const shown = useMemo(() => windowsAbout(core, i).flatMap((line) => { const s = readScreen(core, line); return s && screenOf(core, s)?.views.length ? [{ line, label: screenDef(s.id)!.label }] : []; }), [core, i]);
   const blocks = useMemo(() => profile(core, i), [core, i]);
   const notes = useMemo(() => about(core, i), [core, i]);
   return (
@@ -201,11 +204,16 @@ export function Dossier({ i, season, archiveOwn, core, noted, note, ...p }: Shar
         {n.d && <>, {n.d}</>}
       </p>
       <h2 className="core-title" style={{ overflowWrap: "anywhere" }}>{n.n}</h2>
-      <p className="core-read">{core.touching[i].length.toLocaleString("en-GB")} {core.touching[i].length === 1 ? "record names" : "records name"} it. {near.length ? `Linked to ${near.length}, ${known} of them opened.` : ""}</p>
+      <p className="core-read">{n.k === "season" || n.k === "circuit" ? `${recordsUnder(core, i).length.toLocaleString("en-GB")} records of its race weekends.` : `${core.touching[i].length.toLocaleString("en-GB")} ${core.touching[i].length === 1 ? "record names" : "records name"} it.`} {near.length ? `Linked to ${near.length}, ${known} of them opened.` : ""}</p>
       {n.href && (
         <Link href={withSeason(n.href, season)} className="core-link">
           {n.k === "table" ? "Open the data explorer" : n.k === "design" ? "Open the car of the constructor" : "Open the full page"} <ArrowUpRight aria-hidden className="size-3.5" />
         </Link>
+      )}
+      {shown.length > 0 && (
+        <ul className="core-shown" aria-label="Windows about it">
+          {shown.map(({ line, label }) => <li key={line}><button type="button" className="core-ask" title={`Opens a window. In the console: ${line}`} onClick={() => p.run(line)}><AppWindow aria-hidden className="size-3" />{label}</button></li>)}
+        </ul>
       )}
       <Blocks list={blocks.slice(0, 1)} core={core} open={p.open} point={p.point} />
       <Notes list={notes} active={noted} show={note} />

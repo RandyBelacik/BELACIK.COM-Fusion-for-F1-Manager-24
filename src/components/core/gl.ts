@@ -8,7 +8,10 @@ import type { FormationId, Layout } from "@/lib/core/layout";
 export type CoreTheme = { light: boolean; bg: [number, number, number] };
 export type Quality = "full" | "reduced";
 
+/** Where the light that runs through what is chosen stands, on the axis of time. */
+const COMET = "#define COMET (fract(uClock * 0.1) * 1.3 - 0.1)";
 const POINT_VS = `#version 300 es
+${COMET}
 layout(location=0) in vec3 aFrom; layout(location=1) in vec3 aTo; layout(location=2) in vec3 aColor;
 layout(location=3) in vec4 aInfo; // size, state, time, seed
 layout(location=4) in vec3 aCrowd; // how much light a point keeps among its neighbours, in the last shape and in this one; its value, 0 to 1
@@ -41,6 +44,8 @@ void main() {
     float d = uNow - aInfo.z;
     if (d < 0.0 || aInfo.z < uFrom) shown *= 0.0; else if (uNow < 1.0) flash = exp(-d * 60.0);
   }
+  // Something is chosen: a light runs through its records in the order of their dates, again and again.
+  if (uLive > 0.5 && uGrow >= 1.2 && shown > 2.0 && aInfo.z >= 0.0) { float d = COMET - aInfo.z; if (d > 0.0) flash += 0.55 * exp(-d * 60.0); }
   if (uGrow < 1.2) { float d = uGrow - (aInfo.z >= 0.0 ? aInfo.z : aInfo.w); shown *= born; flash = max(flash, d > 0.1 ? exp(-(d - 0.1) * 26.0) : 0.35 * born); }
   float depth = clamp(1.6 - z * 0.22, 0.35, 1.25) * smoothstep(0.05, 0.3, z);
   // Closer, the neighbours stand apart, and each point gets its own light back.
@@ -77,6 +82,7 @@ void main() {
   o = vec4(vColor * vGlow * body, 1.0);
 }`;
 const LINE_VS = `#version 300 es
+${COMET}
 layout(location=0) in vec3 aFrom; layout(location=1) in vec3 aTo; layout(location=2) in vec3 aColor;
 layout(location=3) in vec2 aInfo; // state, time
 uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uLive, uFade, uPingA; uniform vec4 uPing; out vec3 vColor;
@@ -85,10 +91,13 @@ void main() {
   vec3 p = mix(aFrom, aTo, m); vec4 v = uView * vec4(p, 1.0); gl_Position = uProj * v;
   float wave = (distance(p, uPing.xyz) - uPing.w) / 0.17; wave = exp(-wave * wave) * uPingA;
   float pulse = exp(-pow((fract(aInfo.y - uClock * 0.045) - 0.5) * 22.0, 2.0)) * uLive;
+  // Along the line of a chosen driver: a head with a tail, once through the career.
+  float behind = COMET - aInfo.y;
+  float comet = step(1.8, aInfo.x) * uLive * (behind >= 0.0 ? exp(-behind * 26.0) : exp(behind * 500.0));
   float on = uNow <= 1.0 && (aInfo.y > uNow || aInfo.y < uFrom) ? 0.0 : 1.0;
   float d = uGrow - 0.12 - aInfo.y;
   if (uGrow < 1.2) on *= d < 0.0 ? 0.0 : 1.0 + 5.0 * exp(-d * 30.0);
-  vColor = aColor * aInfo.x * on * uFade * (0.20 + pulse * 0.9 + wave * 0.7) * clamp(1.6 - (-v.z) * 0.22, 0.3, 1.2) * smoothstep(0.05, 0.5, -v.z);
+  vColor = aColor * aInfo.x * on * uFade * (0.20 + pulse * 0.9 + wave * 0.7 + comet * 2.4) * clamp(1.6 - (-v.z) * 0.22, 0.3, 1.2) * smoothstep(0.05, 0.5, -v.z);
 }`;
 const LINE_FS = `#version 300 es
 precision highp float; in vec3 vColor; out vec4 o; void main() { o = vec4(vColor, 1.0); }`;
@@ -138,12 +147,13 @@ export const HOME: Record<FormationId, Camera> = {
   dial: { yaw: 0, pitch: -1.2, dist: 6.7, target: [0, 0, 0] },
   ridge: { yaw: 0.36, pitch: -0.52, dist: 5.4, target: [0.12, -0.2, 0.16] },
   space: { yaw: 0.62, pitch: -0.28, dist: 6.3, target: [0, -0.05, 0] },
+  collider: { yaw: 0.72, pitch: -0.24, dist: 6.2, target: [0, 0, 0] },
   archive: { yaw: 0, pitch: 0.2, dist: 4.2, target: [0, 0, 0] },
 };
 /** Shapes that are read from one side: they are turned to it and do not turn on their own. */
 export const FRONT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge"]);
 /** Shapes in which the lines of the constructors mean something. */
-export const FIELD_LINES: ReadonlySet<FormationId> = new Set(["reactor", "city"]);
+export const FIELD_LINES: ReadonlySet<FormationId> = new Set(["reactor", "city", "collider"]);
 const FOV = 0.72;
 /** How strong the lines are drawn where they would cover the points. */
 const FADE: Partial<Record<FormationId, number>> = { archive: 0, cortex: 0.4, globe: 0.7, space: 0.75, ridge: 1.7 };

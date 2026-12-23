@@ -582,7 +582,7 @@ export function ask(c: Core, input: string, /** Leaves out the lines to try next
     if (results && entities.length && c.set("results")) return listResults(c, scope, sprint ? "sprint" : undefined, [...said], notes) ?? refuse(`No ${sprint ? "sprint" : "race"} result is stored for that`);
     if (sprint) return refuse(`"${sprint}" means nothing here`, [sprint]);
     if (results) return refuse("Results of what? Name a race, a circuit, a season, a driver or a constructor");
-    if (top || low || best || worst) return { ...refuse(`"${top ?? low ?? best ?? worst}" by which measure?`), hints: groupsSaid.includes("team") ? ["most points by team", "spending by team", "fastest pit stops"] : ["most wins", "most points by driver", "ratings"] };
+    if (top || low || best || worst) return { ...refuse(`"${top ?? low ?? best ?? worst}" by which measure?`), hints: groupsSaid.includes("team") ? ["most points by team", "spending by team", "fastest pit stops"] : ["most wins", "most points by driver", "elo rating", "ratings"] };
     if (said.length && !scope.has("driver") && !scope.has("team")) {
       const list = select(c, "results", [MAIN, { field: "position", op: "=", value: 1 }], scope);
       const races = [...new Set(list.map(([, i]) => c.set("results")!.rows[i][2] as number))].sort((a, b) => c.nodes[a].t!.localeCompare(c.nodes[b].t!));

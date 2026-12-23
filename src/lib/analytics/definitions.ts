@@ -1,6 +1,7 @@
 import { DISTRIBUTION_MIN } from "./driver-metrics";
 import { TEAMMATE_MARGIN_MIN } from "./head-to-head";
 import { PARAMETERS } from "./parameters";
+import { ELO_K, ELO_MIN, ELO_START, ORDER_MIN, SPLIT_MIN } from "./patterns";
 import { QUALIFYING_MIN } from "./qualifying";
 
 /**
@@ -116,6 +117,37 @@ export const METRIC_GROUPS: MetricGroup[] = [
       { name: "Change against the design before", formula: "Value of the fitted design − value of the newest finished design with a smaller number.", unit: "game scale", reading: "What the design changed on paper. Its effect on results cannot be isolated.", missing: "No value for the first design of a season.", code: "referenceDesigns, designChange" },
       { name: "Development by day", formula: "Value of the newest finished design on each day; it holds until the next one is finished.", unit: "game scale", reading: "The state of development, not of the car: a finished design may never be fitted.", missing: "The median of the field needs a finished design of every constructor.", code: "developmentByDay" },
       { name: "Power unit allocation left", formula: "Allowed number of the season − components used.", unit: "components", reading: "Below zero when the limit was exceeded.", missing: "— when the save holds no limit.", code: "allocationLeft" },
+    ],
+  },
+  {
+    id: "patterns",
+    title: "Patterns",
+    intro: "Figures of the windows under Patterns. They read finishing orders, grid places and points of the main races together. The Elo rating is a model of this project, not a value of the game.",
+    metrics: [
+      { name: "Title decided", formula: "First round after which no rival can reach the leader with the points that are left; changes of the lead: rounds after which another entrant led than before.", unit: "round", reading: "Exact for the points rules of the season. A decided title says nothing about when it became likely.", missing: "Open while a rival can still catch up.", code: "titleHistory" },
+      { name: "Elo rating against teammates", formula: `Start ${ELO_START}. After each race: + ${ELO_K} × (share of teammates beaten − expected share), expected against one rival = 1 ÷ (1 + 10^((rival − own) ÷ 400)).`, unit: "rating", reading: "Only classified teammates are compared, so both had the same model of car; drivers who change teams tie the pairs together. Equal pairs say nothing about the level of the pair. The window states how many places change with half and with twice the step.", missing: `From ${ELO_MIN} compared races on. Retirements do not count, because the save does not say why a car stopped.`, code: "eloRatings, eloOrder, eloSwing" },
+      { name: "Elo rating against the field", formula: "The same, compared with every classified car of the race.", unit: "rating", reading: "Contains the car: it describes driver and car together.", missing: `From ${ELO_MIN} compared races on.`, code: "eloRatings" },
+      { name: "Order change", formula: "Pairs of cars that finished in the other order than they started ÷ all pairs (normalised Kemény distance).", unit: "%", reading: "0 is the order of the grid, about 50 what chance would give, 100 the reverse. Strategy and retirements of others move cars too, so it is no number of overtakes.", missing: `From ${ORDER_MIN} classified cars with a grid place on.`, code: "orderChange, raceOrderChange" },
+      { name: "Value of a grid place", formula: "Per place: starts, wins, podiums, starts with points, mean points per start, mean classified finish.", unit: "per start", reading: "What was reached from there in this career. Fast cars start in front, so it is no effect of the place alone.", missing: "Starts without a stored grid place are left out.", code: "gridSlots, gridToFinish" },
+      { name: "Duel", formula: "Races in which the first of two drivers finished ahead ÷ races that at least one of them finished.", unit: "races", reading: "A classified finish beats a retirement. Between different teams it compares the cars as well.", missing: "Races that neither finished do not count.", code: "ahead, duels, sharedPodiums" },
+      { name: "Streak", formula: "Longest unbroken series of starts that meet the condition, and the one still open after the last start.", unit: "races", reading: "Races a driver did not start neither extend nor end it.", missing: "— without such a start.", code: "runs" },
+      { name: "Points of another era", formula: "Finishing places of the main races × the points of that era.", unit: "points", reading: "Compares scales, not seasons: everyone would have raced differently. All results count, also where the era dropped the worst; sprints and bonus points are left out.", missing: NONE, code: "standingsUnder" },
+      { name: "Gain in the rain, with a safety car", formula: "Mean points per start in such races − mean points per start in the others.", unit: "points per start", reading: "Few races of one kind make a large difference easily; the number of races stands beside it.", missing: `From ${SPLIT_MIN} starts of each kind on.`, code: "splitBy" },
+      { name: "Rolling form", formula: "Mean points of the last 3, 5 or 8 starts, after every start.", unit: "points per start", reading: "Runs on over the winter within the career.", missing: "Nothing before there are as many starts.", code: "rollingPoints" },
+      { name: "Age on a day", formula: "Full years and days between the stored date of birth and the day of the race.", unit: "years and days", reading: "Dates of the save, so of the game's calendar.", missing: "— without a stored date of birth.", code: "ageOn" },
+    ],
+  },
+  {
+    id: "seasons",
+    title: "Comparing seasons",
+    intro: "Two seasons of one career side by side. By default both are cut to the rounds that both have run, so that a running season is not measured against a finished one.",
+    metrics: [
+      { name: "Same rounds", formula: "Results of the first n rounds of both, n = rounds run in the shorter one.", unit: "rounds", reading: "The calendars may differ, so round 5 need not be the same circuit; the tab Circuits compares by circuit.", missing: "Nothing to compare before the first race.", code: "firstRounds" },
+      { name: "Lead in wins", formula: "Points between first and second ÷ points of a win in that season.", unit: "wins", reading: "Makes seasons with different points comparable.", missing: "— with one driver only.", code: "seasonProfile" },
+      { name: "Winners, constructors as if equal", formula: "1 ÷ Σ share², over wins per driver or points per constructor.", unit: "number", reading: "The number of equal parties that would share out the wins or points like this (Laakso and Taagepera). 1 is a monopoly.", missing: "— without a win or a point.", code: "seasonProfile" },
+      { name: "Order changed in the race", formula: "Mean order change over the races of the season.", unit: "%", reading: "See order change.", missing: "— when no race has enough classified cars with a grid place.", code: "seasonProfile" },
+      { name: "Winner ahead by", formula: "Median of the gap between first and second, where both drove the same laps.", unit: "seconds", reading: "The median, so that one runaway win does not decide it.", missing: "— without stored race times.", code: "seasonProfile" },
+      { name: "Table against table", formula: "Order change between the final positions of those who stand in both.", unit: "%", reading: "How much the championship order was reshuffled from one season to the other.", missing: `From ${ORDER_MIN} entrants in both on.`, code: "tableChange" },
     ],
   },
   {

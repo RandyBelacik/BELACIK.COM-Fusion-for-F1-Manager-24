@@ -15,6 +15,8 @@ import { graphOfDataset } from "@/lib/core/from-dataset";
 import { layoutCore, placeSpace } from "@/lib/core/layout";
 import { col, createCore, nodeKey, ofKind, type Core } from "@/lib/core/model";
 import { comparable, facets, keepPick, pickTitle, toggled } from "@/lib/core/pick";
+import { meant } from "@/lib/core/meant";
+import { sense } from "@/lib/core/sense";
 import { coreHref, placeOf } from "@/lib/core/place";
 import { available, changed, DESKS, parseSpec, readScreen, sayScreen, SCREENS, sameScreen, screenFor, screenOf } from "@/lib/core/screens";
 import type { Block } from "@/lib/core/screens/types";
@@ -95,6 +97,37 @@ describe("windows of the Core", () => {
     expect(readScreen(core, "standings constructors")).toMatchObject({ opt: { of: "teams" } });
     for (const bad of ["standings banana", "driver nobody", "constructor constructor2", "prototype", "", "__proto__"]) expect(readScreen(core, bad), bad).toBeNull();
     for (const w of ["constructor", "toString", "valueOf"]) expect(() => screenOf(core, { id: "standings", opt: { of: w, stat: w } })).not.toThrow();
+  });
+
+  it("take two years as one season against another, in either order and in everyday words", () => {
+    const [a, b] = [...new Set(results(core).map((r) => core.nodes[r.seasonId].a![0]))].sort();
+    if (!b) return;
+    for (const line of [`compare seasons ${a} ${b}`, `${a} vs ${b}`, `compare ${a} and ${b}`, `seasons ${a} ${b}`, `${a} against ${b}`]) expect(readScreen(core, line), line).toMatchObject({ id: "seasons", year: a, opt: { and: b } });
+    expect(readScreen(core, `${b} vs ${a}`)).toMatchObject({ year: b, opt: { and: a } });
+    expect(readScreen(core, `${a} vs ${a}`)?.id).not.toBe("seasons");
+    expect(readScreen(core, `compare 1901 and ${a}`)?.id).not.toBe("seasons");
+    const s = screenOf(core, readScreen(core, `compare seasons ${a} ${b}`)!)!;
+    // Both sides are lit, and no race is on both.
+    expect(s.nodes!.length && s.second!.length).toBeGreaterThan(0);
+    expect(s.nodes!.filter((n) => s.second!.includes(n))).toEqual([]);
+  });
+
+  it("answer everyday questions, and say nothing to nonsense", () => {
+    for (const [line, id] of [["when was the title decided", "title"], ["who is the strongest driver", "elo"], ["which race was the most chaotic", "shuffle"], ["who beats whom most", "duels"], ["how much is pole worth", "gridvalue"], ["who would have won with the old points", "scales"], ["longest winning streak", "streaks"]]) {
+      const read = meant(core, line);
+      if (screenOf(core, readScreen(core, SCREENS.find((s) => s.id === id)!.words[0])!)) expect(readScreen(core, read ?? "")?.id, line).toBe(id);
+    }
+    for (const line of ["banana", "", "constructor", "__proto__"]) expect(meant(core, line)).toBeNull();
+  });
+
+  it("light up while they are typed, without claiming to be a name", () => {
+    for (const line of ["title race", "who can still win the title", "streaks"]) {
+      const s = sense(core, line)!;
+      expect(s.best, line).toBe(-1);
+      expect(s.says, line).toMatch(/^Window: /);
+      for (const n of s.nodes) expect(core.nodes[n]).toBeDefined();
+    }
+    expect(sense(core, "banana split")).toBeNull();
   });
 
   it("change by their own fields and come back from the browser only in a valid form", () => {
@@ -278,6 +311,20 @@ describe("the shapes of the results", () => {
       if (r.finishPosition != null && r.gridPosition != null) expect(inBox).toBe(true);
     }
     for (const a of AXES) { const g = placeSpace(core, l, readAxes([a.id])!); sane(g.ticks); expect(l.positions.space.every(Number.isFinite)).toBe(true); expect(l.threads.positions.space.every(Number.isFinite)).toBe(true); }
+  });
+
+  it("collider: a disc per season on one axis, winners in the middle, the same day at the same angle", () => {
+    const l = layoutCore(core);
+    const { discs, radius } = l.shapes.collider;
+    expect(discs.map((d) => d.year)).toEqual([...discs.map((d) => d.year)].sort());
+    expect(new Set(discs.map((d) => d.x)).size).toBe(discs.length);
+    for (const r of results(core).filter((x) => x.session === "race")) {
+      const [x, y, z] = at(l, "collider", l.first[r.ref[0]] + r.ref[1]);
+      expect(x).toBeCloseTo(discs.find((d) => d.node === r.seasonId)!.x, 5);
+      if (r.finishPosition != null) expect(Math.hypot(y, z)).toBeCloseTo(radius(r.finishPosition), 5);
+    }
+    expect(l.positions.collider.every(Number.isFinite)).toBe(true);
+    expect(l.threads.positions.collider.every(Number.isFinite)).toBe(true);
   });
 
   it("take axes by their words and keep the ones that are not named", () => {

@@ -6,7 +6,9 @@ export type Look = "dark" | "light" | "system";
 export type Accent = "plasma" | "cyan" | "green" | "amber" | "coral" | "blue";
 export type Density = "compact" | "default" | "comfortable";
 export type Motion = "system" | "off";
-export type Appearance = { look: Look; accent: Accent; motion: Motion };
+/** `slim`: icons, with the words while the pointer is on the menu. */
+export type Rail = "slim" | "wide";
+export type Appearance = { look: Look; accent: Accent; motion: Motion; rail: Rail; /** Whether the Core stands behind the pages. */ behind: "on" | "off" };
 
 export const APPEARANCE_KEY = "fusion:appearance";
 /** Row height of every table. Shared with the button in the table toolbar. */
@@ -14,7 +16,7 @@ export const DENSITY_KEY = "grid:density";
 /** Whether records from before the career are shown beside those of the career. One switch for every page and the Core. */
 export const BEFORE_KEY = "fusion:before";
 export const parseBefore = (raw: unknown, fallback: boolean) => (typeof raw === "boolean" ? raw : fallback);
-export const DEFAULT_APPEARANCE: Appearance = { look: "dark", accent: "plasma", motion: "system" };
+export const DEFAULT_APPEARANCE: Appearance = { look: "dark", accent: "plasma", motion: "system", rail: "slim", behind: "on" };
 
 export const LOOKS: Look[] = ["dark", "light", "system"];
 export const ACCENTS: { id: Accent; label: string; dark: string; light: string }[] = [
@@ -35,6 +37,8 @@ export function parseAppearance(raw: unknown, fallback: Appearance = DEFAULT_APP
     look: pick(r.look, LOOKS, fallback.look),
     accent: pick(r.accent, ACCENTS.map((a) => a.id), fallback.accent),
     motion: pick(r.motion, ["system", "off"] as const, fallback.motion),
+    rail: pick(r.rail, ["slim", "wide"] as const, fallback.rail),
+    behind: pick(r.behind, ["on", "off"] as const, fallback.behind),
   };
 }
 export const parseDensity = (raw: unknown, fallback: Density = "default"): Density => pick(raw, DENSITIES, fallback);
@@ -57,6 +61,8 @@ export function applyAppearance(appearanceKey: string, densityKey: string, befor
   else delete h.dataset.accent;
   if (a.motion === "off") h.dataset.motion = "off";
   else delete h.dataset.motion;
+  if (a.rail === "wide") h.dataset.rail = "wide";
+  else delete h.dataset.rail;
   if (d === "compact" || d === "comfortable") h.dataset.density = d;
   else delete h.dataset.density;
   if (read(beforeKey) === false) h.dataset.before = "off";

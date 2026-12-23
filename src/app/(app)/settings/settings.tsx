@@ -49,6 +49,12 @@ export function Settings() {
           <Choice label="Motion" hint="System respects reduced motion. Off removes every transition.">
             <Segmented label="Motion" value={look.motion} onChange={(v) => setLook({ ...look, motion: v })} options={[{ id: "system", label: "System" }, { id: "off", label: "Off" }]} />
           </Choice>
+          <Choice label="Core behind the pages" hint="The live picture under every page. It rests when nobody is at the page and is never drawn on a phone.">
+            <Segmented label="Core behind the pages" value={look.behind} onChange={(v) => setLook({ ...look, behind: v })} options={[{ id: "on", label: "Show" }, { id: "off", label: "Hide" }]} />
+          </Choice>
+          <Choice label="Menu" hint="Icons that open under the pointer, or the words always beside them. In the Core it is always slim.">
+            <Segmented label="Menu" value={look.rail} onChange={(v) => setLook({ ...look, rail: v })} options={[{ id: "slim", label: "Slim" }, { id: "wide", label: "Wide" }]} />
+          </Choice>
           <Choice label="Before the career" hint="Seasons, results and totals the save holds from before the first race. They never count into the figures of the career.">
             <Segmented label="Before the career" value={before ? "show" : "hide"} onChange={(v) => setBefore(v === "show")} options={[{ id: "show", label: "Show" }, { id: "hide", label: "Hide" }]} />
           </Choice>

@@ -8,6 +8,7 @@ import { HeroCar } from "@/components/site/hero-car";
 import { INSTAGRAM_URL, REPO_URL, THESIS_URL } from "@/components/site/links";
 import { Tour, type TourStop } from "@/components/site/tour";
 import { buttonClass } from "@/components/ui/misc";
+import { SCREENS } from "@/lib/core/screens";
 import { WORKSPACE_RETENTION_DAYS } from "@/ingestion/workspaces";
 import captures from "./screens/manifest.json";
 import car from "./screens/car.png";
@@ -26,6 +27,10 @@ import gap from "./screens/gap.png";
 import gapPhone from "./screens/gap-m.png";
 import resultsGrid from "./screens/results-grid.png";
 import resultsGridPhone from "./screens/results-grid-m.png";
+import patterns from "./screens/patterns.png";
+import patternsPhone from "./screens/patterns-m.png";
+import seasons from "./screens/seasons.png";
+import seasonsPhone from "./screens/seasons-m.png";
 import states from "./screens/states.png";
 import statesPhone from "./screens/states-m.png";
 import windows from "./screens/windows.png";
@@ -46,13 +51,15 @@ export const metadata: Metadata = {
  */
 const DEMO = `Demo career, fictional data. Build ${captures.build}.`;
 const TOUR: TourStop[] = [
-  { id: "windows", title: "The Core: every table and chart", wide: windows, phone: windowsPhone, href: "/core?open=race%20control", open: "Open race control", caption: DEMO, alt: "Four windows over the Core: standings, last race, places round by round and the results grid", text: "27 windows bring the whole application over the Core. Put them side by side, point at a driver and every window follows. Name one by a line such as standings 2026 constructors." },
+  { id: "windows", title: "The Core: every table and chart", wide: windows, phone: windowsPhone, href: "/core?open=race%20control", open: "Open race control", caption: DEMO, alt: "Four windows over the Core: standings, last race, places round by round and the results grid", text: `${SCREENS.length} windows bring the whole application over the Core. Put them side by side, point at a driver and every window follows. Name one by a line such as standings 2026 constructors.` },
   { id: "file", title: "The Core: one driver", wide: file, phone: filePhone, href: "/core?form=wall", open: "Open the Core", caption: DEMO, alt: "The Core as a wall of rounds and drivers with one driver selected, and the file of the driver beside it", text: "Choose anything and its file opens: what stands out, charts, links and every record. Pin it, compare it, or save it as a table, a picture or a video." },
   { id: "globe", title: "The Core: around the world", wide: globe, phone: globePhone, href: "/core?form=globe", open: "Open the globe", caption: `${DEMO} Land and places of circuits are open data.`, alt: "The Core as a globe: race weekends rise as spires from the circuits", text: "The same records stand at the circuits where they happened. Eleven shapes, each with a written meaning; replay the career in any of them." },
   { id: "car", title: "Car engineering", wide: car, phone: carPhone, href: "/car", open: "Open the car", caption: DEMO, alt: "Car engineering page: drawing of the car with its parts, the values of the chosen part and its place in the field", text: "Click a part to see every value the save holds for it, its place among all constructors and how it developed. What the game stores, what is calculated and what it means on a real car are labelled apart." },
   { id: "dashboard", title: "The championship", wide: dashboard, phone: dashboardPhone, href: "/dashboard", open: "Open the overview", caption: DEMO, alt: "Overview: calendar strip, title fight, constructors' bars and the points chart of the drivers", text: "Who leads, by how much, and whether it can still change. The table and the chart are one: point at a driver in either." },
   { id: "workspace", title: "Analysis workspace", wide: workspace, phone: workspacePhone, href: "/analysis", open: "Open the workspace", caption: DEMO, alt: "Analysis workspace: drivers in stacked charts over the rounds of a season, with an events lane below", text: "Up to five drivers and four measures share the rounds of a season. Cursor, arrow keys and zoom move every chart together, and the link reopens the view." },
   { id: "results", title: "A season on one sheet", wide: resultsGrid, phone: resultsGridPhone, href: "/seasons", open: "Open the seasons", caption: DEMO, alt: "Results by round: the finishing position of every driver in every round, tinted by outcome", text: "Every driver in every round. The tint shows the outcome, bold is pole position, italics the fastest lap." },
+  { id: "patterns", title: "Patterns", wide: patterns, phone: patternsPhone, href: "/patterns", open: "Open the patterns", caption: DEMO, alt: "Patterns page: every driver against every other, with the races one finished ahead of the other", text: "What shows only when the results are read together: who beats whom, a rating from the finishing orders, what a grid place is worth, streaks, form in the rain, and the same results under the points of 1961." },
+  { id: "seasons", title: "Two seasons side by side", wide: seasons, phone: seasonsPhone, href: "/compare/seasons", open: "Compare seasons", caption: DEMO, alt: "Compare seasons: two seasons of the demo career with their leaders, and what changed between them", text: "Title race, table, winners, line-ups and circuits of any two seasons. A season that still runs is measured over the same number of rounds, not against a finished one." },
   { id: "gap", title: "Where the points went", wide: gap, phone: gapPhone, href: "/teams", open: "Open the constructors", caption: DEMO, alt: "Constructor page: the points gap to the next constructor in parts, and the rounds that made it", text: "The distance to the next constructor, split into the better car of each race, the other car and sprints. The parts add up to the gap, and the rounds that made most of it stand below." },
   { id: "explorer", title: "Data explorer", wide: explorer, phone: explorerPhone, href: "/data/explorer", open: "Open the explorer", caption: `Generated test save, fictional data. Build ${captures.build}.`, alt: "Data explorer: table list, records of the race results table and the details of one record", text: "Every table of your save with its fields, meaning and stored values. Filter, follow links between records, compare two dates or write a read-only SQL query. It runs on your device." },
 ];
@@ -72,7 +79,8 @@ type Kept = "Every season" | "Current season" | "Date of the save" | "Calculated
 /** What a save holds, how long the game keeps it and where Fusion shows it. */
 const SHEET: { area: string; contents: string; kept: Kept; open: [string, string][] }[] = [
   { area: "Race and sprint results", contents: "Grid, finish, laps, race time, best lap, points, overtakes, safety cars", kept: "Every season", open: [["Calendar and results", "/races"]] },
-  { area: "Championship", contents: "Standings after every round, title chances, results grid, season report", kept: "Calculated", open: [["Overview", "/dashboard"], ["Seasons", "/seasons"]] },
+  { area: "Championship", contents: "Standings after every round, title chances, results grid, season report", kept: "Calculated", open: [["Overview", "/dashboard"], ["Seasons", "/seasons"], ["Compare seasons", "/compare/seasons"]] },
+  { area: "Patterns", contents: "Elo rating, duels, streaks, value of a grid place, form in the rain, other points systems", kept: "Calculated", open: [["Patterns", "/patterns"]] },
   { area: "Qualifying", contents: "The lap of every driver in Q1, Q2 and Q3, gaps to pole and to the teammate", kept: "Current season", open: [["Qualifying", "/qualifying"]] },
   { area: "Practice and pit stops", contents: "Best laps and laps run; every stage of every stop", kept: "Current season", open: [["Pit crews", "/paddock/pit-stops"]] },
   { area: "Finances", contents: "Balances, transactions and budgets of every constructor", kept: "Current season", open: [["Finances", "/paddock/finances"]] },
@@ -83,6 +91,7 @@ const SHEET: { area: string; contents: string; kept: Kept; open: [string, string
 
 const ASK: [string, string][] = [
   ["most wins", "A ranking over the whole career, with every win behind it"],
+  ["who can still win the title", "Everyday words open the window that answers, here the title race round by round"],
   ["spending by team", "Sums and counts, grouped by constructor, driver, race or season"],
   ["slowest pit stop", "One record, and the race, crew and driver it belongs to"],
   ["results grid>10 position<=3", "An exact query over the fields of a kind of record"],
