@@ -23,7 +23,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Suspense fallback={<AppTopBarView pathname="" />}>
           <TopBar />
         </Suspense>
-        <main id="main" className="w-full flex-1 px-4 pb-10 pt-5 lg:px-6">
+        <main id="main" className="w-full flex-1 overflow-x-clip px-4 pb-10 pt-5 lg:px-6">
           {children}
         </main>
         <Suspense fallback={null}>
