@@ -13,6 +13,7 @@ import { SeasonInView } from "@/components/layout/season-in-view";
 import { RaceLight } from "@/components/stage/race-light";
 import { RaceReplay } from "@/components/stage/race-replay";
 import { Stage } from "@/components/stage/stage";
+import { TrackChoice } from "@/components/race/track-choice";
 import { Classification } from "@/components/race/classification";
 import { RaceBrief } from "@/components/race/race-brief";
 import { conditions, FactLines, type RaceRow, weekendFacts } from "@/components/race/race-summary";
@@ -23,7 +24,7 @@ import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { pickTab, Tabs, type TabItem } from "@/components/ui/tabs";
 import { driverStandings, orderFromStages, raceGaps, standingsMovement, type RaceRun } from "@/lib/analytics";
-import { CIRCUITS } from "@/lib/core/geo";
+import { outlineOf, RING } from "@/lib/tracks";
 import { driverName, fmtDate, fmtGap, fmtSigned } from "@/lib/format";
 import { getDriversByIds, getRace, getRaceNeighbours, getRaceResults, getTeamsByIds, loadFacts } from "@/services/data";
 import { getRaceExtended } from "@/services/extended";
@@ -63,8 +64,9 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
   const stopsOf = new Map<number, number>();
   for (const s of x.stops) stopsOf.set(s.driver.id, (stopsOf.get(s.driver.id) ?? 0) + 1);
   const name = `${season.year}-r${race.round}`;
-  const path = circuit && CIRCUITS[circuit.name]?.path;
-  const run = path && winner?.result.totalTimeMs && laps ? runOf(path, circuit.lengthKm, laps, winner.result.totalTimeMs, main, x.stops) : null;
+  const known = outlineOf(circuit?.name)?.path;
+  const path = known ?? (circuit ? RING : undefined);
+  const run = path && circuit && winner?.result.totalTimeMs && laps ? runOf(path, circuit.lengthKm, laps, winner.result.totalTimeMs, main, x.stops) : null;
 
   return (
     <div>
@@ -76,12 +78,13 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
         badge={<>{race.hasSprint && <Badge>Sprint weekend</Badge>} <FixtureBadge kind={found.sourceKind} /></>}
         color={winner?.team.color}
         art={path && (run
-          ? <RaceReplay run={run} label={`${circuit.name}, with the cars where they were when the winner finished: ${run.cars.slice(0, 3).map((c) => `${c.name} ${c.gap}`).join(", ")}.`} />
-          : <RaceLight data={{ path, run: null, now: 1, color: winner?.team.color }} label={`The outline of ${circuit.name}.`} />)}
-        reads={!path || run ? undefined : main.length ? "The circuit, in the colour of the car that won." : "The circuit of a race that has not been run yet."}
+          ? <RaceReplay run={run} label={`${known ? "" : "A ring in place of "}${circuit?.name}, with the cars where they were when the winner finished: ${run.cars.slice(0, 3).map((c) => `${c.name} ${c.gap}`).join(", ")}.`} />
+          : <RaceLight data={{ path, run: null, now: 1, color: winner?.team.color }} label={known ? `The outline of ${circuit?.name}.` : `A ring in place of ${circuit?.name}, whose outline is not known.`} />)}
+        reads={!path ? undefined : !known ? `Nobody has an outline of ${circuit?.name} here, so ${run ? "the race runs on a ring" : "a ring stands for it"}.` : run ? undefined : main.length ? "The circuit, in the colour of the car that won." : "The circuit of a race that has not been run yet."}
         description={[circuit?.name, laps ? `${laps} laps` : null].filter(Boolean).join(", ")}
         actions={
           <>
+            {circuit && <TrackChoice id={circuit.id} name={circuit.name} saved={found.saved} />}
             <CoreLink node={`race:${race.id}`} />
             {nav.prev && (
               <ButtonLink href={`/races/${nav.prev.id}`} variant="ghost" aria-label={`R${nav.prev.round}, previous: ${nav.prev.name}`}>

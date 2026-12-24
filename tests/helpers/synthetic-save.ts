@@ -8,7 +8,7 @@
 import { deflateSync } from "node:zlib";
 import { loadSqlJs } from "@/ingestion/platform/sqlite-node";
 
-export async function buildSyntheticDb(opts: { withSprint?: boolean; wrongStandings?: boolean } = {}): Promise<Uint8Array> {
+export async function buildSyntheticDb(opts: { withSprint?: boolean; wrongStandings?: boolean; /** Name of the track 10 and of the track 20, as a mod may write them. */ tracks?: [string, string] } = {}): Promise<Uint8Array> {
   const SQL = await loadSqlJs();
   const db = new SQL.Database();
   db.run(`
@@ -36,7 +36,7 @@ export async function buildSyntheticDb(opts: { withSprint?: boolean; wrongStandi
   db.run(`INSERT INTO Teams VALUES (1,1,'Team A','[TeamName_F1_TeamA]',1),(1,2,'CustomTeam','[STRING_LITERAL:Value=|Custom Squad|]',2),(2,3,'F2 Team','[TeamName_F2_Team]',NULL)`);
   db.run(`INSERT INTO Teams_Colours VALUES (5,1,4293394477),(6,1,4278190080),(7,2,4278255360)`);
   db.run(`INSERT INTO Player VALUES ('Test','Principal',2,45340)`);
-  db.run(`INSERT INTO Races_Tracks VALUES (10,'Bahrain',1),(20,'SomeNewTrack',2)`);
+  db.run(`INSERT INTO Races_Tracks VALUES (10,?,1),(20,?,2)`, opts.tracks ?? ["Bahrain", "SomeNewTrack"]);
   // 400 = pre-career history; in 2024 the day order differs from the RaceID order; 502 not yet run.
   db.run(`INSERT INTO Races VALUES (400,2023,45000,10,2,0),(501,2024,45380,20,2,1),(500,2024,45353,10,2,0),(502,2024,45400,10,0,0)`);
   db.run(`INSERT INTO Races_Results VALUES

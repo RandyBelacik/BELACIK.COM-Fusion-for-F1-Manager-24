@@ -21,7 +21,7 @@ during an import the browser gives it the career it has just read (`from-dataset
 
 Two things do not come from the save, and both are open data with their sources in [RESEARCH_SOURCES.md](RESEARCH_SOURCES.md):
 
-- the places and outlines of the circuits and the dots for the land (`geo.ts`, written by `scripts/build-geo.mjs`), for the globe and the tracks;
+- the places and outlines of the circuits and the dots for the land (`geo.ts`, written by `scripts/build-geo.mjs`), for the globe and the tracks, found by the name of the circuit (`lib/tracks.ts`), so circuits of mods have theirs too;
 - the real results before the career (`lib/reference/f1db.json`, written by `scripts/build-reference.mjs`). They hang beside the graph and never among its records, see
   *The entire career*.
 

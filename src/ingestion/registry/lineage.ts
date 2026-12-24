@@ -145,7 +145,7 @@ const GROUPS: Group[] = [
     pages: ["races"],
     fields: {
       TrackID: "circuits.source_ref",
-      Name: { to: ["circuits.name", "races.name"], how: "track key to circuit and event name" },
+      Name: { to: ["circuits.name", "races.name"], how: "track key or name to circuit and event name" },
       CountryID: { to: ["circuits.country", "races.country"], how: ENUM },
       Laps: "circuits.race_laps",
       TrackLength: "circuits.length_km",

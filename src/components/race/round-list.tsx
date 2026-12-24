@@ -4,13 +4,14 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Badge } from "@/components/ui/badge";
 import { teamColor } from "@/lib/color";
+import { RING } from "@/lib/tracks";
 
 export type Round = {
   id: number;
   round: number;
   name: string;
   circuit: string | null;
-  /** Outline of the circuit in a square of 200. */
+  /** Outline of the circuit in a square of 200. Null: nobody has it. */
   path: string | null;
   date: string | null;
   sprint: boolean;
@@ -28,7 +29,7 @@ export function RoundList({ rounds }: { rounds: Round[] }) {
         <li key={r.id}>
           <Link href={`/races/${r.id}`} className={clsx("stop", `is-${r.state}`)} style={{ "--slab": r.state === "run" ? teamColor(r.winner?.color) : r.state === "next" ? "var(--color-accent)" : "var(--color-control)" } as CSSProperties}>
             <span className="num text-[13px] text-fg-3">{r.round}</span>
-            <svg aria-hidden viewBox="-14 -14 228 228">{r.path && <><path d={r.path} className="stop-glow" /><path d={r.path} /></>}</svg>
+            <svg aria-hidden viewBox="-14 -14 228 228" className={clsx(!r.path && "is-ring")}><path d={r.path ?? RING} className="stop-glow" /><path d={r.path ?? RING} /></svg>
             <span className="min-w-0">
               <span className="stop-name">{r.name.replace(/ Grand Prix$/, "")}{/ Grand Prix$/.test(r.name) && <span className="max-sm:hidden"> Grand Prix</span>}</span>
               <span className="block truncate text-xs text-fg-3">

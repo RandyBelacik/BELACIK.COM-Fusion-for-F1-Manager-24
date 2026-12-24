@@ -4,7 +4,7 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
-## Light on every page, and a Core to share (Build 0.1.402)
+## Light on every page, and a Core to share (Build 0.1.406)
 
 Added
 - **Stages**: every page opens with a picture from edge to edge, painted from its own data, with a sentence that says how it is read; as ink on paper in the light look, as its last frame under reduced motion.
@@ -59,6 +59,10 @@ Added
 - Two in a comparison window stand against each other in large figures.
 - Tables carry the amount they are sorted by as light in the colour of the row.
 - Pictures and rows light each other: pointing at one shows the other.
+- **Circuits of mods** are recognised by their name and get their own outline, place, race and country: 57 more, from Portimão, Yeongam and Istanbul to the Nordschleife.
+- A choice of the circuit that really stands in a place, for mods that keep the name of the old one in the save.
+- Calendar of a career: every circuit in the colour of whoever won there most.
+- A circuit nobody has an outline of is drawn as a ring, and its race runs on it.
 
 Changed
 - The guided show is told as a film: moves of the camera, large words, figures that are counted, and the title fight run race by race.

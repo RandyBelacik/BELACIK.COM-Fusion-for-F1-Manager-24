@@ -143,6 +143,9 @@ export function splitCamel(s: string): string {
   return s.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z])([A-Z][a-z])/g, "$1 $2").trim();
 }
 
+/** The name of a circuit as a mod may have written it: "Laguna_Seca" -> "Laguna Seca". */
+export const trackName = (s: string) => splitCamel(s.replace(/[_\s]+/g, " "));
+
 /**
  * Official event names for the game's track identifiers (Races_Tracks.Name). Event names are public
  * F1 calendar facts; a country alone is ambiguous (three US and two Italian events).
@@ -175,3 +178,5 @@ export const GRAND_PRIX_BY_TRACK: Record<string, { event: string; circuit: strin
   Vegas: { event: "Las Vegas Grand Prix", circuit: "Las Vegas Strip Circuit" },
   Qatar: { event: "Qatar Grand Prix", circuit: "Lusail International Circuit" },
 };
+/** The game's own circuit under a TrackID: 1 is AlbertPark, 26 is Qatar, in the order above. A mod changes the name, not the id. */
+export const gameTrack = (id: string): string | null => Object.keys(GRAND_PRIX_BY_TRACK)[Number(id) - 1] ?? null;

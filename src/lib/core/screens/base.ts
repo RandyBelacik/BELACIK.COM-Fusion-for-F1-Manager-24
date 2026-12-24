@@ -11,7 +11,7 @@ export const brief = (c: Core, i: number) => (c.nodes[i].k === "driver" || c.nod
 /** Name of a race without its year. */
 export const raceName = (c: Core, i: number) => c.nodes[i].a?.[0] ?? c.nodes[i].n;
 /** Where the first three letters would be the same for two races, or say nothing. */
-const CODES: Record<string, string> = { australian: "AUS", austrian: "AUT", "united states": "USA", "las vegas": "LVG", "são paulo": "SAO", "mexico city": "MEX", british: "GBR", dutch: "NED", spanish: "ESP", chinese: "CHN", japanese: "JPN", singapore: "SGP" };
+const CODES: Record<string, string> = { australian: "AUS", austrian: "AUT", "united states": "USA", "las vegas": "LVG", "são paulo": "SAO", "mexico city": "MEX", british: "GBR", dutch: "NED", spanish: "ESP", chinese: "CHN", japanese: "JPN", singapore: "SGP", "south african": "RSA", malaysian: "MAS" };
 /** Three letters of a race for a narrow column. */
 export const code = (c: Core, i: number) => {
   const n = raceName(c, i).replace(/grand prix/i, "").trim();

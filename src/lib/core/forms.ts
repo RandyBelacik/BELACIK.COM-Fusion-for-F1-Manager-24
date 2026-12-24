@@ -1,4 +1,4 @@
-import { CIRCUITS } from "./geo";
+import { outlineOf } from "../tracks";
 import { col, day, isoDay, ofKind, recordDay, type Core } from "./model";
 import { circuitOf, once, results, type CoreResult } from "./facts";
 import type { FormationId, Layout } from "./layout";
@@ -29,7 +29,7 @@ const outlines = new Map<string, (s: number) => [number, number]>();
 export function outline(name: string): (s: number) => [number, number] {
   const known = outlines.get(name);
   if (known) return known;
-  const path = CIRCUITS[name]?.path;
+  const path = outlineOf(name)?.path;
   let at = (s: number): [number, number] => [Math.sin(TAU * s) * 0.42, -Math.cos(TAU * s) * 0.42];
   if (path) {
     const raw = [...path.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);

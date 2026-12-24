@@ -1,4 +1,4 @@
-import { CIRCUITS } from "./geo";
+import { outlineOf } from "../tracks";
 import { results, standings } from "./facts";
 import { col, fmtCell, recordDay, type Core, type RecordRef } from "./model";
 import type { Cell, Format, RecordSet } from "./types";
@@ -10,7 +10,7 @@ export type Block =
   | { is: "line"; title: string; f: Format; points: Point[]; /** Places: the best is at the top. */ places?: boolean }
   | { is: "bars"; title: string; note?: string; items: { label: string; v: number; max: number; /** Stored ceiling. */ to?: number; text: string; node?: number }[] }
   | { is: "table"; title: string; rows: { at: string; node: number; sub?: string; text: string; ref?: RecordRef }[]; more?: string }
-  | { is: "outline"; path: string };
+  | { is: "outline"; path: string; /** From f1-circuits-svg instead of f1-circuits. */ cc?: true };
 
 const rowsOf = (c: Core, i: number, id: string) => {
   const si = c.sets.findIndex((s) => s.id === id);
@@ -102,6 +102,6 @@ export function profile(c: Core, i: number): Block[] {
   }
 }
 const outline = (c: Core, circuit: number | undefined): Block[] => {
-  const known = circuit == null ? null : CIRCUITS[c.nodes[circuit].n];
-  return known ? [{ is: "outline", path: known.path }] : [];
+  const known = circuit == null ? null : outlineOf(c.nodes[circuit].n);
+  return known ? [{ is: "outline", path: known.path, cc: known.cc }] : [];
 };

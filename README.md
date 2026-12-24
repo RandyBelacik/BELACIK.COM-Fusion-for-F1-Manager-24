@@ -167,7 +167,7 @@ their own licences.
 
 [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) (GPL-3.0) was read for orientation on the
 save format; no code from it is used. Typefaces: Archivo and JetBrains Mono, SIL Open Font License.
-Real results before a career: [F1DB](https://github.com/f1db/f1db) (CC BY 4.0). Circuits: [f1-circuits](https://github.com/bacinger/f1-circuits) (MIT); land: Natural Earth.
+Real results before a career: [F1DB](https://github.com/f1db/f1db) (CC BY 4.0). Circuits: [f1-circuits](https://github.com/bacinger/f1-circuits) (MIT) and [f1-circuits-svg](https://github.com/julesr0y/f1-circuits-svg) (CC BY 4.0); land: Natural Earth.
 Icons: [Lucide](https://lucide.dev) (ISC) and [Simple Icons](https://simpleicons.org) (CC0); the logos belong to their owners.
 
 F1 Manager 24 is a product of Frontier Developments. F1 and related marks are trademarks of Formula One

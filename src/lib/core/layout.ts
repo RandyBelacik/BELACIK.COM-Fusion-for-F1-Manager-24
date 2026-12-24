@@ -1,5 +1,5 @@
 import { col, day, recordDay, type Core } from "./model";
-import { CIRCUITS } from "./geo";
+import { outlineOf } from "../tracks";
 import { layoutShapes, layoutSpace, PLAIN_AXES, type Axes, type Shapes, type SpaceFrame } from "./shapes";
 import { layoutForms, type Forms } from "./forms";
 import type { Family } from "./types";
@@ -176,11 +176,11 @@ export function layoutCore(c: Core): Layout {
     const north: V3 = [-Math.sin(b) * Math.sin(a), Math.cos(b), -Math.sin(b) * Math.cos(a)];
     return [0, 1, 2].map((k) => up[k] * h + east[k] * e + north[k] * n) as V3;
   };
-  const lost = c.nodes.flatMap((n, i) => (n.k === "circuit" && !CIRCUITS[n.n] ? [i] : []));
+  const lost = c.nodes.flatMap((n, i) => (n.k === "circuit" && !outlineOf(n.n) ? [i] : []));
   /** Where a race was held. A circuit nobody has placed stands at the south pole, beside others like it. */
   const spot = (n: number): [number, number] => {
     const circuit = c.nodes[n].k === "circuit" ? n : (c.nodes[n].up?.find((u) => c.nodes[u].k === "circuit") ?? -1);
-    return circuit < 0 ? [0, -80] : (CIRCUITS[c.nodes[circuit].n]?.at ?? [(360 * lost.indexOf(circuit)) / lost.length, -70]);
+    return circuit < 0 ? [0, -80] : (outlineOf(c.nodes[circuit].n)?.at ?? [(360 * lost.indexOf(circuit)) / lost.length, -70]);
   };
   const height = (t: number) => 1.03 + 0.34 * Math.max(0, t);
 

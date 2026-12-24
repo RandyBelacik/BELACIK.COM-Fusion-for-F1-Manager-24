@@ -8,8 +8,9 @@ import type { CanonicalDatasetInput } from "../../canonical";
 import { listTables, queryAll, type SqliteOpener, type TableInfo } from "../../sqlite";
 import { SchemaMismatchError, slugify, type AdapterOptions } from "../types";
 import { profileDatabase, type RawTableProfile } from "../../raw/profile";
-import { CIRCUIT_LAYOUT, F1M24_COLUMNS, F1M24_TABLES, GRAND_PRIX_BY_TRACK, RACE_STATE_COMPLETE, WEEKEND_SPRINT, birthDate, gameDayToIso, resolveLocKey, resolvePersonName, splitCamel } from "./mapping";
+import { CIRCUIT_LAYOUT, F1M24_COLUMNS, F1M24_TABLES, GRAND_PRIX_BY_TRACK, RACE_STATE_COMPLETE, WEEKEND_SPRINT, birthDate, gameDayToIso, resolveLocKey, resolvePersonName, splitCamel, trackName } from "./mapping";
 import { isCashNeutral } from "../../../lib/analytics/extended";
+import { nameTracks } from "../../../lib/tracks";
 import { readBefore } from "./before";
 import { extractExtras } from "./extras";
 import { readSaveMetadata } from "./header";
@@ -19,7 +20,7 @@ import { findSqliteDatabases, type InflateFn } from "./unpack";
  * Raised whenever the adapter reads something new. A file that was already imported counts as a duplicate
  * only for the same or a newer version, so users can upload it again and receive the new fields.
  */
-export const F1M24_ADAPTER_VERSION = 3;
+export const F1M24_ADAPTER_VERSION = 4;
 
 export type SavePlatform = { inflate: InflateFn; openSqlite: SqliteOpener };
 /** Steps of the extraction as they start; `done` and `total` count databases and career states. */
@@ -389,17 +390,26 @@ function mapDatabase(db: Database, tables: TableInfo[], filename: string, option
       : [],
   );
   const circuits = new Map<string, NonNullable<CanonicalDatasetInput["circuits"]>[number]>();
+  /** Circuits that are not among the 26 of the game, and which one their name was taken for. */
+  const brought = new Map<string, string | null>();
   let completeWithoutResults = 0;
   const seasons: CanonicalDatasetInput["seasons"] = seasonYears.map((year) => {
     const rows = raceRows
       .filter((r) => Number(r.season) === year)
       .sort((a, b) => (num(a.day) ?? 0) - (num(b.day) ?? 0) || Number(a.id) - Number(b.id));
+    // Mods bring circuits of their own, so the name decides, never the id of the track.
+    const held = [...new Set(rows.flatMap((r) => (r.track != null && tracks.get(String(r.track))?.name ? [String(r.track)] : [])))];
+    const named = new Map(nameTracks(held.map((ref) => trackName(tracks.get(ref)!.name))).map((t, i) => [held[i], t]));
     const races = rows.map((r, i) => {
       const id = String(r.id);
       const trackRef = r.track != null ? String(r.track) : null;
       const track = trackRef ? tracks.get(trackRef) : undefined;
-      const known = track ? GRAND_PRIX_BY_TRACK[track.name] : undefined;
-      if (trackRef) circuits.set(trackRef, { ...track, ref: trackRef, name: known?.circuit ?? (track?.name ? splitCamel(track.name) : `Track ${trackRef}`), country: track?.country ?? null });
+      const known = trackRef ? named.get(trackRef) : undefined;
+      const custom = track?.name && !GRAND_PRIX_BY_TRACK[track.name];
+      // A mod often leaves the country of the circuit it replaced.
+      const land = (custom && known?.country) || track?.country || null;
+      if (custom) brought.set(trackName(track.name), known!.known ? known!.circuit : null);
+      if (trackRef) circuits.set(trackRef, { ...track, ref: trackRef, name: known?.circuit ?? `Track ${trackRef}`, country: land });
       const results = resultsByRace.get(id) ?? [];
       // Weather of races still to come is already in the save; it stays out because it would be a spoiler.
       const weather = results.length > 0 && (num(r.weather) ?? 0) > 0;
@@ -410,8 +420,8 @@ function mapDatabase(db: Database, tables: TableInfo[], filename: string, option
       return {
         ref: id,
         round: i + 1,
-        name: known?.event ?? (track?.name ? `${splitCamel(track.name)} Grand Prix` : `Round ${i + 1}`),
-        country: track?.country ?? null,
+        name: known?.event ?? `Round ${i + 1}`,
+        country: land,
         circuitRef: trackRef,
         raceDate: gameDayToIso(r.day),
         hasSprint: num(r.weekend) === WEEKEND_SPRINT || results.some((x) => x.session === "sprint"),
@@ -427,6 +437,7 @@ function mapDatabase(db: Database, tables: TableInfo[], filename: string, option
     const status = races.length > 0 && races.every((r) => r.completed) ? ("completed" as const) : ("in_progress" as const);
     return { year, status, races, rules: year === currentSeason ? readRules(db, tables, seasonResults(races, resultsByRace)) : null, boardConfidence: confidence.get(year) ?? null };
   });
+  for (const [name, circuit] of brought) warnings.push(circuit ? `"${name}" is not a circuit of the game. It was taken for ${circuit} by its name.` : `"${name}" is not a circuit of the game, and nobody knows its outline. It is shown under its name.`);
   if (completeWithoutResults) warnings.push(`${completeWithoutResults} race(s) are marked complete in the game but have no F1 results.`);
 
   // --- Extended data (ratings, contracts, practice, pit stops, finances, facilities, parts) --------

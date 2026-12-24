@@ -9,7 +9,8 @@
 import type { Database } from "sql.js";
 import type { CanonicalBefore } from "../../canonical";
 import { queryAll, type TableInfo } from "../../sqlite";
-import { gameDayToIso, GRAND_PRIX_BY_TRACK, splitCamel } from "./mapping";
+import { raceOf } from "../../../lib/tracks";
+import { gameDayToIso, gameTrack, GRAND_PRIX_BY_TRACK, trackName } from "./mapping";
 
 type Row = CanonicalBefore["races"][number]["results"][number];
 type Context = {
@@ -89,8 +90,10 @@ export function readBefore(c: Context): { before: CanonicalBefore; notes: string
         teams++;
         for (const r of rows) r.teamRef = null;
       }
-      const track = c.track(race.track);
-      before.races.push({ season: race.season, ref, name: (track && GRAND_PRIX_BY_TRACK[track]?.event) || (track ? `${splitCamel(track)} Grand Prix` : `Race ${ref}`), raceDate: race.date, circuitRef: own(c.circuitRefs, race.track), results: rows });
+      // Races before the career were held on the game's own circuit, whatever a mod has put in its place since.
+      const now = c.track(race.track);
+      const track = now && GRAND_PRIX_BY_TRACK[now] ? now : (gameTrack(race.track) ?? now);
+      before.races.push({ season: race.season, ref, name: (track && GRAND_PRIX_BY_TRACK[track]?.event) || (track ? raceOf(trackName(track)) : `Race ${ref}`), raceDate: race.date, circuitRef: !now || now === track ? own(c.circuitRefs, race.track) : null, results: rows });
     }
     if (races.size) notes.push(`${races.size} race(s) from before the career are kept apart from it. The game's own history is incomplete: ${partial} hold only the first places, ${points} no usable points, and in ${teams} the constructors contradict each other and are left empty.`);
   }

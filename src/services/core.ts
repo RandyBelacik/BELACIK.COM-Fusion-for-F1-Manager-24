@@ -51,6 +51,7 @@ import { lineageOf } from "@/ingestion/registry/lineage";
 import { DOMAINS, SCOPE_LABEL, STATUS_LABEL } from "@/ingestion/registry/types";
 import type { Archive, Cell, CoreGraph, CoreNode } from "@/lib/core/types";
 import { newestProfile, scoped } from "./data";
+import { asNamed, chosenTracks, circuitNamed } from "./tracks";
 
 /** The career, if it belongs to the visitor's workspace. */
 async function ownCareer(sourceId: number) {
@@ -66,7 +67,7 @@ export async function careerGraph(sourceId: number, real = false): Promise<CoreG
   if (!own) return null;
 
   const inCareer = eq(seasons.sourceId, sourceId);
-  const [snap, seasonRows, raceRows, circuitRows, driverRows, teamRows, staffRows, designRows] = await Promise.all([
+  const [snap, seasonRows, raceStored, circuitStored, driverRows, teamRows, staffRows, designRows] = await Promise.all([
     db.select().from(sourceSnapshots).where(eq(sourceSnapshots.sourceId, sourceId)),
     db.select().from(seasons).where(inCareer).orderBy(asc(seasons.year)),
     db.select({ r: races }).from(races).innerJoin(seasons, eq(seasons.id, races.seasonId)).where(inCareer).orderBy(asc(seasons.year), asc(races.round)),
@@ -76,6 +77,10 @@ export async function careerGraph(sourceId: number, real = false): Promise<CoreG
     db.select().from(staffMembers).where(eq(staffMembers.sourceId, sourceId)).orderBy(asc(staffMembers.id)),
     db.select().from(partDesigns).where(eq(partDesigns.sourceId, sourceId)).orderBy(asc(partDesigns.id)),
   ]);
+
+  const named = await chosenTracks();
+  const raceRows = raceStored.map(({ r }) => ({ r: asNamed(r, named) }));
+  const circuitRows = circuitStored.map((c) => circuitNamed(c, named));
 
   // A race table has no source of its own: it belongs to the career through its race and season.
   const viaRace = <T extends { raceId: number }>(q: Promise<{ x: T }[]>) => q.then((rows) => rows.map((r) => r.x));

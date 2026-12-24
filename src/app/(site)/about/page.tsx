@@ -69,7 +69,7 @@ export default function AboutPage() {
             What real drivers and constructors did before a career comes from <Out href="https://github.com/f1db/f1db">F1DB</Out>, licensed under <Out href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out> and reduced to figures per season. It can be switched off in the settings.
           </p>
           <p>
-            Outlines and places of circuits come from <Out href="https://github.com/bacinger/f1-circuits">f1-circuits</Out> by Tomislav Bacinger (MIT), the land of the globe from <Out href="https://www.naturalearthdata.com">Natural Earth</Out> (public domain).
+            Outlines and places of circuits come from <Out href="https://github.com/bacinger/f1-circuits">f1-circuits</Out> by Tomislav Bacinger (MIT) and, for circuits the game does not have, from <Out href="https://github.com/julesr0y/f1-circuits-svg">f1-circuits-svg</Out> (<Out href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out>, curves changed to lines), the land of the globe from <Out href="https://www.naturalearthdata.com">Natural Earth</Out> (public domain).
           </p>
         </DocSection>
         <DocSection title="Licence">

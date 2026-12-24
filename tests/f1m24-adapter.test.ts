@@ -61,6 +61,14 @@ describe("F1 Manager 24 adapter (synthetic save)", () => {
     expect(ds.report?.checks).toContainEqual(expect.objectContaining({ label: "2024 driver points", passed: true }));
   });
 
+  it("knows circuits of a mod by their name and says what it took them for", async () => {
+    const ds = validateDataset(await f1m24Adapter.extract(await buildSyntheticDb({ tracks: ["Portimao", "Laguna_Seca"] }), "a.sav", {}));
+    // The country of the circuit it replaced is not the country of the race.
+    expect(ds.circuits).toMatchObject([{ ref: "10", name: "Algarve International Circuit", country: "Portugal" }, { ref: "20", name: "Laguna Seca", country: "Exampleland" }]);
+    expect(ds.seasons[0].races.map((r) => [r.name, r.country])).toEqual([["Portuguese Grand Prix", "Portugal"], ["Laguna Seca Grand Prix", "Exampleland"], ["Portuguese Grand Prix", "Portugal"]]);
+    expect(ds.warnings.filter((w) => w.includes("not a circuit of the game"))).toEqual([expect.stringContaining("taken for Algarve International Circuit"), expect.stringContaining("nobody knows its outline")]);
+  });
+
   it("reads the chosen sponsor target and leaves an ambiguous choice out", async () => {
     const ds = validateDataset(await f1m24Adapter.extract(wrapAsGvas(await buildSyntheticDb()), "x.sav", {}));
     const of = (ref: string) => ds.seasons[0].races[0].results.find((r) => r.driverRef === ref)!.target ?? null;

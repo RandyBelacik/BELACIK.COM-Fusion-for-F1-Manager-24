@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Welcome } from "@/components/layout/welcome";
 import { CalendarLight, type CalendarData } from "@/components/stage/calendar-light";
 import { Stage } from "@/components/stage/stage";
 import { HowClose, type Close } from "@/components/race/how-close";
+import { Circuits, type Circuit } from "@/components/race/circuits";
 import { RoundList, type Round } from "@/components/race/round-list";
 import { StatTable, type StatColumn } from "@/components/tables/stat-table";
 import { PageSkeleton } from "@/components/ui/misc";
-import { CIRCUITS } from "@/lib/core/geo";
 import { orderFromStages, placesChanged, type ResultFact } from "@/lib/analytics";
+import { careerView } from "@/lib/context";
 import { driverName, fmtDate, humanize } from "@/lib/format";
+import { outlineOf, RING } from "@/lib/tracks";
 import { getDriversByIds, getTeamsByIds, listRaces, loadFacts, resolveSeason } from "@/services/data";
 
 export const metadata: Metadata = { title: "Calendar and results" };
@@ -81,7 +84,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
   ];
   const stops = lists.map((l) => l.map(({ race, circuitName }) => {
     const win = at(race.id, 1);
-    return { id: race.id, round: race.round, name: race.name, short: race.name.replace(/ Grand Prix$/, ""), path: (circuitName && CIRCUITS[circuitName]?.path) || null, winner: win ? (driversById.get(win.driverId)?.lastName ?? null) : null, color: win ? (teamsById.get(win.teamId)?.color ?? null) : null, run: race.completed };
+    return { id: race.id, round: race.round, name: race.name, short: race.name.replace(/ Grand Prix$/, ""), path: outlineOf(circuitName)?.path ?? (circuitName ? RING : null), winner: win ? (driversById.get(win.driverId)?.lastName ?? null) : null, color: win ? (teamsById.get(win.teamId)?.color ?? null) : null, run: race.completed };
   }));
   // The next round stands in front; with none left, the last one that was run.
   const front = stops.flat().find((s) => s.id === next) ?? stops.flat().at(-1);
@@ -91,7 +94,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
     const by = margin(win, at(race.id, 2));
     const [driver, team] = [win && driversById.get(win.driverId), win && teamsById.get(win.teamId)];
     return {
-      id: race.id, round: race.round, name: race.name, circuit: circuitName, path: (circuitName && CIRCUITS[circuitName]?.path) || null, date: race.raceDate ? fmtDate(race.raceDate).slice(0, -5) : null, sprint: race.hasSprint,
+      id: race.id, round: race.round, name: race.name, circuit: circuitName, path: outlineOf(circuitName)?.path ?? null, date: race.raceDate ? fmtDate(race.raceDate).slice(0, -5) : null, sprint: race.hasSprint,
       state: race.completed ? "run" : race.id === next ? "next" : "coming",
       winner: driver ? { name: driver.lastName, team: team?.name ?? null, color: team?.color ?? null } : null,
       how: [win?.gridPosition != null && `from P${win.gridPosition}`, by != null && `${(by / 1000).toFixed(3)} s ahead`].filter(Boolean).join(", ") || null,
@@ -102,6 +105,15 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
     const by = margin(win, at(race.id, 2));
     return win && by != null ? [{ id: race.id, race: whole ? `${year} ${race.name}` : race.name, winner: driversById.get(win.driverId)?.lastName ?? "—", ms: by, color: teamsById.get(win.teamId)?.color ?? null }] : [];
   });
+  const circuits = [...Map.groupBy(races.filter((r) => r.race.circuitId != null && r.circuitName), (r) => r.race.circuitId!)].map(([id, held]): Circuit => {
+    const wins = held.flatMap(({ race }) => { const w = at(race.id, 1); return w ? [w] : []; });
+    const most = [...Map.groupBy(wins, (w) => w.driverId).values()].sort((a, b) => b.length - a.length || wins.indexOf(b.at(-1)!) - wins.indexOf(a.at(-1)!))[0];
+    const last = held.at(-1)!;
+    return {
+      id, name: last.circuitName!, country: last.race.country, path: outlineOf(last.circuitName)?.path ?? null, saved: last.saved, races: wins.length,
+      best: most ? { name: driversById.get(most[0].driverId)?.lastName ?? "—", wins: most.length, color: teamsById.get(most.at(-1)!.teamId)?.color ?? null } : null,
+    };
+  }).sort((a, b) => b.races - a.races || a.name.localeCompare(b.name));
   return (
     <>
       <Stage
@@ -118,7 +130,14 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
           { label: "Sprint weekends", value: races.filter((r) => r.race.hasSprint).length },
         ]}
       />
-      {!whole && <RoundList rounds={rounds} />}
+      {!whole && (
+        <>
+          <RoundList rounds={rounds} />
+          <p className="-mt-6 mb-10 text-[13px] text-fg-3">
+            A mod has put another circuit in the place of one? Say which among <Link href={`/races?season=${careerView(season.sourceId, true)}#circuits`} className="text-accent hover:underline">the circuits of the career</Link>.
+          </p>
+        </>
+      )}
       <HowClose races={close} without={done.length - close.length} />
       <StatTable
         key={whole ? "career" : season.id}
@@ -163,6 +182,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
           };
         })}
       />
+      {whole && circuits.length > 0 && <Circuits list={circuits} />}
     </>
   );
 }

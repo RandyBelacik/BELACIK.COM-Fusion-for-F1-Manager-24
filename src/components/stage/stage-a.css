@@ -91,6 +91,16 @@
     .stop-won > b { font-size: 14px; }
   }
 
+  /* A ring of dashes stands for a circuit whose outline nobody has. */
+  .is-ring { stroke-dasharray: 16 12; }
+  .is-ring .stop-glow { display: none; }
+  .tracks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); gap: 0 3rem; margin-top: 0.75rem; }
+  .tracks > li { display: flex; align-items: center; gap: 1rem; min-height: 6.5rem; border-bottom: 1px solid var(--color-line); }
+  .tracks > li > svg { flex: none; width: 4.75rem; height: 4.75rem; fill: none; stroke: var(--slab); stroke-width: 6; stroke-linejoin: round; overflow: visible; transition: scale 0.35s var(--ease-stage); }
+  .tracks > li:hover > svg { scale: 1.14; }
+  .tracks-name { font-size: 16px; font-stretch: 112%; font-weight: 750; line-height: 1.25rem; letter-spacing: -0.02em; color: var(--color-fg); overflow-wrap: anywhere; }
+  .track-choice svg { flex: none; width: 4rem; height: 4rem; fill: none; stroke: var(--color-accent); stroke-width: 7; stroke-linejoin: round; }
+
   .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 40%), 1fr)); gap: 1.5rem 2.5rem; margin-bottom: 2.5rem; }
   .facts > div { min-width: 0; }
   .facts dt { font-size: 12px; line-height: 1rem; color: var(--color-fg-3); }

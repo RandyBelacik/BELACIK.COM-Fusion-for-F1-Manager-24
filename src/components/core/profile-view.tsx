@@ -56,7 +56,7 @@ function One({ b, ...p }: Props & { b: Block }) {
     return (
       <figure className="core-outline">
         <svg viewBox="0 0 200 200" role="img" aria-label="Outline of the circuit"><path d={b.path} className="is-wide" /><path d={b.path} /></svg>
-        <figcaption>Outline from <a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noreferrer">f1-circuits</a>, not from the save</figcaption>
+        <figcaption>Outline from {b.cc ? <><a href="https://github.com/julesr0y/f1-circuits-svg" target="_blank" rel="noreferrer">f1-circuits-svg</a> (CC BY 4.0)</> : <a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noreferrer">f1-circuits</a>}, not from the save</figcaption>
       </figure>
     );
   const rows = b.is === "bars" ? b.items : b.rows;

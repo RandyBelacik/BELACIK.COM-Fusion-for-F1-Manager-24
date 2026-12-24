@@ -41,6 +41,7 @@ import {
 } from "@/db/schema";
 import type { CareerState } from "@/lib/analytics";
 import { scoped } from "./data";
+import { chosenTracks } from "./tracks";
 
 /** The stop replaced the front wing (a stage of its own, 7.5 s in the game). */
 const wingChange = sql<boolean>`exists (select 1 from ${pitStopStages} w where w.pit_stop_id = ${pitStops.id} and w.stage = 'wing_replacement' and w.duration_ms > 0)`;
@@ -94,7 +95,7 @@ export async function getDriverExtended(driverId: number) {
       .where(and(eq(driverCareerRecords.driverId, driverId), inScope))
       .orderBy(asc(driverCareerRecords.series), asc(driverCareerRecords.season)),
     db
-      .select({ raceId: practiceResults.raceId, year: seasons.year, round: races.round, raceName: races.name, session: practiceResults.session, bestLapMs: practiceResults.bestLapMs, laps: practiceResults.laps })
+      .select({ raceId: practiceResults.raceId, year: seasons.year, round: races.round, raceName: races.name, circuitId: races.circuitId, session: practiceResults.session, bestLapMs: practiceResults.bestLapMs, laps: practiceResults.laps })
       .from(practiceResults)
       .innerJoin(races, eq(races.id, practiceResults.raceId))
       .innerJoin(seasons, eq(seasons.id, races.seasonId))
@@ -107,7 +108,8 @@ export async function getDriverExtended(driverId: number) {
       .innerJoin(drivers, eq(drivers.id, pitStops.driverId))
       .where(and(eq(pitStops.driverId, driverId), inScope)),
   ]);
-  return { profile: profile?.p, attributes, contract, records, practice, stops };
+  const named = await chosenTracks();
+  return { profile: profile?.p, attributes, contract, records, practice: practice.map((r) => ({ ...r, raceName: named.get(r.circuitId ?? -1)?.event ?? r.raceName })), stops };
 }
 
 /** All drivers of a source with their contract and attributes (the driver market view). */
@@ -235,7 +237,7 @@ export async function listSeasonPitStops(of: number | number[]) {
   const scope = and(inArray(races.seasonId, [of].flat()), inArray(races.seasonId, seasonIds));
   const [stops, awards] = await Promise.all([
     db
-      .select({ id: pitStops.id, teamId: pitStops.teamId, driverId: pitStops.driverId, raceId: pitStops.raceId, round: races.round, raceName: races.name, lap: pitStops.lap, durationMs: pitStops.durationMs, incidentDelayMs: pitStops.incidentDelayMs, wingChange })
+      .select({ id: pitStops.id, teamId: pitStops.teamId, driverId: pitStops.driverId, raceId: pitStops.raceId, round: races.round, raceName: races.name, circuitId: races.circuitId, lap: pitStops.lap, durationMs: pitStops.durationMs, incidentDelayMs: pitStops.incidentDelayMs, wingChange })
       .from(pitStops)
       .innerJoin(races, eq(races.id, pitStops.raceId))
       .where(scope),
@@ -245,7 +247,8 @@ export async function listSeasonPitStops(of: number | number[]) {
       .innerJoin(races, eq(races.id, pitStopAwards.raceId))
       .where(scope),
   ]);
-  return { stops, awards };
+  const named = await chosenTracks();
+  return { stops: stops.map((r) => ({ ...r, raceName: named.get(r.circuitId ?? -1)?.event ?? r.raceName })), awards };
 }
 
 /** Mean time per stage and team over clean stops (no incident, no wing change): where a stop is won or lost. */

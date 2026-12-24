@@ -48,7 +48,8 @@
 | Distance between points inside a cluster of the Core has no meaning | Points of the same place and day are spread so that they do not cover each other. Values are in the files, not in the picture |
 | Windows of the Core leave out what only a page can show | The drawing of the car, the data explorer, the printed report, range statistics and the settings of charts stay on their pages, which a window links to |
 | Driver ratings, contracts, parts and buildings in a window are always the newest state | The save holds no older ones. A replay shows the results of its day; *Career states* compares the dates of imported saves |
-| Places and outlines of circuits do not come from the save | The save names a circuit and nothing more. They are open data of real circuits. A circuit outside the list stands in a row near the south pole of the globe and has no outline |
+| Places and outlines of circuits do not come from the save | The save names a circuit and nothing more. They are open data of the 78 real circuits that have held a race of the championship, and of five older or shorter layouts, found by the name. Any other circuit stands near the south pole of the globe and is drawn as a ring |
+| Circuits of mods were not tested with a real save | The saves at hand hold the 26 circuits of the game. The published mods examined put a new circuit in the place of an old one and do not say whether the database is changed. Fusion reads the name where a mod wrote one; otherwise the visitor says which circuit it is (page of the race, or *Circuits* in the calendar of the entire career). That choice is a cookie: it names, it changes no stored value, and laps, length and lap record stay those of the save |
 | No predictions, no machine learning | Planned (thesis 2.6, 2.7) |
 
 ## Operation
