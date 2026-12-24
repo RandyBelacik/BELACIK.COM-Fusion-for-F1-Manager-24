@@ -18,7 +18,7 @@ import { askPin, boardText, MAX_PINS, nodePin, parsePins, recordPin, resolve, ti
 import { command, commandWords, yearWindow, years } from "@/lib/core/commands";
 import { championshipOn, first, results, standings } from "@/lib/core/facts";
 import { graphOfDataset } from "@/lib/core/from-dataset";
-import { CIRCUITS, LAND } from "@/lib/core/geo";
+import { CIRCUITS, landDots } from "@/lib/core/geo";
 import { layoutCore } from "@/lib/core/layout";
 import { createCore, findNode, nodeKey, ofKind, recordDay, type Core } from "@/lib/core/model";
 import { profile } from "@/lib/core/profile";
@@ -216,7 +216,12 @@ describe("files, notes and the show", () => {
 describe("globe and wall", () => {
   it("knows a place for circuits only from the list, in degrees", () => {
     for (const [name, c] of Object.entries(CIRCUITS)) expect(Math.abs(c.at[0]) <= 180 && Math.abs(c.at[1]) <= 90, name).toBe(true);
-    expect(LAND.length).toBeGreaterThan(100);
+    const dots = landDots();
+    expect(dots.length).toBeGreaterThan(5000);
+    expect(dots.every(([lon, lat]) => Math.abs(lon) <= 180.01 && Math.abs(lat) < 84)).toBe(true);
+    // Somewhere in the Sahara there is land, in the middle of the South Atlantic there is none.
+    const near = (x: number, y: number) => dots.some(([a, b]) => Math.hypot(a - x, b - y) < 1.5);
+    expect([near(10, 22), near(-20, -30)]).toEqual([true, false]);
   });
 
   it("gives every driver and constructor of the wall one row, and time runs from left to right", () => {
