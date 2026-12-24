@@ -125,6 +125,20 @@ function words(p: Pen, d: CorridorData) {
     clear(p, String(year), x, y + size * 0.66, size, { face: "sans", weight: 850, align: "right", a: smooth(p.grow * 3 - 1) });
   }
   if (p.narrow) return;
+  // The followed team has its last place beside the end of its line.
+  const last = d.gates.findLastIndex((g) => g.best != null);
+  let own: [number, number, number, number] | null = null;
+  if (last >= 0 && d.own) {
+    const [x, y] = place(v, 0, heightOf(d.gates[last])!, depth(v, last));
+    const wide = d.own.name.length * 7.4;
+    if (x < p.w - 60 && y > 60) {
+      const side = x + 24 + wide > p.w - 10;
+      const [tx, align] = side ? [x - 24, "right" as const] : [x + 24, "left" as const];
+      own = [side ? tx - wide : tx, y - 34, side ? tx : tx + wide, y + 24];
+      clear(p, `P${d.gates[last].best}`, tx, y - 9, 22, { face: "sans", weight: 850, align, a });
+      clear(p, d.own.name, tx, y + 12, 12, { align, a });
+    }
+  }
   // Who won stands under the beam of the gates that have room for it.
   for (let i = n - 1, said = 0; i >= 0 && said < 4; i--) {
     const z = depth(v, i);
@@ -133,19 +147,13 @@ function words(p: Pen, d: CorridorData) {
     const [x, y] = place(v, w, h, z);
     if (y < 52 || x > p.w - 12) continue;
     const size = clamp(17 / z, 11, 16);
+    const wide = size * 0.62 * d.gates[i].winner.length;
     const next = i > 0 ? x - place(v, WIDE * (d.gates[i - 1].year != null ? 1.16 : 1), 0, depth(v, i - 1))[0] : 200;
-    if (next < size * 0.62 * d.gates[i].winner.length + 14) break;
+    if (next < wide + 14) break;
     said++;
+    if (own && x - 9 > own[0] && x - 9 - wide < own[2] && y + size * 1.6 > own[1] && y < own[3]) continue;
     clear(p, d.gates[i].winner, x - 9, y + size, size, { align: "right", weight: 600, a: a * (p.at >= 0 && p.at !== i ? 0.4 : 1) });
   }
-  const last = d.gates.findLastIndex((g) => g.best != null);
-  if (last < 0 || !d.own) return;
-  const [x, y] = place(v, 0, heightOf(d.gates[last])!, depth(v, last));
-  if (x > p.w - 60 || y < 60) return;
-  const side = x > p.w - 210;
-  const [tx, align] = side ? [x - 24, "right" as const] : [x + 24, "left" as const];
-  clear(p, `P${d.gates[last].best}`, tx, y - 9, 22, { face: "sans", weight: 850, align, a });
-  clear(p, d.own.name, tx, y + 12, 12, { align, a });
 }
 
 function hit(x: number, y: number, w: number, h: number, d: CorridorData) {

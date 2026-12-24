@@ -11,12 +11,12 @@ import { TitleFight } from "@/components/dashboard/title-fight";
 import { Welcome } from "@/components/layout/welcome";
 import { CoreNotes } from "@/components/core/core-notes";
 import { CoreLink } from "@/components/layout/core-link";
-import { FactLines, Podium, weekendFacts } from "@/components/race/race-summary";
 import { FieldBars } from "@/components/dashboard/field-bars";
+import { LastRace } from "@/components/dashboard/last-race";
 import { gatesOf } from "@/components/dashboard/gates";
 import { CorridorLight, type CorridorData } from "@/components/stage/corridor-light";
 import { Stage } from "@/components/stage/stage";
-import { EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { SegmentLinks } from "@/components/ui/tabs";
 import { seasonInsights } from "@/lib/analytics";
@@ -50,7 +50,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   const insights = seasonInsights(ov.results, ov.qualifying, ov.stages);
   const rows = ov.rowsOf("driver");
   const kind = table;
-  const [leader, second] = rows;
+  const [leader] = rows;
   const title = ov.title.drivers;
 
   const left = season.totalRaces - ov.completed.length;
@@ -87,12 +87,10 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
           <b className="font-semibold text-fg">The season is over.</b> Make a separate save in the game now, before the next season begins: the game then deletes qualifying, practice and pit stops of {season.year}. <Link href="/data/import" className="link">Why, and how to add it</Link>
         </p>
       )}
-      {leader && second && (
-        <div className="mb-6 grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-3">
-            <TitleFight leader={leader} second={second} available={title?.available ?? null} remaining={left} swing={title?.swingPerRound ?? null} decided={title?.champion != null} />
-            <FieldBars ov={ov} seasonId={season.id} />
-          </div>
+      <TitleFight ov={ov} rows={rows} available={title?.available ?? null} remaining={left} swing={title?.swingPerRound ?? null} decided={title?.champion != null} />
+      {leader && (
+        <div className="mb-8 mt-6 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <FieldBars ov={ov} seasonId={season.id} />
           <TeamCard ov={ov} seasonId={season.id} hasCars={ov.snapshot != null} />
         </div>
       )}
@@ -115,26 +113,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
       </Panel>
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
-        <Panel
-          title={latest ? `Round ${latest.race.round}, ${latest.race.name}` : "Last round"}
-          flush
-          actions={
-            latest && (
-              <Link href={`/races/${latest.race.id}`} className="link text-xs">
-                Race weekend
-              </Link>
-            )
-          }
-        >
-          {last ? (
-            <>
-              <Podium rows={last.results.filter((r) => r.result.session === "race")} />
-              <FactLines items={weekendFacts(last)} />
-            </>
-          ) : (
-            <EmptyState title="No race completed yet" />
-          )}
-        </Panel>
+        <LastRace title={latest ? `Round ${latest.race.round}, ${latest.race.name}` : "Last round"} race={latest?.race} weekend={last} />
         <Panel
           title="Worth a look"
           flush
@@ -166,7 +145,7 @@ async function Career({ season, run, view, kind }: { season: SeasonSummary; run:
   const last = await getRaceResults(latest.race.id);
   const left = newest.totalRaces - now.completed.length;
   const next = now.raceList.find((r) => !r.race.completed);
-  const [leader, second] = now.rowsOf("driver", view);
+  const fight = now.rowsOf("driver", view);
   const title = now.title.drivers;
   const people = kind === "driver"
     ? drivers.map((d) => ({ id: d.id, name: d.name, short: ov.short.get(d.id) ?? d.lastName, color: d.teamColor, tally: d.tally }))
@@ -198,14 +177,14 @@ async function Career({ season, run, view, kind }: { season: SeasonSummary; run:
         ]}
       />
       <Eras ov={ov} seasons={run} />
-      {leader && second && (
+      {fight.length > 1 && (
         <Panel
-          className="mb-6"
+          className="mb-8"
           title={left > 0 ? `The title of ${newest.year}, after round ${latest.race.round} of ${newest.totalRaces}` : `The title of ${newest.year}`}
           actions={<Link href={`/dashboard?season=${newest.id}`} className="link text-xs">Season {newest.year}</Link>}
           flush
         >
-          <TitleFight leader={leader} second={second} available={title?.available ?? null} remaining={left} swing={title?.swingPerRound ?? null} decided={title?.champion != null} />
+          <TitleFight ov={now} rows={fight} available={title?.available ?? null} remaining={left} swing={title?.swingPerRound ?? null} decided={title?.champion != null} />
         </Panel>
       )}
       <div className="mb-6"><CoreNotes career={season.sourceId} view={view} /></div>
@@ -228,12 +207,7 @@ async function Career({ season, run, view, kind }: { season: SeasonSummary; run:
       >
         <LinkedStandings key={`${view} ${kind}`} rows={ov.rowsOf(kind, view).filter((r) => r.points > 0).map((r) => ({ ...r, movement: undefined }))} rounds={ov.rounds} stops={stopsOf(ov, run)} kind={kind} title={`${kind === "driver" ? "Drivers" : "Constructors"}, points of the career`} />
       </Panel>
-      <Panel className="mt-6" title={`Last race, ${newest.year} ${latest.race.name}`} flush actions={<Link href={`/races/${latest.race.id}`} className="link text-xs">Race weekend</Link>}>
-        <div className="grid lg:grid-cols-2 lg:divide-x lg:divide-line">
-          <Podium rows={last.results.filter((r) => r.result.session === "race")} />
-          <FactLines items={weekendFacts(last)} />
-        </div>
-      </Panel>
+      <LastRace className="mt-8" title={`Last race, ${newest.year} ${latest.race.name}`} race={latest.race} weekend={last} />
     </div>
   );
 }

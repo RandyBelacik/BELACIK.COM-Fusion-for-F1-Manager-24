@@ -10,6 +10,7 @@ import { CoreLink } from "@/components/layout/core-link";
 import { RecordVisit } from "@/components/layout/record-visit";
 import { SeasonInView } from "@/components/layout/season-in-view";
 import { CrownLight, type CrownData } from "@/components/stage/crown-light";
+import { TitleFight } from "@/components/dashboard/title-fight";
 import { Stage } from "@/components/stage/stage";
 import { ResultsMatrix } from "@/components/tables/results-matrix";
 import { StatTable } from "@/components/tables/stat-table";
@@ -117,36 +118,37 @@ function Championship({ ov, kind, year }: { ov: SeasonOverview; kind: EntrantKin
   const name = (key: number) => (kind === "driver" ? ov.short.get(key) : ov.teamsById.get(key)?.name) ?? "—";
   const h = t?.history;
   const race = (round: number) => ov.raceList.find((r) => r.race.round === round)?.race.name ?? "";
+  const rows = ov.rowsOf(kind);
+  const facts = t && h ? [
+    t.champion != null
+      ? { label: "Decided after", value: h.clinchRound ? `Round ${h.clinchRound}` : "—", note: h.clinchRound ? `${race(h.clinchRound)}${h.clinchRound < ov.calendar.length ? "" : ", the last one"}` : undefined }
+      : { label: "Can still win", value: String(t.alive.size), note: `${nPoints(t.available)} still available` },
+    { label: "Lead changes", value: String(h.leadChanges), note: h.leaders === 1 ? "one leader all season" : `${h.leaders} different leaders` },
+    { label: "Largest lead", value: h.largestLead ? fmtPoints(h.largestLead.points) : "—", note: h.largestLead ? `points after round ${h.largestLead.round}, ${race(h.largestLead.round)}` : undefined },
+    ...(t.champion == null ? [{ label: "Leader needs to be sure", value: fmtPoints(t.toClinch), note: "points, whatever the others score" }] : []),
+  ] : [];
   return (
     <>
+      <TitleFight ov={ov} rows={rows} available={t?.available ?? null} remaining={ov.calendar.length - ov.completed.length} swing={t?.swingPerRound ?? null} decided={t?.champion != null} />
+      {t && h && (
+        <dl aria-label="About the title" className="facts">
+          {facts.map((f) => (
+            <div key={f.label}>
+              <dt>{f.label}</dt>
+              <dd>{f.value}</dd>
+              {f.note && <dd className="facts-note">{f.note}</dd>}
+            </div>
+          ))}
+        </dl>
+      )}
       <Panel
         level="primary"
         title={kind === "driver" ? "Drivers' championship" : "Constructors' championship"}
         source={`Calculated from every stored result, sprints included; ties by countback.${ov.rules?.derived ? " The points scale was read from the results, because no save of this season with its rules was imported." : ""}`}
         flush
       >
-        <LinkedStandings key={kind} rows={ov.rowsOf(kind)} rounds={ov.rounds} kind={kind} title={`${kind === "driver" ? "Drivers'" : "Constructors'"} championship ${year}`} />
+        <LinkedStandings key={kind} rows={rows} rounds={ov.rounds} kind={kind} title={`${kind === "driver" ? "Drivers'" : "Constructors'"} championship ${year}`} />
       </Panel>
-      {t && h && (
-        <Panel className="mt-6" title="Title fight">
-          <FactGrid
-            cols={3}
-            items={[
-              t.champion != null
-                ? { label: "Champion", value: name(t.champion), note: h.clinchRound && h.clinchRound < ov.calendar.length ? `decided after round ${h.clinchRound}, ${race(h.clinchRound)}` : "decided in the last round" }
-                : { label: "Points still available", value: fmtPoints(t.available), note: `${t.alive.size} can still win` },
-              { label: "Lead changes", value: h.leadChanges, note: h.leaders === 1 ? "one leader all season" : `${h.leaders} different leaders` },
-              { label: "Largest lead", value: h.largestLead ? `${nPoints(h.largestLead.points)}` : "—", note: h.largestLead ? `after round ${h.largestLead.round}, ${race(h.largestLead.round)}` : undefined },
-              ...(t.champion == null
-                ? [
-                    { label: "Leader needs to be sure", value: `${nPoints(t.toClinch)}`, note: "whatever the others score" },
-                    { label: "Second has to gain", value: t.swingPerRound != null ? `${fmtNumber(t.swingPerRound, 1)} points` : "—", note: "on the leader in every remaining round" },
-                  ]
-                : []),
-            ]}
-          />
-        </Panel>
-      )}
     </>
   );
 }

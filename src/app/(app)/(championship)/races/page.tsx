@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { CalendarLight, type CalendarData } from "@/components/stage/calendar-light";
 import { Stage } from "@/components/stage/stage";
+import { RoundList, type Round } from "@/components/race/round-list";
 import { StatTable, type StatColumn } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { CIRCUITS } from "@/lib/core/geo";
@@ -91,6 +92,17 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
   // The next round stands in front; with none left, the last one that was run.
   const front = stops.flat().find((s) => s.id === next) ?? stops.flat().at(-1);
   const calendar: CalendarData = { turns: stops.map((l, i) => ({ year: lists[i][0]?.year ?? 0, stops: l })).filter((t) => t.stops.length), front: front?.id ?? 0 };
+  const rounds: Round[] = whole ? [] : races.map(({ race, circuitName }) => {
+    const win = at(race.id, 1);
+    const by = margin(win, at(race.id, 2));
+    const [driver, team] = [win && driversById.get(win.driverId), win && teamsById.get(win.teamId)];
+    return {
+      id: race.id, round: race.round, name: race.name, circuit: circuitName, path: (circuitName && CIRCUITS[circuitName]?.path) || null, date: race.raceDate ? fmtDate(race.raceDate).slice(0, -5) : null, sprint: race.hasSprint,
+      state: race.completed ? "run" : race.id === next ? "next" : "coming",
+      winner: driver ? { name: driver.lastName, team: team?.name ?? null, color: team?.color ?? null } : null,
+      how: [win?.gridPosition != null && `from P${win.gridPosition}`, by != null && `${(by / 1000).toFixed(3)} s ahead`].filter(Boolean).join(", ") || null,
+    };
+  });
   return (
     <>
       <Stage
@@ -107,11 +119,13 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
           { label: "Sprint weekends", value: races.filter((r) => r.race.hasSprint).length },
         ]}
       />
+      {!whole && <RoundList rounds={rounds} />}
       <StatTable
         key={whole ? "career" : season.id}
         id={whole ? "calendar-career" : "calendar"}
         toggles={whole ? [{ column: "winner", label: "Only races run", defaultOn: true }] : undefined}
         level="primary"
+        title={whole ? undefined : "In figures"}
         noun={["round", "rounds"]}
         search="Find a race, circuit or driver"
         columns={columns}
