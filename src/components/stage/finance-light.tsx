@@ -2,8 +2,9 @@
 
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { Light, type Art } from "./canvas";
-import { hush, mark, nearest, type Spot } from "./ops";
-import { alpha, clamp, halo, mix, out, plain, shine, smooth, TAU, tint, word, type Pen } from "./light";
+import { mark, nearest, type Spot } from "./ops";
+import { clear } from "./words";
+import { alpha, clamp, halo, mix, out, plain, shine, smooth, tint, word, type Pen } from "./light";
 
 export type TideTeam = { id: number; name: string; short: string; color: string | null; own: boolean; balance: number };
 export type TideData = {
@@ -19,10 +20,25 @@ export type TideData = {
   months: { day: number; label: string }[];
 };
 
-/** Height of a million at the shore, as a share of the height of the picture. */
-const TALL = 0.0145;
+/** The most a million may measure at the shore, as a share of the height of the picture. */
+const TALL = 0.024;
 /** How much farther away the first day is than the newest. */
 const FAR = 5.4;
+
+/** Height of a million at the shore: as large as the richest constructor and the largest day leave room for. */
+const heights = new WeakMap<TideData, number>();
+function tall(d: TideData): number {
+  const known = heights.get(d);
+  if (known) return known;
+  let most = TALL;
+  for (const t of d.teams) if (t.balance > 0) most = Math.min(most, 0.5 / (t.balance / 1e6));
+  for (const [, day, received] of d.flows) if (received) {
+    const s = mix(FAR, 1, clamp(day / Math.max(1, d.days)));
+    most = Math.min(most, ((0.37 + 0.48 / s - 0.13) * s ** 0.8) / (received / 1000));
+  }
+  heights.set(d, most);
+  return most;
+}
 
 /** The view over the water: how far off a day is, and where a constructor and an amount stand at that distance. */
 function sea(p: Pen, d: TideData) {
@@ -30,10 +46,10 @@ function sea(p: Pen, d: TideData) {
   const n = d.teams.length;
   const rise = 1 - out(p.grow * 1.2);
   const sky = h * ((narrow ? 0.4 : 0.37) + Math.sin(p.t * 0.45) * 0.004 + p.look[1] * 0.014 + rise * 0.05);
-  const lift = h * ((narrow ? 0.43 : 0.53) + rise * 0.2);
-  const mid = w * (narrow ? 0.5 : 0.665) - p.look[0] * 10;
-  const wide = w * (narrow ? 0.9 : 0.54);
-  const big = h * (narrow ? 0.022 : TALL);
+  const lift = h * ((narrow ? 0.43 : 0.48) + rise * 0.2);
+  const mid = w * (narrow ? 0.5 : 0.7) - p.look[0] * 10;
+  const wide = w * (narrow ? 0.9 : 0.5);
+  const big = h * tall(d) * (narrow ? 0.94 : 1);
   return {
     sky,
     /** Place of a lane (0 to 1 across) on the water at a distance, and the scale there. */
@@ -45,53 +61,29 @@ function sea(p: Pen, d: TideData) {
 }
 type Sea = ReturnType<typeof sea>;
 
-/** The crest between two constructors: a smooth line through every stored balance that never rises above its neighbours. */
-function crestOf(levels: number[]): (x: number) => number {
-  const n = levels.length;
-  const step = levels.slice(1).map((v, i) => v - levels[i]);
-  const lean = levels.map((_, i) => (i === 0 ? step[0] ?? 0 : i === n - 1 ? step[n - 2] : step[i - 1] * step[i] <= 0 ? 0 : (2 * step[i - 1] * step[i]) / (step[i - 1] + step[i])));
-  return (x) => {
-    const at = clamp(x) * (n - 1);
-    const i = Math.min(Math.max(0, n - 2), Math.floor(at));
-    const t = at - i;
-    if (n < 2) return levels[0];
-    return levels[i] * (1 + 2 * t) * (1 - t) ** 2 + lean[i] * t * (1 - t) ** 2 + levels[i + 1] * t * t * (3 - 2 * t) + lean[i + 1] * t * t * (t - 1);
-  };
-}
-
-/** The wave at the shore. Its crest goes through the stored balances; the lines before it only carry its form. */
-function wave(p: Pen, d: TideData, v: Sea, come: number) {
-  if (come <= 0) return;
+/** The balance of a constructor at the shore: a post of light from the water up, or down into it below zero. */
+function post(p: Pen, x: number, y: number, up: number, color: string, own: boolean, a: number) {
+  if (a <= 0) return;
   const { c, ink } = p;
-  const crest = crestOf(d.teams.map((t) => t.balance / 1000));
-  const steps = 160;
-  const s = v.off(d.days);
-  const over = 0.7; // the water goes on beyond the first and the last constructor
-  const pts = Array.from({ length: steps + 1 }, (_, i): [number, number, number] => {
-    const lane = mix(-over, 1 + over, i / steps);
-    const [x, y] = v.at(lane, s);
-    const beyond = lane < 0 ? -lane / over : lane > 1 ? (lane - 1) / over : 0;
-    return [x, y, v.px(crest(lane), s) * (1 - smooth(beyond * 1.3)) * come];
-  });
-  const line = (form: number, fall: number) => { c.beginPath(); pts.forEach(([x, y, up], i) => { const at = y + fall - up * form + Math.sin(i * 0.34 + p.t * 0.7 - fall * 0.09) * Math.min(1.3, fall / 9); if (i) c.lineTo(x, at); else c.moveTo(x, at); }); };
-  // The body of the wave hides what lies behind it.
+  const wide = (own ? 9 : 6) * (p.narrow ? 0.55 : 1);
+  const top = y - up;
+  // The ground under it, so that no day behind it is taken for a part of it.
   plain(p);
-  const high = Math.min(...pts.map(([, y, up]) => y - up));
-  const g = c.createLinearGradient(0, high, 0, pts[0][1] + 20);
-  g.addColorStop(0, alpha(ink.bg, 0.55)); g.addColorStop(1, alpha(ink.bg, 0.97));
-  c.fillStyle = g; c.globalAlpha = come;
-  line(1, 0); c.lineTo(pts.at(-1)![0], p.h); c.lineTo(pts[0][0], p.h); c.closePath(); c.fill();
+  c.globalAlpha = 0.72 * a; c.fillStyle = ink.bg; c.fillRect(x - wide * 1.1, Math.min(y, top), wide * 2.2, Math.abs(up));
   shine(p);
-  c.lineJoin = "round";
-  const many = 16;
-  for (let k = many; k > 0; k--) {
-    const u = k / many;
-    c.strokeStyle = ink.paper ? "#7a6d80" : "#7d74cc"; c.lineWidth = 1; c.globalAlpha = come * 0.55 * (1 - u) ** 1.4;
-    line(1 - u ** 0.8 * 0.85, u ** 1.4 * p.h * 0.13); c.stroke();
+  const g = c.createLinearGradient(0, y, 0, top);
+  g.addColorStop(0, alpha(color, 0.12)); g.addColorStop(0.7, alpha(color, 0.75)); g.addColorStop(1, color);
+  c.globalAlpha = a; c.fillStyle = g; c.fillRect(x - wide / 2, Math.min(y, top), wide, Math.max(1.5, Math.abs(up)));
+  if (!ink.paper) {
+    const w = c.createLinearGradient(0, y, 0, top);
+    w.addColorStop(0.35, alpha("#ffffff", 0)); w.addColorStop(1, "#ffffff");
+    c.globalAlpha = a * (own ? 1 : 0.8); c.fillStyle = w; c.fillRect(x - wide / 6, Math.min(y, top), wide / 3, Math.abs(up));
+    // Where it stands, its light lies on the water.
+    c.save(); c.translate(x, y); c.scale(1, 0.16); halo(p, 0, 0, own ? 46 : 32, color, 0.6 * a); c.restore();
   }
-  const [x0, x1] = [pts[0][0], pts.at(-1)![0]];
-  const fade = (col: string) => { const f = c.createLinearGradient(x0, 0, x1, 0); f.addColorStop(0, alpha(col, 0)); f.addColorStop(0.32, col); f.addColorStop(0.75, col); f.addColorStop(1, alpha(col, 0.2)); return f; };
-  for (const [wide, a, col] of ink.paper ? [[1.8, 0.95, "#3d3342"] as const] : [[8, 0.09, "#a99ff0"], [2.2, 0.85, "#b9b0f2"], [0.9, 1, "#ffffff"]] as const) { c.lineWidth = wide; c.globalAlpha = a * come; c.strokeStyle = fade(col); line(1, 0); c.stroke(); }
+  // The end of it is the amount.
+  c.globalAlpha = a; c.fillStyle = ink.paper ? color : "#ffffff"; c.fillRect(x - wide * 1.15, top - 1, wide * 2.3, 2.4);
+  halo(p, x, top, own ? 34 : 20, color, 0.75 * a);
   c.globalAlpha = 1;
 }
 
@@ -164,14 +156,17 @@ function paint(p: Pen, d: TideData) {
     }
     i = j;
   }
-  wave(p, d, v, out(clamp(grow * 1.9 - 0.5)));
-  // Where each constructor stands on the newest wave.
+  // The shore: the newest day, and on it what every constructor has.
+  const [, shore] = v.at(0.5, v.off(d.days));
+  const line = c.createLinearGradient(0, 0, p.w, 0);
+  const pale = ink.paper ? "#7a6d80" : "#8f86d8";
+  line.addColorStop(p.narrow ? 0 : 0.36, alpha(pale, 0)); line.addColorStop(p.narrow ? 0.1 : 0.5, pale); line.addColorStop(1, pale);
+  c.globalAlpha = 0.7 * smooth(grow * 2.4 - 0.8); c.strokeStyle = line; c.lineWidth = 1; c.beginPath(); c.moveTo(0, shore); c.lineTo(p.w, shore); c.stroke();
   d.teams.forEach((t, i) => {
-    const a = smooth(grow * 3 - 2);
+    const a = smooth(grow * 3 - 1.4 - (0.5 * i) / d.teams.length);
     const [x, y] = foot(d, v, i);
-    spot.push([x, y, d.flows.length + i]);
-    halo(p, x, y, t.own ? 30 : 18, colors[i], 0.7 * a);
-    c.globalAlpha = a; c.fillStyle = ink.paper ? colors[i] : "#ffffff"; c.beginPath(); c.arc(x, y, t.own ? 3.6 : 2.2, 0, TAU); c.fill();
+    post(p, x, shore, (shore - y) * out(clamp(a)), colors[i], t.own, a * (only < 0 || only === i ? 1 : 0.26));
+    spot.push([x, y, d.flows.length + i], [x, mix(y, shore, 0.35), d.flows.length + i], [x, mix(y, shore, 0.7), d.flows.length + i]);
   });
   c.globalAlpha = 1;
   plain(p);
@@ -188,29 +183,39 @@ function words(p: Pen, d: TideData) {
   const { ink } = p;
   const v = sea(p, d);
   const a = smooth(p.grow * 3 - 2);
-  const last = d.teams.length - 1;
-  const crest = crestOf(d.teams.map((t) => t.balance / 1000));
-  const [mid, shore] = v.at(0.5, v.off(d.days));
-  const wide = v.at(1.5, v.off(d.days))[0] - mid;
-  if (!p.narrow) for (const m of d.months) {
+  const n = d.teams.length;
+  // The months stand in one column left of the lights, from the shore to the horizon as far as there is room for them.
+  let above = Infinity;
+  if (!p.narrow) for (const m of [...d.months].reverse()) {
     const s = v.off(m.day);
-    const [x, y] = v.at(1, s);
-    const at = x + 58 / s ** 0.6;
-    // Only where the wave does not stand in front of it.
-    const lane = (at + 12 - mid) / wide + 0.5;
-    if (at < p.w - 40 && y + 10 < shore - v.px(crest(lane), v.off(d.days))) word(p, m.label, at, y, { size: 11, color: ink.mute, a: a * clamp(1.3 - s * 0.14, 0.5) });
+    const [, y] = v.at(0, s);
+    if (y > p.h * 0.62 || above - y < 15) continue;
+    above = y;
+    word(p, m.label, p.w * 0.53, y, { size: 11, color: ink.mute, align: "right", a: a * clamp(1.2 - s * 0.1, 0.65) });
   }
-  d.teams.forEach((t, i) => {
-    if (!t.own && i !== last && (p.narrow || i !== 0)) return;
+  // Every constructor has its name over its post; one without room goes higher, on a thin line.
+  const only = p.at < 0 ? -1 : p.at < d.flows.length ? d.flows[p.at][0] : p.at - d.flows.length;
+  const taken: [number, number, number, number][] = [];
+  const order = d.teams.map((_, i) => i).sort((x, y) => Number(d.teams[y].own) - Number(d.teams[x].own) || y - x);
+  for (const i of order) {
+    const t = d.teams[i];
+    const big = t.own || i === only;
+    if (p.narrow && !big && i !== n - 1) continue;
     const [x, y] = foot(d, v, i);
-    if (x < p.w * (p.narrow ? 0 : 0.36) || (!p.narrow && x < p.w * 0.52 && y > p.h * 0.6)) return;
-    const right = x > p.w - 130;
-    const at = right ? Math.min(x + 8, p.w - 14) : x;
-    const wide = t.short.length * (t.own ? 11 : 9);
-    hush(p, right ? at - wide / 2 : at, y - 30, wide + 60, 58, a);
-    word(p, t.short, at, y - 38, { face: "sans", weight: 800, size: t.own ? 15 : 13, align: right ? "right" : "center", a });
-    word(p, fmtMoney(t.balance), at, y - 20, { size: t.own ? 12 : 11, color: t.balance < 0 ? ink.accent : ink.mute, align: right ? "right" : "center", a });
-  });
+    const size = big ? 15 : 12;
+    // The balance of one's own constructor stands large beside the picture already.
+    const sum = i === only || (i === n - 1 && !t.own);
+    const half = Math.max(t.short.length * size * 0.33, sum ? 24 : 0);
+    const tall = sum ? 36 : 18;
+    const at = clamp(x, half + 12, p.w - half - 14);
+    let low = Math.min(y, v.at(0, 1)[1]) - 12;
+    for (let tries = 0; tries < 12 && taken.some(([l, r, t, b]) => at + half + 7 > l && at - half - 7 < r && low - tall < b && low > t); tries++) low -= 8;
+    taken.push([at - half, at + half, low - tall, low]);
+    const k = a * (only < 0 || only === i ? 1 : 0.35);
+    if (y - low > 26) { p.c.globalAlpha = 0.4 * k; p.c.strokeStyle = ink.fg; p.c.lineWidth = 1; p.c.beginPath(); p.c.moveTo(x, y - 6); p.c.lineTo(x, low + 2); p.c.stroke(); p.c.globalAlpha = 1; }
+    if (tall > 18) clear(p, fmtMoney(t.balance), at, low - 6, 12, { align: "center", color: t.balance < 0 ? ink.accent : ink.fg, a: k });
+    clear(p, t.short, at, low - (tall > 18 ? 23 : 7), size, { face: "sans", weight: 800, align: "center", a: k });
+  }
 }
 
 const art: Art<TideData> = { paint, words, hit: (x, y, _w, _h, d) => nearest(d, x, y), alive: true, takes: 2.6, rest: 7, bloom: 0.5 };

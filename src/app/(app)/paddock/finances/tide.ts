@@ -16,7 +16,7 @@ export function tideOf({ teams, txns, asOf }: {
   const from = dates[0];
   const to = asOf && asOf > dates.at(-1)! ? asOf : dates.at(-1)!;
   const zero = day(from);
-  // The least money on the left, so that the newest wave rises to the right.
+  // The least money on the left, so that the posts at the shore rise to the right.
   const order = [...teams].sort((a, b) => a.balance - b.balance);
   const lane = new Map(order.map((t, i) => [t.id, i]));
   const sums = new Map<number, [number, number, number, number]>();
