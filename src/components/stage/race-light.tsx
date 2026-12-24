@@ -192,5 +192,5 @@ const art: Art<RaceLightData> = { paint, words, hit, alive: true, takes: 1.8, re
 /** The circuit as a road of light and, when the times of a race are stored, its cars at one moment of it. */
 export function RaceLight({ data, label }: { data: RaceLightData; label: string }) {
   const cars = data.run?.cars;
-  return <Light data={data} art={art} label={label} says={cars && ((i) => `${cars[i].name}: ${cars[i].place ? `${cars[i].place}., ${cars[i].gap}` : cars[i].out ?? "—"}`)} href={cars && ((i) => `/drivers/${cars[i].id}`)} />;
+  return <Light data={data} art={art} label={label} says={cars && ((i) => `${cars[i].name}: ${cars[i].place ? `P${cars[i].place}, ${cars[i].gap}` : cars[i].out ?? "—"}`)} href={cars && ((i) => `/drivers/${cars[i].id}`)} />;
 }

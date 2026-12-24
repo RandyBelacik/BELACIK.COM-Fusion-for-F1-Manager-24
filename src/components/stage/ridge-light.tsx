@@ -17,8 +17,8 @@ function shape(w: number, h: number, narrow: boolean, d: RidgeData) {
   const most = Math.max(1, ...d.seasons.flatMap((s) => s.leads));
   const least = Math.min(0, ...d.seasons.flatMap((s) => s.leads));
   // What lies below the line gets the room that is there, on the same scale as what lies above it.
-  const one = Math.min((row * (narrow ? 0.44 : d.seasons.length > 1 ? 1.3 : 0.62)) / most, (row * (narrow ? 0.2 : 0.38)) / Math.max(1e-6, -least));
-  return { row, base: (i: number) => (i + 0.76) * row, x: (round: number) => x0 + (round / Math.max(1, d.rounds)) * (x1 - x0), one };
+  const one = Math.min((row * (narrow ? 0.44 : d.seasons.length > 1 ? 1.3 : 0.62)) / most, (row * (narrow ? 0.2 : 0.29)) / Math.max(1e-6, -least));
+  return { row, base: (i: number) => (i + 0.74) * row, x: (round: number) => x0 + (round / Math.max(1, d.rounds)) * (x1 - x0), one };
 }
 
 function paint(p: Pen, d: RidgeData) {

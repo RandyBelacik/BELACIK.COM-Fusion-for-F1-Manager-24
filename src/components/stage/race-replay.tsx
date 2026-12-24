@@ -91,7 +91,7 @@ export function RaceReplay({ run, label }: { run: Run; label: string }) {
           <input type="range" min={0} max={1} step="any" value={now} aria-label="Moment of the race" aria-valuetext={now >= 1 ? "The finish" : now <= 0 ? "The grid" : `Lap ${lap} of ${run.laps}`} onChange={(e) => { setPlays(false); setNow(Number(e.target.value)); }} />
         </div>
         <p>
-          Every car runs at its average pace from its place on the grid{marks.stops.length ? " and stands still for its stored stops, the ticks" : ""}. Gaps are to scale; one turn here is about {Math.round(run.laps / turnsOf(run))} laps.{marks.outs.length ? " A cross: out." : ""}
+          Every car runs at its average pace from its place on the grid{marks.stops.length ? " and stands still for its stored stops, the ticks" : ""}. Gaps are to scale; one turn here is about {Math.round(run.laps / turnsOf(run))} laps.{marks.outs.length ? " A cross: a car out." : ""}
         </p>
       </div>
     </>
