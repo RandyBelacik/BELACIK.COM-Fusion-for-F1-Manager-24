@@ -1,7 +1,8 @@
 "use client";
 
+import "@/components/stage/stage-analysis.css";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import clsx from "clsx";
 import Link from "next/link";
 import { Check, Download, Info, Link2, ListPlus, Plus, Search, X } from "lucide-react";
@@ -231,21 +232,16 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
   const rangeLabel = `${data.ticks[range[0]]}–${data.ticks[range[1]]}`;
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[17.5rem_minmax(0,1fr)]">
-      <aside className="order-2 hidden space-y-4 xl:block xl:sticky xl:top-14 xl:order-1 xl:self-start">
-        <ParameterBrowser selected={paramIds} hasData={hasData} onChange={(p) => update({ p })} />
-      </aside>
-      <dialog ref={sheet} aria-label="Parameters" className="sheet xl:hidden" onClick={(e) => e.target === sheet.current && sheet.current?.close()}>
-        <form method="dialog" className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-panel px-3 py-2">
+    <div className="space-y-10">
+      <dialog ref={sheet} aria-label="Parameters" className="sheet scope-sheet" onClick={(e) => e.target === sheet.current && sheet.current?.close()}>
+        <form method="dialog" className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-panel px-4 py-2">
           <span className="text-[13px] text-fg-2">The chart follows every tick.</span>
           <button className={buttonClass("primary", "sm")}>Done</button>
         </form>
-        <ParameterBrowser selected={paramIds} hasData={hasData} onChange={(p) => update({ p })} />
+        <div className="px-4 pb-6"><ParameterBrowser selected={paramIds} hasData={hasData} onChange={(p) => update({ p })} /></div>
       </dialog>
 
-      <div className="order-1 min-w-0 space-y-6 xl:order-2">
-        <section className="console" aria-label="Analysis console">
-          <div className="px-3 pb-1 pt-2">
+        <section className="scope" aria-label="Analysis console">
             {defs.length && drivers.length ? (
               <ChartFrame
                 id="analysis"
@@ -264,33 +260,30 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
                 describe={(i) => `${data.roundNames[i]}: ${drivers.map((d) => `${d.lastName} ${defs.map((def) => `${def.short} ${fmtParam(def, data.channels[def.id][d.id]?.[i])}`).join(", ")}`).join("; ")}`}
                 table={plotted}
                 toolbar={
-                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <div className="scope-line">
                     <DriverBar data={data} selected={selected} colors={colors} onChange={(d) => update({ d })} />
-                    <button type="button" onClick={() => sheet.current?.showModal()} className={clsx(buttonClass("secondary", "sm"), "xl:hidden")}>
-                      <ListPlus className="size-3.5" /> Parameters, {paramIds.length} of {MAX_PARAMS}
-                    </button>
-                    <ConsoleButton label="Download the plotted values as CSV, one row per value" onClick={exportCsv}>
-                      <Download className="size-3.5" />
-                    </ConsoleButton>
-                    <ConsoleButton label={copied ? "Link copied" : "Copy a link to this view"} onClick={copyLink}>
-                      {copied ? <Check className="size-3.5" /> : <Link2 className="size-3.5" />}
-                    </ConsoleButton>
+                    <span className="-ml-3 flex items-center">
+                      <ConsoleButton label="Download the plotted values as CSV, one row per value" onClick={exportCsv}>
+                        <Download className="size-4" strokeWidth={1.75} />
+                      </ConsoleButton>
+                      <ConsoleButton label={copied ? "Link copied" : "Copy a link to this view"} onClick={copyLink}>
+                        {copied ? <Check className="size-4" strokeWidth={1.75} /> : <Link2 className="size-4" strokeWidth={1.75} />}
+                      </ConsoleButton>
+                    </span>
+                    <MeasureBar defs={defs} hasData={hasData} onChange={(p) => update({ p })} browse={() => sheet.current?.showModal()} />
                   </div>
                 }
               />
             ) : (
               <>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="scope-line">
                   <DriverBar data={data} selected={selected} colors={colors} onChange={(d) => update({ d })} />
-                  <button type="button" onClick={() => sheet.current?.showModal()} className={clsx(buttonClass("secondary", "sm"), "xl:hidden")}>
-                    <ListPlus className="size-3.5" /> Parameters
-                  </button>
+                  <MeasureBar defs={defs} hasData={hasData} onChange={(p) => update({ p })} browse={() => sheet.current?.showModal()} />
                 </div>
-                <div className="flex h-64 items-center justify-center text-sm text-fg-3">Choose at least one driver and one parameter.</div>
+                <div className="flex h-64 items-center justify-center text-sm text-fg-3">Choose at least one driver and one measure.</div>
               </>
             )}
-          </div>
-          <div id="console-help" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-4 py-2 text-[11px] text-fg-3">
+          <div id="console-help" className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-fg-3">
             <EventLegend />
             <span className="ml-auto hidden md:inline">
               Shift and scroll or the slider zoom, dragging pans, <kbd className="kbd-dark">←</kbd> <kbd className="kbd-dark">→</kbd> move the cursor.
@@ -298,14 +291,14 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
           </div>
         </section>
 
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <Readout data={data} drivers={drivers} colors={colors} defs={defs} cursor={cursor} range={range} rangeLabel={rangeLabel} zoomed={zoomed} />
           <Panel title="Finishing positions" subtitle={rangeLabel} source="One dot per classified finish, the line is the median.">
             <Distribution data={data} drivers={drivers} colors={colors} range={range} />
           </Panel>
         </div>
 
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <Panel title="Parameter definitions" subtitle="Stored values come from the save; calculated ones use these formulas">
             <dl className="grid gap-x-8 gap-y-3 md:grid-cols-2">
               {defs.map((d) => (
@@ -337,7 +330,6 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
             />
           </Panel>}
         </div>
-      </div>
     </div>
   );
 }
@@ -350,10 +342,10 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
 /** Text grows with the chosen size, so the plots move apart with it. A chosen height is shared out among the plots. */
 function layout(params: number, drivers: number, prefs: ChartPrefs) {
   const extra = prefs.fontSize - CHART_DEFAULTS.fontSize;
-  const top = 46 + extra * 2;
-  const gap = 50 + extra * 3;
+  const top = 56 + extra * 2;
+  const gap = 60 + extra * 3;
   const lane = Math.max(56, drivers * (EVENT_STEP * 4 + extra) + 4);
-  const natural = params <= 1 ? 250 : params === 2 ? 170 : 140;
+  const natural = params <= 1 ? 380 : params === 2 ? 230 : 180;
   const h = prefs.height ? Math.max(70, (prefs.height - top - lane - 62) / Math.max(1, params) - gap) : natural;
   const tops = Array.from({ length: params }, (_, i) => top + i * (h + gap));
   const laneTop = top + params * (h + gap);
@@ -436,16 +428,16 @@ function buildOption(env: ChartEnv, data: WorkspaceData, drivers: WorkspaceDrive
       text: d.label,
       subtext: `${d.provenance === "measured" ? "Stored" : "Calculated"}, ${d.unit === "pos" ? "position" : d.unit === "stage" ? "last stage reached" : d.unit === "pts" ? "points" : d.unit}`,
       left,
-      top: L.tops[i] - 42 - (size - 11) * 2,
-      itemGap: 2,
-      textStyle: { color: C.ink, fontSize: size + 1, fontWeight: 600, fontFamily: C.font },
+      top: L.tops[i] - 48 - (size - 11) * 2,
+      itemGap: 5,
+      textStyle: { color: C.ink, fontSize: size + 5, lineHeight: size + 7, fontWeight: 800, fontFamily: C.font },
       subtextStyle: { color: C.muted, fontSize: size, fontFamily: C.font },
     })),
     {
       text: "Events",
       left,
-      top: L.laneTop - 24 - (size - 11),
-      textStyle: { color: C.ink, fontSize: size + 1, fontWeight: 600, fontFamily: C.font },
+      top: L.laneTop - 30 - (size - 11),
+      textStyle: { color: C.ink, fontSize: size + 5, fontWeight: 800, fontFamily: C.font },
     },
   ];
 
@@ -455,6 +447,8 @@ function buildOption(env: ChartEnv, data: WorkspaceData, drivers: WorkspaceDrive
       const look = lineSeries(env, CONSOLE_CAPS, { color: paint[di], points: data.rounds.length, onlyPoint: (i) => isolated(data.channels[def.id][d.id] ?? [], i) });
       series.push({
         ...look,
+        // The tube of a scope: the line burns, its glow reaches far.
+        lineStyle: { ...look.lineStyle, ...(theme.name === "dark" ? { shadowBlur: 22, shadowColor: paint[di] } : {}) },
         id: `${def.id}-${d.id}`,
         name: d.code,
         xAxisIndex: gi,
@@ -468,6 +462,9 @@ function buildOption(env: ChartEnv, data: WorkspaceData, drivers: WorkspaceDrive
       });
     });
   });
+  // The white core of every line, over all of them, so that they burn where they cross.
+  if (theme.name === "dark" && prefs.shape !== "bar" && prefs.lineStyle === "solid")
+    for (const s of [...series] as { id: string; symbolSize?: unknown }[]) series.push({ ...s, id: `${s.id}-core`, silent: true, symbol: "none", label: undefined, markLine: undefined, areaStyle: undefined, lineStyle: { width: Math.max(0.6, prefs.lineWidth * 0.4), color: "#ffffff", opacity: 0.8 }, emphasis: { disabled: true }, z: 4 });
   const roundIdx = new Map(data.rounds.map((r, i) => [r, i]));
   const driverIdx = new Map(drivers.map((d, i) => [d.id, i]));
   const shownEvents = data.events.filter((e) => driverIdx.has(e.driverId) && roundIdx.has(e.round));
@@ -672,7 +669,7 @@ function ConsoleButton({ label, onClick, disabled, children }: { label: string; 
       disabled={disabled}
       title={label}
       aria-label={label}
-      className="inline-flex size-7 items-center justify-center rounded-md text-fg-2 ring-1 ring-line-strong transition-colors hover:bg-elevated hover:text-fg disabled:cursor-not-allowed disabled:opacity-35"
+      className="icon-btn disabled:cursor-not-allowed disabled:opacity-35"
     >
       {children}
     </button>
@@ -694,29 +691,14 @@ function DriverBar({
   const rest = data.drivers.filter((d) => !selected.includes(d.id));
   const teams = [...new Map(data.drivers.filter((d) => d.teamId != null).map((d) => [d.teamId!, d.team!])).entries()];
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1">
       {selected.map((id, i) => {
         const d = byId.get(id)!;
         return (
-          <span
-            key={id}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-elevated pl-2 pr-1 text-xs text-fg ring-1 ring-line-strong"
-            title={`${d.name}, ${d.team ?? "no team"}`}
-          >
-            <span
-              aria-hidden
-              className="h-0.5 w-3 rounded-full"
-              style={{ background: colors[i]?.color }}
-            />
-            <span className="font-mono text-[11px] font-semibold">{d.code}</span>
-            <span className="hidden text-fg-3 sm:inline">P{d.position}</span>
-            <button
-              type="button"
-              aria-label={`Remove ${d.name}`}
-              onClick={() => onChange(selected.filter((x) => x !== id))}
-              className="rounded p-0.5 text-fg-3 hover:bg-elevated hover:text-fg"
-            >
-              <X className="size-3" />
+          <span key={id} className="scope-driver" style={{ "--line": colors[i]?.color } as CSSProperties} title={`${d.name}, ${d.team ?? "no team"}, P${d.position}`}>
+            <b>{d.lastName}</b>
+            <button type="button" aria-label={`Remove ${d.name}`} onClick={() => onChange(selected.filter((x) => x !== id))}>
+              <X className="size-3.5" />
             </button>
           </span>
         );
@@ -724,9 +706,9 @@ function DriverBar({
       {selected.length < MAX_DRIVERS && rest.length > 0 && (
         <label className="relative inline-flex">
           <span className="sr-only">Add a driver</span>
-          <Plus className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
+          <Plus className="pointer-events-none absolute left-0 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
           <select
-            className="field h-7 w-[8.5rem] pl-7 text-xs"
+            className="scope-pick w-[7.25rem] pl-5"
             value=""
             onChange={(e) => e.target.value && onChange([...selected, Number(e.target.value)])}
           >
@@ -742,7 +724,7 @@ function DriverBar({
       <label className="inline-flex">
         <span className="sr-only">Preset</span>
         <select
-          className="field h-7 w-[8.5rem] text-xs"
+          className="scope-pick w-[5.5rem]"
           value=""
           onChange={(e) => {
             const v = e.target.value;
@@ -769,6 +751,41 @@ function DriverBar({
           </optgroup>
         </select>
       </label>
+    </div>
+  );
+}
+
+/** The plotted measures as words, and a list to add another. All of them with their definitions stand in the sheet. */
+function MeasureBar({ defs, hasData, onChange, browse }: { defs: ParameterDef[]; hasData: Map<ParameterId, boolean>; onChange: (p: ParameterId[]) => void; browse: () => void }) {
+  const ids = defs.map((d) => d.id);
+  const rest = PARAMETERS.filter((p) => !ids.includes(p.id) && hasData.get(p.id));
+  return (
+    <div className="scope-measures">
+      {defs.map((d) => (
+        <span key={d.id} className="scope-measure">
+          {d.label}
+          <button type="button" aria-label={`Remove ${d.label}`} onClick={() => onChange(ids.filter((x) => x !== d.id))}>
+            <X className="size-3.5" />
+          </button>
+        </span>
+      ))}
+      {ids.length < MAX_PARAMS && rest.length > 0 && (
+        <label className="relative inline-flex">
+          <span className="sr-only">Add a measure</span>
+          <Plus className="pointer-events-none absolute left-0 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
+          <select className="scope-pick w-[8.25rem] pl-5" value="" onChange={(e) => e.target.value && onChange([...ids, e.target.value as ParameterId])}>
+            <option value="">Add measure</option>
+            {[...new Set(rest.map((p) => p.group))].map((g) => (
+              <optgroup key={g} label={g}>
+                {rest.filter((p) => p.group === g).map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      )}
+      <button type="button" onClick={browse} className="scope-pick inline-flex items-center gap-1.5 hover:text-fg">
+        <ListPlus className="size-3.5" aria-hidden /> All measures
+      </button>
     </div>
   );
 }
