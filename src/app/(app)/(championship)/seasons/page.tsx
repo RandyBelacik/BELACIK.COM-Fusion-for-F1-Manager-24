@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { BeforeSwitch } from "@/components/before/before-switch";
 import { PageHeader } from "@/components/layout/page-header";
 import { SeasonRibbons, type Ribbon } from "@/components/race/season-ribbons";
+import { Stage } from "@/components/stage/stage";
+import { YearsLight, type YearsData } from "@/components/stage/years-light";
 import { StatTable } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { constructorStandings, driverStandings, effectiveNumber } from "@/lib/analytics";
@@ -21,6 +23,9 @@ export default function SeasonsPage() {
     </Suspense>
   );
 }
+
+/** Who won the title or leads, in as many words as fit over a year. */
+const noteOf = (r: Ribbon) => (r.leader ? `${r.leader.name} ${r.finished ? "champion" : `leads after ${r.wins.length} of ${r.total}`}` : "no race run yet");
 
 async function Seasons() {
   await connection();
@@ -91,9 +96,22 @@ async function Seasons() {
       };
     });
   }))).flat();
+  // One career on the wall: that of the newest season.
+  const career = entries.filter((_, i) => seasons[i].sourceId === seasons[0].sourceId).map((e) => e.ribbon).filter((r) => r.total > 0).sort((a, b) => a.year - b.year);
+  const years: YearsData | null = career.some((r) => r.wins.length) ? { years: career.map((r) => ({ id: r.id, year: r.year, note: noteOf(r), rounds: r.total, wins: Array.from({ length: r.finished ? r.total : Math.max(0, ...r.wins.map((w) => w.round)) }, (_, i) => r.wins.find((w) => w.round === i + 1)?.color ?? null) })) } : null;
+  const span = career.length > 1 ? `${career[0].year} to ${career.at(-1)!.year}` : career.length ? String(career[0].year) : undefined;
   return (
     <>
-      <PageHeader title="Seasons" description={`${seasons.length} ${seasons.length === 1 ? "season" : "seasons"}, ${seasons.reduce((sum, s) => sum + s.completedRaces, 0)} races run`} actions={past.length > 0 && <BeforeSwitch label="Before the career" />} />
+      <Stage
+        tall
+        title="Seasons"
+        kicker={span}
+        description={`${seasons.length} ${seasons.length === 1 ? "season" : "seasons"}, ${seasons.reduce((sum, s) => sum + s.completedRaces, 0)} races run`}
+        color={career.at(-1)?.leader?.color}
+        art={years && <YearsLight data={years} label={`The years ${span}. ${career.map((r) => `${r.year}: ${noteOf(r)}`).join(". ")}.`} />}
+        reads={years && "Every year is filled from the ground up, one blade for each round, in the colour of the car that won it."}
+        actions={past.length > 0 && <BeforeSwitch label="Before the career" />}
+      />
       <SeasonRibbons seasons={entries.map((e) => e.ribbon)} />
       <StatTable
         id="seasons"
