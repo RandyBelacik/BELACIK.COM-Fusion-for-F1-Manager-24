@@ -17,6 +17,8 @@ export type CarItem = {
   glow?: number;
   /** How much of the light reaches it, 0 to 1. */
   gain?: number;
+  /** Its colour stands for a value: carbon and metal take it as well, so that a floor reads like a wing. */
+  tinted?: boolean;
   /** Only a sheet of light in its shape. */
   shell?: boolean;
   /** Drawn from its front up to this share of its length. */
@@ -43,7 +45,7 @@ void main() {
 const FS = `#version 300 es
 precision highp float;
 in vec3 vP; in vec3 vN; in vec3 vO; flat in float vM;
-uniform vec3 uEye, uColor, uBg, uFg; uniform float uGlow, uGain, uUpto, uFlip, uPaper, uShell; uniform vec2 uSpan;
+uniform vec3 uEye, uColor, uBg, uFg; uniform float uGlow, uGain, uUpto, uFlip, uPaper, uShell, uTint; uniform vec2 uSpan;
 out vec4 o;
 float box(vec2 q, vec2 half_, float soft) { vec2 d = abs(q) - half_; return smoothstep(soft, -soft, max(d.x, d.y)); }
 /** What a ray meets in the studio: two long lamps over the car, a low wall of light behind it, a faint one in front. */
@@ -66,6 +68,9 @@ void main() {
   float nv = clamp(dot(N, V), 0., 1.), edge = 1. - nv;
   float cut = uUpto < 1. ? smoothstep(.03, 0., uUpto - along) : 0.;
   int m = int(vM + .5);
+  bool paint = m == 0 || (uTint > .5 && m < 4);
+  // A pale colour would drown its own shape when it shines: its light is held to the same strength for every constructor.
+  vec3 hue = uColor * min(1., .42 / max(.05, dot(uColor, vec3(.3, .59, .11))));
   float s = vO.x / 5., aa = fwidth(s);
   float line = abs(fract(s) - .5) * 2.;
   if (uPaper > .5) {
@@ -74,19 +79,17 @@ void main() {
       o = vec4(mix(uBg, uColor, ink), 1.); if (ink < .06) discard; return;
     }
     float lit = .12 + .88 * max(0., dot(N, normalize(vec3(-.35, .85, .45))));
-    lit *= m == 0 ? 1. : m == 1 ? .5 : m == 2 ? .8 : m == 3 ? .3 : m == 4 ? .02 : m == 6 ? .55 : .9;
+    lit *= paint ? 1. : m == 1 ? .5 : m == 2 ? .8 : m == 3 ? .3 : m == 4 ? .02 : m == 6 ? .55 : .9;
     float want = clamp(pow(1. - lit, 1.15), .03, .97);
     float ink = mix(1. - smoothstep(want - aa, want + aa, line), want, smoothstep(.35, .8, aa));
     ink = max(ink * .86, smoothstep(.24, .08, nv));
-    vec3 base = mix(m == 0 ? uColor : mix(uColor, uFg, .75), uFg, .15);
+    vec3 base = mix(paint ? uColor : mix(uColor, uFg, .75), uFg, .15);
     ink = mix(ink * .34, ink, uGain);
     vec3 c = mix(uBg, base, ink);
-    if (uGlow > 0.) c = mix(c, uColor, uGlow * .55);
+    if (uGlow > 0.) c = mix(c, mix(uColor, uFg, .4), uGlow * .62);
     o = vec4(c, 1.); return;
   }
   if (uShell > .5) {
-    // A pale colour would drown its own shape: the light is held to the same strength for every constructor.
-    vec3 hue = uColor * min(1., .42 / max(.05, dot(uColor, vec3(.3, .59, .11))));
     float l = pow(edge, 3.2) * .95 + .02 + .1 * (1. - smoothstep(.1, .1 + aa * 2., line)) * smoothstep(.6, .2, aa) + cut * .8;
     o = vec4((hue * l + vec3(pow(edge, 9.) * .32 + cut * .3)) * uGain, 1.); return;
   }
@@ -97,14 +100,16 @@ void main() {
   float f0 = m == 2 ? .42 : m == 6 ? .16 : m == 3 ? .02 : m == 4 ? .0 : .05;
   float F = f0 + (1. - f0) * pow(edge, 5.) * (m == 3 ? .5 : m == 4 ? .15 : m == 1 ? .4 : 1.);
   float L = studio(vP, R, gloss), soft = studio(vP, normalize(R + N * .9), 1.1);
-  vec3 base = m == 0 ? uColor : m == 1 ? vec3(.032, .03, .038) : m == 2 ? vec3(.3, .29, .33) : m == 3 ? vec3(.02, .019, .022) : m == 4 ? vec3(.002) : m == 5 ? vec3(.5, .48, .54) : vec3(.12, .115, .13);
+  // A colour that stands for a value must not be washed out by the lamps.
+  if (uTint > .5) { L *= .45; soft *= .8; }
+  vec3 base = paint ? uColor : m == 1 ? vec3(.032, .03, .038) : m == 2 ? vec3(.3, .29, .33) : m == 3 ? vec3(.02, .019, .022) : m == 4 ? vec3(.002) : m == 5 ? vec3(.5, .48, .54) : vec3(.12, .115, .13);
   if (m == 6) { vec2 q = vec2(vO.x < 560. ? vO.x - 220. : vO.x - 940., vO.z - 72.); float a = atan(q.y, q.x) * 1.5915494; base *= .45 + 1.5 * smoothstep(.1, .2, abs(fract(a) - .5)) * smoothstep(8., 12., length(q)); }
   vec3 lamp = vec3(1., .98, 1.02), wall = vec3(.78, .74, 1.);
   // Paint: flakes that take the lamps softly, under a clear coat that mirrors them.
-  vec3 c = base * (.018 + .42 * soft + .1 * max(0., N.y)) * lamp + base * L * (m == 0 ? .5 : .3) + lamp * L * F * 1.15;
-  c += (m == 0 ? mix(uColor, vec3(1.), .35) : wall * .6) * pow(edge, 3.5) * max(0., .35 - N.z * .9 + N.y * .3) * (m == 4 ? .1 : m == 3 ? .35 : .75);
+  vec3 c = base * (.018 + .42 * soft + .1 * max(0., N.y)) * lamp + base * L * (paint ? .5 : .3) + lamp * L * F * 1.15;
+  c += (paint ? mix(uColor, vec3(1.), .35) : wall * .6) * pow(edge, 3.5) * max(0., .35 - N.z * .9 + N.y * .3) * (m == 4 ? .1 : m == 3 ? .35 : .75);
   c *= mix(1., .5, smoothstep(.12, 0., vP.y));
-  c = mix(c, c * .3 + uColor * (.28 + .5 * pow(edge, 1.6)) + vec3(1.) * (pow(edge, 3.) * .7 + .16 + .5 * L * F), uGlow);
+  c = mix(c, c * .35 + hue * (.42 + .7 * soft + .5 * pow(edge, 1.6)) + vec3(1.) * (pow(edge, 3.) * .6 + .05 + .5 * L * F), uGlow);
   c *= uGain;
   c = 1. - exp(-c * 1.55);
   if (uFlip < 0.) c *= .34 * exp(-max(0., vP.y) * 2.6);
@@ -148,6 +153,18 @@ function ready(): Kit | null {
 }
 const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
 
+/** Without a graphics card a large picture takes too long: when the moments follow one another too slowly, they are drawn smaller. */
+const pace = { last: 0, slow: 0, quality: 1 };
+function quality(): number {
+  const now = performance.now();
+  const gap = now - pace.last;
+  pace.last = now;
+  // A picture that stood still tells nothing about the speed.
+  if (gap < 700) pace.slow = pace.slow * 0.7 + gap * 0.3;
+  if (pace.slow > 60 && pace.quality > 0.45) { pace.quality *= 0.75; pace.slow = 40; }
+  return pace.quality;
+}
+
 /** The picture of a moment, to be laid under everything else of a stage: it fills its ground. */
 export function carShot(shot: CarShot): HTMLCanvasElement | null {
   const k = ready();
@@ -155,7 +172,7 @@ export function carShot(shot: CarShot): HTMLCanvasElement | null {
   const { el, gl, u } = k;
   const { w, h, eye, paper } = shot;
   // On a plain screen it is drawn larger and made small again: thin bright edges would break into dots.
-  const scale = shot.scale < 1.5 && w * h < 1_100_000 ? shot.scale * 1.5 : shot.scale;
+  const scale = (shot.scale < 1.5 && w * h < 1_100_000 ? shot.scale * 1.5 : shot.scale) * quality();
   const [cw, ch] = [Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale))];
   if (el.width !== cw || el.height !== ch) [el.width, el.height] = [cw, ch];
   const bg = rgb(shot.bg);
@@ -179,6 +196,7 @@ export function carShot(shot: CarShot): HTMLCanvasElement | null {
     gl.uniform1f(u("uGlow"), i.glow ?? 0);
     gl.uniform1f(u("uGain"), i.gain ?? 1);
     gl.uniform1f(u("uShell"), i.shell ? 1 : 0);
+    gl.uniform1f(u("uTint"), i.tinted ? 1 : 0);
     gl.uniform1f(u("uUpto"), i.upto ?? 1);
     gl.uniform1f(u("uApart"), i.apart ?? 0);
     gl.uniform1f(u("uFlip"), flip);

@@ -4,15 +4,17 @@ import clsx from "clsx";
 import { X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { DevelopmentChart } from "@/components/car/development-chart";
 import { FieldStrip } from "@/components/car/field-strip";
-import { areaInfo, CarStage } from "@/components/car/car-stage";
+import { areaInfo } from "@/components/car/car-stage";
 import { GAME_PARTS, OTHER_AREAS, type CarArea, type CarView, type GamePart } from "@/components/car/car-drawing";
 import { PartIcon } from "@/components/car/part-icon";
 import { conditionColor, plainColor, rampColor } from "@/components/car/scale";
 import { Layer, OriginTag } from "@/components/car/tags";
 import { SERIES_COLORS } from "@/components/charts/palette";
+import { CarLight, type CarLightData } from "@/components/stage/car-light";
+import { Stage } from "@/components/stage/stage";
 import { EmptyState, TeamSwatch } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { Segmented } from "@/components/ui/popover";
@@ -31,7 +33,7 @@ import {
   type FieldStanding,
 } from "@/lib/analytics/car";
 import { byStatOrder, canRank, DIRECTION_LABEL, NOT_STORED, PART_INFO, STAT_INFO, STAT_ORDER, statInfo, type StatInfo } from "@/lib/car-knowledge";
-import { onDark, resolveSeriesColors, teamColor } from "@/lib/color";
+import { resolveSeriesColors } from "@/lib/color";
 import { fmtDate, fmtNumber, fmtSigned } from "@/lib/format";
 import type { PowerUnitUse } from "@/services/car";
 
@@ -56,7 +58,7 @@ function fmtStat(info: StatInfo, d: CarDesign, stat: string): { text: string; ra
 const lower = (s: string) => (/^[A-Z]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1));
 const rankText = (s: FieldStanding) => `${s.tied ? "joint " : ""}P${s.rank}`;
 
-export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits }: { data: CarData; use: PowerUnitUse[]; teams: Team[]; ownTeam: number | null; asOf: string | null; season: { id: number; year: number }; limits: Limits }) {
+export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits, head }: { data: CarData; use: PowerUnitUse[]; teams: Team[]; ownTeam: number | null; asOf: string | null; season: { id: number; year: number }; limits: Limits; /** What stands around the title. */ head: { title: string; kicker?: string; badge?: ReactNode } }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const pick = <T,>(key: string, all: readonly T[], read: (raw: string) => T, fallback: T): T => {
@@ -70,8 +72,8 @@ export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits }
   const car = pick("car", [1, 2], Number, 1);
   const vs = pick<number | null>("vs", [...ids.filter((i) => i !== teamId), null], Number, null);
   const view = pick("view", VIEWS.map((v) => v.id), (r) => r as CarView, "bodywork");
-  /** `part=none` is the car as a whole: nothing is picked on it. */
-  const area = pick<CarArea | null>("part", [...AREAS, null], (r) => (r === "none" ? null : (r as CarArea)), "front_wing");
+  /** Without `part`, or with `part=none`, it is the car as a whole: nothing is picked on it. */
+  const area = pick<CarArea | null>("part", [...AREAS, null], (r) => (r === "none" ? null : (r as CarArea)), null);
   const lens = pick("lens", ["livery", "condition", ...STAT_ORDER], String, "livery");
 
   // The view lives in the address, so it can be shared; all data is already here.
@@ -132,125 +134,145 @@ export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits }
     set({ lens: next === "livery" ? null : next, ...(part ? { part, stat: next } : {}) });
   };
   // A second press lets the part go.
-  const select = useCallback((id: CarArea) => set({ part: id === area ? "none" : id, stat: null }), [set, area]);
+  const select = useCallback((id: CarArea) => set({ part: id === area ? null : id, stat: null }), [set, area]);
+
+  // On a narrow screen the row of parts is longer than the screen: the chosen one is brought into it.
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const [box, on] = [row.current, row.current?.querySelector<HTMLElement>("[aria-pressed=true]")];
+    if (box && on && box.scrollWidth > box.clientWidth) box.scrollTo({ left: on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2 });
+  }, [area]);
+  const picture = useMemo<CarLightData>(
+    () => ({ color: team.color, view, on: area, tinted: tint != null, tags: AREAS.map((id) => ({ area: id, name: areaInfo(id).short, value: values[id] ?? "nothing stored", color: tint?.[id] })) }),
+    [team.color, view, area, tint, values],
+  );
 
   return (
-    <div className="space-y-8">
-      <div className="car-panel">
-        <div className="car-toolbar">
-          <label className="flex items-center gap-2">
-            <span aria-hidden className="slab h-7 w-9" style={{ background: teamColor(team.color) }} />
-            <span className="sr-only">Constructor</span>
-            <select className="field display h-9! text-[17px]! font-bold" value={teamId} onChange={(e) => set({ team: e.target.value, vs: Number(e.target.value) === vs ? null : vs })}>
-              {teams.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                  {t.id === ownTeam ? " (yours)" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+    <div className="car-page">
+      <Stage
+        {...head}
+        color={team.color}
+        tall
+        art={<CarLight data={picture} onPick={select} label={`Car ${car} of ${team.name}${area ? `, ${areaInfo(area).label.toLowerCase()} picked` : ""}. The buttons under the picture hold its parts and their values.`} />}
+        reads={<LensLegend lens={lens} info={lensInfo} />}
+      >
+        <div className="car-choice no-print">
+          <select aria-label="Constructor" className="field display" value={teamId} onChange={(e) => set({ team: e.target.value, vs: Number(e.target.value) === vs ? null : vs })}>
+            {teams.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+                {t.id === ownTeam ? " (yours)" : ""}
+              </option>
+            ))}
+          </select>
           <Segmented label="Car" value={String(car)} options={[{ id: "1", label: "Car 1" }, { id: "2", label: "Car 2" }]} onChange={(v) => set({ car: v })} />
-          <label className="flex items-center gap-2 text-xs text-fg-3">
-            against
-            <select className="field field-sm w-36" value={vs ?? ""} onChange={(e) => set({ vs: e.target.value || null })}>
-              <option value="">the field</option>
-              {teams
-                .filter((t) => t.id !== teamId)
-                .map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
+          <Segmented label="View of the car" value={view} options={VIEWS} onChange={(v) => set({ view: v === "bodywork" ? null : v })} />
+          <label className="flex items-center gap-2 text-xs text-fg-2">
+            Colour
+            <select className="field field-sm w-44" value={lens} onChange={(e) => colourBy(e.target.value)}>
+              <option value="livery">the livery</option>
+              <option value="condition">condition of the parts</option>
+              <optgroup label="Rank in the field">
+                {statsHere.map((s) => (
+                  <option key={s} value={s}>
+                    {STAT_INFO[s]?.label ?? s}
                   </option>
                 ))}
+              </optgroup>
             </select>
           </label>
-          <div className="ml-auto flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-xs text-fg-3">
-              Colour
-              <select className="field field-sm w-40" value={lens} onChange={(e) => colourBy(e.target.value)}>
-                <option value="livery">the livery</option>
-                <option value="condition">condition of the parts</option>
-                <optgroup label="Rank in the field">
-                  {statsHere.map((s) => (
-                    <option key={s} value={s}>
-                      {STAT_INFO[s]?.label ?? s}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
-            </label>
-            <Segmented label="View of the car" value={view} options={VIEWS} onChange={(v) => set({ view: v === "bodywork" ? null : v })} />
-          </div>
         </div>
-        <div className="car-bench">
-          <div className="min-w-0">
-            <CarStage base={onDark(team.color)} view={view} selected={area} onSelect={select} tint={tint} values={values} />
-            <div className="car-strip gap-1.5 overflow-x-auto py-2" role="group" aria-label="Part of the car">
-              {AREAS.map((id) => (
-                <button key={id} type="button" aria-pressed={id === area} onClick={() => select(id)} className={clsx("flex h-10 shrink-0 items-center gap-1.5 rounded-sm border px-2.5 text-xs", id === area ? "border-plate bg-plate text-plate-ink" : "border-line-strong text-fg-2")}>
-                  <PartIcon id={id} /> {areaInfo(id).short}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-1 pt-2 text-[11px] leading-4 text-fg-3">
-              <LensLegend lens={lens} info={lensInfo} />
-              <p>The same drawing for every constructor, to the 2022 to 2025 rules. The save holds no shapes.</p>
-            </div>
-          </div>
-          {area ? <Inspector data={data} area={area} stat={stat} team={team} teams={byId} car={car} vs={vs} asOf={asOf} onStat={(s) => set({ stat: s })} onClose={() => set({ part: "none", stat: null })} /> : <WholeCar data={data} cells={cells} team={team} car={car} onSelect={select} />}
-          {isPart(area) && stat && <Meaning info={statInfo(area, stat)} />}
-        </div>
+      </Stage>
+      <div ref={row} className="car-picks" role="group" aria-label="Part of the car" data-scroll>
+        {AREAS.map((id) => (
+          <button key={id} type="button" aria-pressed={id === area} onClick={() => select(id)}>
+            <PartIcon id={id} size={20} />
+            <span className="car-pick-name">{areaInfo(id).short}</span>
+            <span className="num car-pick-value" style={tint?.[id] ? { boxShadow: `inset 0 -3px 0 ${tint[id]}` } : undefined}>{values[id] ?? "Not stored"}</span>
+          </button>
+        ))}
+      </div>
+      <div className="car-desk">
+        {area ? (
+          <Inspector
+            data={data} area={area} stat={stat} team={team} teams={byId} car={car} vs={vs} asOf={asOf} onStat={(s) => set({ stat: s })} onClose={() => set({ part: null, stat: null })}
+            against={
+              <label className="flex items-center gap-2 text-xs text-fg-3">
+                against
+                <select className="field field-sm w-40" value={vs ?? ""} onChange={(e) => set({ vs: e.target.value || null })}>
+                  <option value="">the field</option>
+                  {teams
+                    .filter((t) => t.id !== teamId)
+                    .map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            }
+          />
+        ) : (
+          <WholeCar data={data} cells={cells} team={team} car={car} onSelect={select} />
+        )}
+        {isPart(area) && stat && <Meaning info={statInfo(area, stat)} />}
       </div>
 
-      <Profile cells={cells} area={area} stat={stat} team={team} car={car} onPick={(part, s) => set({ part, stat: s })} />
+      <div className="space-y-10">
+        <Profile cells={cells} area={area} stat={stat} team={team} car={car} onPick={(part, s) => set({ part, stat: s })} />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Development data={data} area={area} stat={stat} team={team} other={vs == null ? null : byId.get(vs)!} asOf={asOf} year={season.year} />
-        <Condition data={data} use={use} limits={limits} team={team} car={car} onPick={(c, part) => set({ car: c, part, stat: null })} />
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Development data={data} area={area} stat={stat} team={team} other={vs == null ? null : byId.get(vs)!} asOf={asOf} year={season.year} />
+          <Condition data={data} use={use} limits={limits} team={team} car={car} onPick={(c, part) => set({ car: c, part, stat: null })} />
+        </div>
+
+        <Panel title="What a save cannot tell about a car" source="More on the values and their sources in the documentation.">
+          <dl className="grid gap-x-8 gap-y-3 pt-1 sm:grid-cols-2 xl:grid-cols-5">
+            {NOT_STORED.map(([k, why]) => (
+              <div key={k}>
+                <dt className="text-[13px] font-semibold">{k}</dt>
+                <dd className="mt-0.5 text-xs leading-5 text-fg-2">{why}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 text-xs text-fg-3">
+            <Link className="link" href="/docs/methodology#car">
+              How the car figures are calculated
+            </Link>{" "}
+            and{" "}
+            <Link className="link" href={`/paddock/development?season=${season.id}`}>
+              design costs and expertise of every constructor
+            </Link>
+          </p>
+        </Panel>
       </div>
-
-      <Panel title="What a save cannot tell about a car" source="More on the values and their sources in the documentation.">
-        <dl className="grid gap-x-8 gap-y-3 pt-1 sm:grid-cols-2 xl:grid-cols-5">
-          {NOT_STORED.map(([k, why]) => (
-            <div key={k}>
-              <dt className="text-[13px] font-semibold">{k}</dt>
-              <dd className="mt-0.5 text-xs leading-5 text-fg-2">{why}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-3 text-xs text-fg-3">
-          <Link className="link" href="/docs/methodology#car">
-            How the car figures are calculated
-          </Link>{" "}
-          and{" "}
-          <Link className="link" href={`/paddock/development?season=${season.id}`}>
-            design costs and expertise of every constructor
-          </Link>
-        </p>
-      </Panel>
     </div>
   );
 }
 
 function LensLegend({ lens, info }: { lens: string; info?: StatInfo }) {
-  if (lens === "livery") return <p>Select a part on the car. Parts under the cover appear in the cutaway.</p>;
+  const same = "The same drawing for every constructor, to the 2022 to 2025 rules: the save holds no shapes.";
+  if (lens === "livery") return <>Press a part to see its values. {same}</>;
   const ranked = lens === "condition" || (info && canRank(info));
   const steps = Array.from({ length: 9 }, (_, i) => (lens === "condition" ? conditionColor(i / 8) : ranked ? rampColor(i / 8) : plainColor(i / 8)));
   return (
-    <p className="flex items-center gap-2">
-      <span>{lens === "condition" ? "Worn out" : ranked ? "Last of the field" : "Lowest of the field"}</span>
-      <span aria-hidden className="flex h-2.5 w-28">
-        {steps.map((c) => (
-          <span key={c} className="flex-1" style={{ background: c }} />
-        ))}
+    <>
+      <span className="mb-1 flex items-center justify-end gap-2 text-fg-2 max-md:justify-start">
+        <span>{lens === "condition" ? "Worn out" : ranked ? "Last of the field" : "Lowest of the field"}</span>
+        <span aria-hidden className="flex h-2.5 w-28">
+          {steps.map((c) => (
+            <span key={c} className="flex-1" style={{ background: c }} />
+          ))}
+        </span>
+        <span>{lens === "condition" ? "As new" : ranked ? "First" : "Highest"}</span>
       </span>
-      <span>{lens === "condition" ? "As new" : ranked ? "First" : "Highest"}</span>
-      {info && !ranked && <span>{DIRECTION_LABEL[info.direction]}</span>}
-    </p>
+      {info && !ranked && `${DIRECTION_LABEL[info.direction]}. `}
+      {same}
+    </>
   );
 }
 
-function Inspector({ data, area, stat, team, teams, car, vs, asOf, onStat, onClose }: { data: CarData; area: CarArea; stat: string | null; team: Team; teams: Map<number, Team>; car: number; vs: number | null; asOf: string | null; onStat: (s: string) => void; onClose: () => void }) {
+function Inspector({ data, area, stat, team, teams, car, vs, asOf, against, onStat, onClose }: { data: CarData; area: CarArea; stat: string | null; team: Team; teams: Map<number, Team>; car: number; vs: number | null; asOf: string | null; against: ReactNode; onStat: (s: string) => void; onClose: () => void }) {
   const about = areaInfo(area);
   const part = isPart(area) ? area : null;
   const fit = part && fitOf(data, team.id, car, part);
@@ -263,13 +285,10 @@ function Inspector({ data, area, stat, team, teams, car, vs, asOf, onStat, onClo
   const age = design?.completed && asOf && !bought ? Math.round((Date.parse(asOf) - Date.parse(design.completed)) / 86_400_000) : null;
   return (
     <aside className="inspector" aria-label={`${about.label}, details`}>
-      <div className="flex items-start gap-3 border-b border-line-strong pb-3">
-        <span className="grid size-9 shrink-0 place-items-center bg-plate text-plate-ink">
-          <PartIcon id={area} size={22} />
-        </span>
+      <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="display text-[22px] leading-6">{about.label}</h2>
-          <p className="mt-1 text-xs leading-[18px] text-fg-2">{about.does}</p>
+          <h2 className="display car-title">{about.label}</h2>
+          <p className="mt-2 max-w-[44rem] text-[13px] leading-5 text-fg-2">{about.does}</p>
         </div>
         <button type="button" className="icon-btn shrink-0" aria-label="Let go of the part" title="Let go of the part" onClick={onClose}>
           <X className="size-4" />
@@ -278,15 +297,18 @@ function Inspector({ data, area, stat, team, teams, car, vs, asOf, onStat, onClo
 
       {design ? (
         <>
-          <dl className="num grid grid-cols-3 gap-x-3 border-b border-line py-2.5 text-[13px]">
+          <dl className="car-facts">
             <Fact label={bought ? "Supplier design" : "Design"} value={`No. ${design.number}`} note={design.completed && !bought ? `finished ${fmtDate(design.completed)}` : undefined} />
             <Fact label="Condition" value={fit?.condition == null ? "—" : `${fmtNumber(fit.condition * 100)} %`} note={fit?.fault ? `${fit.fault} fault` : "no fault stored"} warn={!!fit?.fault} />
             <Fact label={bought ? "Season" : "Finished"} value={bought ? "Fixed" : age == null ? "—" : `${age} days ago`} note={bought ? "not developed" : waiting.length ? `${waiting.length} newer not on this car` : "newest design"} warn={waiting.length > 0} />
           </dl>
-          <div className="flex items-center justify-between gap-2 pb-1 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-strong pb-2">
             <OriginTag origin="game" />
-            <span className="flex items-center gap-1.5 text-[11px] text-fg-3">
-              <OriginTag origin="calculated" /> change, rank
+            <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              {against}
+              <span className="flex items-center gap-1.5 text-[11px] text-fg-3">
+                <OriginTag origin="calculated" /> change, rank
+              </span>
             </span>
           </div>
           <ul className="stat-list">
@@ -296,8 +318,7 @@ function Inspector({ data, area, stat, team, teams, car, vs, asOf, onStat, onClo
               const field = fieldOf(data, car, part!, s);
               const standing = fieldStanding(field, team.id);
               const prev = refs?.previous ? designChange(design, refs.previous, s) : null;
-              const against = rival ? designChange(design, rival, s) : null;
-              const change = vs != null ? against : prev;
+              const change = vs != null ? (rival ? designChange(design, rival, s) : null) : prev;
               const on = s === stat;
               return (
                 <li key={s}>
@@ -336,12 +357,10 @@ function Inspector({ data, area, stat, team, teams, car, vs, asOf, onStat, onClo
 /** Nothing is picked: every part of the car in one list, with its condition and its best placed value. */
 function WholeCar({ data, cells, team, car, onSelect }: { data: CarData; cells: { part: GamePart; info: StatInfo; standing: FieldStanding | null }[]; team: Team; car: number; onSelect: (id: CarArea) => void }) {
   return (
-    <aside className="inspector" aria-label="The whole car, details">
-      <div className="border-b border-line-strong pb-3">
-        <h2 className="display text-[22px] leading-6">Car {car} of {team.name}</h2>
-        <p className="mt-1 text-xs leading-[18px] text-fg-2">Nothing is picked. Select a part here or on the drawing; a second press lets it go.</p>
-      </div>
-      <ul className="stat-list">
+    <aside className="inspector is-whole" aria-label="The whole car, details">
+      <h2 className="display car-title">Car {car} of {team.name}</h2>
+      <p className="mt-2 text-[13px] leading-5 text-fg-2">Every part with its best placed value in the field. Press one to open it; a second press lets it go.</p>
+      <ul className="whole-list">
         {GAME_PARTS.map((p) => {
           const fit = fitOf(data, team.id, car, p);
           const design = designOn(data, team.id, car, p);
@@ -368,8 +387,8 @@ function WholeCar({ data, cells, team, car, onSelect }: { data: CarData; cells: 
 function Fact({ label, value, note, warn }: { label: string; value: string; note?: string; warn?: boolean }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] text-fg-3">{label}</dt>
-      <dd className="text-[15px] font-semibold leading-5">{value}</dd>
+      <dt className="text-[12px] text-fg-2">{label}</dt>
+      <dd className="car-fact">{value}</dd>
       {note && <dd className={clsx("text-[11px] leading-4", warn ? "text-warn" : "text-fg-3")}>{note}</dd>}
     </div>
   );
@@ -380,7 +399,7 @@ function Meaning({ info }: { info: StatInfo }) {
   return (
     <section className="meaning" aria-live="polite">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="display text-[17px] font-bold">{info.label}</h3>
+        <h3 className="display text-[20px] font-bold leading-6">{info.label}</h3>
         <p className="text-xs text-fg-3">
           {DIRECTION_LABEL[info.direction]}
           {info.feeds.length > 0 && `. In the game it feeds ${info.feeds.join(" and ").toLowerCase()}; how strongly is not published`}.
@@ -390,8 +409,8 @@ function Meaning({ info }: { info: StatInfo }) {
         <Layer origin="real">
           {info.real}
           {info.law && (
-            <span className="mt-2 block border-l-2 border-accent pl-2.5">
-              <span className="block text-[17px] leading-6 text-fg">
+            <span className="mt-3 block">
+              <span className="display block text-[22px] leading-7 text-fg">
                 {info.law.formula.split("_").map((x, i) => (i ? <sub key={i}>{x}</sub> : x))}
               </span>
               <span className="block text-xs">{info.law.where}</span>

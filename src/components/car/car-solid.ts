@@ -74,10 +74,10 @@ export function carSolid(): Solid {
       return [x, wide(x) * signed(Math.cos(a), p), (t + b) / 2 + ((t - b) / 2) * signed(Math.sin(a), p)];
     }, true);
   /** A rod through places, round or flattened like a wing along the car. */
-  const rod = (path: V[], r: number, material: number, flat = 1, m = 10) => {
+  const rod = (path: V[], r: number, material: number, flat = 1, m = 8) => {
     const run = path.map((_, i) => i);
     const f = [0, 1, 2].map((k) => through(path.map((p, i) => [run[i], p[k]])));
-    const n = path.length > 2 ? path.length * 8 : 1;
+    const n = path.length > 2 ? path.length * 5 : 1;
     sheet(n, m, material, (u, v) => {
       const s = u * (path.length - 1);
       const at = (z: number): V => [f[0](z), f[1](z), f[2](z)];
@@ -90,14 +90,14 @@ export function carSolid(): Solid {
     }, true);
   };
   /** Something turned about an axis across the car: a profile of [offset to the side, radius]. */
-  const turned = (cx: number, cy: number, cz: number, profile: [number, number][], material: number, m = 48) => {
+  const turned = (cx: number, cy: number, cz: number, profile: [number, number][], material: number, m = 40) => {
     const f = [through(profile.map((p, i) => [i, p[0]])), through(profile.map((p, i) => [i, p[1]]))];
     const last = profile.length - 1;
-    sheet(last * 4, m, material, (u, v) => { const a = v * Math.PI * 2; const r = f[1](u * last); return [cx + Math.cos(a) * r, cy + f[0](u * last), cz + Math.sin(a) * r]; }, true);
+    sheet(last * 3, m, material, (u, v) => { const a = v * Math.PI * 2; const r = f[1](u * last); return [cx + Math.cos(a) * r, cy + f[0](u * last), cz + Math.sin(a) * r]; }, true);
   };
   /** A blade across the car: leading and trailing edge as [x, z] at every y, with a thickness. */
   const blade = (y0: number, y1: number, n: number, material: number, lead: (y: number) => [number, number], trail: (y: number) => [number, number], thick: number, side: 1 | -1 = 1) =>
-    sheet(n, 14, material, (u, v) => {
+    sheet(n, 12, material, (u, v) => {
       const y = mix(y0, y1, u);
       const a = v * Math.PI * 2;
       const [s, h] = [(1 - Math.cos(a)) / 2, Math.sin(a)];
@@ -112,7 +112,7 @@ export function carSolid(): Solid {
     floor() {
       const wide = through([[398, 84], [406, 110], [420, 126], [440, 138], [470, 155], [510, 160], [806, 160], [834, 153], [852, 131], [868, 111], [940, 108], [1016, 105]]);
       const low = through([[398, 14], [414, 7], [846, 7], [884, 8], [1016, 44]]);
-      loft(398, 1016, 90, 40, CARBON, wide, (x) => low(x) + through([[398, 14], [420, 7], [1016, 7]])(x), low, () => 9);
+      loft(398, 1016, 64, 28, CARBON, wide, (x) => low(x) + through([[398, 14], [420, 7], [1016, 7]])(x), low, () => 9);
       both((s) => {
         // The rolled edge, the fences at the inlet and the strakes of the diffuser.
         sheet(30, 5, CARBON, (u, v) => { const x = mix(500, 846, u); return [x, s * (wide(x) - 1 + v * 3), 13 + v * 15 * Math.sin(Math.PI * Math.min(1, u * 1.08)) ** 0.4]; });
@@ -162,14 +162,14 @@ export function carSolid(): Solid {
       const mainLead = through([[0, 20], [40, 21], [90, 27], [132, 38], [156, 46], [174, 58], [190, 74]]);
       const mainTrail = through([[0, 54], [46, 55], [86, 58], [120, 64], [146, 70], [168, 80], [190, 92]]);
       const lift = through([[0, 24], [70, 20], [130, 13], [190, 12]]);
-      blade(-191, 191, 90, PAINT, (y) => [half(mainLead)(y), half(lift)(y)], (y) => [half(mainTrail)(y), half(lift)(y) + 5], 3.2);
+      blade(-191, 191, 56, PAINT, (y) => [half(mainLead)(y), half(lift)(y)], (y) => [half(mainTrail)(y), half(lift)(y) + 5], 3.2);
       both((s) => {
         for (let i = 0; i < 3; i++) {
           const [a, b, o, p] = [57 + i * 21, 75 + i * 21, 90 + i * 12, 101 + i * 12];
           const lead = through([[18, a], [92, a + 1], [126, mix(a, o, 0.36)], [160, mix(a, o, 0.66)], [191, o]]);
           const trail = through([[18, b], [92, b + 1], [126, mix(b, p, 0.4)], [160, mix(b, p, 0.68)], [191, p]]);
           const rise = through([[18, 1], [80, 0.92], [140, 0.6], [191, 0.36]]);
-          blade(18, 191, 46, i === 1 ? CARBON : PAINT, (y) => [lead(y), lift(y) + 6 + (6 + i * 13) * rise(y)], (y) => [trail(y), lift(y) + 6 + (15 + i * 14) * rise(y)], 2.4, s);
+          blade(18, 191, 30, i === 1 ? CARBON : PAINT, (y) => [lead(y), lift(y) + 6 + (6 + i * 13) * rise(y)], (y) => [trail(y), lift(y) + 6 + (15 + i * 14) * rise(y)], 2.4, s);
         }
         // End plate and its dive plane.
         const top = through([[60, 20], [92, 30], [122, 46], [150, 68]]);
@@ -181,12 +181,12 @@ export function carSolid(): Solid {
       const wide = through([[10, 6], [16, 14], [28, 19], [80, 23], [176, 33], [236, 40], [300, 46], [360, 52], [450, 56], [580, 48], [660, 39], [760, 29], [860, 19], [920, 14], [1004, 5]]);
       const top = through([[10, 54], [18, 62], [44, 70], [120, 85], [200, 101], [290, 116], [372, 124], [488, 120], [600, 116], [720, 110], [860, 103], [1004, 94]]);
       const low = through([[10, 50], [18, 45], [44, 45], [120, 52], [200, 57], [300, 56], [396, 40], [440, 30], [780, 30], [860, 54], [940, 76], [1004, 84]]);
-      loft(10, 1004, 120, 48, PAINT, wide, top, low, through([[10, 2], [120, 2.5], [300, 3], [480, 3.2], [700, 2.6], [1004, 2]]));
+      loft(10, 1004, 100, 40, PAINT, wide, top, low, through([[10, 2], [120, 2.5], [300, 3], [480, 3.2], [700, 2.6], [1004, 2]]));
       // Airbox and engine cover, and the fin on it.
       const spine = through([[496, 20], [520, 22], [560, 25], [640, 33], [740, 27], [860, 15], [1000, 4]]);
       const back = through([[496, 178], [512, 187], [536, 189], [556, 187], [604, 170], [700, 144], [820, 118], [920, 105], [1000, 97]]);
       const foot = through([[496, 140], [512, 118], [560, 96], [1000, 84]]);
-      loft(496, 1000, 60, 36, PAINT, spine, back, foot, () => 2.1);
+      loft(496, 1000, 48, 28, PAINT, spine, back, foot, () => 2.1);
       sheet(40, 3, PAINT, (u, v) => { const x = mix(612, 996, u); return [x, 0, mix(back(x) - 3, Math.max(back(x), through([[612, 170], [646, 178], [976, 124], [996, 98]])(x)), v)]; });
       sheet(4, 28, VOID, (u, v) => { const a = v * Math.PI * 2; return [495.4 - Math.cos(u * 1.5) * 1.5, 16.5 * u * Math.cos(a), 160 + 21 * u * Math.sin(a)]; }, true);
       // Mirrors on their stalks.
@@ -209,9 +209,9 @@ export function carSolid(): Solid {
         return [x, s * (y - drawn), (t + b) / 2 + ((t - b) / 2) * k * h];
       };
       both((s) => {
-        sheet(74, 40, PAINT, (u, v) => { const x = mix(430, 884, u); return flank(x, v, 1 - 0.16 * Math.max(0, 1 - u * 60) ** 2, s); }, true);
+        sheet(60, 32, PAINT, (u, v) => { const x = mix(430, 884, u); return flank(x, v, 1 - 0.16 * Math.max(0, 1 - u * 60) ** 2, s); }, true);
         // The inlet: a dark mouth behind a lip.
-        sheet(6, 40, VOID, (u, v) => { const p = flank(430, v, 0.84 * u, s); return [444 - 13.5 * u ** 6, p[1], p[2]]; }, true);
+        sheet(6, 32, VOID, (u, v) => { const p = flank(430, v, 0.84 * u, s); return [444 - 13.5 * u ** 6, p[1], p[2]]; }, true);
       });
     },
     cockpit() {
@@ -223,9 +223,9 @@ export function carSolid(): Solid {
       rod([[512, 30, 132], [500, 33, 153], [450, 37.5, 163], [412, 28, 163], [396, 0, 161], [412, -28, 163], [450, -37.5, 163], [500, -33, 153], [512, -30, 132]], 4.2, CARBON, 1.25, 14);
     },
     rear_wing() {
-      blade(-92, 92, 40, PAINT, () => [1040, 160], () => [1078, 167], 4);
-      blade(-93, 93, 40, PAINT, () => [1080, 169], () => [1110, 187], 3);
-      blade(-60, 60, 24, CARBON, () => [1002, 82], () => [1036, 93], 3);
+      blade(-92, 92, 16, PAINT, () => [1040, 160], () => [1078, 167], 4);
+      blade(-93, 93, 16, PAINT, () => [1080, 169], () => [1110, 187], 3);
+      blade(-60, 60, 10, CARBON, () => [1002, 82], () => [1036, 93], 3);
       const front = through([[58, 1010], [90, 1020], [130, 1026], [172, 1025], [184, 1032], [191, 1050]]);
       const rear = through([[58, 1034], [70, 1046], [96, 1072], [128, 1110], [160, 1118], [184, 1119], [191, 1112]]);
       const y = through([[58, 56], [84, 63], [112, 84], [140, 97], [170, 100], [191, 95]]);
@@ -236,9 +236,9 @@ export function carSolid(): Solid {
       both((s) => {
         for (const [x, y, w] of [[220, 169.5, 61], [940, 159.5, 81]] as const) {
           const h = w / 2;
-          turned(x, s * y, 72, [[-h + 2, 46], [-h - 1, 52], [-h, 62], [-h + 3, 68.5], [-h + 9, 71.4], [-h * 0.4, 72], [h * 0.4, 72], [h - 9, 71.4], [h - 3, 68.5], [h, 62], [h + 1, 52], [h - 2, 46]], RUBBER, 72);
-          turned(x, s * y, 72, s > 0 ? [[h - 2, 46.5], [h - 3, 42], [h - 7, 30], [h - 9, 12], [h - 6, 7], [h - 5, 0]] : [[-h + 2, 46.5], [-h + 3, 42], [-h + 7, 30], [-h + 9, 12], [-h + 6, 7], [-h + 5, 0]], RIM, 60);
-          turned(x, s * y, 72, s > 0 ? [[-h + 2, 46], [-h + 8, 30], [-h + 8, 0]] : [[h - 2, 46], [h - 8, 30], [h - 8, 0]], CARBON, 40);
+          turned(x, s * y, 72, [[-h + 2, 46], [-h - 1, 52], [-h, 62], [-h + 3, 68.5], [-h + 9, 71.4], [-h * 0.4, 72], [h * 0.4, 72], [h - 9, 71.4], [h - 3, 68.5], [h, 62], [h + 1, 52], [h - 2, 46]], RUBBER, 60);
+          turned(x, s * y, 72, s > 0 ? [[h - 2, 46.5], [h - 3, 42], [h - 7, 30], [h - 9, 12], [h - 6, 7], [h - 5, 0]] : [[-h + 2, 46.5], [-h + 3, 42], [-h + 7, 30], [-h + 9, 12], [-h + 6, 7], [-h + 5, 0]], RIM, 48);
+          turned(x, s * y, 72, s > 0 ? [[-h + 2, 46], [-h + 8, 30], [-h + 8, 0]] : [[h - 2, 46], [h - 8, 30], [h - 8, 0]], CARBON, 30);
         }
         // Over the front wheels.
         sheet(16, 5, CARBON, (u, v) => { const a = mix(0.55, 2.3, u); return [220 + Math.cos(a) * 80, s * (134 + v * 22 * Math.sin(u * 3)), 72 + Math.sin(a) * 80]; });
