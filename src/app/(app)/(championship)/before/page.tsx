@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
-import clsx from "clsx";
+import { Suspense, type CSSProperties } from "react";
 import { BeforeSwitch, ShowChosen } from "@/components/before/before-switch";
 import { RealSwitch } from "@/components/before/real-switch";
 import { FinalTable, PastRacesTable, PastMatrix, PastTotalsTable } from "@/components/before/tables";
-import { PageHeader } from "@/components/layout/page-header";
+import { BeforeLight } from "@/components/stage/before-light";
+import { rootsOf } from "@/components/stage/people";
+import { Stage } from "@/components/stage/stage";
+import "@/components/stage/stage-people.css";
 import { StatTable } from "@/components/tables/stat-table";
 import { FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
@@ -34,7 +36,7 @@ async function Before({ searchParams }: Pick<PageProps<"/before">, "searchParams
   if (!context) {
     return (
       <>
-        <PageHeader title="Before the career" />
+        <Stage title="Before the career" />
         <EmptyState title="No career yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
       </>
     );
@@ -84,37 +86,44 @@ async function Before({ searchParams }: Pick<PageProps<"/before">, "searchParams
   const drivers = lives("drivers", life("drivers", new Map(people.map((d) => [d.id, { v: driverName(d) }])), (id) => `/drivers/${id}?tab=career`));
   const constructors = lives("teams", life("teams", new Map(crews.map((t) => [t.id, { v: t.name, color: t.color }])), (id) => `/teams/${id}?tab=history`));
 
+  const roots = own[0] ? rootsOf(earlier.teams, crews, own[0].year) : null;
+  const seen = [years[0], roots?.first].filter((y): y is number => y != null);
+
   return (
     <>
-      <PageHeader
-        title={<>Before the career <FixtureBadge kind={context.sourceKind} /></>}
-        description={years.length ? `What the save holds from ${years[0]} to ${years.at(-1)}. It never counts into a figure of the career${earlier.real ? "; firsts, ages and lifetime totals know the real races too" : ""}.` : "What the save holds from the time before the first race."}
+      <Stage
+        tall
+        title="Before the career"
+        badge={<FixtureBadge kind={context.sourceKind} />}
+        kicker={seen.length ? `${Math.min(...seen)} to ${own[0] ? own[0].year - 1 : years.at(-1)}` : undefined}
+        description={years.length ? `The save holds ${years[0]} to ${years.at(-1)}. None of it counts into a figure of the career${earlier.real ? "; firsts, ages and lifetime totals know the real races too" : ""}.` : "What the save holds from the time before the first race."}
         meta={[
-          { label: "Seasons", value: years.length || null },
+          { label: "Seasons in the save", value: years.length || null },
           { label: "Races", value: new Set(results.map((r) => r.raceId)).size || null },
           { label: "Results", value: results.length ? results.length.toLocaleString("en-GB") : null },
         ]}
         actions={<><RealSwitch /><BeforeSwitch /></>}
+        art={roots && <BeforeLight data={roots} label={`${roots.of === "wins" ? "Wins" : "Points"} of the constructors in every season from ${roots.first} to the start of the career in ${roots.began}. The tables below hold the same.`} />}
+        reads={roots && (roots.of === "wins" ? `Each layer is a real season (F1DB), ${roots.first} far away, the last one before the career in front. The higher the peak, the more wins; a dot marks the champion.` : "Each layer is a season the save holds, the last one before the career in front. The higher the peak, the more points; a dot marks the champion.")}
       />
       {years.length > 0 && (
-        <nav aria-label="Season" className="past-line"><ShowChosen />
+        <nav aria-label="Season" className="years"><ShowChosen />
           <ol>
             {years.map((y) => {
               const [d, t] = [champion(y, "driver"), champion(y, "constructor")];
               return (
                 <li key={y}>
-                  <Link href={`/before?year=${y}&season=${view}`} aria-current={y === year ? "true" : undefined} scroll={false} className={clsx("past-cell", y === year && "is-on")} style={{ borderTopColor: teamColor(t?.teamColor ?? null) }}>
-                    <b className="display">{y}</b>
+                  <Link href={`/before?year=${y}&season=${view}`} aria-current={y === year ? "true" : undefined} scroll={false} style={{ "--c": teamColor(t?.teamColor ?? null) } as CSSProperties}>
+                    <b>{y}</b>
                     <span>{d?.name ?? "—"}</span>
                     <span>{t?.teamName ?? "—"}</span>
                   </Link>
                 </li>
               );
             })}
-            <li className="past-start"><span>Career begins</span></li>
-            {own.map((s) => (
-              <li key={s.id}>
-                <Link href={`/seasons/${s.id}`} className="past-cell is-career"><b className="display">{s.year}</b><span>Career season</span></Link>
+            {own.map((s, i) => (
+              <li key={s.id} className="is-career">
+                <Link href={`/seasons/${s.id}`}><b>{s.year}</b><span>{i ? "Career season" : "The career begins"}</span></Link>
               </li>
             ))}
           </ol>
@@ -125,9 +134,9 @@ async function Before({ searchParams }: Pick<PageProps<"/before">, "searchParams
           Saves imported before Build 0.1.190 were read without it. Importing the same file once more adds it and changes nothing else.
         </EmptyState>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-14">
           {year != null && (
-            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 gap-y-14 xl:grid-cols-2">
               <FinalTable year={year} of="driver" rows={table("driver")} />
               <FinalTable year={year} of="constructor" rows={table("constructor")} />
             </div>

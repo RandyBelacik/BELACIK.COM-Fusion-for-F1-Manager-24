@@ -1,0 +1,106 @@
+import type { ResultFact } from "@/lib/analytics";
+import type { Earlier } from "@/lib/analytics/earlier";
+
+/**
+ * What the pictures of drivers and constructors are drawn from: short lists of stored results in the order of the races.
+ * Nothing is counted here that a function of `lib/analytics` does not count too.
+ */
+type Colour = string | null;
+type ColourOf = (teamId: number) => Colour;
+type NameOf = (id: number) => string;
+
+const mainOf = (results: readonly ResultFact[]) => results.filter((r) => r.session === "race");
+/** Races in the order they arrive, which is that of the calendar. */
+const orderOf = (main: readonly ResultFact[]) => [...new Set(main.map((r) => r.raceId))];
+const placeOf = (r: ResultFact) => (r.status === "finished" ? r.finishPosition : null);
+/** The last place anybody was classified in: the bottom of a picture. */
+const lastOf = (main: readonly ResultFact[]) => Math.max(20, ...main.map((r) => r.finishPosition ?? 0));
+
+/** `marks`: race, place (0: not classified) and colour of every main race started. */
+export type SpectraData = { races: number; last: number; colors: Colour[]; drivers: { id: number; name: string; short: string; marks: [race: number, place: number, color: number][] }[] };
+export function spectraOf(results: readonly ResultFact[], people: { id: number; name: string; short: string }[], color: ColourOf): SpectraData | null {
+  const main = mainOf(results);
+  const order = new Map(orderOf(main).map((r, i) => [r, i]));
+  const teams = [...new Set(main.map((r) => r.teamId))];
+  const own = Map.groupBy(main.filter((r) => r.status !== "dns"), (r) => r.driverId);
+  const drivers = people.flatMap((d) => (own.has(d.id) ? [{ ...d, marks: own.get(d.id)!.map((r): [number, number, number] => [order.get(r.raceId)!, placeOf(r) ?? 0, teams.indexOf(r.teamId)]) }] : []));
+  return drivers.length ? { races: order.size, last: lastOf(main), colors: teams.map(color), drivers } : null;
+}
+
+export type WheelRay = { race: number; says: string; code: string; place: number | null; /** 1 for a win, 0 for the last place. */ q: number | null; color: Colour };
+export type WheelData = { rays: WheelRay[]; arcs: { year: number; from: number; to: number; place: number | null; champion: boolean }[] };
+/** Every main race one driver started, as a ray of the wheel. */
+export function wheelOf(results: readonly ResultFact[], driverId: number, race: (id: number) => { name: string; code: string }, years: ReadonlyMap<number, number>, finals: ReadonlyMap<number, number | null>, color: ColourOf): WheelData | null {
+  const main = mainOf(results);
+  const own = main.filter((r) => r.driverId === driverId && r.status !== "dns");
+  if (!own.length) return null;
+  const last = lastOf(main);
+  const arcs = [...new Set(own.map((r) => r.seasonId))].map((s) => ({ year: years.get(s) ?? 0, from: own.findIndex((r) => r.seasonId === s), to: own.findLastIndex((r) => r.seasonId === s), place: finals.get(s) ?? null, champion: finals.get(s) === 1 }));
+  return {
+    arcs,
+    rays: own.map((r) => {
+      const p = placeOf(r);
+      const n = race(r.raceId);
+      return { race: r.raceId, code: n.code, place: p, q: p == null ? null : 1 - (p - 1) / (last - 1), color: color(r.teamId), says: `${years.get(r.seasonId) ?? ""} ${n.name}: ${p != null ? `P${p}` : r.status === "dsq" ? "disqualified" : "retired"}${r.gridPosition ? ` from P${r.gridPosition}` : ""}` };
+    }),
+  };
+}
+
+/** `sums`: points after every weekend. `won`: the weekends of a win. */
+export type FieldData = { teams: { id: number; name: string; color: Colour; points: number; sums: number[]; won: number[] }[]; seasons: { year: number; at: number }[] };
+export function fieldOf(results: readonly ResultFact[], teams: { id: number; name: string; color: Colour }[], years: ReadonlyMap<number, number>): FieldData | null {
+  const races = [...new Set(results.map((r) => r.raceId))];
+  const at = new Map(races.map((r, i) => [r, i]));
+  const own = Map.groupBy(results, (r) => r.teamId);
+  const list = teams.flatMap((t) => {
+    const mine = own.get(t.id);
+    if (!mine) return [];
+    const each = races.map(() => 0);
+    for (const r of mine) each[at.get(r.raceId)!] += r.points;
+    let n = 0;
+    return [{ ...t, sums: each.map((p) => Math.round((n += p) * 100) / 100), won: mine.filter((r) => r.session === "race" && r.finishPosition === 1).map((r) => at.get(r.raceId)!), points: Math.round(n * 100) / 100 }];
+  }).sort((a, b) => b.points - a.points);
+  const first = [...new Set(results.map((r) => r.seasonId))].map((s) => ({ year: years.get(s) ?? 0, at: at.get(results.find((r) => r.seasonId === s)!.raceId)! }));
+  return list.some((t) => t.points > 0) ? { teams: list, seasons: first } : null;
+}
+
+/** A car in a race: driver, place (0: not classified) and whether it scored. */
+export type RopeCar = [driver: number, place: number, scored: 0 | 1] | null;
+export type RopeData = { last: number; color: Colour; races: { id: number; name: string; cars: [RopeCar, RopeCar] }[]; seasons: { year: number; at: number }[]; drivers: string[] };
+/** Both cars of a constructor through its races. A driver stays on the same strand as long as both race on; whoever comes in takes the free one. */
+export function ropeOf(results: readonly ResultFact[], teamId: number, name: NameOf, race: NameOf, years: ReadonlyMap<number, number>, color: Colour): RopeData | null {
+  const main = mainOf(results);
+  const own = Map.groupBy(main.filter((r) => r.teamId === teamId && r.status !== "dns"), (r) => r.raceId);
+  if (!own.size) return null;
+  const drivers: number[] = [];
+  const of = (id: number) => { const i = drivers.indexOf(id); return i >= 0 ? i : drivers.push(id) - 1; };
+  let seat: [number | null, number | null] = [null, null];
+  const races = [...own].map(([id, rows]) => {
+    const here = rows.slice(0, 2);
+    const next: [number | null, number | null] = [null, null];
+    for (const r of here) { const k = seat.indexOf(r.driverId); if (k >= 0) next[k] = r.driverId; }
+    for (const r of here) if (!next.includes(r.driverId)) next[next[0] == null ? 0 : 1] = r.driverId;
+    seat = [next[0] ?? seat[0], next[1] ?? seat[1]];
+    const car = (d: number | null): RopeCar => { const r = here.find((x) => x.driverId === d); return r ? [of(r.driverId), placeOf(r) ?? 0, r.points > 0 ? 1 : 0] : null; };
+    return { id, name: race(id), season: here[0].seasonId, cars: [car(next[0]), car(next[1])] as [RopeCar, RopeCar] };
+  });
+  const seasons = [...new Set(races.map((r) => r.season))].map((s) => ({ year: years.get(s) ?? 0, at: races.findIndex((r) => r.season === s) }));
+  return { last: lastOf(main), color, seasons, races: races.map(({ id, name: n, cars }) => ({ id, name: n, cars })), drivers: drivers.map(name) };
+}
+
+/** `push`: how far a race moved the front to the side of the second; `sum`: where the front stands after it. */
+export type DuelRow = { race: number; says: string; push: number };
+export type DuelData = { a: { name: string; color: string }; b: { name: string; color: string }; rows: DuelRow[]; seasons: { year: number; at: number }[] };
+
+/** One constructor before the career: a ring for every season. `n`: what the ring is as wide as; `won`: it was champion. */
+export type RootsData = { of: "wins" | "points"; first: number; began: number; teams: { id: number; name: string; color: Colour; rings: [year: number, n: number, won: 0 | 1][] }[] };
+/** Wins of every season where the real results are known, otherwise the points of the final tables the save holds. */
+export function rootsOf(earlier: ReadonlyMap<number, Earlier>, teams: { id: number; name: string; color: Colour }[], began: number): RootsData | null {
+  const lives = teams.flatMap((t) => { const e = earlier.get(t.id); return e?.seasons.length ? [{ t, seasons: e.seasons }] : []; });
+  const of = lives.some((l) => l.seasons.some((s) => s.real && s.wins != null)) ? "wins" : "points";
+  const list = lives.map(({ t, seasons }) => ({ id: t.id, name: t.name, color: t.color, rings: seasons.flatMap((s): [number, number, 0 | 1][] => (s[of] == null ? [] : [[s.season, s[of], s.place === 1 ? 1 : 0]])) })).filter((t) => t.rings.length);
+  const years = list.flatMap((t) => t.rings.map((r) => r[0]));
+  if (!years.length || !list.some((t) => t.rings.some((r) => r[1] > 0))) return null;
+  const weight = (t: (typeof list)[number]) => t.rings.reduce((a, r) => a + r[1], 0);
+  return { of, first: Math.min(...years), began, teams: list.sort((a, b) => weight(b) - weight(a)) };
+}
