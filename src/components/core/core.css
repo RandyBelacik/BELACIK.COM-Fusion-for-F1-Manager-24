@@ -251,7 +251,7 @@
   .core-legend { display: flex; gap: 1rem; }
   @media (width < 64rem) { .core-legend { display: none; } }
   .core-cars { gap: 0 !important; }
-  .core-cars > button { width: 1.125rem; height: 1.5rem; border-block: 0.5rem solid transparent; background-clip: padding-box; transition: border-width 0.15s var(--ease-move); }
+  .core-cars > button { width: 1.5rem; height: 1.5rem; border-block: 0.5rem solid transparent; background-clip: padding-box; transition: border-width 0.15s var(--ease-move); }
   .core-cars > button:hover, .core-cars > button:focus-visible { border-block-width: 0.25rem; }
   .core-cars > span { margin-left: 0.625rem; color: var(--color-fg-3); }
   .core-legend > span { display: inline-flex; align-items: center; gap: 0.375rem; }

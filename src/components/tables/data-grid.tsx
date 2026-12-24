@@ -403,7 +403,7 @@ export function DataGrid<R>({
                 <tr key={key} aria-selected={actions.length ? on : undefined} data-active={i === active || undefined} style={beamOf(r, i)} className={clsx(rowHref?.(r) && "row-link", rowClass?.(r))}>
                   {actions.length > 0 && (
                     <td className="w-8 pr-0!">
-                      <input type="checkbox" checked={on} onChange={() => toggle(key)} aria-label="Select row" className="block size-3.5 accent-[var(--color-accent)]" />
+                      <label className="-my-1 -ml-1 grid size-6 cursor-pointer place-items-center"><input type="checkbox" checked={on} onChange={() => toggle(key)} aria-label="Select row" className="block size-3.5 accent-[var(--color-accent)]" /></label>
                     </td>
                   )}
                   {visible.map((c) => (

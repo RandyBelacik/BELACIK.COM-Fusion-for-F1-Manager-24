@@ -10,7 +10,7 @@ export default function ShareLayout({ children }: { children: React.ReactNode })
   return (
     <div data-shell="app" className="share-shell">
       <header className="share-bar no-print">
-        <Link href="/" aria-label="BELACIK.COM Fusion, start page"><Wordmark /></Link>
+        <Link href="/"><Wordmark /><span className="sr-only">, start page</span></Link>
         <Link href="/core" className="share-in">Open Fusion</Link>
       </header>
       <main id="main">{children}</main>

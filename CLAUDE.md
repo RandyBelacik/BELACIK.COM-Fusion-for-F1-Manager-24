@@ -43,7 +43,9 @@ Without `DATABASE_URL`, the app and scripts use PGlite in `./.data/pglite` (sing
 ```
 src/app/            (site)/ landing, docs, about; (app)/ core (championship) (analysis) drivers teams car paddock/* data/* settings; (report)/ printable report; api/search
 src/components/     layout/, ui/, tables/, charts/, car/, core/, appearance/, driver/ team/ race/ (one view per tab), explorer/, data/, report/
-src/services/       server-only data access + view models (UI never queries the DB directly)
+src/services/       server-only data access + view models (UI never queries the DB directly); tracks.ts applies the circuits a visitor has named
+src/lib/tracks.ts   circuits by their name (game and mods): outline, place, race, country; an unknown one is a ring, never a guess
+src/lib/share/      cards of a career in a link or a PNG: packed, read strictly, compared (page `app/(share)/share`; no request may carry a card)
 src/lib/analytics/  pure metric functions (single source of truth for definitions)
 src/lib/reference/  real results before the career (F1DB, CC BY 4.0; written by scripts/build-reference.mjs), matched in lib/analytics/real.ts
 src/lib/core/       the Core: graph model, build (rows to graph), layout, shapes, screens/ (what windows show), windows (their places), shell (terminal), pick, place (page to window), findings, notes, show, commands, console
@@ -142,6 +144,10 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
 - One look for pages and Core: `components/core/deck.tsx` (console and windows on every page) and `backdrop.tsx` (the Core behind it) are loaded after the page by `app-shell`; settings `rail` and `behind` in `lib/appearance.ts`.
   `/patterns` and `/compare/seasons` are windows laid out as pages (`core/sheet.tsx`), so a figure is written once, in `lib/core/screens/patterns.ts` or `seasons.ts` with functions of `lib/analytics/patterns.ts` and `seasons.ts`.
   The Elo rating is a model and is labelled so; points of another era compare scales, never "who would have won". Two seasons are compared over the rounds both have run unless asked otherwise.
+- Two against each other are a `Run` (`lib/core/run.ts`): the arena over the Core (`core/arena*`), the duel on it, the front of *Compare* and the posters read the same steps. The race film (`stage/*`, `lib/analytics/race-run.ts`)
+  runs cars at their average pace, along the outline in driving direction (`scripts/build-geo.mjs`), and says so.
+- Posters: data in `lib/core/poster.ts` (`DESIGNS`, `readsOf`), drawing in `core/poster-designs.ts` and `poster-wheel.ts` with `poster-kit.ts`, the studio in `core/poster.tsx`. A new design needs an entry in `DESIGNS`, a case in
+  `poster-draw.ts` and a sentence in `readsOf`; `tests/poster.test.ts` draws all of them in every size.
 - Two saves (`lib/core/versus.ts`, `screens/versus.ts`, `/compare/saves`): matched by name and date, never by id; a race is the same when the finishing order is. A file opened to compare
   stays in the browser: no request may carry it.
 - Sprint qualifying: the save has stages only, so the place is that of the last stage taken part in (`orderFromStages(stages, "sprint")`). Never mix it with qualifying (`stagesOf`), and
