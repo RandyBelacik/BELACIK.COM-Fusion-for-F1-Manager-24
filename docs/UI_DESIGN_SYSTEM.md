@@ -61,6 +61,10 @@ scope, at most three figures, and one sentence that says how the picture is read
 | Light look: the same drawing in ink, multiplied onto bone paper, without glow | It is a page of its own, not the dark one inverted |
 | It opens once (1.5 to 2.6 seconds, one item after the other) and then only lives slowly. Reduced motion and *Motion: Off* show the last frame at once | Motion confirms, then leaves the reader alone |
 | It draws only while it is on the screen, at 30 frames a second after the opening | The page below stays quick |
+| Pointing at a row lights its thing in the picture, and the other way round, wherever both lead to the same page | Picture and table are two views of one set |
+
+Below the opening most pages have one more lit section, which answers the question the page is opened for: every season of a driver as a skyline, the figures of two sides as beams that push against each
+other, money in and out as streams, the fastest pit stop cut into its stages. After that come the tables.
 
 `light.ts` holds the brushes (`tube`, `halo`, `word`, `tint`, `outline`, a small camera), `canvas.tsx` the life of a canvas (size, pointer, opening, bloom, item under
 the pointer, link of an item), `stage.tsx` the frame with the title. One file `<name>-light.tsx` for each picture.
@@ -263,6 +267,7 @@ Shown at the bottom of the application rail and in the site footer.
 | `layout/context-bar`, `ui/EntityPicker`, `analysis/state-picker` | Career and season in view, drivers or constructors to compare, two dates to compare. All write to the address |
 | `tables/stat-table`, `tables/metric-matrix`, `tables/sortable` | Data tables with sticky headers, sortable columns (`aria-sort`), notes under a column header |
 | `tables/DataGrid` | Long browsable lists (drivers, constructors, driver market): toolbar with search, select filters, toggles, result count, column chooser, compact/comfortable rows and CSV export of the rows and columns on screen; the body scrolls inside the panel so the header stays visible; column and density choices persist in localStorage per grid |
+| Beams of `tables/DataGrid` and `StatTable` | The column a table is sorted by is drawn as light behind its rows: from the left edge as far as the share of the largest amount, in the colour of the row, loss orange for amounts below zero. Only for amounts where more is more (`BEAMS`), never for places, dates or names |
 | `tables/ResultsMatrix` | Season results grid, drivers × rounds: outcome tints (winner, second, third, points, classified, retired), bold = pole, italic = fastest lap, superscript = sprint finish in the points; sticky driver column; every cell has a text description for screen readers |
 | `layout/CommandMenu` | Global search (Ctrl/⌘+K or `/`) over pages, seasons, races, drivers and constructors of the workspace (`/api/search`), ARIA combobox with arrow-key navigation; keyboard shortcuts dialog (`?`, `g` + letter) |
 | `charts/ChartFrame`, `charts/round-chart` | Frame with the tools, keyboard cursor and zoom; lines and bars over rounds with end labels and gaps for missing rounds |

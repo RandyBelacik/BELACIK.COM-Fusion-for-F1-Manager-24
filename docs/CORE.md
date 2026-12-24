@@ -225,10 +225,14 @@ its value goes; what lies out of the plane the camera looks at opens into a soft
 - **Guided show** (`lib/core/story.ts`): the career in scenes, each a record or finding with its place in the picture lit. A season shows the first two of its table, in two colours, with their places, points
   and the course of both through the season. `story of <name>` tells one driver or constructor instead. It is told as a film: the panels leave, words stand large on the picture, and each scene
   has a length of its own that can be held, skipped or gone back over.
-- **Duels** (`lib/core/run.ts`, `components/core/reel.ts`): two drivers, constructors or seasons run through the picture against each other, race by race, as two lights with a trail; their
-  points or wins, places and the gap run along, and the camera follows. The title fight of a season stands in the Crown, two whole careers in the Ridge, two seasons in the Collider. The guided show tells every
-  season this way. A window that compares, and every page made of it, has the button *Run it*; as text it is `duel Verstappen Antonelli`, with a year for one season, `duel 2027` for the first
-  two of a table and `duel 2026 2027` for two seasons. The address of a duel can be shared inside the workspace. Reduced motion shows the end of it.
+- **Duels** (`lib/core/run.ts`, `components/core/reel.ts`): two drivers, constructors or seasons run against each other, race by race. The guided show tells every season this way, an answer to
+  `Verstappen vs Norris` and a window that compares two run beside their figures, and *Run it* or `duel Verstappen Antonelli` puts one in front, with a year for one season, `duel 2027` for the first
+  two of a table and `duel 2026 2027` for two seasons. The address of a duel can be shared inside the workspace.
+- **The arena** (`components/core/arena.ts`, `arena-view.tsx`): how a duel is drawn, over the dimmed Core. Two strands of light in the colours of both sides, or of the palette where the two could not be told
+  apart; the distance between them is the lead in points, the threads between have the colour of whoever leads, and where they cross the lead changes hands. An upright light at every round is the points of that
+  weekend, white where one of the two won it. A gold line marks the round that decided the title. The lead that is written is always the difference of the two figures beside it. The strip below holds the
+  lead of every round and jumps to any of them, also by keyboard; *In the Core* takes the arena away and lets the same two run along their own lines in the Core, and so does taking the Core by hand. Lead
+  changes, the decision and the last race pass more slowly. Reduced motion shows the end. With a window over the whole width, as on a phone, the arena waits until the Core is seen again.
 - **Picture and video** are made in the browser from the canvas, with the name of the career, the date and what is open written on
   them. The video needs `MediaRecorder`; the format is the one that the browser offers, MP4 first.
 
