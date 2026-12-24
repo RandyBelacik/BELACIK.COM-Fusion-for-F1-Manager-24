@@ -88,7 +88,7 @@ docs/               thesis-grade documentation
   `tables/DataGrid` (search, filters, column chooser, density, CSV export); global search and shortcuts live
   in `layout/CommandMenu` and read `/api/search` (workspace-scoped `searchIndex()`). Numbers use `.num`
   (tabular figures); mono only for identifiers. Sentence-case labels, short copy; explanations go in `/docs`.
-- Versions: `Build 0.1.N`, N = number of changelog entries (`scripts/build-number.mjs`), shown in the footer. One entry per
+- Release names in `CHANGELOG.md` are plain and professional noun phrases (the owner's wish): they and every entry are shown on `/about`. Versions: `Build 0.1.N`, N = number of changelog entries (`scripts/build-number.mjs`), shown in the footer. One entry per
   change, and the newest `CHANGELOG.md` heading names the resulting build (a test compares them).
 - Thesis context and theory chapters: `MATURITNA_PRACA.md` (Slovak). Keep it in sync with what is implemented.
   Every visible control must work; only real routes in `components/layout/nav.ts`.
@@ -140,7 +140,7 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
   of nodes and record sets (server and import page share it). Everything that can be chosen must be easy to let go.
   A window is a `ScreenDef` in `lib/core/screens` (pure: graph in, blocks out; numbers from `lib/analytics`), named by one line that `readScreen` and `sayScreen`
   turn back and forth; `tests/core-windows.test.ts` builds each one. What stands beside a point at each distance is `lib/core/captions.ts`; what a line being typed means is `sense.ts`
-  (shown through `components/core/seek.ts`). A new page about the career gets a line in `lib/core/place.ts` (a test asks for it) and in `SEASON_PAGES` of `lib/context.ts` when it follows the season. Everyday questions are rules in `meant.ts` (tried last, always said). The canvas is never the only way to something (index, files and console as text).
+  (shown through `components/core/seek.ts`). A new page about the career gets a line in `lib/core/place.ts` (a test asks for it) and in `SEASON_PAGES` of `lib/context.ts` when it follows the season. Everyday questions are rules in `meant.ts` (tried last, always said). The canvas is never the only way to something (index, files and console as text). Shapes are placed on demand (`onDemand` in `layout.ts`; seven of them in `figures.ts`): never read `positions` of all of them in a loop at start. Light, lens and pace live in `lib/core/film.ts`, the length of a scene in `secondsOf` (reading time), other drawings of a chart in `lib/core/drawn.ts` (offered only where the numbers allow it).
 - One look for pages and Core: `components/core/deck.tsx` (console and windows on every page) and `backdrop.tsx` (the Core behind it) are loaded after the page by `app-shell`; settings `rail` and `behind` in `lib/appearance.ts`.
   `/patterns` and `/compare/seasons` are windows laid out as pages (`core/sheet.tsx`), so a figure is written once, in `lib/core/screens/patterns.ts` or `seasons.ts` with functions of `lib/analytics/patterns.ts` and `seasons.ts`.
   The Elo rating is a model and is labelled so; points of another era compare scales, never "who would have won". Two seasons are compared over the rounds both have run unless asked otherwise.

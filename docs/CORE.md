@@ -27,7 +27,7 @@ Two things do not come from the save, and both are open data with their sources 
 
 ## Formations
 
-The same points in seventeen arrangements. In each, position has a meaning; it is written under the name of the formation. The bar at the top, the keys `,` and `.` and the
+The same points in twenty-four arrangements. In each, position has a meaning; it is written under the name of the formation. The bar at the top, the keys `,` and `.` and the
 gallery (`V`, *All*) change between them; the gallery shows each as a small picture of this career with its meaning.
 
 | Formation | Reads |
@@ -48,6 +48,13 @@ gallery (`V`, *All*) change between them; the gallery shows each as a small pict
 | Orbits | Every sun is a constructor, the best scorer in the middle. Its drivers circle it, one turn is the whole career. Whoever changes sides flies across. The rim: race weekends |
 | Hourglass | Above: the place on the grid. Below: the place at the flag, winners at the axis. Around: date. Each line is one race of a driver; one that ends nearer to the axis than it began gained places |
 | Tracks | Every circuit as its outline, with a layer for each race held there, the oldest at the bottom. Along it: the order at the flag, a twenty-second part of the lap for each place. Inside: retirements |
+| Galaxy | Every spiral arm is a constructor, winding outwards from the first day to the last. Across an arm: finishing place, with the winners on its raised edge. In the middle: the present state |
+| Tunnel | Into the depth: date, the first race at the mouth. Around the wall: finishing place, clockwise from the winner at the top. The more points, the further from the wall. The light at the end: the present state |
+| Bloom | Every petal is one driver in one season, the champion first and then in the order of the table. Its length: points. From base to tip: the rounds. On the rib: wins; towards the edge: the later places. The newest season stands in the middle |
+| Aurora | Every curtain is a constructor, the best scorer at the back. From left to right: date. Its rays are as high as the points of the weekend. The dots in it: results, winners at the top |
+| Nova | Every result leaves the middle. Around: date. From top to bottom: constructors, the best scorer on top. The better the place, the further out. The rays: points of a constructor at a weekend |
+| Knot | The career as one cable that is tied into a knot, from the first day to the last. Each strand on its skin is a constructor, hot where it scored. Inside: results, the winners at the core of the cable |
+| Fountain | Every race of a driver is a jet from the middle. Around: date. The better the place, the higher it rises and the further out it lands. On the ground: the results |
 | Archive | One dot for each field of the save, by subject. Pink: read by Fusion. Blue: not read |
 
 The time before the career is a family of its own, with a place outside the shape, because the axis of time begins with the career:
@@ -55,6 +62,8 @@ a tilted orbit around the reactor (clockwise by date, the better place inside), 
 constructors of the cortex, a coil above the helix, points under the ground of the globe at their circuits, a strip below the wall, the roots of the tree, layers under the
 outlines of the tracks, and a place outside the others.
 It is drawn only while it is shown, and never during a replay, the show or a single year.
+
+The seven from *Galaxy* to *Fountain* (`lib/core/figures.ts`) are placed only when one of them is first shown, as are the others outside of the first group (`onDemand` in `lib/core/layout.ts`).
 
 Light adds up, so where many points share one spot each is dimmed by the number of its neighbours; brightness of a crowded
 spot says that there are many records, not how many.
@@ -166,6 +175,22 @@ the graph there and never sent; it is forgotten when the page is closed.
 - The season shown first is the newest that both have raced.
 - Two drawings stand above the page. Lit are the races that the two do not share.
 
+### Other drawings
+
+A chart in a window or on the pages made of windows can be drawn in another way (`lib/core/drawn.ts`, `components/core/drawings.tsx`). Only what fits the meaning of the numbers is offered:
+
+| Drawing | For | Reads |
+|---|---|---|
+| Heat | Several lines | A row for each, brighter where the value is higher or the place better |
+| Small multiples | Several lines | A chart for each on one common scale, the others faint behind it |
+| Ranks | Points | The order by points among those shown; whoever is level shares a place in the figures and stands below the other in the drawing |
+| Stream | Points | All on top of each other; the width of a band is the points. Not for two seasons or two saves of one driver, which are no sum |
+| Shares | Counts, points and money | An area for each, as large as its share |
+| Fan | Bars from nothing | A ray for each, as long as its value |
+| Flow | Grid to finish | A band for each way, as wide as it was often taken; pink gained places, blue lost some, grey stayed or retired |
+
+A value that is missing is a gap in all of them.
+
 ## Choosing
 
 - **Click** opens the file, a second click lets go. **Double click** opens the window of the thing; on nothing it resets the view.
@@ -235,7 +260,10 @@ its value goes; what lies out of the plane the camera looks at opens into a soft
   career, and the panel says so while the picture stands at an earlier date.
 - **Guided show** (`lib/core/story.ts`): the career in scenes, each a record or finding with its place in the picture lit. A season shows the first two of its table, in two colours, with their places, points
   and the course of both through the season. `story of <name>` tells one driver or constructor instead. It is told as a film: the panels leave, words stand large on the picture, and each scene
-  has a length of its own that can be held, skipped or gone back over.
+  has a length of its own that can be held, skipped or gone back over. A scene stands as long as its words take to read, three a second, and at least 9.5 seconds; a title fight takes about a second for each round
+  (`secondsOf` in `components/core/reel.ts`). Every kind of scene has a shape that fits what it says, and a move of the camera of its own. `show shapes` goes through all shapes with their meaning. `/core?show=career` and `?show=shapes` start either.
+- **Light, lens and film** (`lib/core/film.ts`): six lights, three lenses, and for the show also camera, pace, frame and words, kept in the browser. They change colour and perspective, never a position. Under any light but *Plasma* a colour
+  in the picture no longer names a constructor exactly; labels and windows keep theirs. The soft light on the wall behind a scene has the colour of whoever the scene is about and stands for nothing else.
 - **Duels** (`lib/core/run.ts`, `components/core/reel.ts`): two drivers, constructors or seasons run against each other, race by race. The guided show tells every season this way, an answer to
   `Verstappen vs Norris` and a window that compares two run beside their figures, and *Run it* or `duel Verstappen Antonelli` puts one in front, with a year for one season, `duel 2027` for the first
   two of a table and `duel 2026 2027` for two seasons. The address of a duel can be shared inside the workspace.

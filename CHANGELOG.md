@@ -4,52 +4,93 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
-## Light on every page, and a Core to share (Build 0.1.413)
+## Cinematic show, new shapes and chart types (Build 0.1.446)
+
+Added
+- **Galaxy**, a shape of the Core: a spiral arm for every constructor, from the first day of the career at the centre to the last at the rim.
+- **Tunnel**: the career in depth, with the finishing places around the wall.
+- **Bloom**: a petal for every driver of every season, as long as the points scored.
+- **Aurora**: a curtain for every constructor, as high as the points of each weekend.
+- **Nova**: every result leaving the centre, further out for a better place.
+- **Knot**: the career as one tied cable with a strand for every constructor.
+- **Fountain**: every race of a driver as a jet, higher and wider for a better place.
+- Show of all shapes with their meaning, from the gallery or with `show shapes`.
+- Six lights for the Core and the guided show: Plasma, Noir, Ember, Ice, Infrared and Gold.
+- Three lenses: normal, wide and long.
+- Camera of the guided show: directed, calm or bold.
+- Pace of the guided show: calm, normal or brisk, with the time that is left.
+- Frame of the guided show: film, 2.39:1 or the full window.
+- Words of the guided show: all, few or none.
+- Continuous playback of the guided show.
+- Light behind each scene in the colour of the driver or constructor it is about.
+- Links that start the show: `/core?show=career` and `/core?show=shapes`.
+- Heat map for every chart with several lines.
+- Small multiples: a chart for each line on one common scale.
+- Ranking chart: the order by points, race by race.
+- Stream chart: how the points of a season or career are divided over time.
+- Area chart of shares for counts, points and money.
+- Radial chart for rankings.
+- Flow chart from grid to finish.
+- Version history on *About*: the exact changes of every version, opened from the ring, from the list or by link.
+
+Changed
+- Scenes of the guided show last as long as their text takes to read, and title fights run at about one second a round.
+- Every scene of the guided show has a shape and a camera move chosen for its subject.
+- Backgrounds in the guided show are brighter, so that the shape stays visible behind the highlighted records.
+- Larger text in the guided show.
+- Earlier versions have descriptive names, and entries of the previous version are worded more plainly.
+
+Fixed
+- Pages outside the Core stuttered and could stop for over a second: their opening visuals now adapt to the speed of the device.
+- The Core behind the pages delayed their first interaction; it is now prepared while the page is idle.
+- Opening the Core calculated all shapes at once; each is now calculated when it is first shown.
+
+## Data-driven page visuals and shareable Core (Build 0.1.413)
 
 Added
 - **Stages**: every page opens with a picture from edge to edge, painted from its own data, with a sentence that says how it is read; as ink on paper in the light look, as its last frame under reduced motion.
-- Overview: a corridor with a gate for every race in the colour of its winner, and the line of the own team through them.
-- Seasons: the years written along a wall of light, a blade for each round.
-- A season: the championship as a crown, gold from the round that decided it.
-- Calendar: every circuit standing on one wire, the next round in front.
+- Overview: race-by-race corridor in the colours of the winners, with the results of your own team as a line through it.
+- Seasons: opening visual of all years with one mark for every round.
+- Season page: the championship as a ring, with the round that decided the title marked in gold.
+- Calendar: outlines of all circuits in the order of the season, with the next round in front.
 - **A race as a film**: from the lights to the flag in 17 seconds on the outline of its circuit, with the order, the laps, the stored stops and a line to move along. Between grid and finish every car keeps its average pace, and the page says so.
-- Overview: one light through all winners, from race to race and from one name to the next.
+- Overview: sequence of race winners over the whole career.
 - Seasons: how every title was won, the lead of the champion after each round.
 - Calendar: how close the races were, from the closest win to the clearest.
-- Drivers: a wall of spectra, a line for every finish.
-- A driver: a wheel with a ray for every race, the name in its dark middle.
-- Below it every season as a skyline of its races; places won and lost, attributes as columns and the salary in tabs of their own.
-- Constructors: a thread for every race, as long as the points after it.
-- A constructor: two strands, one for each car, through all of its races.
-- Seasons of a constructor with both cars mirrored, designs in its colour, buildings as steps, the balance as a headline.
-- Two drivers or constructors: a front of light that every race pushes to one side, the names in its corners, their figures as beams that push against each other, their finishes mirrored.
-- Compare seasons and saves: two dark suns made of every weekend, joined where the calendars meet; with one season, the empty place of the next beside it.
-- Patterns: the Elo ratings as strands of light.
-- Qualifying: pole as a wire of light, every driver as far off it as the median gap.
-- Every qualifying session hung from a wire by the margin of the first to the second, the closest pole named.
+- Drivers: distribution of finishing places for every driver, one line for each finish.
+- Driver page: career wheel with one ray for every race.
+- Driver page: race profile of every season, and separate tabs for places gained and lost, attributes and salary.
+- Constructors: points accumulated race by race for every constructor.
+- Constructor page: results of both cars over all races.
+- Constructor page: mirrored season profile of both cars, part designs, facility levels and the current balance.
+- Comparison of two drivers or constructors: the balance after every race, opposing bars for each figure and mirrored finishing places.
+- Comparison of seasons and saves: both calendars as facing rings, connected where they share a race weekend.
+- Patterns: course of the Elo ratings as the opening visual.
+- Qualifying: median gap of every driver to pole position.
+- Qualifying: margin between first and second in every session, with the closest pole named.
 - Analysis: the chosen lines themselves are the opening, with one cursor for picture, figures and chart.
-- Reliability: a hall of threads, one for each start, cut and glowing where a car stopped.
-- Before the career: every real season as a layer of light, 1950 far away.
+- Reliability: every start as a line that ends where the car retired.
+- Before the career: all real seasons since 1950 in chronological depth.
 - The title fight of any real season on the same page.
-- Season log: the weekends as a film on a coil.
-- Career states: two dated plates on which only what changed is lit.
-- Contracts and market: a lamp for every contract in the band of the year it ends, as high as the attributes and as strong as the salary.
-- Everyone who is out of contract next, in large type.
-- Finances: a post of light for every constructor and month over dark water.
-- Money that came in and money that went out as two streams, over all constructors and for each.
-- Facilities: every headquarters from the air at night.
-- What every constructor has built, as a skyline of its levels.
-- Pit crews: every usual stop, run in real time.
+- Season log: all race weekends as one continuous film strip.
+- Career states: two dated states with only the changed values highlighted.
+- Contracts and market: every contract by the year it ends, the attributes and the salary.
+- Contracts and market: the next expiring contracts listed first.
+- Finances: balance of every constructor by month.
+- Finances: income and spending as two streams, for all constructors and for each.
+- Facilities: aerial plan of every headquarters.
+- Facilities: building levels of every constructor side by side.
+- Pit crews: the median stop of every crew in real time.
 - The fastest stop of the season at full size, cut into its stages, nine more on the same scale.
-- Car development: the car apart, with a sheet of light for every design in the colour of its age.
-- The season of a car as one band for each part.
+- Car development: exploded view of the car with every design coloured by its age.
+- Car development: timeline of each part over the season.
 - **A solid car** in WebGL on *Car engineering*: body, cutaway and exploded view that can be turned, and parts that are chosen on it.
 - The car painted by the rank of every value, a band for each, with all ranks beside it; pointing at a rank lights it on the car.
-- Import: a reactor of seven rings that light with the steps of the import; a save can be dropped on the picture.
-- Field coverage: every field of the save on a floor of light.
-- Import history as layers, workspaces as a ring for every career, the data explorer as a line for every table of the save.
-- Documentation and *About*: the way of every field to its pages, and every change of this list as a ray.
-- Settings: the accents as rings of light that can be pressed.
+- Import: progress visual with one ring for each of the seven steps, which also accepts a dropped save.
+- Field coverage: map of every field of the save.
+- Opening visuals for the import history, the workspaces and the data explorer.
+- Opening visuals for the documentation (lineage of every field) and *About* (every change of this list).
+- Settings: accent colours chosen directly in the opening visual.
 - **Share my Core**: the live Core as a picture in four formats with up to four figures of the career; turned by hand, any shape, everything lit or only one driver or constructor.
 - Send, save or copy the picture, and a **link that carries the card itself**. Nothing is uploaded.
 - **Beside each other**: a page where a card somebody sent stands beside your own career, after the same number of races or over whole careers.
@@ -89,7 +130,7 @@ Fixed
 Removed
 - Rings and drawings of the pages before, which the stages replace.
 
-## The entire save first, records true to a whole life, and new light (Build 0.1.338)
+## Whole-career analysis and real-world records (Build 0.1.338)
 
 Added
 - **Entire career** of a driver or constructor, as the first tab of their page and as a window: every season, every race, the course of the figures, teammates or drivers, and circuits.
@@ -149,7 +190,7 @@ Fixed
 - The longest streak was given to one driver when several share it.
 - In the link preview the name of the product touched the upper edge.
 
-## Two seasons side by side, patterns, and one look for pages and Core (Build 0.1.286)
+## Season comparison and pattern analysis (Build 0.1.286)
 
 Added
 - **Compare seasons**, as a page and as a window: title race, table, who gained, line-ups and circuits of any two seasons, and every season in one table. A running season is compared over the rounds both have run.
@@ -189,7 +230,7 @@ Fixed
 - Words that name a window lit nothing up while they were typed.
 - On a phone the last shapes of the Core on the landing page could not be reached.
 
-## Sprint qualifying, closer views and two saves side by side (Build 0.1.254)
+## Sprint qualifying and save comparison (Build 0.1.254)
 
 Added
 - **Sprint qualifying** beside qualifying: pace over one lap, teammates, rounds and constructors.
@@ -225,7 +266,7 @@ Fixed
 - On a phone the Core stood too high, and the buttons of the index and the file were announced as open while closed.
 - Long names were cut off on the cards of the Core.
 
-## The Core as the main place (Build 0.1.226)
+## Core workspace: windows and terminal (Build 0.1.226)
 
 Added
 - **Windows over the Core**: 26 of them show what the pages show, from standings and race weekends to finances and contracts, worked out from the same records.
@@ -261,7 +302,7 @@ Changed
 - Globe and vortex are seen from above, as their descriptions say.
 - The guided show uses the new shapes.
 
-## A new save replaces the old one (Build 0.1.196)
+## Import modes for returning careers (Build 0.1.196)
 
 Added
 - Choice on the import page: replace a career, add to its career, or keep as another career.
@@ -276,7 +317,7 @@ Fixed
   first one imported. They are told apart by the races they have run.
 - Importing the older of two such saves failed with an internal error.
 
-## The time before the career (Build 0.1.190)
+## Pre-career history (Build 0.1.190)
 
 Added
 - **Before the career**: a page for every season the save holds from before its first race, with final tables, engine suppliers, races and every
@@ -290,10 +331,10 @@ Added
 Changed
 - An import keeps the seasons before the career apart instead of leaving them out with a warning.
 
-## The Core on every side (Build 0.1.183)
+## Core expansion: live import, globe and guided show (Build 0.1.183)
 
 Added
-- **A save becomes the Core before your eyes**: each table lights up when it has been read, then the career grows by date, with the
+- **Live import into the Core**: each table lights up when it has been read, then the career grows by date, with the
   championship of each day beside it.
 - Globe formation: race weekends as spires at the circuits of the world, joined by the flights between them.
 - Wall formation: every race weekend across, every driver and constructor down, with names and years.
@@ -326,7 +367,7 @@ Fixed
 - Findings named one holder where several share a record; they now say how many are level.
 - *What a point costs* did not say that the season is still running.
 
-## The Core, and a new look (Build 0.1.156)
+## Introduction of the Core and new visual identity (Build 0.1.156)
 
 Added
 - **The Core**: a whole career as one living body of its records, drawn with WebGL 2. Every point is a stored row.
@@ -361,7 +402,7 @@ Fixed
 - Links in dense tables and the definition buttons of the analysis workspace were less than 24 px high.
 - Quiet entries of the rail were too faint to read.
 
-## Car engineering, own charts and a new look (Build 0.1.131)
+## Car engineering and chart customisation (Build 0.1.131)
 
 Added
 - **Car engineering.** A drawing of the car whose parts can be selected, in three views, with every value the save holds
@@ -406,18 +447,18 @@ Fixed
 - Medal chips were olive and brown on the light look.
 - The table against the field on the driver page was cut off at 1440 px.
 
-## README (Build 0.1.99)
+## README restructuring (Build 0.1.99)
 
 Changed
 - README: technology badges, a feature table with the icons of the application, a technology table and one
   place for the screenshots. Badges and icons are files of the repository, so no outside service has to answer.
 
-## Build numbers (Build 0.1.98)
+## Change-based build numbering (Build 0.1.98)
 
 Changed
 - The build number counts changes instead of commits: a release with twelve entries here raises it by twelve.
 
-## Career history, raw data and analysis (Build 0.1.30)
+## Career history, data explorer and field coverage (Build 0.1.30)
 
 Added
 - **Career history.** Every state inside a save is kept with its in-game date, and a career is recognised by the save's
@@ -469,7 +510,7 @@ Fixed
 - Two careers with the same name could be mixed into one.
 - The balance chart started "at the beginning of the career" although the ledger covers the current season only.
 
-## README theme switch and project tooling (Build 0.1.28)
+## Continuous integration and project tooling (Build 0.1.28)
 
 Fixed
 - README: the brand lockup now follows the GitHub theme setting (`#gh-light-mode-only` /
@@ -479,7 +520,7 @@ Added
 - CI workflow (`.github/workflows/ci.yml`): route types (`next typegen`), typecheck, lint and tests on pushes to `main` and pull requests.
 - `.nvmrc` (Node 22) and `.editorconfig`; homepage, repository, issues and author fields in `package.json`.
 
-## Presentation, brand and analysis (Build 0.1.22)
+## Brand assets and extended analysis (Build 0.1.22)
 
 Added
 - Brand assets: the README shows the Fusion for F1 Manager 24 lockup in the variant that matches the
@@ -509,7 +550,7 @@ Removed
 - Superseded design-process files: the three intermediate critic rounds (`docs/design/critic/`, summarised in
   `docs/design/CRITIC_REVIEW.md`), `docs/design/SKILLS.md`, and six screenshots no longer referenced.
 
-## Thesis outline and documentation (Build 0.1.21)
+## Thesis structure and documentation (Build 0.1.21)
 
 Changed
 - `MATURITNA_PRACA.md` follows the approved thesis outline: new theory chapter 1.6 (AI and machine
@@ -520,7 +561,7 @@ Changed
 - README: shorter introduction with links, roadmap, corrected navigation labels and font credits.
 - Project overview, development progress and known limitations aligned with the outline.
 
-## Design revision (Build 0.1.20)
+## Interface redesign (Build 0.1.20)
 
 Process
 - Visual audit of every page against the baseline (`docs/design/VISUAL_AUDIT.md`), five design-team reports
@@ -550,7 +591,7 @@ Changed
   a save contains (including what it does not), current captures of the results grid, classification and
   comparison, GitHub and Instagram links.
 
-## Product design overhaul (Build 0.1.19)
+## Public site and navigation restructuring (Build 0.1.19)
 
 Research
 - Five research and audit reports (UI/UX and landing-page references including Oracle SCM, information
@@ -583,7 +624,7 @@ Added
 Fixed
 - "Designs created" no longer claims to count only the current career.
 
-## Motorsport intelligence (Build 0.1.18)
+## Analysis workspace and season insights (Build 0.1.18)
 
 Research
 - Study of professional motorsport and analytics software (ATLAS, Catapult RaceWatch, Wintax, F1
@@ -609,7 +650,7 @@ Added
 - Recently viewed drivers, constructors, races and seasons in search (kept in this browser only).
 - Methodology page sections for the parameters and the insights; tests for every new calculation.
 
-## Visual elevation (Build 0.1.17)
+## Visual identity and overview redesign (Build 0.1.17)
 
 Added
 - Visual identity: new logo mark (red square with a slanted F), a colour per section (overview,
@@ -637,7 +678,7 @@ Changed
 - One style for inputs and selects (custom chevron, focus ring), a livelier upload area, and a loading
   skeleton shaped like the page.
 
-## Professional release (Build 0.1.16)
+## Global search and data grids (Build 0.1.16)
 
 Added
 - Global search (Ctrl+K, ⌘K or `/`) across pages, seasons, races, drivers and constructors of the
@@ -661,13 +702,13 @@ Changed
 Removed
 - Unused data-access helpers and formatters left over from earlier builds.
 
-## Import fix (Build 0.1.15)
+## Import correction for mid-season transfers (Build 0.1.15)
 
 - A driver who changed teams during a season has one game record per team; imports of such saves
   failed with "Duplicate career record". The unique key now includes the team.
 - Driver practice table shows the season.
 
-## Extended data and Redwood redesign (Builds 0.1.12 – 0.1.14)
+## Extended save data and Paddock section (Builds 0.1.12 – 0.1.14)
 
 - 16 new tables from the save: ratings, contracts, staff, career records, practice, pit stops and
   their stages, pit-stop awards, finances, facilities and car part designs.
@@ -676,17 +717,17 @@ Removed
 - Light theme in the style of Oracle Redwood (palette from Oracle JET 21.1.1), WCAG AA contrast.
 - Maturitná práca text expanded to paper-ready chapters.
 
-## Rebrand (Builds 0.1.10 – 0.1.11)
+## Rebranding to BELACIK.COM Fusion (Builds 0.1.10 – 0.1.11)
 
 - Renamed to BELACIK.COM Fusion, new interface, build numbers in the footer.
 
-## Public multi-user release (Builds 0.1.6 – 0.1.9)
+## Public multi-user platform (Builds 0.1.6 – 0.1.9)
 
 - Mapping verified on a real F1 Manager 24 save (build 1.11.0); points are cross-checked against
   the game's standings on every import.
 - Saves are read in the browser; only extracted data is sent to the server.
 - Private workspaces opened by a secret link, without accounts.
 
-## Foundation (Builds 0.1.1 – 0.1.5)
+## Initial platform (Builds 0.1.1 – 0.1.5)
 
 - Database schema, import pipeline, analytics engine, pages, documentation and Vercel deployment.
