@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { CHANGELOG_URL, INSTAGRAM_URL, REPO_URL, THESIS_URL } from "@/components/site/links";
 import { DocSection } from "@/components/site/prose";
 import "@/components/site/site-art.css";
-import { BuildsLight } from "@/components/stage/builds-light";
+import { Builds } from "@/components/site/builds";
 import { releasesOf, type ChangeKind, type Release } from "@/lib/changelog";
 
 export const metadata: Metadata = {
@@ -33,19 +33,16 @@ function history(): Release[] {
 export default function AboutPage() {
   const version = process.env.NEXT_PUBLIC_BUILD_VERSION || "0.1.dev";
   const releases = history();
-  const count = (kind?: ChangeKind) => releases.reduce((n, r) => n + (kind ? r.kinds.filter((k) => k === kind).length : r.kinds.length), 0);
-  return (
-    <>
-    <header className="site-art is-ring">
-      {releases.length > 1 && <BuildsLight data={releases} label={`${count()} changes of ${releases.length} releases as rays round a ring: ${count("added")} added, ${count("changed")} changed, ${count("fixed")} fixed, ${count("removed")} removed.`} />}
-      <div>
-        <p className="num">Build {version}</p>
-        <h1 className="land-title">About the project</h1>
-        <p className="land-lead">Fusion turns an F1 Manager 24 career save into a relational database and shows what is in it.</p>
-      </div>
-      {releases.length > 1 && <p className="site-reads">Every ray is a change in the changelog, clockwise from the first build to this one, longer in a larger release. <b data-kind="added">Added</b> <b data-kind="changed">Changed</b> <b data-kind="fixed">Fixed</b> <b data-kind="removed">Removed</b></p>}
-    </header>
-    <div className="land-in pb-24">
+  const count = (kind?: ChangeKind) => releases.reduce((n, r) => n + (kind ? r.changes.filter((c) => c.kind === kind).length : r.changes.length), 0);
+  const head = (
+    <div>
+      <p className="num">Build {version}</p>
+      <h1 className="land-title">About the project</h1>
+      <p className="land-lead">Fusion turns an F1 Manager 24 career save into a relational database and shows what is in it.</p>
+    </div>
+  );
+  const page = (
+    <div className="land-in">
       <article className="max-w-5xl">
         <DocSection title="Author and thesis">
           <p>
@@ -61,7 +58,7 @@ export default function AboutPage() {
             <Link href="/docs/methodology" className="link">published definitions</Link>. The application uses Next.js, React, TypeScript, Drizzle ORM, sql.js and ECharts.
           </p>
           <p>
-            This is <span className="num">Build {version}</span>. Releases are listed in the <Out href={CHANGELOG_URL}>changelog</Out>.
+            This is <span className="num">Build {version}</span>. What changed in each version is <a href="#versions" className="link">listed below</a>, from the <Out href={CHANGELOG_URL}>changelog</Out>.
           </p>
         </DocSection>
         <DocSection title="Open data">
@@ -78,6 +75,7 @@ export default function AboutPage() {
         </DocSection>
       </article>
     </div>
-    </>
   );
+  if (!releases.length) return <><header className="site-art is-ring">{head}</header>{page}</>;
+  return <Builds data={releases} head={head} label={`${count()} changes of ${releases.length} versions as rays round a ring: ${count("added")} added, ${count("changed")} changed, ${count("fixed")} fixed, ${count("removed")} removed.`}>{page}</Builds>;
 }
