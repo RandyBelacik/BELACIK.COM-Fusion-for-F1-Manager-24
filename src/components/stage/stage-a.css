@@ -1,0 +1,5 @@
+/* The stages of the championship pages: overview, seasons, one season, calendar. */
+@layer components {
+  /* The years stand under one another, clear of the first gate. */
+  .stage:has(> .corridor-art) .stage-title { max-width: 6.4em; }
+}

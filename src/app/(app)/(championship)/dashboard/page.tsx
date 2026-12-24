@@ -10,11 +10,12 @@ import { TeamCard } from "@/components/dashboard/team-card";
 import { TitleFight } from "@/components/dashboard/title-fight";
 import { Welcome } from "@/components/layout/welcome";
 import { CoreNotes } from "@/components/core/core-notes";
-import { SeasonRing } from "@/components/core/field-figure";
 import { CoreLink } from "@/components/layout/core-link";
-import { PageHeader } from "@/components/layout/page-header";
 import { FactLines, Podium, weekendFacts } from "@/components/race/race-summary";
 import { FieldBars } from "@/components/dashboard/field-bars";
+import { gatesOf } from "@/components/dashboard/gates";
+import { CorridorLight, type CorridorData } from "@/components/stage/corridor-light";
+import { Stage } from "@/components/stage/stage";
 import { EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { SegmentLinks } from "@/components/ui/tabs";
@@ -53,15 +54,20 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   const title = ov.title.drivers;
 
   const left = season.totalRaces - ov.completed.length;
+  const gates = gatesOf(ov, [season]);
   // The newest season of a career has run its last race: the last moment at which a save still holds all of it.
   const over = left === 0 && ov.completed.length > 0 && season.sourceKind !== "dev_fixture" && !all.some((s) => s.sourceId === season.sourceId && s.year > season.year) && ov.qualifying.length > 0;
 
   return (
     <div>
-      <PageHeader
-        title={`${season.year} championship`}
+      <Stage
+        tall
+        title={String(season.year)}
+        kicker="Championship"
         description={!latest ? `${season.totalRaces} rounds scheduled, none run yet` : `After round ${latest.race.round} of ${season.totalRaces}, ${latest.race.name}`}
-        field={<SeasonRing ov={ov} year={season.year} />}
+        color={gates?.gates.at(-1)?.color}
+        art={gates && <CorridorLight data={gates} label={sayGates(gates)} />}
+        reads={gates && readGates(gates)}
         actions={<CoreLink view={view} label="Enter the Core" />}
         meta={[
           { label: "Can still win the title", value: title && title.champion == null && left > 0 ? `${title.alive.size} drivers` : null },
@@ -145,6 +151,13 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   );
 }
 
+const readGates = ({ gates, own }: CorridorData) => `${gates.length > 1 ? "Every race is a gate in the colour of the car that won it, the newest nearest." : "The race is a gate in the colour of the car that won it."}${own && gates.some((g) => g.best != null) ? ` The line through them is the best car of ${own.name}: at the beam it won, on the floor it came last.` : ""}`;
+const sayGates = ({ gates, own }: CorridorData) => {
+  const won = Map.groupBy(gates, (g) => g.winner);
+  const best = gates.filter((g) => g.best != null).sort((a, b) => a.best! - b.best!)[0];
+  return `A corridor of ${gates.length} ${gates.length === 1 ? "race" : "races"}. Won by ${[...won].sort((a, b) => b[1].length - a[1].length).slice(0, 5).map(([who, l]) => `${who} ${l.length}`).join(", ")}.${own && best ? ` Best of ${own.name}: P${best.best}, ${best.name}.` : ""}`;
+};
+
 /** The entire save: every season beside the others, the title that is being fought for now, and who has the most of everything. */
 async function Career({ season, run, view, kind }: { season: SeasonSummary; run: SeasonSummary[]; view: string; kind: "driver" | "constructor" }) {
   const newest = run.at(-1)!;
@@ -159,12 +172,17 @@ async function Career({ season, run, view, kind }: { season: SeasonSummary; run:
     ? drivers.map((d) => ({ id: d.id, name: d.name, short: ov.short.get(d.id) ?? d.lastName, color: d.teamColor, tally: d.tally }))
     : teams.map((t) => ({ id: t.id, name: t.name, short: t.name, color: t.color, tally: t.tally }));
   const races = run.reduce((n, s) => n + s.completedRaces, 0);
+  const gates = gatesOf(ov, run);
   return (
     <div>
-      <PageHeader
+      <Stage
+        tall
         title={`${run[0].year} to ${newest.year}`}
-        description={`The entire career: ${run.length} seasons, ${races} races, up to the ${newest.year} ${latest.race.name}`}
-        field={<SeasonRing ov={ov} year={`${run[0].year} to ${newest.year}`} />}
+        kicker="The entire career"
+        description={`${run.length} seasons up to the ${newest.year} ${latest.race.name}`}
+        color={gates?.gates.at(-1)?.color}
+        art={gates && <CorridorLight data={gates} label={sayGates(gates)} />}
+        reads={gates && readGates(gates)}
         actions={<CoreLink view={view} label="Enter the Core" />}
         meta={[
           { label: "Races", value: races },
