@@ -2,6 +2,7 @@
 
 import { Light, type Art } from "./canvas";
 import { alpha, clamp, halo, mix, out, plain, shine, smooth, tint, word, type Pen } from "./light";
+import { hush } from "./ops";
 import type { DuelData } from "./people";
 
 type Row = { y: number; k: number; x: number };
@@ -67,6 +68,18 @@ function paint(p: Pen, d: DuelData) {
     c.globalAlpha = taken(i) * (p.at < 0 ? 1 : 0.4); c.fillStyle = g;
     c.beginPath(); c.moveTo(cx, l.y); c.lineTo(l.x, l.y); c.lineTo(r.x, r.y); c.lineTo(cx, r.y); c.fill();
   }
+  // Below the last race the light of that ground dies away instead of ending at an edge.
+  const last = row(n - 1);
+  const gone = last.x - cx;
+  if (Math.abs(gone) > 2 && !ink.paper) {
+    const end = last.x + gone * 0.3;
+    const col = gone > 0 ? a : b;
+    const g = c.createLinearGradient(cx, 0, end, 0);
+    g.addColorStop(0, alpha(col, 0)); g.addColorStop(0.74, alpha(col, 0.39)); g.addColorStop(1, alpha(col, 0));
+    c.fillStyle = g;
+    const tail = h * 0.13;
+    for (let y = 0; y < tail; y += 2) { c.globalAlpha = taken(n - 1) * (p.at < 0 ? 1 : 0.4) * (1 - y / tail) ** 2.4; c.fillRect(Math.min(cx, end), last.y + y, Math.abs(end - cx), 2); }
+  }
   // One beam from each side for every race. They meet at the front, and the one that was ahead burns.
   const rows = d.rows.map((_, i) => row(i));
   const beat = grow < 1 || p.at >= 0 ? -9 : (((p.t - 3) * 7) % (n + 40)) - 2;
@@ -127,7 +140,9 @@ function words(p: Pen, d: DuelData) {
     low = r.y;
     const right = d.rows[s.at].push > 0 || !s.at;
     const a = smooth(p.grow * 3 - (s.at / d.rows.length) * 2);
-    const x = r.x + (right ? 1 : -1) * (p.narrow ? 14 : 22);
+    // Clear of the front above and below the word too, where races stand close.
+    const beside = d.rows.map((_, i) => row(i)).filter((q) => Math.abs(q.y - r.y) < 12).map((q) => q.x);
+    const x = right ? Math.max(r.x, ...beside) + (p.narrow ? 14 : 22) : Math.min(r.x, ...beside) - (p.narrow ? 14 : 22);
     word(p, String(s.year), x, r.y - (s.at ? 0 : 6), { face: "sans", weight: 850, size: p.narrow ? 11 : 15, align: right ? "left" : "right", a });
   }
   // How far the front stands from the middle now, at the end of it.
@@ -139,7 +154,11 @@ function words(p: Pen, d: DuelData) {
   const r = row(i);
   const right = sum[i] > 0;
   const size = p.narrow ? 17 : 34;
-  word(p, `+${Math.round(Math.abs(sum[i]) * 10) / 10}`, r.x + (right ? 1 : -1) * (p.narrow ? 12 : 26), r.y - size * 0.3, { face: "sans", weight: 850, size, align: right ? "left" : "right", a: smooth(p.grow * 4 - 3) });
+  // Beside the light at the end of the front, and under the races that lead to it.
+  const [x, y] = [r.x + (right ? 1 : -1) * (p.narrow ? 18 : 44), r.y + size * 0.3];
+  const a = smooth(p.grow * 4 - 3);
+  hush(p, x + (right ? 1 : -1) * size * 0.8, y, size * 3.4, size * 2, a);
+  word(p, `+${Math.round(Math.abs(sum[i]) * 10) / 10}`, x, y, { face: "sans", weight: 850, size, align: right ? "left" : "right", a });
 }
 const hit = (x: number, y: number, _w: number, _h: number, d: DuelData) => {
   let [best, near] = [-1, 10];

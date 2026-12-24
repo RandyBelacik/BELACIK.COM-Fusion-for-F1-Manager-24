@@ -32,8 +32,8 @@ export function Stage({ title, size, kicker, description, meta, actions, badge, 
     <header className={clsx("stage", tall && "is-tall", !art && "is-bare")} style={{ "--slab": color ? teamColor(color) : "var(--color-accent)", "--n": widest(size ?? title), "--words": title.length } as CSSProperties}>
       {art}
       <div className="stage-copy">
-        {kicker && <p className="stage-kicker">{kicker}</p>}
-        <h1 className="stage-title"><span>{title}</span>{badge && <small>{badge}</small>}</h1>
+        {(kicker || badge) && <p className="stage-kicker">{kicker}{badge}</p>}
+        <h1 className="stage-title"><span>{title}</span></h1>
         {description && <p className="stage-text">{description}</p>}
         <Figures items={meta} />
         {children}

@@ -22,9 +22,9 @@ export function Person({ first, name, color, badge, kicker, numbers, foot, art, 
   return (
     <header className={clsx("stage person", tall && "is-tall")} style={{ "--slab": color ? teamColor(color) : "var(--color-accent)", "--long": long } as CSSProperties}>
       {art}
-      <p className="stage-kicker person-kicker">{kicker}</p>
+      <p className="stage-kicker person-kicker">{kicker}{badge}</p>
       <div className="person-eye">
-        <h1 className="person-name">{first && <small>{first} </small>}<span>{name}</span>{badge}</h1>
+        <h1 className="person-name">{first && <small>{first} </small>}<span>{name}</span></h1>
         <Numbers items={numbers} />
       </div>
       <div className="person-foot">

@@ -186,7 +186,9 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
         const b = c.getBoundingClientRect();
         const wide = b.width >= 1024;
         const id = SCENES[Math.max(0, now)].id;
-        r.shift(wide ? (id === "open" ? 0.4 : 0.34) : 0, wide ? 0.02 : id === "open" ? 0.36 : 0.3, wide ? 1 : 0.94);
+        // The name stands free of the outer ring on a narrower screen.
+        const open = id === "open";
+        r.shift(wide ? (open ? (b.width < 1700 ? 0.45 : 0.4) : 0.34) : 0, wide ? 0.02 : open ? 0.36 : 0.3, wide ? (open && b.width < 1700 ? 0.92 : 1) : 0.94);
         marked.covered = [...el.querySelectorAll(`[data-scene="${id}"] [data-cover]`)].map((e) => { const q = e.getBoundingClientRect(); return [q.left - b.left, wide ? q.top - b.top : b.height * 0.5, q.width, q.height]; });
         measure();
         r.wake();

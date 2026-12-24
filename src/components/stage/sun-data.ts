@@ -7,7 +7,7 @@ import { trunk } from "@/lib/core/versus";
 /** A race of a sun: where it stands on the way round, and what every scorer brought home from the weekend. */
 export type SunRace = { name: string; href: string | null; winner: string | null; at: number; rays: { points: number; color: string | null }[] };
 export type Sun = { label: string; note: string | null; under: string | null; races: SunRace[]; /** Places on the way round, races to come included. */ of: number };
-export type SunData = { suns: [Sun | null, Sun | null]; /** Two races that belong together, by their place in the lists. Hot ones went the same way. */ links: { a: number; b: number; hot: boolean; color: string | null }[] };
+export type SunData = { suns: [Sun | null, Sun | null]; /** What stands in a disc that is still empty. */ empty?: string; /** Two races that belong together, by their place in the lists. Hot ones went the same way. */ links: { a: number; b: number; hot: boolean; color: string | null }[] };
 
 const byRace = (c: Core) => once(c, "sun races", () => Map.groupBy(results(c), (r) => r.raceId));
 const winnerOf = (l: CoreResult[]) => l.find((r) => r.session === "race" && classified(r) && r.finishPosition === 1) ?? null;
@@ -19,16 +19,24 @@ function raceOf(c: Core, race: number, at: number): SunRace {
   return { name: c.nodes[race].n, href: c.nodes[race].href ?? null, winner: won ? c.nodes[won.driverId].n : null, at, rays };
 }
 
+function sunOf(c: Core, s: number): { sun: Sun; ids: number[] } {
+  const ran = byRace(c);
+  const all = racesOf(c, s);
+  const ids = all.filter((r) => ran.has(r));
+  const top = standings(c, s)[0];
+  return { ids, sun: { label: yearOf(c, s), note: top ? brief(c, top.key) : null, under: finished(c, s) ? "champion" : "leads", of: Math.max(all.length, ids.length), races: ids.map((r) => raceOf(c, r, all.indexOf(r))) } };
+}
+
+/** The only season of a career, and the place of the next one. */
+export function firstSun(c: Core, s: number): SunData {
+  const label = yearOf(c, s);
+  return { suns: [sunOf(c, s).sun, null], empty: /^\d{4}$/.test(label) ? String(+label + 1) : "", links: [] };
+}
+
 /** Two seasons of one career. A thread joins the two races at one circuit, and is hot where the same driver won again. */
 export function seasonSuns(c: Core, a: number, b: number): SunData {
   const ran = byRace(c);
-  const sun = (s: number): { sun: Sun; ids: number[] } => {
-    const all = racesOf(c, s);
-    const ids = all.filter((r) => ran.has(r));
-    const top = standings(c, s)[0];
-    return { ids, sun: { label: yearOf(c, s), note: top ? brief(c, top.key) : null, under: finished(c, s) ? "champion" : "leads", of: Math.max(all.length, ids.length), races: ids.map((r) => raceOf(c, r, all.indexOf(r))) } };
-  };
-  const [x, y] = [sun(a), sun(b)];
+  const [x, y] = [sunOf(c, a), sunOf(c, b)];
   const links = x.ids.flatMap((r, i) => {
     const j = y.ids.findIndex((q) => circuitOf(c, q) >= 0 && circuitOf(c, q) === circuitOf(c, r));
     if (j < 0) return [];

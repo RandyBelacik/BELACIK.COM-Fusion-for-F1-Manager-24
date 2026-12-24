@@ -43,7 +43,9 @@ function scene(p: Pen, d: RootsData) {
   const n = s.years.length;
   const deep = clamp(n / 26, 0.9, 3);
   const yaw = -0.3 + 0.05 * Math.sin(p.t * 0.11) + p.look[0] * 0.05;
-  const from = (turned: number, pitch: number) => eyeOf({ yaw: turned, pitch, far: 3.6, zoom: p.narrow ? p.w * 0.4 : Math.min(p.w * 0.3, p.h * 0.62), x: p.w * (p.narrow ? 0.47 : 0.665), y: p.h * (p.narrow ? 0.54 : 0.475) });
+  // Few years make a low and near range: it steps aside for the title.
+  const few = p.narrow ? 0 : clamp((12 - n) / 8);
+  const from = (turned: number, pitch: number) => eyeOf({ yaw: turned, pitch, far: 3.6, zoom: p.narrow ? p.w * 0.4 : Math.min(p.w * 0.3, p.h * 0.62) * mix(1, 0.86, few), x: p.w * (p.narrow ? 0.47 : mix(0.665, 0.71, few)), y: p.h * (p.narrow ? 0.54 : 0.475) });
   const eye = from(yaw, 0.4 + p.look[1] * 0.025);
   const z = (i: number) => mix(0.75 - deep, 0.75, n > 1 ? i / (n - 1) : 1);
   // The highest peaks stay below the bar at the top of the page.

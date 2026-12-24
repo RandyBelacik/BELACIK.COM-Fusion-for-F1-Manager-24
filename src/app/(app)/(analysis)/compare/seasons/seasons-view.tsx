@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Waiting } from "@/components/core/wait";
 import { Sheet, useGraph, useOpenPage } from "@/components/core/sheet";
 import { Stage } from "@/components/stage/stage";
-import { seasonSuns } from "@/components/stage/sun-data";
+import { firstSun, seasonSuns } from "@/components/stage/sun-data";
 import { SunLight } from "@/components/stage/sun-light";
 import { ButtonLink, EmptyState, buttonClass } from "@/components/ui/misc";
 import { finished, standings } from "@/lib/core/facts";
@@ -20,8 +20,16 @@ export function SeasonsView({ career, a, b, view }: { career: number; a?: string
   const { core, failed, again } = useGraph(career);
   if (failed) return <><Stage title={TITLE} /><p className="core-sheet-wait">The records could not be read. <button type="button" className={buttonClass("secondary", "sm")} onClick={again}>Try again</button></p></>;
   if (!core) return <><Stage title={TITLE} /><Waiting>Reading the seasons…</Waiting></>;
-  if (seasonsRun(core).length < 2) return <><Stage title={TITLE} /><EmptyState title="One season so far" action={<ButtonLink href="/seasons">Open the season</ButtonLink>}>Two seasons with results are needed. They stand here as soon as a save with a second season is imported.</EmptyState></>;
+  if (seasonsRun(core).length < 2) return <><One core={core} /><EmptyState title="One season so far" action={<ButtonLink href="/seasons">Open the season</ButtonLink>}>Two seasons with results are needed. They stand here as soon as a save with a second season is imported.</EmptyState></>;
   return <Two core={core} a={a} b={b} view={view} />;
+}
+
+/** The season there is, beside the empty place of the next. */
+function One({ core }: { core: Core }) {
+  const sun = useMemo(() => { const s = seasonsRun(core)[0]; return s == null ? null : firstSun(core, s); }, [core]);
+  const s = sun?.suns[0];
+  if (!s) return <Stage title={TITLE} />;
+  return <Stage title={TITLE} kicker={s.label} art={<SunLight data={sun} links label={`The season ${s.label}, ${s.races.length} ${s.races.length === 1 ? "race" : "races"}. The place beside it is empty.`} />} reads="Each ray is a weekend of a driver, as long as its points. The empty disc is the place of the next season." />;
 }
 
 function Two({ core, a, b, view }: { core: Core; a?: string; b?: string; view?: string }) {

@@ -112,7 +112,7 @@ function words(p: Pen, d: SunData) {
   bodies(p).forEach((b, side) => {
     const sun = d.suns[side];
     const a = smooth(p.grow * 2.5 - 0.4);
-    const label = sun?.label ?? (side ? "B" : "A");
+    const label = sun?.label ?? d.empty ?? (side ? "B" : "A");
     word(p, label, b.x, b.y - (sun?.note && b.r >= 50 ? b.r * 0.2 : 0), { face: "sans", weight: 850, size: clamp(b.r * (label.length > 2 ? 0.47 : 0.8), 14, 90), align: "center", a, color: sun ? p.ink.fg : p.ink.mute });
     if (!sun?.note || b.r < 50) return;
     const size = clamp(b.r * 0.155, 11, 16);
