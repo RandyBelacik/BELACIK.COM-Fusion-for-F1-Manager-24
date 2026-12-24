@@ -2,14 +2,14 @@
 @layer components {
   /* The free part of the stage */
   .core-tabs, .core-area { position: absolute; inset-inline: 0.5rem; }
-  .core-tabs { top: 0.5rem; z-index: 4; display: flex; align-items: stretch; height: 2rem; border: 1px solid var(--color-line); background: var(--glass); backdrop-filter: blur(8px); }
-  .core-area { top: 2.75rem; bottom: 8.75rem; z-index: 2; pointer-events: none; }
-  .core-stage:has(.core-tabs) .core-top { top: 3rem; }
+  .core-tabs { top: calc(var(--head, 0rem) + 0.25rem); z-index: 4; display: flex; align-items: stretch; height: 2rem; }
+  .core-area { top: calc(var(--head, 0rem) + 2.5rem); bottom: 8.5rem; z-index: 2; pointer-events: none; }
+  .core-stage:has(.core-tabs) .core-top { top: calc(var(--head) + 2.5rem); }
   .has-windows .core-top, .has-windows .core-float { display: none !important; }
   @media (width >= 64rem) {
     .core-tabs, .core-area { inset-inline: 0.75rem; transition: left 0.24s var(--ease-move), right 0.24s var(--ease-move); }
-    .core-tabs { top: 0.75rem; }
-    .core-area { top: 3.125rem; bottom: 8.75rem; }
+    .core-tabs { top: calc(var(--head, 0rem) + 0.375rem); }
+    .core-area { top: calc(var(--head, 0rem) + 2.75rem); bottom: 8.5rem; }
     .has-left :is(.core-tabs, .core-area) { left: 17rem; }
     .has-right :is(.core-tabs, .core-area) { right: 21.75rem; }
     .core-stage:not(.has-left) .core-side.is-left { translate: calc(-100% - 1rem) 0; opacity: 0; visibility: hidden; }
@@ -17,7 +17,7 @@
     .core-stage:not(.has-left, .has-right, .is-bare) .core-top { inset-inline: 0; }
     .has-left:not(.has-right) .core-top { inset-inline: 17rem 0; }
     .has-right:not(.has-left) .core-top { inset-inline: 0 21.75rem; }
-    .core-stage:has(.core-tabs):not(.has-windows) .core-top { top: 3.25rem; }
+    .core-stage:has(.core-tabs):not(.has-windows) .core-top { top: calc(var(--head) + 2.625rem); }
   }
 
   /* An open terminal takes its height from the windows and the panels, down to a strip. */
@@ -25,12 +25,12 @@
 
   /* Bar */
   .core-tabs > ul { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  .core-tabs li { display: flex; min-width: 0; max-width: 13rem; flex: 0 1 auto; align-items: stretch; border-right: 1px solid var(--color-line); }
+  .core-tabs li { display: flex; min-width: 0; max-width: 13rem; flex: 0 1 auto; align-items: stretch; }
   .core-tabs li > button { color: var(--color-fg-2); font-size: 11.5px; white-space: nowrap; }
   .core-tabs li > button:first-child { overflow: hidden; min-width: 3.5rem; padding-left: 0.75rem; text-overflow: ellipsis; }
   .core-tabs li > button:last-child { display: grid; width: 1.625rem; flex: none; place-items: center; color: var(--color-fg-3); }
   .core-tabs li > button:hover { color: var(--color-accent); }
-  .core-tabs li:has([aria-pressed="true"]) { box-shadow: inset 0 -2px var(--color-accent); background: var(--color-elevated); }
+  .core-tabs li:has([aria-pressed="true"]) { box-shadow: inset 0 -2px var(--color-accent); }
   .core-tabs li > button[aria-pressed="true"] { color: var(--color-fg); font-weight: 700; }
   .core-tabs li[data-low] > button:first-child { color: var(--color-fg-3); font-style: normal; text-decoration: underline dotted; text-underline-offset: 3px; }
   .core-tabs li[data-drag] { opacity: 0.4; }
@@ -44,18 +44,15 @@
   .core-chip:hover { border-color: var(--color-accent); color: var(--color-accent); }
 
   /* Frame */
-  .core-win { position: absolute; display: flex; flex-direction: column; min-width: 0; pointer-events: auto; border: 1px solid var(--color-line-strong); background: color-mix(in oklab, var(--color-bg) 95%, transparent); transition: left 0.22s var(--ease-move), top 0.22s var(--ease-move), width 0.22s var(--ease-move), height 0.22s var(--ease-move); animation: window 0.2s var(--ease-move) both; }
+  .core-win { position: absolute; display: flex; flex-direction: column; min-width: 0; pointer-events: auto; border-top: 2px solid var(--color-line-strong); background: color-mix(in oklab, var(--color-bg) 86%, transparent); backdrop-filter: blur(20px) saturate(1.2); box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-line) 70%, transparent); transition: left 0.22s var(--ease-move), top 0.22s var(--ease-move), width 0.22s var(--ease-move), height 0.22s var(--ease-move); animation: window 0.2s var(--ease-move) both; }
   .core-win.is-held { transition: none; opacity: 0.94; }
-  .core-win.is-front { border-color: color-mix(in oklab, var(--color-accent) 55%, var(--color-line-strong)); }
-  .core-win.is-front::before, .core-win.is-front::after { content: ""; position: absolute; z-index: 1; width: 9px; height: 9px; border: solid var(--color-accent); pointer-events: none; }
-  .core-win.is-front::before { left: -1px; top: -1px; border-width: 2px 0 0 2px; }
-  .core-win.is-front::after { right: -1px; bottom: -1px; border-width: 0 2px 2px 0; }
-  .core-win > header { display: flex; flex: none; align-items: center; gap: 0.625rem; height: 1.875rem; padding-left: 0.625rem; border-bottom: 1px solid var(--color-line); cursor: grab; user-select: none; touch-action: none; }
+  .core-win.is-front { border-color: var(--color-accent); background: color-mix(in oklab, var(--color-bg) 92%, transparent); }
+  .core-win > header { display: flex; flex: none; align-items: center; gap: 0.75rem; height: 2.5rem; padding-left: 0.875rem; cursor: grab; user-select: none; touch-action: none; }
   .core-win.is-held > header { cursor: grabbing; }
   .core-win.is-full > header { cursor: default; }
   .core-win > .core-win-body:focus-visible { outline: 1px solid var(--color-accent); outline-offset: -3px; }
   .core-win > header:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-  .core-win > header h2 { flex: 0 1 auto; overflow: hidden; font-size: 12.5px; font-weight: 700; font-stretch: 112%; color: var(--color-fg); text-overflow: ellipsis; white-space: nowrap; }
+  .core-win > header h2 { flex: 0 1 auto; overflow: hidden; font-size: 16px; font-weight: 850; font-stretch: 120%; letter-spacing: -0.02em; color: var(--color-fg); text-overflow: ellipsis; white-space: nowrap; }
   .core-win > header p { flex: 1 1 0; min-width: 0; overflow: hidden; font-size: 11.5px; color: var(--color-fg-3); text-overflow: ellipsis; white-space: nowrap; }
   .core-win-tools { display: flex; flex: none; margin-left: auto; align-self: stretch; }
   .core-win-run { display: flex; align-items: center; gap: 0.375rem; height: 100%; padding-inline: 0.625rem; font-size: 12px; white-space: nowrap; color: var(--color-accent); }

@@ -258,9 +258,9 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
         aria-label="Search"
         onClick={(e) => e.target === dialog.current && dialog.current?.close()}
         onClose={() => seek(null)}
-        className="search-box mx-auto mt-[12vh] w-[min(640px,calc(100vw-2rem))] rounded-md border border-line bg-panel p-0 text-fg backdrop:bg-black/40"
+        className="search-box mx-auto mt-[11vh] w-[min(46rem,calc(100vw-2rem))] p-0 text-fg"
       >
-        <div className="flex items-center gap-2 border-b border-line px-3">
+        <div className="flex items-center gap-3 border-b border-line px-5">
           <Search className="size-4 shrink-0 text-fg-3" aria-hidden />
           <input
             ref={input}
@@ -271,7 +271,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
             }}
             onKeyDown={onInputKey}
             placeholder="Find anything, or ask: fastest pit stop"
-            className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-fg-3"
+            className="search-line h-[4.25rem] w-full min-w-0 bg-transparent outline-none placeholder:text-fg-3"
             role="combobox"
             aria-expanded="true"
             aria-controls={listId}
@@ -280,10 +280,10 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
           />
           <kbd className="shrink-0 rounded border border-line-strong px-1.5 text-[11px] text-fg-3">Esc</kbd>
         </div>
-        <div id={listId} role="listbox" aria-label="Results" className="max-h-[min(60vh,480px)] overflow-y-auto p-1.5">
+        <div id={listId} role="listbox" aria-label="Results" className="max-h-[min(62vh,36rem)] overflow-y-auto px-2 py-2">
           {groups.map((g, gi) => (
             <div key={g.kind} role="group" aria-label={g.label} className="pb-1">
-              <p className="mono px-2 pb-1 pt-2 text-[11px] text-fg-3">{g.label}</p>
+              <p className="px-3 pb-1 pt-3 text-xs text-fg-3">{g.label}</p>
               {g.items.map((it, ii) => {
                 const i = offsets[gi] + ii;
                 const Icon = it.icon ?? ICON[it.kind];
@@ -295,7 +295,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
                     aria-selected={i === current}
                     onMouseMove={() => i !== current && setActive(i)}
                     onClick={() => choose(it)}
-                    className={clsx("flex cursor-pointer items-center gap-3 rounded px-2 py-2 text-[13px]", i === current && "bg-plate text-plate-ink [&_*]:text-plate-ink")}
+                    className={clsx("search-hit relative flex cursor-pointer items-center gap-3 px-3 py-2.5 text-[14px]", i === current && "is-at")}
                   >
                     <Icon className={clsx("size-4 shrink-0", i === current ? "text-accent" : "text-fg-3")} aria-hidden />
                     <span className="min-w-0 flex-1 truncate font-medium">{it.label}</span>

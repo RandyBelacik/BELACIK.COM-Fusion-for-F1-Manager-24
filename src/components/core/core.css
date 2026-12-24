@@ -28,17 +28,19 @@
 
   .core-stage {
     --glass: color-mix(in oklab, var(--color-bg) 66%, transparent);
+    /* The picture runs under the bar of the application; everything on it starts below this line. */
+    --head: 2.75rem;
     position: relative;
-    margin: -1.25rem -1rem -2.5rem;
-    height: calc(100dvh - 2.75rem);
-    min-height: 26rem;
+    margin: -4rem -1rem -2.5rem;
+    height: 100dvh;
+    min-height: 29rem;
     overflow: hidden;
     background: var(--color-bg);
     font-size: 12px;
     line-height: 1.125rem;
     font-variant-ligatures: none;
   }
-  [data-shell="app"]:has(.fixture-note) .core-stage { height: calc(100dvh - 2.75rem - 1.8125rem); }
+  [data-shell="app"]:has(.fixture-note) .core-stage { height: calc(100dvh - 1.8125rem); }
   @media (width >= 64rem) { .core-stage { margin-inline: -1.5rem; } }
   .core-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
   canvas.core-canvas:first-of-type { cursor: grab; }
@@ -46,12 +48,12 @@
   .core-nogl { position: absolute; inset: 40% 1rem auto; margin: auto; max-width: 24rem; text-align: center; color: var(--color-fg-2); }
 
   /* Formation switch */
-  .core-top { position: absolute; inset: 0.75rem 0 auto; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; pointer-events: none; }
-  .core-forms { display: flex; pointer-events: auto; border: 1px solid var(--color-line-strong); background: var(--glass); backdrop-filter: blur(6px); max-width: calc(100% - 1.5rem); overflow-x: auto; scrollbar-width: none; }
+  .core-top { position: absolute; inset: calc(var(--head) + 0.625rem) 0 auto; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; pointer-events: none; }
+  .core-forms { display: flex; pointer-events: auto; max-width: calc(100% - 1.5rem); overflow-x: auto; scrollbar-width: none; }
   .core-formbar { display: flex; max-width: calc(100% - 1.5rem); pointer-events: auto; }
   .core-formbar > .core-forms { max-width: none; min-width: 0; }
-  .core-formbar > button { display: inline-flex; flex: none; align-items: center; gap: 0.375rem; padding-inline: 0.6875rem; border: 1px solid var(--color-line-strong); border-left: 0; background: var(--glass); backdrop-filter: blur(6px); font-family: var(--font-mono); font-size: 11.5px; color: var(--color-fg); white-space: nowrap; }
-  .core-formbar > button:hover { background: var(--color-elevated); }
+  .core-formbar > button { display: inline-flex; flex: none; align-items: center; gap: 0.375rem; padding-inline: 0.75rem; font-size: 12.5px; font-weight: 600; font-stretch: 110%; color: var(--color-fg); white-space: nowrap; }
+  .core-formbar > button:hover { color: var(--color-accent); }
 
   /* All shapes, drawn from the open career */
   .shape-gallery { width: min(82rem, calc(100vw - 2rem)); max-height: calc(100dvh - 3rem); margin: auto; padding: 0; overflow: auto; border: 1px solid var(--color-line-strong); background: var(--color-bg); color: var(--color-fg); animation: rise 0.18s var(--ease-move) both; }
@@ -72,11 +74,12 @@
   .shape-gallery li button[aria-pressed="true"] b { color: var(--color-accent); }
   .shape-gallery kbd { min-width: 1.125rem; border: 1px solid var(--color-line); text-align: center; font-size: 10.5px; font-weight: 500; color: var(--color-fg-3); }
   .shape-gallery span { font-size: 11.5px; line-height: 1.4; color: var(--color-fg-3); }
-  .core-forms > button { position: relative; padding: 0.4375rem 0.6875rem; font-family: var(--font-mono); font-size: 11.5px; color: var(--color-fg-2); white-space: nowrap; transition: color 0.12s, background-color 0.12s; }
-  .core-forms > button + button { border-left: 1px solid var(--color-line); }
-  .core-forms > button:hover { color: var(--color-fg); background: var(--color-elevated); }
-  .core-forms > button[aria-pressed="true"] { background: var(--color-plate); color: var(--color-plate-ink); font-weight: 700; }
-  .core-reads { max-width: 34rem; margin-inline: 0.75rem; padding: 0.25rem 0.75rem; background: var(--glass); text-align: center; font-size: 11.5px; line-height: 1rem; color: var(--color-fg-3); text-wrap: balance; }
+  .core-forms > button { position: relative; min-height: 2rem; padding: 0.375rem 0.625rem; font-size: 12.5px; font-weight: 600; font-stretch: 110%; color: var(--color-fg-2); text-shadow: 0 0 6px var(--color-bg), 0 0 14px var(--color-bg); white-space: nowrap; transition: color 0.15s; }
+  .core-forms > button::after { content: ""; position: absolute; inset: auto 0.625rem 0.1875rem; height: 2px; background: var(--color-accent); scale: 0 1; transform-origin: 0 0; transition: scale 0.35s var(--ease-stage); }
+  .core-forms > button:hover { color: var(--color-fg); }
+  .core-forms > button[aria-pressed="true"] { color: var(--color-fg); font-weight: 800; }
+  .core-forms > button[aria-pressed="true"]::after { scale: 1 1; }
+  .core-reads { max-width: 34rem; margin-inline: 0.75rem; padding: 0.25rem 0.75rem; text-align: center; font-size: 12px; line-height: 1.0625rem; color: var(--color-fg-2); text-shadow: 0 0 6px var(--color-bg), 0 0 14px var(--color-bg); text-wrap: balance; }
 
   /* What a shape reads as is said when it comes up, then the picture has the room; the tab says it again. */
   .core-reads.is-passing { animation: reads-pass 11s linear both; }
@@ -109,13 +112,13 @@
   .core-styles > button[aria-pressed="true"] { background: var(--color-plate); color: var(--color-plate-ink); font-weight: 700; }
 
   /* Panels */
-  .core-side { position: absolute; z-index: 3; display: flex; flex-direction: column; background: var(--glass); backdrop-filter: blur(18px) saturate(1.25); border: 1px solid var(--color-line); }
-  .core-side > header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 2.125rem; padding: 0 0.75rem; border-bottom: 1px solid var(--color-line); font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: var(--color-fg); }
-  .core-side > header > span:first-child::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 0.5rem; background: var(--color-accent); }
-  .core-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.75rem; }
+  .core-side { position: absolute; z-index: 3; display: flex; flex-direction: column; background: var(--glass); backdrop-filter: blur(18px) saturate(1.25); }
+  .core-side > header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 2.75rem; padding: 0 1rem; font-size: 14px; font-weight: 800; font-stretch: 115%; color: var(--color-fg); }
+  .core-side > header > span:first-child::before { content: ""; display: inline-block; width: 1.25rem; height: 3px; margin-right: 0.625rem; vertical-align: 0.25em; background: var(--color-accent); }
+  .core-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.25rem 1rem 1rem; scrollbar-width: thin; }
   @media (width >= 64rem) {
-    .core-side.is-left { inset: 0.75rem auto 8.75rem 0.75rem; width: 15.75rem; }
-    .core-side.is-right { inset: 0.75rem 0.75rem 8.75rem auto; width: 20.5rem; }
+    .core-side.is-left { inset: var(--head) auto 8.25rem 0; width: 16.25rem; mask: linear-gradient(#000 calc(100% - 1.5rem), transparent); }
+    .core-side.is-right { inset: var(--head) 0 8.25rem auto; width: 21.25rem; mask: linear-gradient(#000 calc(100% - 1.5rem), transparent); }
     .core-side { transition: translate 0.3s var(--ease-move), opacity 0.2s; }
     .is-bare .core-side.is-left { translate: calc(-100% - 1rem) 0; opacity: 0; visibility: hidden; }
     .is-bare .core-side.is-right { translate: calc(100% + 1rem) 0; opacity: 0; visibility: hidden; }
@@ -227,8 +230,9 @@
   .core-lexicon dd { color: var(--color-fg-3); overflow-wrap: anywhere; }
 
   /* Deck: legend, time and console along the lower edge */
-  .core-deck { position: absolute; inset: auto 0.75rem 0.75rem; z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
-  .core-status { display: flex; align-items: center; gap: 0.75rem; min-height: 1.75rem; font-family: var(--font-mono); font-size: 11px; color: var(--color-fg-2); background: color-mix(in oklab, var(--color-bg) 68%, transparent); }
+  .core-deck { position: absolute; inset: auto 1rem 0.375rem; z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+  .core-deck::before { content: ""; position: absolute; inset: -2.5rem -1rem -0.375rem; z-index: -1; background: linear-gradient(transparent, color-mix(in oklab, var(--color-bg) 88%, transparent) 4rem); pointer-events: none; }
+  .core-status { display: flex; align-items: center; gap: 0.75rem; min-height: 1.75rem; font-family: var(--font-mono); font-size: 11px; color: var(--color-fg-2); }
   .core-legend { display: flex; gap: 1rem; }
   @media (width < 64rem) { .core-legend { display: none; } }
   .core-cars { gap: 0 !important; }
@@ -239,7 +243,7 @@
   .core-legend i { width: 7px; height: 7px; }
   /* Over the Core the search stands at the side, so that its hits can be seen lighting up. */
   @media (width >= 64rem) {
-    :root:has(.core-stage) .search-box { margin: 3.5rem 0.75rem auto auto !important; width: 25rem !important; }
+    :root:has(.core-stage) .search-box { margin: 3.25rem 1rem auto auto !important; width: 28rem !important; }
     :root:has(.core-stage) .search-box::backdrop { background: rgb(0 0 0 / 0.12) !important; }
   }
   .core-sees { color: var(--color-fg); white-space: nowrap; }
@@ -248,8 +252,11 @@
   .core-zoom output { min-width: 3.25rem; text-align: center; font-variant-numeric: tabular-nums; color: var(--color-fg); }
   .core-play { display: grid; min-width: 2.5rem; place-items: center; border: 1px solid var(--color-line); background: var(--glass); color: var(--color-fg-2); font-family: var(--font-mono); }
   .core-play:hover { background: var(--color-elevated); color: var(--color-fg); }
+  :is(.core-deck, .deck) .core-play { border-color: transparent; background-color: transparent; }
+  :is(.core-deck, .deck) .core-play:hover { background: color-mix(in oklab, var(--color-fg) 9%, transparent); }
+  :is(.core-deck, .deck) .core-play[aria-pressed="true"], :is(.core-deck, .deck) .core-play[aria-expanded="true"] { box-shadow: inset 0 2px var(--color-accent); color: var(--color-fg); }
   .core-play[aria-pressed="true"], .core-play[aria-expanded="true"] { background: var(--color-plate); color: var(--color-plate-ink); }
-  .core-time { position: relative; height: 3.25rem; flex: 1; min-width: 0; overflow: hidden; border: 1px solid var(--color-line); background: var(--glass); }
+  .core-time { position: relative; height: 3.25rem; flex: 1; min-width: 0; overflow: hidden; border-bottom: 1px solid var(--color-line-strong); }
   .core-time svg { position: absolute; inset: 0.875rem 0 0; width: 100%; height: calc(100% - 0.875rem); }
   .core-time path { fill: var(--fam); }
   .core-year { position: absolute; top: 0; display: flex; align-items: flex-start; min-width: 2.75rem; height: 1.5rem; padding-left: 0.3125rem; border-left: 1px solid var(--color-line-strong); font-family: var(--font-mono); font-size: 10.5px; line-height: 0.9375rem; color: var(--color-fg-3); cursor: pointer; }
@@ -264,10 +271,11 @@
   .core-veil.is-before { inset: 0 auto 0 0; border-left: 0; border-right: 2px solid var(--color-accent); }
   .core-time input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
   .core-time:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 1px; }
-  .core-console { position: relative; display: flex; flex: 1; min-width: 0; align-items: center; border: 1px solid var(--color-line-strong); background: color-mix(in oklab, var(--color-bg) 90%, transparent); font-family: var(--font-mono); }
-  .core-console:focus-within { border-color: var(--color-accent); }
+  .core-console { position: relative; display: flex; flex: 1; min-width: 0; align-items: center; font-family: var(--font-mono); }
+  .core-console::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--color-accent); scale: 0 1; transform-origin: 0 0; transition: scale 0.5s var(--ease-stage); pointer-events: none; }
+  .core-console:focus-within::after { scale: 1 1; }
   .core-prompt { padding: 0 0.25rem 0 0.75rem; font-size: 14px; font-weight: 700; color: var(--color-accent); }
-  .core-console input { width: 100%; height: 2.375rem; background: none; padding: 0 0.75rem 0 0.375rem; font-size: 13px; color: var(--color-fg); caret-color: var(--color-accent); outline: none; }
+  .core-console input { width: 100%; height: 2.75rem; background: none; padding: 0 0.75rem 0 0.375rem; font-size: 14px; color: var(--color-fg); caret-color: var(--color-accent); outline: none; }
   .core-console input::placeholder { color: var(--color-fg-3); }
   @media (pointer: coarse) { .core-console input { font-size: 16px; } }
   .core-options { position: absolute; bottom: calc(100% + 1px); left: -1px; min-width: 20rem; max-width: calc(100% + 2px); border: 1px solid var(--color-line-strong); background: var(--color-bg); padding: 0.25rem 0; }
@@ -323,9 +331,9 @@
   .core-gain { flex: none; font-family: var(--font-mono); font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--color-fg-3); }
   .core-race > li { position: absolute; inset: 0 0 auto; transition: translate 0.45s var(--ease-move); }
   .core-race .core-bar { height: 2px; }
-  .core-float { display: none; max-height: calc(100% - 15rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; position: absolute; z-index: 2; left: 0.75rem; top: 6.5rem; width: 15rem; padding: 0.625rem 0.75rem; background: var(--glass); }
-  .is-bare .core-float { display: block; top: 0.75rem; }
-  @media (width < 64rem) { .core-stage:not([data-sheet]) .core-float { display: block; } .is-bare .core-float { top: 6.5rem; } }
+  .core-float { display: none; max-height: calc(100% - 15rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; position: absolute; z-index: 2; left: 1rem; top: calc(var(--head) + 5.75rem); width: 15rem; padding: 0.625rem 0.75rem; background: var(--glass); }
+  .is-bare .core-float { display: block; top: calc(var(--head) + 0.75rem); }
+  @media (width < 64rem) { .core-stage:not([data-sheet]) .core-float { display: block; } .is-bare .core-float { top: calc(var(--head) + 5.75rem); } }
   .core-tell { display: flex; align-items: center; gap: 0.5rem; padding-inline: 0.75rem; font-size: 11.5px; }
 
   /* Tune */
