@@ -37,3 +37,7 @@
 .people-room .core-seals li > button { padding: 0 0 0.25rem; font-size: 13px; }
 .people-room .core-seals li > button:hover { background: none; }
 .people-room .core-seals li > button[aria-pressed="true"] { box-shadow: 0 2px 0 var(--color-accent); }
+/* The one table of a page that lists everybody: larger, with room between the lines. */
+html:not([data-density="compact"]) .roster { --row: 2.5rem; }
+.roster .table-data:not(.compact) tbody { font-size: 14px; }
+.roster .table-data:not(.compact) .row-main { font-size: 15px; font-weight: 650; }

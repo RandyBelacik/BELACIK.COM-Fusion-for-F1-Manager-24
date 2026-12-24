@@ -16,14 +16,19 @@ const placeOf = (r: ResultFact) => (r.status === "finished" ? r.finishPosition :
 /** The last place anybody was classified in: the bottom of a picture. */
 const lastOf = (main: readonly ResultFact[]) => Math.max(20, ...main.map((r) => r.finishPosition ?? 0));
 
-/** `marks`: race, place (0: not classified) and colour of every main race started. */
+/** The seasons something spans, for the line above a title. */
+export const spanText = (years: Iterable<number>) => { const y = [...years]; const [a, b] = [Math.min(...y), Math.max(...y)]; return !y.length ? "" : a === b ? String(a) : `${a} to ${b}`; };
+
+/** The strongest first. `marks`: race, place (0: not classified) and colour of every main race started. */
 export type SpectraData = { races: number; last: number; colors: Colour[]; drivers: { id: number; name: string; short: string; marks: [race: number, place: number, color: number][] }[] };
 export function spectraOf(results: readonly ResultFact[], people: { id: number; name: string; short: string }[], color: ColourOf): SpectraData | null {
   const main = mainOf(results);
   const order = new Map(orderOf(main).map((r, i) => [r, i]));
   const teams = [...new Set(main.map((r) => r.teamId))];
   const own = Map.groupBy(main.filter((r) => r.status !== "dns"), (r) => r.driverId);
-  const drivers = people.flatMap((d) => (own.has(d.id) ? [{ ...d, marks: own.get(d.id)!.map((r): [number, number, number] => [order.get(r.raceId)!, placeOf(r) ?? 0, teams.indexOf(r.teamId)]) }] : []));
+  const points = new Map<number, number>();
+  for (const r of results) points.set(r.driverId, (points.get(r.driverId) ?? 0) + r.points);
+  const drivers = people.toSorted((a, b) => (points.get(b.id) ?? 0) - (points.get(a.id) ?? 0)).flatMap((d) => (own.has(d.id) ? [{ ...d, marks: own.get(d.id)!.map((r): [number, number, number] => [order.get(r.raceId)!, placeOf(r) ?? 0, teams.indexOf(r.teamId)]) }] : []));
   return drivers.length ? { races: order.size, last: lastOf(main), colors: teams.map(color), drivers } : null;
 }
 
@@ -88,7 +93,7 @@ export function ropeOf(results: readonly ResultFact[], teamId: number, name: Nam
   return { last: lastOf(main), color, seasons, races: races.map(({ id, name: n, cars }) => ({ id, name: n, cars })), drivers: drivers.map(name) };
 }
 
-/** `push`: how far a race moved the front to the side of the second; `sum`: where the front stands after it. */
+/** `push`: how far a race moved the front: above zero when the first of the two was ahead, below when the second was. */
 export type DuelRow = { race: number; says: string; push: number };
 export type DuelData = { a: { name: string; color: string }; b: { name: string; color: string }; rows: DuelRow[]; seasons: { year: number; at: number }[] };
 

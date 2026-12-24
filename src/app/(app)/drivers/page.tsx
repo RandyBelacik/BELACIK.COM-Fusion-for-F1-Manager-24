@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/layout/page-header";
+import { DriversLight } from "@/components/stage/drivers-light";
+import { spanText, spectraOf } from "@/components/stage/people";
+import { Stage } from "@/components/stage/stage";
+import "@/components/stage/stage-people.css";
 import { StatTable } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { countCell, EARLIER_NOTE, reachText, readScope, scopesOf, SPAN, SpanLinks } from "@/components/ui/span-links";
 import { listEarlier } from "@/services/before";
-import { resolveSeason } from "@/services/data";
+import { listTeamsOfSource, loadFacts, resolveSeason } from "@/services/data";
 import { driverDirectory } from "@/services/views";
 
 export const metadata: Metadata = { title: "Drivers" };
@@ -36,17 +39,27 @@ async function Drivers({ searchParams }: { searchParams: PageProps<"/drivers">["
   if (!rows.length) {
     return (
       <>
-        <PageHeader title="Drivers" />
+        <Stage title="Drivers" />
         <EmptyState title="No drivers" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
       </>
     );
   }
   const raced = rows.filter((r) => r.tally.v.starts || r.tally.seasons.length).length;
   const at = (q: { scope?: string | null; career?: string }) => `/drivers?${new URLSearchParams({ ...(season ? { season: view } : {}), ...(q.career ? { career: q.career } : {}), ...(q.scope ? { scope: q.scope } : {}) })}`;
+  // The picture follows the header: the whole career, or the season chosen there. Two careers have no order in common.
+  const chosen = scope === "season" ? season : null;
+  const [facts, teams] = every || !season ? [null, []] : await Promise.all([loadFacts(chosen ? { seasonId: chosen.id } : { sourceId: season.sourceId }), listTeamsOfSource(season.sourceId)]);
+  const colors = new Map(teams.map((t) => [t.id, t.color]));
+  const data = facts && spectraOf(facts.results, rows.map((r) => ({ id: r.id, name: r.name, short: r.lastName })), (t) => colors.get(t) ?? null);
+  const span = spanText(chosen ? [chosen.year] : seasons.filter((s) => every || s.sourceId === season?.sourceId).map((s) => s.year));
   return (
     <>
-      <PageHeader
+      <Stage
+        tall
         title="Drivers"
+        kicker={span}
+        art={data && <DriversLight data={data} label={`Every classified finish of ${data.drivers.length} drivers, ${span}, the strongest first. The table below names their totals.`} view={view} />}
+        reads={data && "Each column is a driver, each line in it a classified finish: the higher, the better, wins at the top. Sparks under the foot are races without a classified finish."}
         description={`${raced} who raced, ${rows.length} in total. ${reachText(scope, season?.year, past?.since, every, past?.real)}.`}
         actions={
           <>
@@ -55,62 +68,64 @@ async function Drivers({ searchParams }: { searchParams: PageProps<"/drivers">["
           </>
         }
       />
-      <StatTable
-        key={`${every ? "all" : season?.sourceId} ${scope}`}
-        id={every ? "drivers-all" : "drivers"}
-        level="primary"
-        noun={["driver", "drivers"]}
-        search="Find a driver, constructor or nationality"
-        pinFirst
-        toggles={[{ column: "starts", label: "Only with starts", defaultOn: raced > 0 }]}
-        source={earlier ? EARLIER_NOTE : undefined}
-        actions={[
-          { label: "Compare", href: `/compare/drivers?season=${view}&ids=`, min: 2, max: 4 },
-          { label: "Open in analysis", href: `/analysis?season=${view}&d=`, max: 4 },
-        ]}
-        columns={[
-          { key: "name", label: "Driver" },
-          { key: "number", label: "No.", format: "int", mute: true, firstDir: "asc", priority: 3 },
-          { key: "team", label: "Last constructor", mute: true, filter: "All constructors", priority: 2 },
-          { key: "nationality", label: "Nationality", mute: true, hidden: true },
-          ...(every ? [{ key: "career", label: "Career", mute: true, filter: "All careers" }] : []),
-          { key: "seasons", label: "Seasons", align: "right", mute: true, hidden: true },
-          ...(scope === "season" ? [] : [{ key: "titles", label: "Titles", format: "int" as const, title: "Finished seasons won" }]),
-          { key: "starts", label: "Starts", format: "int" },
-          { key: "wins", label: "Wins", format: "int" },
-          { key: "podiums", label: "Podiums", format: "int" },
-          { key: "poles", label: "Poles", format: "int", priority: 2, title: "First in qualifying. For finished seasons from the game's own record, used when it counts the same starts" },
-          { key: "laps", label: "Fastest laps", format: "int", priority: 3, hidden: true },
-          { key: "p1", label: "Started P1", format: "int", hidden: true, title: "Grid position 1, stored for every season" },
-          { key: "avg", label: "Average finish", format: "dec1", firstDir: "asc", priority: 2, title: "Classified finishes" },
-          { key: "out", label: "Retired", format: "pct", priority: 3, title: "Share of starts" },
-          { key: "pps", label: "Race points per start", format: "dec1", priority: 3, hidden: every },
-          { key: "points", label: "Points", format: "points", strong: true },
-        ]}
-        rows={rows.map((r) => ({
-          id: r.id,
-          href: `/drivers/${r.id}?season=${view}`,
-          cells: {
-            name: { v: r.name, color: r.teamColor, badge: r.sourceKind === "dev_fixture" ? "Demo" : undefined },
-            number: r.number,
-            team: r.teamName,
-            nationality: r.nationality,
-            career: r.sourceName,
-            seasons: r.seasons.length + r.tally.seasons.length ? { v: r.seasons.length + r.tally.seasons.length, title: [...r.tally.seasons, ...r.seasons].join(", ") } : null,
-            titles: countCell(r.tally, "titles"),
-            starts: countCell(r.tally, "starts"),
-            wins: countCell(r.tally, "wins"),
-            podiums: countCell(r.tally, "podiums"),
-            poles: countCell(r.tally, "poles"),
-            laps: countCell(r.tally, "fastestLaps"),
-            p1: r.stats.startsFromP1,
-            avg: r.stats.avgFinish,
-            out: r.stats.dnfRate,
-            pps: r.stats.pointsPerStart,
-            points: countCell(r.tally, "points"),
-          },
-        }))}
-      />
+      <div className="roster">
+        <StatTable
+          key={`${every ? "all" : season?.sourceId} ${scope}`}
+          id={every ? "drivers-all" : "drivers"}
+          level="primary"
+          noun={["driver", "drivers"]}
+          search="Find a driver, constructor or nationality"
+          pinFirst
+          toggles={[{ column: "starts", label: "Only with starts", defaultOn: raced > 0 }]}
+          source={earlier ? EARLIER_NOTE : undefined}
+          actions={[
+            { label: "Compare", href: `/compare/drivers?season=${view}&ids=`, min: 2, max: 4 },
+            { label: "Open in analysis", href: `/analysis?season=${view}&d=`, max: 4 },
+          ]}
+          columns={[
+            { key: "name", label: "Driver" },
+            { key: "number", label: "No.", format: "int", mute: true, firstDir: "asc", priority: 3 },
+            { key: "team", label: "Last constructor", mute: true, filter: "All constructors", priority: 2 },
+            { key: "nationality", label: "Nationality", mute: true, hidden: true },
+            ...(every ? [{ key: "career", label: "Career", mute: true, filter: "All careers" }] : []),
+            { key: "seasons", label: "Seasons", align: "right", mute: true, hidden: true },
+            ...(scope === "season" ? [] : [{ key: "titles", label: "Titles", format: "int" as const, title: "Finished seasons won" }]),
+            { key: "starts", label: "Starts", format: "int" },
+            { key: "wins", label: "Wins", format: "int" },
+            { key: "podiums", label: "Podiums", format: "int" },
+            { key: "poles", label: "Poles", format: "int", priority: 2, title: "First in qualifying. For finished seasons from the game's own record, used when it counts the same starts" },
+            { key: "laps", label: "Fastest laps", format: "int", priority: 3, hidden: true },
+            { key: "p1", label: "Started P1", format: "int", hidden: true, title: "Grid position 1, stored for every season" },
+            { key: "avg", label: "Average finish", format: "dec1", firstDir: "asc", priority: 2, title: "Classified finishes" },
+            { key: "out", label: "Retired", format: "pct", priority: 3, title: "Share of starts" },
+            { key: "pps", label: "Race points per start", format: "dec1", priority: 3, hidden: every },
+            { key: "points", label: "Points", format: "points", strong: true },
+          ]}
+          rows={rows.map((r) => ({
+            id: r.id,
+            href: `/drivers/${r.id}?season=${view}`,
+            cells: {
+              name: { v: r.name, color: r.teamColor, badge: r.sourceKind === "dev_fixture" ? "Demo" : undefined },
+              number: r.number,
+              team: r.teamName,
+              nationality: r.nationality,
+              career: r.sourceName,
+              seasons: r.seasons.length + r.tally.seasons.length ? { v: r.seasons.length + r.tally.seasons.length, title: [...r.tally.seasons, ...r.seasons].join(", ") } : null,
+              titles: countCell(r.tally, "titles"),
+              starts: countCell(r.tally, "starts"),
+              wins: countCell(r.tally, "wins"),
+              podiums: countCell(r.tally, "podiums"),
+              poles: countCell(r.tally, "poles"),
+              laps: countCell(r.tally, "fastestLaps"),
+              p1: r.stats.startsFromP1,
+              avg: r.stats.avgFinish,
+              out: r.stats.dnfRate,
+              pps: r.stats.pointsPerStart,
+              points: countCell(r.tally, "points"),
+            },
+          }))}
+        />
+      </div>
     </>
   );
 }
