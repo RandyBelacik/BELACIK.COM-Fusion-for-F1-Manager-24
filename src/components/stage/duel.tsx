@@ -16,7 +16,7 @@ export function Duel({ a, b, unit, kicker, art, reads, actions }: { a: DuelSide;
     </span>
   );
   return (
-    <header className="stage is-tall duel" style={{ "--long": long } as CSSProperties}>
+    <header className="stage is-tall duel" style={{ "--long": long, "--digits": Math.max(a.score.length, b.score.length, 2) } as CSSProperties}>
       {art}
       <div className="duel-words">
         <h1 className="duel-names">

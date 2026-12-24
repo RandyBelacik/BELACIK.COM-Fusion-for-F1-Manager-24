@@ -96,6 +96,34 @@ export function ropeOf(results: readonly ResultFact[], teamId: number, name: Nam
 export type DuelRow = { race: number; says: string; push: number };
 export type DuelData = { a: { name: string; color: string }; b: { name: string; color: string }; rows: DuelRow[]; seasons: { year: number; at: number }[] };
 
+type Side = { id: number; name: string; color: string };
+const frontOf = (a: Side, b: Side, rows: (DuelRow & { season: number })[], years: ReadonlyMap<number, number>): DuelData | null => {
+  if (!rows.some((r) => r.push)) return null;
+  const seasons = [...new Set(rows.map((r) => r.season))].map((s) => ({ year: years.get(s) ?? 0, at: rows.findIndex((r) => r.season === s) }));
+  return { a: { name: a.name, color: a.color }, b: { name: b.name, color: b.color }, seasons, rows: rows.map(({ race, says, push }) => ({ race, says, push })) };
+};
+/** Every main race two drivers both started, by the rule of `headToHead`: a classified finish beats none, and where neither has one nobody is ahead. */
+export function driverDuel(results: readonly ResultFact[], a: Side, b: Side, race: NameOf, years: ReadonlyMap<number, number>): DuelData | null {
+  const main = mainOf(results).filter((r) => r.status !== "dns");
+  const other = new Map(main.filter((r) => r.driverId === b.id).map((r) => [r.raceId, r]));
+  const said = (r: ResultFact) => (r.finishPosition != null ? `P${r.finishPosition}` : "not classified");
+  return frontOf(a, b, main.filter((r) => r.driverId === a.id).flatMap((x) => {
+    const y = other.get(x.raceId);
+    if (!y) return [];
+    const [p, q] = [x.finishPosition ?? Infinity, y.finishPosition ?? Infinity];
+    return [{ race: x.raceId, season: x.seasonId, push: p === q ? 0 : p < q ? 1 : -1, says: `${years.get(x.seasonId) ?? ""} ${race(x.raceId)}: ${a.name} ${said(x)}, ${b.name} ${said(y)}` }];
+  }), years);
+}
+/** Every weekend at least one of two constructors took part in: the front moves by the points one of them scored more. */
+export function teamDuel(results: readonly ResultFact[], a: Side, b: Side, race: NameOf, years: ReadonlyMap<number, number>): DuelData | null {
+  const own = results.filter((r) => r.teamId === a.id || r.teamId === b.id);
+  return frontOf(a, b, [...Map.groupBy(own, (r) => r.raceId)].map(([id, rows]) => {
+    const of = (t: number) => rows.filter((r) => r.teamId === t).reduce((n, r) => n + r.points, 0);
+    const [p, q] = [of(a.id), of(b.id)];
+    return { race: id, season: rows[0].seasonId, push: p - q, says: `${years.get(rows[0].seasonId) ?? ""} ${race(id)}: ${a.name} ${p}, ${b.name} ${q} points` };
+  }), years);
+}
+
 /** One constructor before the career: a ring for every season. `n`: what the ring is as wide as; `won`: it was champion. */
 export type RootsData = { of: "wins" | "points"; first: number; began: number; teams: { id: number; name: string; color: Colour; rings: [year: number, n: number, won: 0 | 1][] }[] };
 /** Wins of every season where the real results are known, otherwise the points of the final tables the save holds. */

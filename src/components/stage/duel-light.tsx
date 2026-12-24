@@ -20,7 +20,7 @@ function shapeOf(d: DuelData) {
 function scene(p: Pen, d: DuelData) {
   const n = d.rows.length;
   const { sum, most } = shapeOf(d);
-  const [top, foot] = p.narrow ? [0.12 * p.h, 0.94 * p.h] : [0.13 * p.h, 0.9 * p.h];
+  const [top, foot] = p.narrow ? [0.2 * p.h, 0.93 * p.h] : [0.13 * p.h, 0.9 * p.h];
   const deep = 2.2;
   const cx = p.w * (0.5 + p.look[0] * 0.01);
   const row = (i: number, share?: number): Row => {
@@ -76,7 +76,7 @@ function paint(p: Pen, d: DuelData) {
         pass(thick, 1, g);
         const hot = c.createLinearGradient(fx, fy, r.x, r.y);
         hot.addColorStop(0.5, "#ffffff00"); hot.addColorStop(1, "#ffffff");
-        if (!ink.paper) pass(Math.max(0.7, thick * 0.4), 0.75, hot);
+        if (!ink.paper) pass(Math.max(0.7, thick * 0.4), clamp(20 / n, 0.36, 0.75), hot);
         if (run > 0) pass(thick * 1.3, run, ink.paper ? col : "#ffffff");
       } else pass(Math.max(0.5, thick * 0.4), 1, g);
     }

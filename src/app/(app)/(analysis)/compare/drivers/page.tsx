@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { RoundChart } from "@/components/charts/round-chart";
 import { StripRows, VersusBar } from "@/components/charts/rows";
 import { SERIES_COLORS, seriesCss } from "@/components/charts/palette";
-import { PageHeader } from "@/components/layout/page-header";
+import { Duel } from "@/components/stage/duel";
+import { DuelLight } from "@/components/stage/duel-light";
+import { driverDuel, spanText } from "@/components/stage/people";
+import { Stage } from "@/components/stage/stage";
 import { MetricMatrix, type MetricDef } from "@/components/tables/metric-matrix";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
@@ -32,7 +36,7 @@ import {
 import { resolveSeriesColors } from "@/lib/color";
 import { driverName, fmtMargin, fmtNumber, fmtPercent, fmtPoints, fmtSigned } from "@/lib/format";
 import { resolveCompareScope } from "@/services/compare";
-import { getTeamsByIds, listDriversOfSource, loadFacts } from "@/services/data";
+import { getRacesByIds, getTeamsByIds, listDriversOfSource, loadFacts } from "@/services/data";
 import { latestTeamOf, shortNames } from "@/services/views";
 
 export const metadata: Metadata = { title: "Compare drivers" };
@@ -52,11 +56,11 @@ const pct2 = (v: number | null) => (v == null ? "—" : `${fmtNumber(v, 2)} %`);
 
 async function Compare({ searchParams }: { searchParams: PageProps<"/compare/drivers">["searchParams"] }) {
   await connection();
-  const { season, seasons, whole, ids: requested } = await resolveCompareScope(await searchParams);
+  const { season, seasons, whole, view, ids: requested } = await resolveCompareScope(await searchParams);
   if (!season) {
     return (
       <>
-        <PageHeader title="Compare drivers" />
+        <Stage title="Compare drivers" />
         <EmptyState title="Nothing to compare yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
       </>
     );
@@ -118,16 +122,35 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
   const prog = pointsProgression(through?.results ?? results, (r) => r.driverId);
   const cars = Math.max(20, ...results.map((r) => r.finishPosition ?? 0));
 
+  // The first two chosen stand against each other in the opening; every other pair is a link below.
+  const span = whole ? spanText(seasons.map((s) => s.year)) : String(season.year);
+  const first = pairs[0];
+  const races = new Map(first ? (await getRacesByIds([...new Set(results.filter((r) => r.driverId === first.a).map((r) => r.raceId))])).map((r) => [r.id, r.name]) : []);
+  const side = (i: number) => ({ id: ids[i], name: short.get(ids[i])!, color: colors[i] });
+  const duel = first && driverDuel(results, side(0), side(1), (r) => races.get(r) ?? "", new Map(seasons.map((s) => [s.id, s.year])));
+  const duelHref = (a: number, b: number) => `/compare/drivers?season=${view}&ids=${[a, b, ...ids.filter((id) => id !== a && id !== b)].join(",")}`;
+
   return (
     <>
-      <PageHeader title="Compare drivers" description={whole ? `${season.sourceName}, ${seasons.length} seasons` : `${season.year} season`} />
-      <div className="space-y-6">
+      {duel ? (
+        <Duel
+          a={{ first: selected[0].firstName, name: selected[0].lastName, color: colors[0], score: String(first.h.raceAhead[0]) }}
+          b={{ first: selected[1].firstName, name: selected[1].lastName, color: colors[1], score: String(first.h.raceAhead[1]) }}
+          unit="races ahead"
+          kicker={`Compare drivers, ${span}`}
+          art={<DuelLight data={duel} label={`${driverName(selected[0])} against ${driverName(selected[1])} in ${duel.rows.length} races both started, ${span}. The tables below hold the figures.`} />}
+          reads="Every race both started pushes the front towards the one who finished behind. The first race is far away, the last one nearest."
+        />
+      ) : (
+        <Stage title="Compare drivers" kicker={span} description={selected.length > 1 ? "The first two chosen have no race together here." : "Two of them meet in every race both started."} />
+      )}
+      <div className="space-y-14">
         <EntityPicker options={options} selected={ids} noun="driver" />
         {!selected.length ? (
           <EmptyState title="Choose drivers to compare">Up to five drivers of this career.</EmptyState>
         ) : (
           <>
-            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <Panel
                 level="primary"
                 title="Side by side"
@@ -136,7 +159,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
               >
                 <MetricMatrix entrants={entrants} metrics={metrics} />
               </Panel>
-              <div className="space-y-6">
+              <div className="space-y-14">
                 {pairs.length > 0 && (
                   <Panel title="Head to head" source="Main races both started. A classified finish beats a retirement; a race neither finished counts for nobody.">
                     <div className="space-y-4">
@@ -146,9 +169,11 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
                         return (
                           <div key={`${a}-${b}`}>
                             <div className="mb-1 flex justify-between gap-2 text-[13px]">
-                              <span className="font-medium">
-                                {short.get(a)} <span className="font-normal text-fg-3">against</span> {short.get(b)}
-                              </span>
+                              {pairs.length > 1 && h.sharedRaces > 0 && !(a === ids[0] && b === ids[1]) ? (
+                                <Link href={duelHref(a, b)} title="Show this pair above" className="font-medium underline decoration-line-strong underline-offset-4 hover:text-accent">{short.get(a)} against {short.get(b)}</Link>
+                              ) : (
+                                <span className="font-medium">{short.get(a)} against {short.get(b)}</span>
+                              )}
                               {mates.races > 0 && <span className="text-xs text-fg-3">{mates.races === h.sharedRaces ? "teammates" : `teammates in ${mates.races} of ${h.sharedRaces} races`}</span>}
                             </div>
                             {h.sharedRaces ? (
