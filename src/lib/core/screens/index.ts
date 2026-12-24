@@ -2,8 +2,12 @@ import { plain, takeNames } from "../ask";
 import { results } from "../facts";
 import { findNode, type Core } from "../model";
 import { keyOf, seasonsAll, seasonsRun, yearOf } from "./base";
+import { BOOK } from "./book";
 import { FACTORY, TEAM } from "./factory";
 import { FREE, MAIN } from "./free";
+import { LIFE } from "./life";
+import { LOG } from "./log";
+import { POSTER } from "./poster";
 import { PATTERNS } from "./patterns";
 import { PEOPLE } from "./people";
 import { SEASONS } from "./seasons";
@@ -16,8 +20,8 @@ export type { Block, Column, Control, MatrixCell, Row, Screen, ScreenDef, Series
 export { recordsOf } from "./free";
 
 /** Every screen, in the order of the menu. */
-export const SCREENS: ScreenDef[] = [MAIN.career, ...TRACK.slice(0, 4), PEOPLE[0], TEAM, TRACK[4], MAIN.before, ...TRACK.slice(5, 10), MAIN.compare, SEASONS, VERSUS, ...PATTERNS, ...PEOPLE.slice(1), ...FACTORY, TRACK[10], ...FREE];
-export const SCREEN_GROUPS = ["Championship", "Analysis", "Patterns", "People", "Operations", "Anything"] as const;
+export const SCREENS: ScreenDef[] = [MAIN.career, ...TRACK.slice(0, 4), LOG, PEOPLE[0], TEAM, ...LIFE, TRACK[4], MAIN.before, ...TRACK.slice(5, 10), POSTER, MAIN.compare, SEASONS, VERSUS, ...PATTERNS, ...BOOK, ...PEOPLE.slice(1), ...FACTORY, TRACK[10], ...FREE];
+export const SCREEN_GROUPS = ["Championship", "Analysis", "Patterns", "Records", "People", "Operations", "Anything"] as const;
 const byId = new Map(SCREENS.map((s) => [s.id, s]));
 export const screenDef = (id: string) => byId.get(id);
 export const available = (c: Core) => SCREENS.filter((s) => s.has(c));
@@ -36,6 +40,15 @@ const has = (o: object, k: string) => Object.hasOwn(o, k);
 
 /** Reads a line as a screen: its word, then names, a year, options and one of its tabs, in any order. Null: it is not one. */
 export function readScreen(c: Core, line: string): Spec | null {
+  const head = plain(line.replace(/@[a-z]+:\S+/g, " ").replace(/\b([a-z]+)=("[^"]*"|\S+)/gi, " ").replace(/^\s*(?:open|window|screen)\s+/i, ""));
+  // Two windows may share a word, "career" for one: the first that can read the whole line is meant.
+  for (const word of [...WORDS.filter(({ w, id }) => (head === w || head.startsWith(`${w} `)) && byId.get(id)!.has(c)), null]) {
+    const spec = readAs(c, line, word);
+    if (spec) return spec;
+  }
+  return null;
+}
+function readAs(c: Core, line: string, hit: (typeof WORDS)[number] | null): Spec | null {
   const pairs: Record<string, string> = {};
   // A link names things by their key, "@driver:12", which holds for names that are alike.
   const named = [...line.matchAll(/@([a-z]+:\S+)/g)].map((m) => m[1]).filter((k) => findNode(c, k) >= 0);
@@ -44,9 +57,10 @@ export function readScreen(c: Core, line: string): Spec | null {
   // Two seasons and nothing else: one against the other.
   const pair = [...q.matchAll(/\b(?:19|20)\d\d\b/g)].map((m) => m[0]);
   if (pair.length === 2 && pair[0] !== pair[1] && !named.length && !Object.keys(pairs).length && pair.every((y) => seasonsRun(c).some((s) => yearOf(c, s) === y)) && /^(compare )?(the )?(seasons? )?\d{4}( (and|vs|versus|against|to|with|or))? \d{4}$/.test(q)) return { id: "seasons", year: pair[0], opt: { and: pair[1] } };
-  const hit = WORDS.find(({ w, id }) => (q === w || q.startsWith(`${w} `)) && byId.get(id)!.has(c));
   if (!hit) return null;
   const def = byId.get(hit.id)!;
+  // A window about everything cannot be the one about a thing that was named.
+  if (named.length && !def.takes && !def.free) return null;
   const spec: Spec = { id: def.id, ...(hit.view ? { view: hit.view } : {}), ...(hit.opt ? { opt: { ...hit.opt } } : {}) };
   const { year, view, ...opt } = pairs;
   if (view && def.views.some(([v]) => v === view)) spec.view = view;
@@ -86,6 +100,8 @@ export function readScreen(c: Core, line: string): Spec | null {
   }
   rest = ` ${rest} `;
   if (def.season && y) spec.year = y;
+  // "race 2027": the last one that was run in it.
+  if (def.id === "race" && y && !spec.keys) { const last = results(c).filter((r) => c.nodes[r.raceId].t?.startsWith(y)).at(-1); if (last) spec.keys = [keyOf(c, last.raceId)]; }
   const y2 = def.second ? [...rest.matchAll(/\b(?:19|20)\d\d\b/g)].map((m) => m[0]).find((v) => v !== y) : undefined;
   if (y2) spec.opt = { [def.second!]: y2, ...spec.opt };
   rest = rest.replace(/\s(?:19|20)\d\d(?=\s)/g, " ");
@@ -124,6 +140,10 @@ export function buildScreen(c: Core, s: Spec, until = Infinity): Screen | null {
 /** The same screen after a choice in one of its fields. */
 export function changed(s: Spec, control: string, value: string): Spec {
   if (control === "year") return { ...s, year: value };
+  if (control === "span") {
+    const rest = Object.fromEntries(Object.entries(s.opt ?? {}).filter(([k]) => k !== "span"));
+    return value === "all" ? { ...s, year: undefined, opt: { ...rest, span: "all" } } : { ...s, year: value, opt: rest };
+  }
   if (control === "node") return { ...s, keys: value ? value.split(",") : undefined };
   if (control === "q") return { ...s, q: value, opt: undefined };
   // Another part has other values; another kind has other names.
@@ -156,7 +176,7 @@ export const DESKS: { id: string; label: string; about: string; lines: string[] 
   { id: "paddock", label: "Paddock", about: "Drivers: ratings, teammates, salaries, comparison", lines: ["driver ratings", "teammates", "market view=value", "compare view=radar"] },
   { id: "analyst", label: "Analyst", about: "Elo rating, title race, duels, grid value", lines: ["elo rating", "title race", "head to head", "grid value"] },
   { id: "seasons", label: "Two seasons", about: "Compare seasons, balance of power, streaks, order changes", lines: ["compare seasons", "balance of power", "streaks", "order changes"] },
-  { id: "record book", label: "Record book", about: "Career, circuits, all-time totals, before the career", lines: ["overview", "circuits", "career records", "before the career"] },
+  { id: "chronicle", label: "Chronicle", about: "Record book, career, circuits, before the career", lines: ["record book", "overview", "circuit character", "before the career"] },
 ];
 
 const built = new WeakMap<Core, Map<string, Screen | null>>();
@@ -171,6 +191,13 @@ export function screenOf(c: Core, s: Spec, until = Infinity): Screen | null {
     kept.set(key, buildScreen(c, s, until));
   }
   return kept.get(key)!;
+}
+/** Why a window has nothing to show, and the same window over a season that has something. */
+export function whyNone(c: Core, s: Spec): { say: string; because?: string; instead: Spec | null } {
+  if (!s.year) return { say: "This career holds nothing for this window.", instead: null };
+  const others = seasonsRun(c).map((x) => yearOf(c, x)).filter((y) => y !== s.year).reverse();
+  const instead = others.map((year) => ({ ...s, year })).find((x) => screenOf(c, x)?.views.length) ?? null;
+  return { say: `The save holds nothing of this for ${s.year}.`, because: instead ? "The game keeps only a part of the seasons that are over." : undefined, instead };
 }
 /** The screen that says most about a thing. */
 export function screenFor(c: Core, i: number): Spec {

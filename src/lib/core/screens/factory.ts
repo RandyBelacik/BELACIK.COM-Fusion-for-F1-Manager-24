@@ -3,7 +3,7 @@ import { isCashNeutral, SPENDING_GROUPS } from "@/lib/analytics";
 import { fmtNumber } from "@/lib/format";
 import { results, standings } from "../facts";
 import { fmtCell, isoDay, ofKind, type Core } from "../model";
-import { brief, C, factOf, heat, name, num, pickControl, placeText, raced, racesOf, raceName, roundAxis, rowsOf, seasonControl, seasonsRun, sum, table, tidy, until, yearOf } from "./base";
+import { brief, C, factOf, heat, name, num, pickControl, placeText, raced, raceName, reach, roundAxis, rowsOf, seasonsRun, SPANS, sum, table, tidy, until, yearOf } from "./base";
 import type { Block, Control, MatrixCell, ScreenDef, Series, Tone } from "./types";
 
 const teamsOf = (c: Core) => [...raced(c, "team")].sort((a, b) => name(c, a).localeCompare(name(c, b)));
@@ -24,19 +24,20 @@ function values(c: Core, part: string, of: "fitted" | "expertise") {
 const partsOf = (c: Core) => [...new Set([...rowsOf(c, "fitted"), ...rowsOf(c, "expertise")].map((r) => String(r.at("part"))))];
 
 const team: ScreenDef = {
-  id: "team", words: ["constructor profile", "constructor", "team"], label: "Constructor", about: "Both cars race by race, money, headquarters and people of one constructor", group: "Championship", season: true, takes: { kinds: ["team"], max: 1 },
-  views: [["season", "Season"], ["cars", "Both cars"], ["money", "Money"], ["base", "Headquarters"], ["people", "People"]],
+  id: "team", words: ["constructor profile", "constructor", "team"], label: "Constructor", about: "Both cars race by race, money, headquarters and people of one constructor", group: "Championship", season: true, takes: { kinds: ["team"], max: 1 }, words2: SPANS,
+  views: [["season", "Overview"], ["cars", "Both cars"], ["money", "Money"], ["base", "Headquarters"], ["people", "People"]],
   has: (c) => raced(c, "team").length > 0,
   build(c, x) {
     const t = x.nodes[0] ?? c.career.playerTeam ?? standings(c, x.season, "team")[0]?.key;
     if (t == null || t < 0) return null;
     const own = until(results(c), x.until).filter((r) => r.teamId === t);
     const known = seasonsRun(c).filter((s) => own.some((r) => r.seasonId === s));
-    const season = known.includes(x.season) ? x.season : (known.at(-1) ?? x.season);
-    const list = own.filter((r) => r.seasonId === season);
+    const newest = known.includes(x.season) ? x.season : (known.at(-1) ?? x.season);
+    const { all, season, controls, seasons, races } = reach(c, { ...x, season: newest }, "all", known, (r) => r.teamId === t);
+    const list = all ? own : own.filter((r) => r.seasonId === season);
     const s = computeTeamStats(t, list);
-    const place = standings(c, season, "team", x.until).find((r) => r.key === t);
-    const races = racesOf(c, season).filter((r) => list.some((q) => q.raceId === r));
+    const places = seasons.map((y) => ({ y, p: standings(c, y, "team", x.until).find((r) => r.key === t)?.position ?? null }));
+    const best = Math.min(...places.flatMap((r) => r.p ?? []), Infinity);
     const drivers = s.driverContribution.map((d) => d.driverId);
     const tint = c.nodes[t].c;
     const bal = rowsOf(c, "balances").filter((r) => r.link("team") === t && r.day != null).sort((a, b) => a.day! - b.day!);
@@ -44,15 +45,15 @@ const team: ScreenDef = {
     const fac = rowsOf(c, "facilities").filter((r) => r.link("team") === t);
     const people = rowsOf(c, "contracts").filter((r) => r.link("team") === t);
     return {
-      title: name(c, t), sub: `${yearOf(c, season)}${place ? `, P${place.position} of the constructors` : ""}`, href: c.nodes[t].href, nodes: [t, ...drivers.slice(0, 2)], refs: c.touching[t],
-      controls: [...seasonControl(c, season, known), pickControl(c, "node", "Constructor", teamsOf(c).includes(t) ? teamsOf(c) : [t, ...teamsOf(c)], [t])],
+      title: name(c, t), sub: all ? `Every season, best place P${best}` : `${yearOf(c, season)}${places[0]?.p ? `, P${places[0].p} of the constructors` : ""}`, href: c.nodes[t].href, nodes: [t, ...drivers.slice(0, 2)], refs: c.touching[t],
+      controls: [...controls, pickControl(c, "node", "Constructor", teamsOf(c).includes(t) ? teamsOf(c) : [t, ...teamsOf(c)], [t])],
       views: [
-        ...(list.length ? [{ id: "season", label: "Season", blocks: [
+        ...(list.length ? [{ id: "season", label: "Overview", blocks: [
           { is: "figures" as const, items: [{ label: "Points", value: fmtCell(s.points, "points") }, { label: "Wins", value: String(s.wins) }, { label: "Podiums", value: String(s.podiums) }, { label: "One-twos", value: String(s.oneTwos) }, { label: "Average finish", value: fmtNumber(s.avgFinish, 1) }, { label: "Retired", value: String(s.dnfs) }] },
-          { is: "bars" as const, f: "points" as const, title: "Points in every round by driver, sprints included", keys: drivers.map((d) => ({ name: brief(c, d) })), items: races.map((r) => ({ label: raceName(c, r), node: r, color: tint, v: drivers.map((d) => tidy(sum(list.filter((q) => q.raceId === r && q.driverId === d).map((q) => q.points)))) })) },
+          ...(all ? [{ is: "bars" as const, f: "points" as const, title: "Points by season and driver, sprints included", keys: drivers.map((d) => ({ name: brief(c, d) })), items: places.map(({ y, p }) => { const v = drivers.map((d) => tidy(sum(list.filter((q) => q.seasonId === y && q.driverId === d).map((q) => q.points)))); return { label: yearOf(c, y), node: y, color: tint, v, text: `${fmtCell(tidy(sum(v)), "points")}${p ? `, P${p}` : ""}` }; }) }] : [{ is: "bars" as const, f: "points" as const, title: "Points in every round by driver, sprints included", keys: drivers.map((d) => ({ name: brief(c, d) })), items: races.map((r) => ({ label: raceName(c, r), node: r, color: tint, v: drivers.map((d) => tidy(sum(list.filter((q) => q.raceId === r && q.driverId === d).map((q) => q.points)))) })) }]),
         ] }, { id: "cars", label: "Both cars", blocks: [
           { is: "lines" as const, title: "Finishing places", x: roundAxis(c, races), y: { label: "Place", f: "int" as const, places: true }, series: drivers.map((d, i): Series => ({ name: brief(c, d), node: d, color: tint, dash: i > 0, v: races.map((r) => list.find((q) => q.raceId === r && q.driverId === d && q.session === "race")?.finishPosition ?? null) })) },
-          table([C("Race", "node"), ...drivers.slice(0, 3).map((d) => C(brief(c, d), "text")), C("Points", "points", { bar: true })], races.map((r) => ({ node: r, v: [r, ...drivers.slice(0, 3).map((d) => { const q = list.find((k) => k.raceId === r && k.driverId === d && k.session === "race"); return q ? placeText(q) : null; }), tidy(sum(list.filter((q) => q.raceId === r).map((q) => q.points)))] })).reverse()),
+          table([C("Race", "node"), ...drivers.slice(0, all ? 4 : 3).map((d) => C(brief(c, d), "text")), C("Points", "points", { bar: true })], races.map((r) => ({ node: r, v: [r, ...drivers.slice(0, all ? 4 : 3).map((d) => { const q = list.find((k) => k.raceId === r && k.driverId === d && k.session === "race"); return q ? placeText(q) : null; }), tidy(sum(list.filter((q) => q.raceId === r).map((q) => q.points)))] })).reverse()),
         ] }] : []),
         ...(budgets.length || bal.length ? [{ id: "money", label: "Money", blocks: [
           ...(bal.length ? [{ is: "figures" as const, items: [{ label: "Balance", value: fmtCell(bal.at(-1)!.at("balance"), "money"), sub: fmtCell(bal.at(-1)!.at("date"), "date") }, ...(budgets.length ? [{ label: "Income this season", value: fmtCell(budgets.at(-1)!.at("income"), "money") }, { label: "Spent this season", value: fmtCell(budgets.at(-1)!.at("spending"), "money") }] : [])] }] : []),

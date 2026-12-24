@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pause, Play } from "lucide-react";
 import type { Renderer } from "@/components/core/gl";
-import { FORMATIONS, type FormationId, type Layout } from "@/lib/core/layout";
+import { FIELD_LINES, FORMATIONS, LINE_LIGHT, type FormationId, type Layout } from "@/lib/core/layout";
 import type { CoreGraph } from "@/lib/core/types";
 
 const SHAPES = FORMATIONS.filter((f) => !["archive", "wall", "space"].includes(f.id));
 
 /** The field lines are the skin of the reactor; in the other shapes the lines of the drivers take over. */
 const light = (r: NonNullable<Renderer>, l: Layout, f: FormationId) =>
-  r.light(new Float32Array(l.count).fill(1), Float32Array.from(l.threads.driver, (d) => (d < 0 ? (f === "reactor" || f === "city" ? 1 : 0) : f === "reactor" ? 0.3 : 1)));
+  r.light(new Float32Array(l.count).fill(1), Float32Array.from(l.threads.driver, (d) => (d < 0 ? (FIELD_LINES.has(f) ? (LINE_LIGHT[f]?.[0] ?? 1) : 0) : (LINE_LIGHT[f]?.[1] ?? 1))));
 
 /**
  * The opening of the site: the Core itself, running on the fictional demo career. The drawing code and the career are
@@ -50,9 +50,10 @@ export function HeroCore({ children }: { children: ReactNode }) {
       const ink = { fg: v("--color-fg"), mute: v("--color-fg-3"), line: v("--color-line-strong"), plate: v("--color-accent"), plateInk: v("--color-plate-ink"), box: v("--color-bg") };
       const font = v("--font-code") || "monospace";
       const marked = { ...UNMARKED, labels: ofKind(core, "team") };
-      const words = { tag: (i: number): [string] => [core.nodes[i].n], short: () => "", lines: () => [] };
+      const words = { tag: (i: number): [string] => [core.nodes[i].n], beside: (): [string, string] => ["", ""], lines: () => [] };
       const ctx = m.getContext("2d")!;
       const r = createRenderer(c, layout, shown.current, { light: false, bg: [0.027, 0.024, 0.039] }, {
+        fly: true,
         frame: () => {
           const { width, height } = r!.size();
           const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -65,7 +66,7 @@ export function HeroCore({ children }: { children: ReactNode }) {
       });
       if (!r) return;
       renderer.current = r;
-      const p = paint(core, layout, "family", false);
+      const p = paint(core, layout, "team", false);
       r.paint(p.color, p.size, p.thread);
       const still = matchMedia("(prefers-reduced-motion: reduce)");
       const pace = () => r.motion(!still.matches && document.documentElement.dataset.motion !== "off");

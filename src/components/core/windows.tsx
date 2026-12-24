@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent as Key, type PointerEvent as Pointer, type ReactNode } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, EllipsisVertical, Hash, Image as ImageIcon, LayoutGrid, Link2, Maximize2, Minimize2, Minus, Plus, Search, X } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Clapperboard, Copy, CopyPlus, Download, EllipsisVertical, Hash, Image as ImageIcon, LayoutGrid, Link2, Maximize2, Minimize2, Minus, Plus, Search, Share2, X } from "lucide-react";
 import clsx from "clsx";
 import { complete } from "@/lib/core/ask";
 import { isoDay, type Core } from "@/lib/core/model";
-import { changed, sayScreen, screenDef, screenOf, type Control, type Screen, type Spec } from "@/lib/core/screens";
-import { blockTable, screenText } from "@/lib/core/screens/text";
+import { changed, sayScreen, screenDef, screenOf, whyNone, type Control, type Screen, type Spec } from "@/lib/core/screens";
+import { blockTable, screenMarkdown, screenText } from "@/lib/core/screens/text";
+import { storyLink } from "@/lib/core/story";
 import { sideOf } from "@/lib/core/versus";
 import { edge, fill, focus, front, lower, place, places, show, shown, stretch, swap, closeWindow, WAYS, type Rect, type Way, type Win, type Windows } from "@/lib/core/windows";
 import { downloadCsv } from "@/lib/csv";
@@ -89,12 +90,12 @@ export function Choice({ c, set }: { c: Control; set: (v: string) => void }) {
       </span>
     );
   }
-  if (c.options.length <= 3 && c.options.every(([, l]) => l.length < 16) && c.id !== "year")
+  if (c.options.length <= 3 && c.options.every(([, l]) => l.length < 16) && c.id !== "year" && c.id !== "span")
     return <span className="core-choice" role="group" aria-label={c.label}>{c.options.map(([v, l]) => <button key={v} type="button" aria-pressed={v === c.value} onClick={() => v !== c.value && set(v)}>{l}</button>)}</span>;
   const at = c.options.findIndex(([v]) => v === c.value);
   // Seasons and races are listed with the newest first, so the arrow to the left goes down the list.
   const step = (d: number) => { const o = c.options[at + d]; if (o) set(o[0]); };
-  const back = c.id === "year" || /^race:/.test(c.value);
+  const back = c.id === "year" || c.id === "span" || /^race:/.test(c.value);
   // Names are listed from the first to the last, so there the arrow to the right goes down.
   const walk = back || (c.options.length > 2 && /^(driver|team|circuit|staff):/.test(c.value));
   const [prev, next] = back ? [1, -1] : [-1, 1];
@@ -128,7 +129,7 @@ function Question({ core, q, set }: { core: Core; q: string; set: (q: string) =>
 export const Body = memo(function Body({ core, spec, until, numbers, find, open, record, point }: Pick<Actions, "open" | "record" | "point"> & { core: Core; spec: Spec; until: number; numbers: boolean; find: string }) {
   const sc = screenOf(core, spec, until);
   const v = sc && viewOf(sc, spec);
-  if (!sc || !v?.blocks.length) return <div className="core-void"><p>{sc?.sub ?? (until === Infinity ? "This career holds nothing for this window." : `Nothing is stored for this window up to ${fmtDate(isoDay(until))}.`)}</p>{sc?.hints && <p className="core-note">Try: {sc.hints.join(", ")}</p>}</div>;
+  if (!sc || !v?.blocks.length) return <div className="core-void"><p>{sc?.sub ?? (until === Infinity ? `${whyNone(core, spec).say} ${whyNone(core, spec).because ?? ""}` : `Nothing is stored for this window up to ${fmtDate(isoDay(until))}.`)}</p>{sc?.hints && <p className="core-note">Try: {sc.hints.join(", ")}</p>}</div>;
   return v.blocks.map((b, i) => <Plot key={`${v.id}${i}`} core={core} b={b} open={open} record={record} point={point} numbers={numbers} find={find} />);
 });
 
@@ -148,6 +149,7 @@ function Frame({ core, w, at, z, active, full, until, area, now, set, say, open,
   const def = screenDef(spec.id)!;
   const sc = screenOf(core, spec, until);
   const view = sc && viewOf(sc, spec);
+  const told = storyLink(core, spec);
   const change = (s: Spec) => set((d) => show(d, w.id, s));
   const close = () => { point(null); set((d) => closeWindow(d, w.id)); };
   const r = held ?? at;
@@ -241,8 +243,10 @@ function Frame({ core, w, at, z, active, full, until, area, now, set, say, open,
                 {sc && <Item icon={<Download aria-hidden className="size-3.5" />} label="Save as CSV" shut={shut} go={() => exportCsv(core, sc, spec, say)} />}
                 {sc && drawn && !numbers && <Item icon={<ImageIcon aria-hidden className="size-3.5" />} label="Save as picture" shut={shut} go={() => exportPng(body.current!, sc, view!.label, core.career.name, say)} />}
                 {sc && <Item icon={<Copy aria-hidden className="size-3.5" />} label="Copy as text" shut={shut} go={() => copyText(screenText(core, sc, view?.id, 60), say, "Copied as text.")} />}
+                {sc && <Item icon={<Share2 aria-hidden className="size-3.5" />} label="Copy as a post (Markdown)" shut={shut} go={() => copyText(screenMarkdown(core, sc, view?.id), say, "Copied as a post in Markdown.")} />}
                 <Item icon={<Link2 aria-hidden className="size-3.5" />} label="Copy the link" shut={shut} go={() => copyText(`${location.origin}/core?open=${encodeURIComponent(line)}`, say, "Link copied.")} />
                 <Item icon={<CopyPlus aria-hidden className="size-3.5" />} label="The same once more" shut={shut} go={() => openScreen(spec, true)} />
+                {told && <li><Link href={told} prefetch={false}><Clapperboard aria-hidden className="size-3.5" />Its story as a guided show</Link></li>}
                 {sc?.href && <li><Link href={sc.href} prefetch={false}><ArrowUpRight aria-hidden className="size-3.5" />Open the page</Link></li>}
                 <li className="core-menu-line" title="Typed into the console, this line opens the window">{line}</li>
               </ul>

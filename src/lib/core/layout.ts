@@ -1,6 +1,7 @@
 import { col, day, recordDay, type Core } from "./model";
 import { CIRCUITS } from "./geo";
 import { layoutShapes, layoutSpace, PLAIN_AXES, type Axes, type Shapes, type SpaceFrame } from "./shapes";
+import { layoutForms, type Forms } from "./forms";
 import type { Family } from "./types";
 
 /**
@@ -19,9 +20,18 @@ export const FORMATIONS = [
   { id: "ridge", label: "Ridge", reads: "Across: race weekends. Into the depth: drivers, the best at the back. Height: points of the race. In front: the constructors." },
   { id: "space", label: "Space", reads: "Every race result between three axes that you choose. The lines follow each driver from race to race." },
   { id: "collider", label: "Collider", reads: "One disc per season on a common axis, the newest in front. Around: day of the year, January at the top. Away from the axis: finishing place, winners in the middle. The coil: everything else, by date. Rod: the present state." },
+  { id: "crown", label: "Crown", reads: "Around the ring: date. Height: points of the season so far, so the line on top leads the championship. Every season begins at the ring. Inside: the constructors, on a scale of their own." },
+  { id: "tree", label: "Tree", reads: "Upwards: seasons. Each direction is a constructor, and a bough grows outwards from January to December. Leaves: results, the better the higher above the bough. Trunk: the present state. Roots: before the career." },
+  { id: "orbits", label: "Orbits", reads: "Every sun is a constructor, the best scorer in the middle. Its drivers circle it, one turn is the whole career. Whoever changes sides flies across. The rim: race weekends." },
+  { id: "hourglass", label: "Hourglass", reads: "Above: the place on the grid. Below: the place at the flag, winners at the axis. Around: date. Each line is one race of a driver; one that ends nearer to the axis than it began gained places." },
+  { id: "tracks", label: "Tracks", reads: "Every circuit as its outline, with a layer for each race held there, the oldest at the bottom. Along it: the order at the flag, a twenty-second part of the lap for each place. Inside: retirements. Outlines are open data." },
   { id: "archive", label: "Archive", reads: "Every dot on the sphere is one field of the save, grouped by subject. Pink: read by Fusion. Blue: not read. The career is the ball inside." },
 ] as const;
 export type FormationId = (typeof FORMATIONS)[number]["id"];
+/** Light of the lines of constructors and of drivers, where one of them is the skin and the other the point of a shape. */
+export const LINE_LIGHT: Partial<Record<FormationId, [field: number, driver: number]>> = { reactor: [1, 0.3], crown: [0.5, 1.5], tree: [0.8, 0.9], orbits: [0.8, 1.6], tracks: [0, 1.8] };
+/** Shapes in which the lines of the constructors mean something. */
+export const FIELD_LINES: ReadonlySet<FormationId> = new Set(["reactor", "city", "collider", "crown", "tree", "orbits"]);
 export const FAMILY_ORDER: Family[] = ["track", "people", "money", "factory", "archive", "before"];
 
 type V3 = [number, number, number];
@@ -72,10 +82,11 @@ export type Layout = {
     from: Int32Array; to: Int32Array; part: Float32Array;
   };
   shapes: Shapes;
+  forms: Forms;
   space: SpaceFrame;
 };
 
-/** The shapes placed here; the others are in shapes.ts. */
+/** The shapes placed here; the others are in shapes.ts and forms.ts. */
 const OUTSIDE = ["reactor", "vortex", "cortex", "helix", "globe", "wall"] as const;
 
 /** Places the space between three axes, in the layout itself, and gives back what it is read against. */
@@ -408,7 +419,8 @@ export function layoutCore(c: Core): Layout {
   const wall = { years, rows: [...ranked.map((n) => ({ node: n, y: line.get(n)! })), ...teams.map((n, i) => ({ node: n, y: band(i) }))], width: W.w, height: W.top };
   const placed = { count, nodeCount, positions, family, heat, time, team, set, row, first, wall, threads: threads() };
   const shapes = layoutShapes(c, placed, noise);
-  return { ...placed, shapes, space: placeSpace(c, placed, PLAIN_AXES) };
+  const forms = layoutForms(c, placed, noise);
+  return { ...placed, shapes, forms, space: placeSpace(c, placed, PLAIN_AXES) };
 
   /** Each driver's main races as one line, smoothed between the rounds, and the field lines of the constructors. */
   function threads(): Layout["threads"] {
@@ -418,10 +430,10 @@ export function layoutCore(c: Core): Layout {
       const d = Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
       const w = Math.acos(d);
       const [x, y] = w < 1e-3 ? [1 - u, u] : [Math.sin((1 - u) * w) / Math.sin(w), Math.sin(u * w) / Math.sin(w)];
-      const h = height(ta + (tb - ta) * u) + 0.1 * w * Math.sin(Math.PI * u);
+      const h = height(ta + (tb - ta) * u) + 0.2 * w * Math.sin(Math.PI * u);
       return [0, 1, 2].map((k) => (a[k] * x + b[k] * y) * h) as V3;
     };
-    const STEP = 10;
+    const STEP = 16;
     const out = Object.fromEntries(FORMATIONS.map((x) => [x.id, [] as number[]])) as Record<FormationId, number[]>;
     const tt: number[] = [];
     const teamOf: number[] = [];

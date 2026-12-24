@@ -1,7 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { ArrowDown, ArrowUp, ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as Pointer, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as Pointer, type ReactNode } from "react";
 import clsx from "clsx";
 import { teamColor } from "@/lib/color";
 import { median } from "@/lib/analytics/statistics";
@@ -12,6 +13,9 @@ import type { Cell } from "@/lib/core/types";
 import type { Actions } from "./parts";
 
 /** Tables and charts of the windows. What is pointed at in one of them stands out in all of them, and in the Core. */
+/** Drawing a poster is only loaded with the first one. */
+const Poster = dynamic(() => import("./poster").then((m) => m.Poster), { ssr: false, loading: () => <p className="core-note" role="status">Drawing…</p> });
+
 type Props = Pick<Actions, "open" | "record" | "point"> & { core: Core };
 type Of<K extends Block["is"]> = Props & { b: Extract<Block, { is: K }> };
 
@@ -67,6 +71,7 @@ const Head = ({ title, right }: { title?: string; right?: ReactNode }) => (title
 const Tip = ({ x, y, w, children }: { x: number; y: number; w: number; children: ReactNode }) => <div className="core-tip" style={{ top: Math.max(0, y), ...(x > w / 2 ? { right: w - x + 14 } : { left: x + 14 }) }}>{children}</div>;
 
 function Lines({ b, open, point }: Of<"lines">) {
+  const id = useId();
   const [ref, { w, h }] = useSize();
   const [at, setAt] = useState<{ i: number; s: number; y: number } | null>(null);
   const [range, setRange] = useState<[number, number] | null>(null);
@@ -84,6 +89,18 @@ function Lines({ b, open, point }: Of<"lines">) {
     const [a, z] = b.y.places ? [1, Math.max(max, 5)] : [min >= 0 && min < max * 0.5 ? 0 : min - room, max + room];
     const x = (i: number) => L + (hi > lo ? ((i - lo) / (hi - lo)) * iw : iw / 2);
     const y = (v: number) => (b.y.places ? T + 4 + ((v - a) / (z - a || 1)) * (ih - 8) : T + (1 - (v - a) / (z - a || 1)) * ih);
+    // Under a line that counts from nothing the light falls to the floor. Places have no floor.
+    const floor = !b.y.places && a === 0 ? T + ih : null;
+    const falls = b.series.map((s) => {
+      let d = "";
+      let from = -1;
+      for (let i = lo; i <= hi + 1; i++) {
+        const v = i <= hi ? s.v[i] : null;
+        if (v != null) { d += from < 0 ? `M${x(i).toFixed(1)} ${floor}V${y(v).toFixed(1)}` : b.steps ? `H${x(i).toFixed(1)}V${y(v).toFixed(1)}` : `L${x(i).toFixed(1)} ${y(v).toFixed(1)}`; if (from < 0) from = i; }
+        else if (from >= 0) { d += `L${x(i - 1).toFixed(1)} ${floor}Z`; from = -1; }
+      }
+      return floor == null ? null : d;
+    });
     const paths = b.series.map((s) => {
       let d = "";
       let on = false;
@@ -102,10 +119,13 @@ function Lines({ b, open, point }: Of<"lines">) {
     const loud = ends.filter((e) => !b.series[e.k].quiet);
     const named = (loud.length ? [...loud, ...ends.filter((e) => b.series[e.k].quiet)] : ends).slice(0, fit);
     const ys = spreadOut(named.map((e) => e.y), 11.5, T + 4, T + ih);
-    return { x, y, paths, names: named.map((e, i) => ({ ...e, ly: ys[i] })), marks: b.y.places ? PLACES.filter((v) => v <= z) : ticks(a, z, Math.max(2, Math.floor(ih / 44))).filter((v) => b.y.f !== "int" || Number.isInteger(v)) };
+    return { x, y, paths, falls, names: named.map((e, i) => ({ ...e, ly: ys[i] })), marks: b.y.places ? PLACES.filter((v) => v <= z) : ticks(a, z, Math.max(2, Math.floor(ih / 44))).filter((v) => b.y.f !== "int" || Number.isInteger(v)) };
   }, [b, lo, hi, L, T, iw, ih]);
+  const lit = b.series.filter((s) => !s.quiet).length;
   const sharp = b.x.length <= 40 || hi - lo < 40;
   const gap = Math.max(1, Math.ceil((hi - lo + 1) / Math.max(1, iw / (Math.max(...b.x.map((x) => x.short.length), 1) * 6.6 + 10))));
+  // Over several seasons the axis names the years; within one of them, after zooming, its rounds.
+  const stops = b.x.flatMap((x, i) => (x.stop && i >= lo && i <= hi ? [{ i, stop: x.stop }] : [])).filter((_, __, l) => l.length > 1 || l[0]?.i > lo || hi - lo > 26);
   const move = (e: Pointer<SVGSVGElement>) => {
     if (!plot) return;
     const box = e.currentTarget.getBoundingClientRect();
@@ -149,11 +169,19 @@ function Lines({ b, open, point }: Of<"lines">) {
             onDoubleClick={() => setRange(null)}
           >
             {plot.marks.map((v) => <g key={v}><line x1={L} x2={L + iw} y1={plot.y(v)} y2={plot.y(v)} className="core-grid" /><text x={L - 6} y={plot.y(v) + 3.5} textAnchor="end" className="core-tick">{axisText(v, b.y)}</text></g>)}
-            {b.x.map((x, i) => (i >= lo && i <= hi && (i - lo) % gap === 0 && (i - gap < lo || b.x[i - gap].short !== x.short) ? <text key={i} x={plot.x(i)} y={h - 5} textAnchor="middle" className={clsx("core-tick", at?.i === i && "is-at")}>{x.short}</text> : null))}
+            {stops.map((s, k) => <g key={s.i} className="core-stop">{s.i > lo && <line x1={plot.x(s.i - 0.5)} x2={plot.x(s.i - 0.5)} y1={T} y2={T + ih + 4} />}{(!k || plot.x(s.i) - plot.x(stops[k - 1].i) > 34) && <text x={s.i > lo ? plot.x(s.i - 0.5) + 4 : L} y={h - 5} className="core-tick">{s.stop}</text>}</g>)}
+            {b.x.map((x, i) => (i >= lo && i <= hi && (i - lo) % gap === 0 && !stops.length && (i - gap < lo || b.x[i - gap].short !== x.short) ? <text key={i} x={plot.x(i)} y={h - 5} textAnchor="middle" className={clsx("core-tick", at?.i === i && "is-at")}>{x.short}</text> : null))}
             {from != null && at && <rect x={Math.min(plot.x(from), plot.x(at.i))} width={Math.abs(plot.x(at.i) - plot.x(from))} y={T} height={ih} className="core-span" />}
             {at && <line x1={plot.x(at.i)} x2={plot.x(at.i)} y1={T} y2={T + ih} className="core-cross" />}
             {b.series.map((s, k) => (
               <g key={k} data-n={s.node} className={clsx(s.quiet && at?.s !== k && "is-quiet")} style={{ color: stroke(s.color) }}>
+                {plot.falls[k] && (lit <= 3 ? !s.quiet : at?.s === k) && (
+                  <>
+                    <linearGradient id={`${id}${k}`} x1="0" x2="0" y1={T} y2={T + ih} gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="currentColor" stopOpacity={lit > 1 ? 0.24 : 0.4} /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient>
+                    <path d={plot.falls[k]} fill={`url(#${id}${k})`} className="core-fall" />
+                  </>
+                )}
+                {((!s.quiet && lit <= 12) || at?.s === k) && <path d={plot.paths[k]} fill="none" stroke="currentColor" className="core-glow" />}
                 <path d={plot.paths[k]} fill="none" stroke="currentColor" strokeWidth={at?.s === k ? 2.6 : 1.6} strokeDasharray={s.dash ? "5 3" : undefined} strokeLinejoin="round" />
                 {sharp && b.series.length <= 6 && s.v.map((v, i) => (v != null && i >= lo && i <= hi ? <circle key={i} cx={plot.x(i)} cy={plot.y(v)} r={2} fill="currentColor" /> : null))}
                 {at && s.v[at.i] != null && <circle cx={plot.x(at.i)} cy={plot.y(s.v[at.i]!)} r={at.s === k ? 4 : 2.2} fill="currentColor" />}
@@ -307,12 +335,12 @@ function Matrix({ b, open, point }: Of<"matrix">) {
       {b.legend && <p className="core-keys">{b.legend.map(([t, l]) => <span key={l}><i data-tone={t} />{l}</span>)}</p>}
       <div className="core-matrix" tabIndex={0} role="group" aria-label={b.title ?? "Matrix"}>
         <table>
-          <thead><tr><th scope="col">{b.corner}</th>{b.cols.map((k, i) => <th key={i} scope="col" title={k.label}>{k.node != null ? <button type="button" aria-label={`${k.short}, ${k.label}`} onClick={() => open(k.node!)} onPointerEnter={() => point(k.node!)} onPointerLeave={() => point(null)}>{short(k.short, 13)}</button> : short(k.short, 13)}</th>)}</tr></thead>
+          <thead><tr><th scope="col">{b.corner}</th>{b.cols.map((k, i) => <th key={i} scope="col" title={k.label} data-stop={k.stop}>{k.node != null ? <button type="button" aria-label={`${k.short}, ${k.label}`} onClick={() => open(k.node!)} onPointerEnter={() => point(k.node!)} onPointerLeave={() => point(null)}>{short(k.short, 13)}</button> : short(k.short, 13)}</th>)}</tr></thead>
           <tbody>
             {b.rows.map((r, i) => (
               <tr key={i} data-n={r.node}>
                 <th scope="row">{r.node != null ? <button type="button" onClick={() => open(r.node!)} onPointerEnter={() => point(r.node!)} onPointerLeave={() => point(null)}><i style={{ background: r.color ? stroke(r.color) : "transparent" }} />{r.label}</button> : <span>{r.label}</span>}</th>
-                {b.cells[i].map((x, j) => <td key={j} data-tone={x?.tone} data-strong={x?.strong || undefined} title={x ? `${r.label}, ${b.cols[j].label}: ${x.tip}` : undefined}>{x ? (x.node != null ? <button type="button" onClick={() => open(x.node!)}>{x.t}</button> : x.t) : <span aria-hidden>·</span>}</td>)}
+                {b.cells[i].map((x, j) => <td key={j} data-tone={x?.tone} data-stop={b.cols[j].stop ? "" : undefined} data-strong={x?.strong || undefined} title={x ? `${r.label}, ${b.cols[j].label}: ${x.tip}` : undefined}>{x ? (x.node != null ? <button type="button" onClick={() => open(x.node!)}>{x.t}</button> : x.t) : <span aria-hidden>·</span>}</td>)}
               </tr>
             ))}
           </tbody>
@@ -375,7 +403,9 @@ function Grid({ core, b, find, open, record, point }: Of<"table"> & { find: stri
     const v = b.rows.flatMap((r) => (typeof r.v[i] === "number" ? [r.v[i] as number] : []));
     if (!v.length) return null;
     const [lo, hi] = [Math.min(...v), Math.max(...v)];
-    return { best: k.best && lo !== hi ? (k.best === "high" ? hi : lo) : null, most: Math.max(Math.abs(hi), Math.abs(lo), 1e-9) };
+    const best = k.best && lo !== hi ? (k.best === "high" ? hi : lo) : null;
+    // A value that many share is not a best worth marking.
+    return { best: v.filter((x) => x === best).length <= 3 ? best : null, most: Math.max(Math.abs(hi), Math.abs(lo), 1e-9) };
   }), [b]);
   const refs = b.rows.some((r) => r.ref);
   const key = b.cols.findIndex((k) => k.f === "node");
@@ -405,9 +435,9 @@ function Grid({ core, b, find, open, record, point }: Of<"table"> & { find: stri
                 const text = cellText(core, v, k);
                 if (k.f === "node") return <td key={j} className={clsx("is-node", j === key && "is-key")} title={text || undefined}>{typeof v === "string" ? <span className="is-other">{v}</span> : text ? <button type="button" onClick={() => open(v as number)}>{v === r.node && r.color !== undefined && <i style={{ background: r.color ? stroke(r.color) : "transparent" }} />}{text}</button> : <span className="text-fg-3">—</span>}</td>;
                 return (
-                  <td key={j} className={clsx(isNum(k) && "is-num", f?.best != null && v === f.best && "is-best", k.signed && typeof v === "number" && v !== 0 && (v > 0 ? "is-up" : "is-down"))}>
+                  <td key={j} className={clsx(isNum(k) && "is-num", f?.best != null && v === f.best && "is-best", v === 0 && !k.signed && "is-nil", k.signed && typeof v === "number" && v !== 0 && (v > 0 ? "is-up" : "is-down"))}>
                     {f && k.bar && typeof v === "number" && <i aria-hidden className="core-cellbar" style={{ width: `${(Math.abs(v) / f.most) * 100}%` }} />}
-                    {text ? <span>{text}</span> : <span className="text-fg-3">—</span>}
+                    {text ? <span title={r.least?.[j] && `At least. ${r.least[j]}`}>{text}{r.least?.[j] && <><span aria-hidden className="text-fg-3">+</span><span className="sr-only"> at least</span></>}</span> : <span className="text-fg-3">—</span>}
                   </td>
                 );
               })}
@@ -444,7 +474,7 @@ const Figures = ({ b, open }: Of<"figures">) => (
 
 export function Plot({ b, find, numbers, ...p }: Props & { b: Block; find: string; numbers: boolean }) {
   const body = (() => {
-    if (numbers && !["table", "figures"].includes(b.is)) return <Numbers core={p.core} b={b} />;
+    if (numbers && !["table", "figures", "poster"].includes(b.is)) return <Numbers core={p.core} b={b} />;
     switch (b.is) {
       case "figures": return <Figures b={b} {...p} />;
       case "table": return <Grid b={b} find={find} {...p} />;
@@ -454,6 +484,7 @@ export function Plot({ b, find, numbers, ...p }: Props & { b: Block; find: strin
       case "radar": return <Radar b={b} {...p} />;
       case "matrix": return <Matrix b={b} {...p} />;
       case "spread": return <Spread b={b} {...p} />;
+      case "poster": return <Poster core={p.core} node={b.node} until={b.until} open={p.open} />;
     }
   })();
   return <>{body}{"note" in b && b.note && <p className="core-plot-note">{b.note}</p>}</>;

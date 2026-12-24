@@ -7,7 +7,7 @@ import { PageSkeleton } from "@/components/ui/misc";
 import { resolveSeason } from "@/services/data";
 import { PatternsView } from "./patterns-view";
 
-export const metadata: Metadata = { title: "Patterns" };
+export const metadata: Metadata = { title: "Patterns and records" };
 
 export default function PatternsPage(props: PageProps<"/patterns">) {
   return (
@@ -20,12 +20,12 @@ export default function PatternsPage(props: PageProps<"/patterns">) {
 async function Patterns({ searchParams }: { searchParams: PageProps<"/patterns">["searchParams"] }) {
   await connection();
   const sp = await searchParams;
-  const { season } = await resolveSeason(sp.season);
+  const { season, whole } = await resolveSeason(sp.season, "/patterns");
   if (!season) return <Welcome />;
   return (
     <>
-      <PageHeader title="Patterns" description="What the results show when they are read together: ratings, duels, streaks, weather and the worth of a grid place." />
-      <PatternsView key={season.id} career={season.sourceId} season={season.id} year={String(season.year)} show={typeof sp.show === "string" ? sp.show.slice(0, 300) : undefined} />
+      <PageHeader title="Patterns and records" description="What the results show when they are read together, and who holds which record." />
+      <PatternsView key={whole ? "all" : season.id} career={season.sourceId} year={whole ? undefined : String(season.year)} show={typeof sp.show === "string" ? sp.show.slice(0, 300) : undefined} />
     </>
   );
 }

@@ -3,16 +3,16 @@
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { dataSources, imports, races, seasons } from "@/db/schema";
+import { dataSources, imports } from "@/db/schema";
 import { IMPORT_MODES } from "@/ingestion/career";
 import { buildDevFixture, FIXTURE_SOURCE_SLUG } from "@/ingestion/adapters/dev-fixture";
 import { importDataset, importParsedDataset, type ImportOutcome } from "@/ingestion/import-service";
 import { decodePayload, PayloadError } from "@/ingestion/payload";
 import { deleteSource } from "@/ingestion/sources";
-import { CONTEXT_COOKIE, CONTEXT_MAX_AGE } from "@/lib/context";
+import { careerView, CONTEXT_MAX_AGE, VIEW_COOKIE } from "@/lib/context";
 import { webMutationsEnabled } from "@/lib/mutations";
 import { deleteWorkspaces } from "@/ingestion/workspaces";
 import { ensureWorkspace, forgetWorkspace, getCurrentWorkspace, openWorkspace } from "@/lib/workspace";
@@ -48,15 +48,9 @@ export async function importParsedAction(_prev: UploadState, form: FormData): Pr
   const choice = importChoice.parse({ mode: form.get("mode"), target: form.get("target") || null });
   const outcome = await importParsedDataset(db, ws.id, dataset, { filename, fileSha256: sha, fileBytes }, choice);
   if (outcome.status === "succeeded") {
-    // The career that was just stored is the one every page starts from.
-    const [season] = await db
-      .select({ id: seasons.id })
-      .from(seasons)
-      .innerJoin(imports, eq(imports.sourceId, seasons.sourceId))
-      .where(eq(imports.id, outcome.importId))
-      .orderBy(desc(sql`exists (select 1 from ${races} where ${races.seasonId} = ${seasons.id} and ${races.completed})`), desc(seasons.year))
-      .limit(1);
-    if (season) (await cookies()).set(CONTEXT_COOKIE, String(season.id), { path: "/", maxAge: CONTEXT_MAX_AGE, sameSite: "lax" });
+    // The career that was just stored is the one every page starts from, all of it.
+    const [stored] = await db.select({ career: imports.sourceId }).from(imports).where(eq(imports.id, outcome.importId)).limit(1);
+    if (stored?.career) (await cookies()).set(VIEW_COOKIE, careerView(stored.career), { path: "/", maxAge: CONTEXT_MAX_AGE, sameSite: "lax" });
   }
   refresh();
   return { outcome };

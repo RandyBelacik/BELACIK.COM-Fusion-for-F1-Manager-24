@@ -14,6 +14,9 @@ export function TeamCard({ ov, seasonId, hasCars }: { ov: SeasonOverview; season
   const above = ov.teamTable.find((t) => t.position === row.position - 1);
   const drivers = ov.driverTable.filter((d) => d.team?.id === row.key).slice(0, 2);
   const car = `/car?season=${seasonId}&team=${row.key}`;
+  /** What both cars scored in each round so far, sprint included. */
+  const won = ov.completed.map(({ race }) => ({ race, points: ov.results.filter((r) => r.teamId === row.key && r.raceId === race.id).reduce((sum, r) => sum + r.points, 0) }));
+  const most = Math.max(...won.map((w) => w.points), 1);
   const best = Math.min(...ov.results.filter((r) => r.teamId === row.key && r.session === "race" && r.finishPosition != null).map((r) => r.finishPosition!));
   return (
     <section aria-label={own ? "Your team" : "Leading constructor"} className="flex min-w-0 flex-col bg-panel" style={{ "--slab": teamColor(row.team.color) } as CSSProperties}>
@@ -30,7 +33,21 @@ export function TeamCard({ ov, seasonId, hasCars }: { ov: SeasonOverview; season
         </p>
       </div>
       <div className="grid min-h-64 flex-1 grid-cols-[minmax(0,1fr)_minmax(7rem,42%)] gap-2 pb-3">
-        <div className="flex flex-col justify-end px-4 text-[13px]">
+        <div className="flex flex-col justify-end gap-4 px-4 pt-5 text-[13px]">
+          {won.length > 1 && (
+            <figure className="flex min-h-24 max-h-44 flex-1 flex-col" aria-label={`Points by round: ${won.map((w) => `round ${w.race.round} ${fmtPoints(w.points)}`).join(", ")}`}>
+              <figcaption className="flex justify-between gap-3 text-xs text-fg-3">
+                Points by round <span className="num">{fmtPoints(most)} at most</span>
+              </figcaption>
+              <div aria-hidden className="mt-2 flex flex-1 items-end gap-[3px] border-b border-line-strong">
+                {won.map((w) => (
+                  <span key={w.race.id} title={`Round ${w.race.round}, ${w.race.name}: ${fmtPoints(w.points)} points`} className="flex h-full min-w-0 flex-1 items-end">
+                    <span className="block w-full" style={{ height: w.points ? `${Math.max(4, (w.points / most) * 100)}%` : 1, background: w.points ? "linear-gradient(to top, color-mix(in oklab, var(--slab) 25%, transparent), var(--slab))" : "var(--color-line-strong)" }} />
+                  </span>
+                ))}
+              </div>
+            </figure>
+          )}
           <dl>
             {drivers.map((d) => (
               <Fact key={d.key} label={ov.short.get(d.key)!} value={`P${d.position}`} note={`${fmtPoints(d.points)} pts`} />

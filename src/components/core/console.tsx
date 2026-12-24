@@ -102,6 +102,8 @@ export function Console({ core, run, past, inputRef, macros, kept, terminal, sta
 
 const KEYS: [string, string][] = [
   ["1 to 0", "Shape"],
+  [", and .", "The shape before, the next one"],
+  ["V", "All shapes side by side"],
   ["`", "Console, once more for the terminal"],
   ["W", "Menu of the windows"],
   ["A", "Arrange the windows another way"],

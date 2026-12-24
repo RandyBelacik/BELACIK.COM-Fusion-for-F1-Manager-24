@@ -1,29 +1,39 @@
 "use client";
 
-import { Atom, Copy, Download } from "lucide-react";
+import { Atom, Clapperboard, Copy, Download, Share2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ButtonLink, buttonClass } from "@/components/ui/misc";
 import { useSeasonHref } from "@/components/layout/season-in-view";
+import { careerView, usualOf } from "@/lib/context";
 import { nodeKey, type Core } from "@/lib/core/model";
 import { changed, type Control, type Screen, type Spec } from "@/lib/core/screens";
-import { screenText } from "@/lib/core/screens/text";
+import { seasonsAll, yearOf } from "@/lib/core/screens/base";
+import { screenMarkdown, screenText } from "@/lib/core/screens/text";
+import { storyLink } from "@/lib/core/story";
 import { graphFor } from "./graph";
 import { Body, Choice, copyText, exportCsv, viewOf } from "./windows";
 
 const quiet = () => {};
 
 /** The records of the career on a page. `failed`: they could not be read. */
-export function useGraph(season: number | null, career: number): { core: Core | null; failed: boolean; again: () => void } {
+export function useGraph(career: number): { core: Core | null; failed: boolean; again: () => void } {
   const [core, setCore] = useState<Core | null>(null);
   const [failed, setFailed] = useState(false);
   const [turn, setTurn] = useState(0);
   useEffect(() => {
     let on = true;
-    graphFor(season, career).then((c) => on && setCore(c), () => on && setFailed(true));
+    graphFor(career).then((c) => on && setCore(c), () => on && setFailed(true));
     return () => { on = false; };
-  }, [season, career, turn]);
+  }, [career, turn]);
   return { core, failed, again: () => { setFailed(false); setTurn((n) => n + 1); } };
+}
+/** Writes the season a window laid out as a page shows into the address, so that the bar above, a reload and a copied link agree. */
+export function nameSeason(core: Core, year: string | undefined) {
+  const s = year ? seasonsAll(core).find((i) => yearOf(core, i) === year) : undefined;
+  const q = new URLSearchParams(location.search);
+  q.set("season", s != null ? String(core.nodes[s].id) : careerView(core.career.id, usualOf(location.pathname) !== "all"));
+  history.replaceState(null, "", `${location.pathname}?${q}`);
 }
 /** From a name on a page to its own page, or to its file in the Core when it has none. */
 export function useOpenPage(core: Core | null) {
@@ -55,6 +65,7 @@ export function Sheet({ core, sc, spec, set, open, say, link, without, label, ch
   const view = viewOf(sc, spec);
   const shows = (c: Control) => !without?.includes(c.id) && (!c.only || c.only.includes(view?.id ?? ""));
   const at = view ? sc.views.indexOf(view) : 0;
+  const told = storyLink(core, spec);
   return (
     <section className="core-sheet" aria-label={label}>
       {children}
@@ -68,6 +79,8 @@ export function Sheet({ core, sc, spec, set, open, say, link, without, label, ch
         <span className="core-sheet-tools">
           <button type="button" className={buttonClass("ghost", "sm")} onClick={() => exportCsv(core, sc, spec, say)}><Download aria-hidden className="size-3.5" />CSV</button>
           <button type="button" className={buttonClass("ghost", "sm")} onClick={() => copyText(screenText(core, sc, view?.id, 60), say, "Copied as text.")}><Copy aria-hidden className="size-3.5" />Copy</button>
+          <button type="button" className={buttonClass("ghost", "sm")} title="Tables as Markdown, for Reddit and forums" onClick={() => copyText(screenMarkdown(core, sc, view?.id), say, "Copied as a post in Markdown.")}><Share2 aria-hidden className="size-3.5" />Post</button>
+          {told && <ButtonLink variant="ghost" href={told} title="The career as a guided show in the Core" className="!h-7 !px-2.5 !text-xs"><Clapperboard aria-hidden className="size-3.5" />Story</ButtonLink>}
           {link && <ButtonLink variant="ghost" href={link} className="!h-7 !px-2.5 !text-xs"><Atom aria-hidden className="size-3.5" />In the Core</ButtonLink>}
         </span>
       </div>

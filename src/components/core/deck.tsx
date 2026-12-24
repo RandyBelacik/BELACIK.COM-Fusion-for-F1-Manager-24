@@ -4,7 +4,8 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { ContextSeason } from "@/components/layout/context-bar";
-import { useCurrentSeason } from "@/components/layout/season-in-view";
+import { useCareerSeason, useShownView } from "@/components/layout/season-in-view";
+import { parseView } from "@/lib/context";
 import { APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance } from "@/lib/appearance";
 import type { Core } from "@/lib/core/model";
 import { useStored } from "@/lib/use-stored";
@@ -15,28 +16,27 @@ const Live = dynamic(() => import("./deck-live"), { ssr: false });
  * The Core on every page: its console at the lower edge, its windows over the page and its picture behind it. The page
  * comes first: the graph is fetched when the browser has nothing else to do, or as soon as the line is used.
  */
-export function Deck({ seasons, current }: { seasons: ContextSeason[]; current: number | null }) {
+export function Deck({ seasons, current }: { seasons: ContextSeason[]; current: string }) {
   const pathname = usePathname();
-  const shown = useCurrentSeason() ?? current;
-  const season = seasons.find((s) => s.id === shown) ?? seasons.find((s) => s.id === current);
-  if (pathname === "/core" || !season) return null;
-  return <Bar key={season.sourceId} career={season.sourceId} season={season} pathname={pathname} />;
+  const { career, season } = useCareerSeason(seasons, current);
+  const { every } = parseView(useShownView());
+  if (pathname === "/core" || career == null) return null;
+  return <Bar key={career} career={career} year={season?.year ?? null} every={every} pathname={pathname} />;
 }
 
-function Bar({ career, season, pathname }: { career: number; season: ContextSeason; pathname: string }) {
+function Bar({ career, year, every, pathname }: { career: number; /** Null: no season was chosen. */ year: number | null; /** The whole career was asked for on every page. */ every: boolean; pathname: string }) {
   const [core, setCore] = useState<Core | null>(null);
   const [failed, setFailed] = useState(false);
   const [text, setText] = useState("");
   const [asked, setAsked] = useState(false);
   const [look] = useStored(APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance);
   const input = useRef<HTMLInputElement>(null);
-  const first = useRef(season.id);
   // Pages that hold a Core of their own do without the one behind them.
   const behind = look.behind === "on" && !/^\/(compare\/(saves|seasons)|data\/import)$/.test(pathname);
   useEffect(() => {
     if (core || failed) return;
     let on = true;
-    const load = () => import("./graph").then(({ graphFor }) => graphFor(first.current, career)).then((c) => on && setCore(c)).catch(() => on && setFailed(true));
+    const load = () => import("./graph").then(({ graphFor }) => graphFor(career)).then((c) => on && setCore(c)).catch(() => on && setFailed(true));
     // On a narrow window nothing is drawn behind the page, so the records are only fetched for the line.
     const calm = look.behind === "on" && matchMedia("(width >= 64rem)").matches && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
     if (asked) load();
@@ -47,7 +47,7 @@ function Bar({ career, season, pathname }: { career: number; season: ContextSeas
     }
     return () => { on = false; };
   }, [asked, look.behind, career, core, failed]);
-  if (core) return <Live core={core} year={String(season.year)} pathname={pathname} start={text} focus={asked} behind={behind} />;
+  if (core) return <Live core={core} year={year} every={every} pathname={pathname} start={text} focus={asked} behind={behind} />;
   return (
     <div className="deck no-print">
       <div className="deck-row">

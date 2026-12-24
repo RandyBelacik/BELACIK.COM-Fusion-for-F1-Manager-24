@@ -1,5 +1,6 @@
 import { connection, NextResponse, type NextRequest } from "next/server";
 import { parseSeasonId } from "@/lib/context";
+import { HISTORY_COOKIE, usesReal } from "@/lib/reference/load";
 import { careerArchive, careerGraph } from "@/services/core";
 import { listComparable, resolveSeason } from "@/services/data";
 
@@ -11,7 +12,7 @@ export async function GET(req: NextRequest) {
   const { season } = await resolveSeason(req.nextUrl.searchParams.get("season") ?? undefined);
   const source = parseSeasonId(req.nextUrl.searchParams.get("source")) ?? season?.sourceId;
   if (source == null) return NextResponse.json({ error: "No career in this workspace" }, { status: 404, headers });
-  const body = await (req.nextUrl.searchParams.get("part") === "archive" ? careerArchive(source) : careerGraph(source));
+  const body = await (req.nextUrl.searchParams.get("part") === "archive" ? careerArchive(source) : careerGraph(source, usesReal(req.cookies.get(HISTORY_COOKIE)?.value)));
   // Sent as a stream: a long career can pass the size a host allows for a response in one piece.
   return body ? new Response(new Blob([JSON.stringify(body)]).stream(), { headers: { ...headers, "Content-Type": "application/json" } }) : NextResponse.json({ error: "No such career in this workspace" }, { status: 404, headers });
 }

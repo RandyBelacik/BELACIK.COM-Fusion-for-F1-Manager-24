@@ -1,7 +1,7 @@
 import { ofKind, recordDay, col, type Core, type RecordRef } from "../model";
 import { once, results, seasonOf, type CoreResult } from "../facts";
 import type { Cell, Format, NodeKind } from "../types";
-import type { Block, Column, Control, Row, Tone } from "./types";
+import type { Block, Column, Control, Ctx, Row, Tone } from "./types";
 
 /** Helpers the screens share. */
 export const name = (c: Core, i: number) => (i >= 0 ? c.nodes[i].n : "—");
@@ -10,18 +10,52 @@ export const yearOf = (c: Core, season: number) => c.nodes[season]?.a?.[0] ?? ""
 export const brief = (c: Core, i: number) => (c.nodes[i].k === "driver" || c.nodes[i].k === "staff" ? (c.nodes[i].a?.[0] ?? c.nodes[i].n) : c.nodes[i].n);
 /** Name of a race without its year. */
 export const raceName = (c: Core, i: number) => c.nodes[i].a?.[0] ?? c.nodes[i].n;
-const code = (c: Core, i: number) => {
+/** Where the first three letters would be the same for two races, or say nothing. */
+const CODES: Record<string, string> = { australian: "AUS", austrian: "AUT", "united states": "USA", "las vegas": "LVG", "são paulo": "SAO", "mexico city": "MEX", british: "GBR", dutch: "NED", spanish: "ESP", chinese: "CHN", japanese: "JPN", singapore: "SGP" };
+/** Three letters of a race for a narrow column. */
+export const code = (c: Core, i: number) => {
   const n = raceName(c, i).replace(/grand prix/i, "").trim();
-  return n.split(/\s+/).length > 1 && n.length > 11 ? n.split(/\s+/).map((w) => w.slice(0, 1)).join("") : n.slice(0, 3).toUpperCase();
+  return CODES[n.toLowerCase()] ?? n.slice(0, 3).toUpperCase();
 };
-/** Rounds across the top of a chart or a table. */
-export const roundAxis = (c: Core, races: number[]) => races.map((r, i) => ({ label: c.nodes[r].n, short: `${i + 1}`, node: r, code: code(c, r) }));
+export const seasonOfRace = (c: Core, race: number) => c.nodes[race]?.up?.find((u) => c.nodes[u].k === "season") ?? -1;
+/** Rounds across the top of a chart or a table. Over several seasons each begins with its year. */
+export const roundAxis = (c: Core, races: number[]) => {
+  const of = races.map((r) => seasonOfRace(c, r));
+  const many = new Set(of).size > 1;
+  let round = 0;
+  return races.map((r, i) => {
+    const first = !i || of[i] !== of[i - 1];
+    round = first ? 1 : round + 1;
+    return { label: c.nodes[r].n, short: `${round}`, node: r, code: code(c, r), ...(many && first ? { stop: yearOf(c, of[i]) } : {}) };
+  });
+};
 
 /** Seasons with at least one result, oldest first. */
 export const seasonsRun = (c: Core) => once(c, "seasonsRun", () => [...new Set(results(c).map((r) => r.seasonId))].filter((s) => s >= 0).sort((a, b) => yearOf(c, a).localeCompare(yearOf(c, b))));
 export const seasonsAll = (c: Core) => once(c, "seasonsAll", () => ofKind(c, "season").sort((a, b) => yearOf(c, a).localeCompare(yearOf(c, b))));
-export const seasonControl = (c: Core, season: number, list = seasonsRun(c)): Control[] =>
-  list.length > 1 ? [{ id: "year", label: "Season", value: yearOf(c, season), options: list.map((s): [string, string] => [yearOf(c, s), yearOf(c, s)]).reverse() }] : [];
+/** The one choice of how much a window counts: the entire career first, then its seasons, the newest at the top. */
+export const seasonControl = (c: Core, season: number, list = seasonsRun(c), all = false): Control[] =>
+  list.length > 1 ? [{ id: "span", label: "Season", value: all ? "all" : yearOf(c, season), options: [["all", "Entire career"], ...list.map((s): [string, string] => [yearOf(c, s), yearOf(c, s)]).reverse()] }] : [];
+/** Words that choose how much a window counts. The first is the one a line is written with. */
+export const SPANS: Record<string, [string, string]> = { "entire career": ["span", "all"], "all seasons": ["span", "all"], "every season": ["span", "all"], "whole career": ["span", "all"], career: ["span", "all"], "one season": ["span", "season"] };
+/**
+ * How much a window counts: one season, or every season of the career. `known`: the seasons that hold something for it; with
+ * one of them there is nothing to choose. A year in the line means that year, also where the career is the usual choice.
+ */
+export function reach(c: Core, x: Ctx, usual: "season" | "all", known = seasonsRun(c), only?: (r: CoreResult) => boolean) {
+  const many = known.length > 1;
+  const span = x.opt("span") === "all" || x.opt("span") === "season" ? x.opt("span")! : x.dated ? "season" : usual;
+  const all = many && span === "all";
+  const holds = (season: number) => (all ? known.includes(season) : season === x.season);
+  const list = until(results(c), x.until).filter((r) => holds(r.seasonId) && (!only || only(r)));
+  const controls = seasonControl(c, x.season, known, all);
+  const races = [...new Set(list.filter((r) => r.session === "race").map((r) => r.raceId))];
+  return {
+    all, holds, list, races, controls, /** Seasons it counts, oldest first. */ seasons: all ? known : [x.season], /** Season for the colours and the constructor of a driver; none over a career. */ season: all ? -1 : x.season,
+    title: all ? "" : ` ${yearOf(c, x.season)}`, sub: `${all ? "Every season, " : ""}${races.length} ${races.length === 1 ? "race" : "races"}`,
+    /** For the address of the page that shows the same. */ query: `season=${all ? `all${c.career.id}` : (c.nodes[x.season]?.id ?? "")}`,
+  };
+}
 export const racesOf = (c: Core, season: number) => c.below[season]?.filter((n) => c.nodes[n].k === "race").sort((a, b) => (c.nodes[a].t ?? "").localeCompare(c.nodes[b].t ?? "")) ?? [];
 export const factOf = (c: Core, i: number, label: string): Cell => c.nodes[i]?.facts?.find(([l]) => l === label)?.[1] ?? null;
 

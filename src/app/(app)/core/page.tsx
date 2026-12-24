@@ -19,8 +19,8 @@ export default function CorePage(props: PageProps<"/core">) {
 async function Core({ searchParams }: { searchParams: PageProps<"/core">["searchParams"] }) {
   await connection();
   const sp = await searchParams;
-  const { season } = await resolveSeason(sp.season);
+  const { season, view } = await resolveSeason(sp.season);
   if (!season) return <Welcome />;
   const form = FORMATIONS.find((f) => f.id === sp.form)?.id ?? "reactor";
-  return <CoreView key={season.sourceId} career={season.sourceId} season={season.id} start={{ form }} />;
+  return <CoreView key={season.sourceId} career={season.sourceId} view={view} start={{ form }} />;
 }

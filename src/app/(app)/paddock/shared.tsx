@@ -8,6 +8,8 @@ import { getSnapshot } from "@/services/extended";
 
 export type PaddockContext = {
   season: SeasonSummary;
+  /** The entire career is asked for. */
+  whole: boolean;
   snapshot: NonNullable<Awaited<ReturnType<typeof getSnapshot>>>;
 };
 
@@ -16,7 +18,7 @@ export type PaddockContext = {
  * no data or the career was imported before extended data existed.
  */
 export async function loadPaddock(title: string, requested: string | string[] | undefined): Promise<{ ctx: PaddockContext } | { page: ReactNode }> {
-  const { season } = await resolveSeason(requested);
+  const { season, whole } = await resolveSeason(requested);
   if (!season) {
     return {
       page: (
@@ -40,7 +42,7 @@ export async function loadPaddock(title: string, requested: string | string[] | 
       ),
     };
   }
-  return { ctx: { season, snapshot } };
+  return { ctx: { season, whole, snapshot } };
 }
 
 /** Header of a page that shows the newest dated state of a career, not a season. */

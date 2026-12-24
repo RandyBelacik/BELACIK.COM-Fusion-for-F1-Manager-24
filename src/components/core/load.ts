@@ -23,9 +23,9 @@ const print = (text: string) => {
 };
 
 /** Fetches a career and builds its graph. `step` hears of the parts as they begin. */
-export async function loadCore(career: number, season: number, signal?: AbortSignal, step?: (n: number) => void): Promise<Loaded> {
+export async function loadCore(career: number, signal?: AbortSignal, step?: (n: number) => void): Promise<Loaded> {
   const get = async (part: string) => {
-    const r = await fetch(`/api/core?season=${season}&part=${part}`, { cache: "no-store", signal });
+    const r = await fetch(`/api/core?source=${career}&part=${part}`, { cache: "no-store", signal });
     if (!r.ok) throw new Error(String(r.status));
     return r.text();
   };

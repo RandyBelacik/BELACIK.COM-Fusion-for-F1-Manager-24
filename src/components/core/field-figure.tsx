@@ -41,7 +41,7 @@ export function FieldFigure({ loops, label, reads }: { loops: Loop[]; label: str
   );
 }
 
-export function SeasonRing({ ov, year }: { ov: SeasonOverview; year: number }) {
+export function SeasonRing({ ov, year }: { ov: SeasonOverview; year: number | string }) {
   const loops = seasonLoops(ov.results, ov.raceList.map((r) => r.race.round), (d) => ov.short.get(d) ?? "", (t) => ov.teamsById.get(t)?.color ?? null);
   return <FieldFigure loops={loops} label={`Podiums of ${year}`} reads="Around the ring the rounds of the calendar. Three loops a round: the podium, the winner outermost, in the colour of the constructor." />;
 }

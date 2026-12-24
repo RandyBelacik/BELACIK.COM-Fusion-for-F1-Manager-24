@@ -16,7 +16,7 @@ import { DROPPED, handOver, takeDropped } from "@/lib/dropped";
 import { fmtBytes, fmtNumber } from "@/lib/format";
 import { importParsedAction, type UploadState } from "../actions";
 import { forgetGraphs } from "@/components/core/graph";
-import { graphOfDataset } from "@/lib/core/from-dataset";
+import { graphOfFile } from "@/lib/core/from-file";
 import type { CoreGraph } from "@/lib/core/types";
 import { ImportChoiceField } from "./import-choice";
 import { ImportCore, type Reading } from "./import-core";
@@ -120,7 +120,7 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
         read: (name) => void reading.current.read.push(name),
       });
       enter({ stage: "packing" });
-      setGraph(graphOfDataset(dataset));
+      setGraph(await graphOfFile(dataset));
       // Storage can be refused (private window, full disk); the import does not depend on it.
       if (keep) await putLocalSave(file, sha256).then(() => setKept(sha256), () => undefined);
       form.set("dataset", await gzipJson(dataset), "dataset.json.gz");

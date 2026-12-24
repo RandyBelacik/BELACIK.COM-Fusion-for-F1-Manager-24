@@ -7,6 +7,7 @@ import { AppWindow, Atom, CarFront, CalendarDays, CornerDownLeft, Flag, History,
 import clsx from "clsx";
 import type { SearchItem } from "@/services/data";
 import { ALL_GROUPS } from "./nav";
+import { parseView } from "@/lib/context";
 import { CAR_PARTS } from "./car-parts";
 import { readRecent, type RecentVisit } from "./record-visit";
 
@@ -85,10 +86,10 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
     if (line.length < 3 || !stored) return;
     let gone = false;
     const t = setTimeout(async () => {
-      const season = Number(new URLSearchParams(to("/teams").split("?")[1]).get("season")) || null;
+      const { season, career } = parseView(new URLSearchParams(to("/teams").split("?")[1]).get("season"));
       const [a, sc, open] = await Promise.all([import("@/components/core/graph"), import("@/lib/core/ask"), import("@/lib/core/meant"), import("@/lib/core/screens")])
         .then(async ([{ graphFor }, { ask }, { meant }, { readScreen, screenOf }]) => {
-          const core = await graphFor(season, index?.find((i) => i.kind === "season" && i.id === season)?.career);
+          const core = await graphFor(career ?? index?.find((i) => i.kind === "season" && i.id === season)?.career ?? null);
           const a = ask(core, line, true);
           // As in the console: the line of a window first, everyday words last.
           const l = readScreen(core, line) ? line : a.kind === "miss" ? meant(core, line) : null;
@@ -181,8 +182,8 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
       { kind: "action", label: "Keyboard shortcuts", detail: "?", keywords: "keyboard shortcuts help", action: "help" },
     ];
     // Two careers often share names: the career and the season in view come first among equal matches.
-    const season = Number(new URLSearchParams(to("/teams").split("?")[1]).get("season"));
-    const career = index?.find((i) => i.kind === "season" && i.id === season)?.career;
+    const { season, career: whole } = parseView(new URLSearchParams(to("/teams").split("?")[1]).get("season"));
+    const career = whole ?? index?.find((i) => i.kind === "season" && i.id === season)?.career;
     const near = (it: Item) => (career != null && it.career === career ? 0.5 : 0) + (it.kind === "season" && it.id === season ? 0.25 : 0);
     const score = (it: Item) => {
       if (!terms.length) return (it.kind === "page" && !it.whenAsked) || it.kind === "action" || it.kind === "recent" ? 1 : 0;

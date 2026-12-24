@@ -88,6 +88,8 @@ export type RichCell = {
   /** What stands in the badge where the table is narrow. */
   badgeShort?: string;
   title?: string;
+  /** The value is a lower limit, and why: a small plus stands behind it. */
+  least?: string;
   /** Where a value lies among all of its kind, each from 0 (worst) to 1 (best). `label` says it in words. */
   strip?: { field: number[]; own: number; ownColor?: string; rival?: number; label: string };
 };
@@ -211,6 +213,7 @@ export function StatTable({
                   </span>
                 )}
                 <span className="truncate">{text}</span>
+                {x.least && <><span aria-hidden className="-ml-2 text-fg-3">+</span><span className="sr-only">at least</span></>}
                 {x.sub && <span className={clsx("shrink-0 text-xs font-normal text-fg-3", ci === identity && "max-sm:hidden")}>{x.sub}</span>}
                 {x.badge && (
                   <Badge>
@@ -228,14 +231,15 @@ export function StatTable({
                 )}
               </>
             );
-            const plain = x.color === undefined && x.bar == null && !x.pips && !x.sub && !x.badge;
+            const title = x.least ? `At least. ${x.least}` : x.title;
+            const plain = x.color === undefined && !x.least && x.bar == null && !x.pips && !x.sub && !x.badge;
             const href = x.href ?? (ci === identity ? r.href : undefined);
             // In the identity cell the strip stands under the name, on phones only: there its own column is hidden.
             const under = x.strip && <span className="block sm:hidden"><Strip {...x.strip} /></span>;
             const cls = plain ? undefined : clsx("flex min-w-0 items-center gap-2", align === "right" && "justify-end");
             if (href) {
               const link = (
-                <Link href={href} title={x.title} className={clsx("hover:text-accent", cls, ci === identity && x.href && "underline decoration-line-strong decoration-dotted underline-offset-4", ci === identity && r.href && "row-main font-medium")}>
+                <Link href={href} title={title} className={clsx("hover:text-accent", cls, ci === identity && x.href && "underline decoration-line-strong decoration-dotted underline-offset-4", ci === identity && r.href && "row-main font-medium")}>
                   {body}
                 </Link>
               );
@@ -256,7 +260,7 @@ export function StatTable({
               );
             if (plain && !x.title) return text;
             return (
-              <span className={cls} title={x.title}>
+              <span className={cls} title={title}>
                 {body}
               </span>
             );

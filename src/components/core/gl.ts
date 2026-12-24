@@ -1,22 +1,38 @@
+import { landDots } from "@/lib/core/geo";
 import type { FormationId, Layout } from "@/lib/core/layout";
 
 /**
  * Draws the Core with plain WebGL 2: one glowing point per record, threads for the seasons of the drivers, light added up
- * and spread by a blur, so dense places burn brighter. No library. Everything a point means (place, colour, size) is
- * decided outside; this file only moves and lights it.
+ * and spread over the picture, so dense places burn brighter. No library. Everything a point means (place, colour, size)
+ * is decided outside; this file only moves and lights it. Every point is a record; the haze, the glow and the reflection
+ * below are made of the light of those points and add none of their own.
  */
 export type CoreTheme = { light: boolean; bg: [number, number, number] };
 export type Quality = "full" | "reduced";
 
 /** Where the light that runs through what is chosen stands, on the axis of time. */
 const COMET = "#define COMET (fract(uClock * 0.1) * 1.3 - 0.1)";
+/** While something is chosen the rest stays as a ghost of itself: its shape in the violet of the room, without its colours. */
+const GHOST = `
+vec3 ghost(vec3 colour, float state) {
+  return mix(colour, vec3(0.52, 0.42, 1.0) * (0.5 + 0.8 * dot(colour, vec3(0.33))), 0.85 * (1.0 - smoothstep(0.21, 0.31, state)));
+}`;
+/** How much of a place the globe leaves in sight: what is behind it goes out, what is inside it shines through. */
+const BALL = `
+float seen(vec3 p, vec3 eye) {
+  if (length(p) < 0.93) return 0.5;
+  vec3 d = p - eye; float far = length(d); d /= far;
+  float t = min(-dot(eye, d), far);
+  return mix(0.05, 1.0, smoothstep(0.95, 1.0, length(eye + d * t)));
+}`;
 const POINT_VS = `#version 300 es
 ${COMET}
 layout(location=0) in vec3 aFrom; layout(location=1) in vec3 aTo; layout(location=2) in vec3 aColor;
 layout(location=3) in vec4 aInfo; // size, state, time, seed
 layout(location=4) in vec3 aCrowd; // how much light a point keeps among its neighbours, in the last shape and in this one; its value, 0 to 1
-uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uScale, uLive, uReach, uPingA; uniform vec4 uPing; uniform int uNodes, uHover;
-out vec3 vColor; out float vGlow; flat out vec3 vForm; // radius in pixels, value, whether it is a thing
+uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uScale, uLive, uReach, uPingA, uNear, uPlane, uPitchV, uDof, uGain, uBall; uniform vec3 uEye; uniform vec4 uPing; uniform vec2 uMirror; uniform int uNodes, uHover;
+${BALL}${GHOST}
+out vec3 vColor; out float vGlow; flat out vec4 vForm; // radius in pixels, value, whether it is a thing, how far out of focus
 void main() {
   float m = clamp(uMix * 1.7 - aInfo.w * 0.7, 0.0, 1.0); m = m * m * (3.0 - 2.0 * m);
   vec3 p = mix(aFrom, aTo, m);
@@ -34,6 +50,9 @@ void main() {
   float a = aInfo.w * 6.283 + p.y * 3.0;
   p += vec3(cos(a), sin(a * 1.7), sin(a)) * mid * 0.22;
   p += vec3(sin(uClock * 0.6 + aInfo.w * 40.0), cos(uClock * 0.5 + aInfo.w * 70.0), sin(uClock * 0.4 + aInfo.w * 90.0)) * 0.004 * uLive * min(1.0, -(uView * vec4(p, 1.0)).z / uReach);
+  // The picture on the black glass below: the same point, as deep under the floor as it stands above it.
+  float over = p.y - uMirror.x;
+  if (uMirror.y > 0.0) p.y = uMirror.x - over;
   vec4 v = uView * vec4(p, 1.0);
   gl_Position = uProj * v;
   float z = max(0.05, -v.z);
@@ -54,23 +73,36 @@ void main() {
   float wave = (distance(p, uPing.xyz) - uPing.w) / 0.17;
   wave = exp(-wave * wave) * uPingA * step(0.002, shown);
   shown += wave * 0.8;
+  // From close up only what stands around the place looked at is in full light: what hangs in front of it makes way, what is far behind fades.
+  float plane = z / uPlane;
+  float kept = smoothstep(0.3, 0.72, plane) * (1.0 - 0.72 * smoothstep(1.3, 2.4, plane));
+  shown *= mix(1.0, mix(kept, 1.0, clamp(shown - 1.6, 0.0, 0.6) / 0.6), uNear) * (1.0 - 0.12 * uNear);
   if (gl_VertexID == uHover) { shown = max(shown, 0.9) + 0.8; flash += 0.35; }
-  vGlow = shown * depth * (1.0 + flash * 2.5);
-  vColor = mix(aColor, vec3(1.0), min(1.0, flash * 0.6 + wave * 0.25));
+  vGlow = shown * depth * (1.0 + flash * 2.5) * mix(uGain, 1.0, clamp(shown - 1.0, 0.0, 1.0));
+  if (uBall > 0.0) vGlow *= mix(1.0, seen(p, uEye), uBall);
+  if (uMirror.y > 0.0) vGlow *= uMirror.y * exp(-max(0.0, over) * 1.15) * step(-0.02, over);
+  vColor = mix(ghost(aColor, aInfo.y), vec3(1.0), min(1.0, flash * 0.6 + wave * 0.25));
+  // What stands far behind takes on the violet of the room.
+  vColor = mix(vColor, vColor * vec3(0.62, 0.6, 1.08), 0.55 * smoothstep(1.05, 1.7, plane));
   // Twice as close is not twice as large: the points come apart instead of melting into each other.
-  float grown = close <= 1.0 ? close : pow(close, 0.5);
-  gl_PointSize = max(1.0, aInfo.x * (1.0 + flash * 1.4 + min(1.4, max(0.0, shown - 1.0) * 0.45)) * uScale / uReach * grown);
-  vForm = vec3(gl_PointSize * 0.5, aCrowd.z, gl_VertexID < uNodes ? 1.0 : 0.0);
+  float grown = close <= 1.0 ? close : pow(close, 0.42);
+  gl_PointSize = max(1.0, aInfo.x * (1.0 + flash * 1.4 + min(1.4, max(0.0, shown - 1.0) * 0.8)) * uScale / uReach * grown);
+  // Out of the plane the camera looks at, a point opens into a soft disc. What is chosen or pointed at stays sharp.
+  float blur = clamp((abs(plane - 1.0) - 0.14) * 1.7, 0.0, 1.0) * uDof * (1.0 - clamp(shown - 1.0, 0.0, 1.0)) * (gl_VertexID == uHover ? 0.0 : 1.0);
+  float wide = min(gl_PointSize + blur * 15.0 * uPitchV, 30.0 * uPitchV);
+  vGlow *= mix(1.0, max(0.05, pow(gl_PointSize / max(wide, 1.0), 1.55)), step(0.001, blur));
+  gl_PointSize = max(gl_PointSize, blur > 0.001 ? wide : 0.0);
+  vForm = vec4(gl_PointSize * 0.5, aCrowd.z, gl_VertexID < uNodes ? 1.0 : 0.0, blur);
   if (shown <= 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 const POINT_FS = `#version 300 es
-precision highp float; in vec3 vColor; in float vGlow; flat in vec3 vForm; uniform float uPitch; out vec4 o;
+precision highp float; in vec3 vColor; in float vGlow; flat in vec4 vForm; uniform float uPitch; out vec4 o;
 void main() {
   vec2 q = gl_PointCoord * 2.0 - 1.0; float d = dot(q, q); if (d > 1.0) discard;
   float body = smoothstep(0.32, 0.05, d) + 0.35 * exp(-d * 4.5) * (1.0 - d);
   // Large enough to have a form: a disc with an edge one pixel wide, and around it a ring that is closed as far as the value goes.
   float wide = vForm.x / uPitch;
-  float form = smoothstep(4.0, 8.0, wide);
+  float form = smoothstep(4.0, 8.0, wide) * (1.0 - smoothstep(0.0, 0.25, vForm.w));
   if (form > 0.0) {
     float r = sqrt(d) * vForm.x;
     float disc = 1.0 - smoothstep(-0.6, 0.6, r - vForm.x * 0.34);
@@ -79,52 +111,166 @@ void main() {
     float ring = line * mix(turn < vForm.y ? 0.85 : 0.13, 0.55, vForm.z) * smoothstep(7.0, 11.0, wide);
     body = mix(body, disc * 0.95 + ring + 0.1 * exp(-d * 5.0) * (1.0 - d), form);
   }
+  // The disc of a lens: even in the middle, a little brighter at the rim.
+  if (vForm.w > 0.0) body = mix(body, (0.55 + 0.35 * smoothstep(0.35, 0.85, d)) * (1.0 - smoothstep(0.82, 1.0, d)), smoothstep(0.0, 0.35, vForm.w));
   o = vec4(vColor * vGlow * body, 1.0);
 }`;
+/** A line is a ribbon with soft edges that faces the camera: thin far away, broader close by and where it carries more. */
 const LINE_VS = `#version 300 es
 ${COMET}
-layout(location=0) in vec3 aFrom; layout(location=1) in vec3 aTo; layout(location=2) in vec3 aColor;
-layout(location=3) in vec2 aInfo; // state, time
-uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uLive, uFade, uPingA; uniform vec4 uPing; out vec3 vColor;
+layout(location=0) in vec3 aFromA; layout(location=1) in vec3 aFromB; layout(location=2) in vec3 aToA; layout(location=3) in vec3 aToB;
+layout(location=4) in vec3 aColorA; layout(location=5) in vec3 aColorB; layout(location=6) in vec2 aInfoA; layout(location=7) in vec2 aInfoB; // state, time
+uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uLive, uFade, uPingA, uNear, uPlane, uPitchV, uReach, uGain, uBall; uniform vec3 uEye; uniform vec4 uPing; uniform vec2 uMirror, uWindow;
+${BALL}${GHOST}
+out vec3 vColor; out vec2 vAcross; // place across the ribbon in pixels, half of its width
 void main() {
+  bool b = gl_VertexID > 1;
+  float side = (gl_VertexID & 1) == 0 ? -1.0 : 1.0;
   float m = uMix * uMix * (3.0 - 2.0 * uMix);
-  vec3 p = mix(aFrom, aTo, m); vec4 v = uView * vec4(p, 1.0); gl_Position = uProj * v;
-  float wave = (distance(p, uPing.xyz) - uPing.w) / 0.17; wave = exp(-wave * wave) * uPingA;
-  float pulse = exp(-pow((fract(aInfo.y - uClock * 0.045) - 0.5) * 22.0, 2.0)) * uLive;
+  vec3 pa = mix(aFromA, aToA, m), pb = mix(aFromB, aToB, m);
+  vec3 p = b ? pb : pa; vec2 info = b ? aInfoB : aInfoA; vec3 colour = b ? aColorB : aColorA;
+  float over = p.y - uMirror.x;
+  vec3 real = p;
+  if (uMirror.y > 0.0) { pa.y = 2.0 * uMirror.x - pa.y; pb.y = 2.0 * uMirror.x - pb.y; p = b ? pb : pa; }
+  vec4 va = uView * vec4(pa, 1.0), vb = uView * vec4(pb, 1.0), v = b ? vb : va;
+  vec4 ca = uProj * va, cb = uProj * vb, c = b ? cb : ca;
+  float z = -v.z;
+  float wave = (distance(real, uPing.xyz) - uPing.w) / 0.17; wave = exp(-wave * wave) * uPingA;
+  float pulse = exp(-pow((fract(info.y - uClock * 0.045) - 0.5) * 22.0, 2.0)) * uLive;
   // Along the line of a chosen driver: a head with a tail, once through the career.
-  float behind = COMET - aInfo.y;
-  float comet = step(1.8, aInfo.x) * uLive * (behind >= 0.0 ? exp(-behind * 26.0) : exp(behind * 500.0));
-  float on = uNow <= 1.0 && (aInfo.y > uNow || aInfo.y < uFrom) ? 0.0 : 1.0;
-  float d = uGrow - 0.12 - aInfo.y;
+  float behind = COMET - info.y;
+  float comet = step(1.8, info.x) * uLive * (behind >= 0.0 ? exp(-behind * 26.0) : exp(behind * 500.0));
+  float on = uNow <= 1.0 && (info.y > uNow || info.y < uFrom) ? 0.0 : 1.0;
+  float d = uGrow - 0.12 - info.y;
   if (uGrow < 1.2) on *= d < 0.0 ? 0.0 : 1.0 + 5.0 * exp(-d * 30.0);
-  vColor = aColor * aInfo.x * on * uFade * (0.20 + pulse * 0.9 + wave * 0.7 + comet * 2.4) * clamp(1.6 - (-v.z) * 0.22, 0.3, 1.2) * smoothstep(0.05, 0.5, -v.z);
+  float plane = z / uPlane;
+  float chosen = clamp(info.x - 1.0, 0.0, 1.0);
+  float strong = 0.20 + 0.22 * chosen + pulse * 0.9 + wave * 0.7 + comet * 2.4;
+  vColor = ghost(colour, info.x) * info.x * on * uFade * strong * clamp(1.6 - z * 0.22, 0.3, 1.2) * smoothstep(0.05, 0.5, z) * mix(1.0, 0.5 * smoothstep(0.3, 0.8, plane) * (1.0 - 0.7 * smoothstep(1.3, 2.4, plane)), uNear);
+  vColor *= mix(uGain, 1.0, chosen);
+  if (uBall > 0.0) vColor *= mix(1.0, seen(real, uEye), uBall);
+  vColor = mix(vColor, vColor * vec3(0.62, 0.6, 1.08), 0.55 * smoothstep(1.05, 1.7, plane));
+  if (uMirror.y > 0.0) vColor *= uMirror.y * exp(-max(0.0, over) * 1.15) * step(-0.02, over);
+  float close = clamp(uReach / max(0.05, z), 0.7, 2.6);
+  float half_ = 0.5 * uPitchV * (0.95 * sqrt(close) + chosen * 1.5 + (pulse + comet) * 0.8);
+  vec2 sa = ca.xy / max(ca.w, 1e-4) * uWindow, sb = cb.xy / max(cb.w, 1e-4) * uWindow;
+  vec2 along = sb - sa; float len = length(along);
+  vec2 n = len > 1e-3 ? vec2(-along.y, along.x) / len : vec2(0.0, 1.0);
+  float reach = half_ + 0.75;
+  c.xy += n * side * reach / uWindow * c.w;
+  vAcross = vec2(side * reach, half_);
+  gl_Position = min(ca.w, cb.w) < 0.05 || max(max(vColor.r, vColor.g), vColor.b) < 0.0004 ? vec4(2.0, 2.0, 2.0, 1.0) : c;
 }`;
 const LINE_FS = `#version 300 es
-precision highp float; in vec3 vColor; out vec4 o; void main() { o = vec4(vColor, 1.0); }`;
+precision highp float; in vec3 vColor; in vec2 vAcross; out vec4 o;
+void main() { o = vec4(vColor * (1.0 - smoothstep(vAcross.y - 0.55, vAcross.y + 0.55, abs(vAcross.x))), 1.0); }`;
+/** The Earth of the globe: the land as dots lit from one side, and the air at its edge. It is a place to stand on, not data. */
+const LAND_VS = `#version 300 es
+layout(location=0) in vec3 aAt; uniform mat4 uView, uProj; uniform vec3 uEye, uSun; uniform vec2 uMirror; uniform float uPitchV, uBall; out vec3 vColor;
+void main() {
+  vec3 p = aAt; float over = p.y - uMirror.x; if (uMirror.y > 0.0) p.y = uMirror.x - over;
+  gl_Position = uProj * uView * vec4(p, 1.0);
+  float facing = dot(aAt, normalize(uEye - aAt)); float day = dot(aAt, uSun);
+  gl_PointSize = uPitchV * (1.3 + 1.1 * max(0.0, facing));
+  vColor = mix(vec3(0.20, 0.15, 0.42), vec3(0.74, 0.70, 1.0), smoothstep(-0.25, 0.8, day)) * smoothstep(0.0, 0.3, facing) * (0.12 + 0.55 * smoothstep(-0.3, 0.9, day)) * uBall;
+  if (uMirror.y > 0.0) vColor *= uMirror.y * exp(-max(0.0, over) * 1.15);
+}`;
+const LAND_FS = `#version 300 es
+precision highp float; in vec3 vColor; out vec4 o;
+void main() { o = vec4(vColor * (1.0 - smoothstep(0.55, 1.0, length(gl_PointCoord * 2.0 - 1.0))), 1.0); }`;
+const AIR_FS = `#version 300 es
+precision highp float; in vec2 uv; uniform vec3 uRight, uUp, uAhead, uEye, uSun; uniform float uBall; out vec4 o;
+void main() {
+  vec2 q = uv * 2.0 - 1.0;
+  vec3 d = normalize(uAhead + uRight * q.x + uUp * q.y);
+  float t = -dot(uEye, d); vec3 at = uEye + d * t; float b = length(at);
+  float day = smoothstep(-0.55, 0.9, dot(normalize(at), uSun));
+  vec3 air = mix(vec3(0.36, 0.20, 1.0), vec3(1.0, 0.42, 0.78), day * day);
+  float out_ = exp(-(b - 1.0) * 13.0) * 0.5 + exp(-(b - 1.0) * 3.6) * 0.09;
+  float in_ = pow(min(b, 1.0), 9.0) * 0.5 + 0.012;
+  o = vec4(air * mix(in_, out_, smoothstep(0.994, 1.004, b)) * (0.05 + 0.95 * day) * uBall * step(0.0, t), 1.0);
+}`;
 const QUAD_VS = `#version 300 es
 out vec2 uv; void main() { uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0); }`;
-const BLUR_FS = `#version 300 es
-precision highp float; in vec2 uv; uniform sampler2D uTex; uniform vec2 uStep; out vec4 o;
+/** The light is spread in steps: each picture half as large as the last, then back up, so that a glow is tight and wide at once. */
+const DOWN_FS = `#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D uTex; uniform vec2 uStep; uniform float uFirst; out vec4 o;
 void main() {
-  vec3 c = texture(uTex, uv).rgb * 0.227;
-  c += (texture(uTex, uv + uStep * 1.385).rgb + texture(uTex, uv - uStep * 1.385).rgb) * 0.316;
-  c += (texture(uTex, uv + uStep * 3.231).rgb + texture(uTex, uv - uStep * 3.231).rgb) * 0.0703;
+  vec3 c = texture(uTex, uv).rgb * 4.0;
+  c += texture(uTex, uv + uStep * vec2(-1.0, -1.0)).rgb + texture(uTex, uv + uStep * vec2(1.0, -1.0)).rgb + texture(uTex, uv + uStep * vec2(-1.0, 1.0)).rgb + texture(uTex, uv + uStep).rgb;
+  c *= 0.125;
+  // Dim light is seen, but it does not shine.
+  if (uFirst > 0.5) c *= smoothstep(0.02, 0.5, max(c.r, max(c.g, c.b)));
   o = vec4(c, 1.0);
 }`;
-const FINAL_FS = `#version 300 es
-precision highp float; in vec2 uv; uniform sampler2D uTex, uBloomA, uBloomB; uniform vec3 uBg; uniform float uBloom, uPaper, uScan, uPitch; out vec4 o;
+const UP_FS = `#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D uTex, uWide; uniform vec2 uStep; uniform float uShare; out vec4 o;
 void main() {
-  vec3 c = texture(uTex, uv).rgb;
-  c += (texture(uBloomA, uv).rgb * 0.75 + texture(uBloomB, uv).rgb * 1.1) * uBloom;
-  float line = step(0.5, fract(gl_FragCoord.y / (3.0 * uPitch)));
-  if (uPaper > 0.5) { // light look: the same light, taken away from white paper
-    float l = max(c.r, max(c.g, c.b)); vec3 hue = c / max(l, 0.001);
-    o = vec4(uBg * exp(-(vec3(1.12) - hue * 0.55) * l * 1.5) * (1.0 - 0.07 * uScan * line), 1.0); return;
-  }
-  vec3 lit = 1.0 - exp(-c * 1.35);
-  vec2 q = uv - 0.5; float vig = 1.0 - dot(q, q) * 0.55;
-  o = vec4((uBg * vig + lit * (1.0 - uBg)) * (1.0 - 0.45 * uScan * line), 1.0);
+  vec3 c = texture(uWide, uv + vec2(-uStep.x, 0.0) * 2.0).rgb + texture(uWide, uv + vec2(uStep.x, 0.0) * 2.0).rgb + texture(uWide, uv + vec2(0.0, uStep.y) * 2.0).rgb + texture(uWide, uv - vec2(0.0, uStep.y) * 2.0).rgb;
+  c += 2.0 * (texture(uWide, uv + vec2(-uStep.x, uStep.y)).rgb + texture(uWide, uv + uStep).rgb + texture(uWide, uv + vec2(uStep.x, -uStep.y)).rgb + texture(uWide, uv - uStep).rgb);
+  o = vec4(mix(texture(uTex, uv).rgb, c / 12.0, uShare), 1.0);
 }`;
+/** Smoke in the room: it has no light of its own, only what the points throw on it. It hangs still while the camera goes round. */
+const HAZE_FS = `#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D uTex; uniform vec3 uRight, uUp, uAhead; uniform vec2 uStep; uniform float uClock; out vec4 o;
+float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float noise(vec3 x) {
+  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y), mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }
+void main() {
+  vec2 q = uv * 2.0 - 1.0;
+  vec3 d = normalize(uAhead + uRight * q.x + uUp * q.y);
+  vec3 drift = vec3(0.0, -uClock * 0.012, uClock * 0.008);
+  float a = fbm(d * 2.6 + drift);
+  float n = fbm(d * 3.4 + a * 1.9 + drift * 1.7);
+  float smoke = smoothstep(0.34, 0.82, n);
+  // The light reaches the smoke from the side of the points: looked up a little nearer to the middle of them.
+  vec2 bend = (vec2(a, n) - 0.5) * 0.10;
+  vec3 light = texture(uTex, uv + bend).rgb * 0.5 + texture(uTex, uv + bend + uStep * vec2(2.5, 1.0)).rgb * 0.25 + texture(uTex, uv + bend - uStep * vec2(2.5, 1.0)).rgb * 0.25;
+  o = vec4(light * (0.10 + 1.5 * smoke), 1.0);
+}`;
+const STREAK_FS = `#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D uTex; uniform vec2 uStep; uniform float uFirst; out vec4 o;
+void main() {
+  vec3 c = vec3(0.0); float w = 0.0;
+  for (int i = -7; i <= 7; i++) { float k = exp(-float(i * i) * 0.045); vec3 t = texture(uTex, uv + uStep * float(i)).rgb; if (uFirst > 0.5) t *= smoothstep(0.75, 2.2, max(t.r, max(t.g, t.b))); c += t * k; w += k; }
+  o = vec4(c / w, 1.0);
+}`;
+const FINAL_FS = `#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D uTex, uGlow, uHaze, uFloor, uStreak; uniform vec3 uBg; uniform float uBloom, uPaper, uScan, uPitch, uFx, uClock, uExpo, uMist; out vec4 o;
+float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() {
+  vec2 q = uv - 0.5; float edge = dot(q, q);
+  vec3 c = texture(uTex, uv).rgb;
+  if (uPaper > 0.5) { // light look: the same light, taken away from white paper
+    c = (c + texture(uGlow, uv).rgb * 1.1 * uBloom) * uExpo;
+    float line = step(0.5, fract(gl_FragCoord.y / (3.0 * uPitch)));
+    float l = max(c.r, max(c.g, c.b)); vec3 hue = c / max(l, 0.001);
+    o = vec4(uBg * exp(-(vec3(1.12) - hue * 0.55) * l * 1.5) * (1.0 - 0.07 * uScan * line) + (grain(gl_FragCoord.xy) - 0.5) / 255.0, 1.0); return;
+  }
+  // Glass at the edge of a lens bends red and blue apart, by a pixel or two.
+  if (uFx > 0.5) { vec2 off = q * edge * 0.0065; c.r = texture(uTex, uv - off).r; c.b = texture(uTex, uv + off).b; }
+  c += texture(uGlow, uv).rgb * 1.55 * uBloom;
+  if (uFx > 0.5) {
+    vec3 haze = texture(uHaze, uv).rgb;
+    vec2 ripple = vec2(sin(uv.y * 190.0 + uClock * 0.7), cos(uv.y * 120.0 + uv.x * 16.0 - uClock * 0.5)) * vec2(0.0013, 0.0008);
+    c += texture(uFloor, uv + ripple).rgb;
+    c += haze * uMist * uBloom;
+    c += texture(uStreak, uv).rgb * vec3(0.9, 0.55, 1.0) * 0.30 * uBloom;
+  }
+  vec3 lit = 1.0 - exp(-c * 1.35 * uExpo);
+  float vig = 1.0 - edge * 0.75;
+  float line = step(0.5, fract(gl_FragCoord.y / (3.0 * uPitch)));
+  o = vec4((uBg * vig + lit * (1.0 - uBg) * mix(1.0, vig, 0.35)) * (1.0 - 0.45 * uScan * line) + (grain(gl_FragCoord.xy + fract(uClock) * 61.0) - 0.5) * 1.6 / 255.0, 1.0);
+}`;
+
+/** The land of the Earth as dots on a ball around the middle. */
+const landAt = () => landDots().flatMap(([lon, lat]) => {
+  const [a, b] = [(lon * Math.PI) / 180, (lat * Math.PI) / 180];
+  return [Math.cos(b) * Math.sin(a), Math.sin(b), Math.cos(b) * Math.cos(a)];
+});
 
 type Mat = Float32Array;
 const mul = (a: Mat, b: Mat): Mat => {
@@ -137,7 +283,7 @@ export type Camera = { yaw: number; pitch: number; dist: number; target: [number
 /** How large something of this width is drawn at the home distance of a shape, as a share of the height of a wide window. */
 export const drawnWidth = (id: FormationId, width: number) => (width / HOME[id].dist / Math.tan(FOV / 2)) * 0.5;
 export const HOME: Record<FormationId, Camera> = {
-  reactor: { yaw: 0.5, pitch: 0.42, dist: 4.9, target: [0, 0, 0] },
+  reactor: { yaw: 0.5, pitch: -0.36, dist: 4.9, target: [0, 0, 0] },
   vortex: { yaw: 0.4, pitch: -0.2, dist: 5.4, target: [0, 0, 0] },
   cortex: { yaw: 0.2, pitch: 0.18, dist: 4.1, target: [0, 0, 0] },
   helix: { yaw: 0.6, pitch: 0.12, dist: 4.7, target: [0, 0, 0] },
@@ -148,15 +294,32 @@ export const HOME: Record<FormationId, Camera> = {
   ridge: { yaw: 0.36, pitch: -0.52, dist: 5.4, target: [0.12, -0.2, 0.16] },
   space: { yaw: 0.62, pitch: -0.28, dist: 6.3, target: [0, -0.05, 0] },
   collider: { yaw: 0.72, pitch: -0.24, dist: 6.2, target: [0, 0, 0] },
+  crown: { yaw: 0.5, pitch: -0.3, dist: 5.2, target: [0, -0.05, 0] },
+  tree: { yaw: 0.35, pitch: -0.14, dist: 5, target: [0, -0.1, 0] },
+  orbits: { yaw: 0.4, pitch: -0.7, dist: 5.7, target: [0, 0, 0] },
+  hourglass: { yaw: 0.3, pitch: -0.2, dist: 5, target: [0, 0, 0] },
+  tracks: { yaw: 0.2, pitch: -0.92, dist: 5.9, target: [0, 0, 0.08] },
   archive: { yaw: 0, pitch: 0.2, dist: 4.2, target: [0, 0, 0] },
 };
 /** Shapes that are read from one side: they are turned to it and do not turn on their own. */
 export const FRONT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge"]);
-/** Shapes in which the lines of the constructors mean something. */
-export const FIELD_LINES: ReadonlySet<FormationId> = new Set(["reactor", "city", "collider"]);
+/** Light of points and lines, so that a thin drawing is as bright to the eye as a dense one. */
+const GAIN: Partial<Record<FormationId, [points: number, lines: number]>> = { globe: [1.25, 0.2], vortex: [1.5, 1.4], wall: [2.3, 2], dial: [2.4, 2], ridge: [1.7, 1.6], space: [2.4, 1.7], city: [1.25, 1], cortex: [1.3, 0.8], helix: [1.2, 0.9], crown: [1.25, 1.3], orbits: [1.9, 1.5], hourglass: [1.1, 0.4], tracks: [1.3, 3] };
+const ONE: [number, number] = [1, 1];
+/** Shapes that are read like a table: a lens that blurs would take away what they say. */
+const FLAT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge", "space", "tracks", "archive"]);
+/** Shapes that stand on something, so that it can mirror them. The others hang in the room or are looked at from above. */
+const STANDS: ReadonlySet<FormationId> = new Set(["reactor", "vortex", "helix", "globe", "wall", "city", "ridge", "space", "collider", "crown", "hourglass"]);
+/** The floor of a shape: just below all but its last few points. */
+function floorOf(p: Float32Array, count: number): number {
+  const y = Float32Array.from({ length: count }, (_, i) => p[i * 3 + 1]).sort();
+  return (y[Math.floor(count * 0.006)] ?? -1) - 0.03;
+}
 const FOV = 0.72;
 /** How strong the lines are drawn where they would cover the points. */
-const FADE: Partial<Record<FormationId, number>> = { archive: 0, cortex: 0.4, globe: 0.7, space: 0.75, ridge: 1.7 };
+const FADE: Partial<Record<FormationId, number>> = { archive: 0, cortex: 0.4, space: 0.75, ridge: 1.7 };
+/** How many times closer than usual the camera may come: further in there is nothing left between the points. */
+const CLOSEST = 10;
 /** Growth is over once the last point has landed. */
 const GROWN = 1.2;
 /** What the user sets by hand; 1 is the usual strength. */
@@ -175,7 +338,7 @@ function crowd(p: Float32Array, count: number): Float32Array {
 export type Renderer = ReturnType<typeof createRenderer>;
 
 /** Null when the browser has no WebGL 2; the panels then work without the picture. */
-export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start: FormationId, theme: CoreTheme, hooks: { frame: () => void; quality?: (q: Quality) => void }) {
+export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start: FormationId, theme: CoreTheme, hooks: { frame: () => void; quality?: (q: Quality) => void; /** The camera flies in. Without it only the light comes up. */ fly?: boolean }) {
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
   if (!gl) return null;
   const floats = !!gl.getExtension("EXT_color_buffer_float") || !!gl.getExtension("EXT_color_buffer_half_float");
@@ -195,7 +358,12 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   };
   const points = program(POINT_VS, POINT_FS);
   const lines = program(LINE_VS, LINE_FS);
-  const blur = program(QUAD_VS, BLUR_FS);
+  const down = program(QUAD_VS, DOWN_FS);
+  const up = program(QUAD_VS, UP_FS);
+  const haze = program(QUAD_VS, HAZE_FS);
+  const streak = program(QUAD_VS, STREAK_FS);
+  const ground = program(LAND_VS, LAND_FS);
+  const air = program(QUAD_VS, AIR_FS);
   const final = program(QUAD_VS, FINAL_FS);
 
   const { count, threads } = layout;
@@ -206,9 +374,18 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   let mix = 0;
   const colors = new Float32Array(count * 3).fill(1);
   const info = new Float32Array(count * 4);
+  /** What each point is told to be, and what it is drawn as while something near is in focus. */
+  const told = new Float32Array(count).fill(1);
   const goal = new Float32Array(count).fill(1);
+  let lean: { points: Float32Array; threads: Float32Array } | null = null;
   const lineColors = new Float32Array(threads.count * 3).fill(1);
   const lineInfo = new Float32Array(threads.count * 2);
+  const lineTold = new Float32Array(threads.count).fill(1);
+  const lineGoal = new Float32Array(threads.count).fill(1);
+  const aimLight = () => {
+    for (let i = 0; i < count; i++) goal[i] = lean ? told[i] * lean.points[i] : told[i];
+    for (let i = 0; i < threads.count; i++) lineGoal[i] = lean ? lineTold[i] * lean.threads[i] : lineTold[i];
+  };
   for (let i = 0; i < count; i++) {
     info[i * 4 + 2] = layout.time[i];
     info[i * 4 + 3] = (Math.sin(i * 78.233) * 43758.5453) % 1;
@@ -246,7 +423,18 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   let lineTo = threads.positions[start];
   const lb = { from: buffer(lineFrom), to: buffer(lineTo), color: buffer(lineColors), info: buffer(lineInfo) };
   const pointVao = vao([[b.from, 3], [b.to, 3], [b.color, 3], [b.info, 4], [b.share, 3]]);
-  const lineVao = vao([[lb.from, 3], [lb.to, 3], [lb.color, 3], [lb.info, 2]]);
+  /** Two neighbouring ends of the same buffer are one ribbon. */
+  const lineVao = gl.createVertexArray()!;
+  gl.bindVertexArray(lineVao);
+  ([[lb.from, 3], [lb.to, 3], [lb.color, 3], [lb.info, 2]] as const).forEach(([data, size], i) => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, data);
+    for (const end of [0, 1]) {
+      const at = i * 2 + end;
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribPointer(at, size, gl.FLOAT, false, size * 8, end * size * 4);
+      gl.vertexAttribDivisor(at, 1);
+    }
+  });
   const quadVao = gl.createVertexArray()!;
 
   type Target = { tex: WebGLTexture; fb: WebGLFramebuffer; w: number; h: number };
@@ -262,7 +450,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     return { tex, fb, w, h };
   };
 
-  /** The scene is drawn with four samples per pixel, so that a thin line is a line and not a stair. */
+  /** The points are drawn with several samples per pixel; the ribbons have soft edges of their own. */
   const samples = floats ? Math.min(4, Math.max(0, ...(gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) as Int32Array | null ?? []))) : 0;
   type Smooth = { rb: WebGLRenderbuffer; fb: WebGLFramebuffer };
   let smooth: Smooth | null = null;
@@ -294,19 +482,20 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   let width = 1;
   let height = 1;
   const sharpest = Math.min(2, window.devicePixelRatio || 1);
-  /** From the best picture to the cheapest: smooth lines go first, then pixels beyond one per point of the window, then the spread light. */
-  const LEVELS: { scale: number; smooth: boolean; bloom: boolean }[] = [
-    { scale: sharpest, smooth: true, bloom: true },
-    { scale: sharpest, smooth: false, bloom: true },
-    ...(sharpest > 1 ? [{ scale: Math.max(1, sharpest * 0.7), smooth: false, bloom: true }, { scale: 1, smooth: false, bloom: true }] : []),
-    { scale: Math.min(1, sharpest), smooth: false, bloom: false },
-    { scale: Math.min(1, sharpest) * 0.7, smooth: false, bloom: false },
+  /** From the best picture to the cheapest: smooth edges go first, then pixels beyond one per point of the window, then smoke and floor, then the glow. */
+  const LEVELS: { scale: number; smooth: boolean; bloom: boolean; fx: boolean }[] = [
+    { scale: sharpest, smooth: true, bloom: true, fx: true },
+    { scale: sharpest, smooth: false, bloom: true, fx: true },
+    ...(sharpest > 1 ? [{ scale: Math.max(1, sharpest * 0.7), smooth: false, bloom: true, fx: true }, { scale: 1, smooth: false, bloom: true, fx: true }] : []),
+    { scale: Math.min(1, sharpest), smooth: false, bloom: true, fx: false },
+    { scale: Math.min(1, sharpest), smooth: false, bloom: false, fx: false },
+    { scale: Math.min(1, sharpest) * 0.7, smooth: false, bloom: false, fx: false },
   ];
   let level = 0;
-  let { scale, bloom } = LEVELS[0];
+  let { scale, bloom, fx } = LEVELS[0];
   const setLevel = (to: number) => {
     level = Math.min(LEVELS.length - 1, Math.max(0, to));
-    ({ scale, bloom } = LEVELS[level]);
+    ({ scale, bloom, fx } = LEVELS[level]);
     fit();
   };
   /** Makes the canvas and everything that is drawn into as large as the window asks for. */
@@ -319,14 +508,16 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     canvas.width = w;
     canvas.height = h;
     drop();
-    const [hw, hh, qw, qh] = [w >> 1, h >> 1, w >> 3, h >> 3].map((x) => Math.max(1, x));
-    targets = [target(w, h), target(hw, hh), target(hw, hh), target(qw, qh), target(qw, qh)];
+    const part = (n: number) => target(Math.max(2, Math.round(w / n)), Math.max(2, Math.round(h / n)));
+    // The scene; five steps down; four back up; smoke, floor (twice, for its blur) and streaks.
+    targets = [target(w, h), ...[2, 4, 8, 16, 32].map(part), ...[16, 8, 4, 2].map(part), part(4), part(2), part(2), part(8), part(8)];
     if (LEVELS[level].smooth || held) smooth = smoothTarget(w, h);
   };
 
   // --- camera -----------------------------------------------------------------------------------------------
   const cam: Camera = { ...HOME[start], target: [0, 0, 0] };
   const want: Camera = { ...HOME[start], target: [0, 0, 0] };
+  if (hooks.fly) Object.assign(cam, { yaw: cam.yaw - 1.15, pitch: cam.pitch * 0.35, dist: cam.dist * 1.55 });
   /** Share of the width and height that panels leave free, so the Core sits in the middle of it. */
   let shift: [number, number] = [0, 0];
   let room = 1;
@@ -334,13 +525,31 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   let view: Mat = new Float32Array(16);
   let proj: Mat = new Float32Array(16);
   let both: Mat = new Float32Array(16);
+  let axes: number[][] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  /** 1 while the camera goes round by itself, 0 when it is held. */
+  let breath = 0;
+  const floors = new Map<FormationId, number>();
+  const floorAt = (id: FormationId) => floors.get(id) ?? (floors.set(id, floorOf(layout.positions[id], count)), floors.get(id)!);
+  let floor = 0;
+  let shine = 0;
+  /** 1 while the globe is shown. */
+  let ball = 0;
+  const gain: [number, number] = [...(GAIN[start] ?? ONE)];
+  /** From the middle of the scene to the camera, and to the light on the globe, which stands above the left shoulder. */
+  let eye = [0, 0, 1];
+  let sun = [0, 0, 1];
   const matrices = () => {
-    const [cy, sy, cp, sp] = [Math.cos(cam.yaw), Math.sin(cam.yaw), Math.cos(cam.pitch), Math.sin(cam.pitch)];
+    // Left alone, the camera breathes a little.
+    const sway = breath * Math.sin(clock * 0.21) * 0.035;
+    const [cy, sy, cp, sp] = [Math.cos(cam.yaw), Math.sin(cam.yaw), Math.cos(cam.pitch + sway), Math.sin(cam.pitch + sway)];
     const [tx, ty, tz] = cam.target;
     // Rows of the rotation: yaw about y, then pitch about x.
     const X = [cy, 0, -sy];
     const Y = [sp * sy, cp, sp * cy];
     const Z = [cp * sy, -sp, cp * cy];
+    axes = [X, Y, Z];
+    eye = Z.map((z, i) => cam.target[i] + z * cam.dist);
+    sun = Z.map((z, i) => z * 0.42 + Y[i] * 0.5 - X[i] * 0.76);
     const dot = (a: number[]) => a[0] * tx + a[1] * ty + a[2] * tz;
     view = new Float32Array([X[0], Y[0], Z[0], 0, X[1], Y[1], Z[1], 0, X[2], Y[2], Z[2], 0, -dot(X), -dot(Y), -dot(Z) - cam.dist, 1]);
     const aspect = width / height;
@@ -383,6 +592,8 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   let waveA = 0;
   let beat = 0;
   let hover = -1;
+  /** The first seconds: the light comes up while the camera arrives. */
+  let arrive = 0;
   let threadFade = FADE[start] ?? 1;
   let look = theme;
   let current = start;
@@ -404,7 +615,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     if (level > 0 && !held) resting = setTimeout(() => {
       if (!alive || raf || gl!.isContextLost()) return;
       held = true;
-      ({ scale, bloom } = LEVELS[0]);
+      ({ scale, bloom, fx } = LEVELS[0]);
       fit();
       draw();
       hooks.frame();
@@ -436,8 +647,13 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     last = at;
     clock += live && !calm ? dt : 0;
     // Close to something the turning would carry it out of view.
-    if (live && spin && !calm) want.yaw += dt * 0.045 * tuning.turn * Math.min(1, Math.max(0, want.dist / HOME[current].dist - 0.35) / 0.4);
-    const k = live ? 1 - Math.exp(-dt * 6) : 1;
+    if (live && spin && !calm) want.yaw += dt * 0.045 * tuning.turn * Math.min(1, Math.max(0, want.dist / HOME[current].dist - 0.69) / 0.2);
+    if (arrive < 1) arrive = live ? Math.min(1, arrive + dt / 2.4) : 1;
+    const k = live ? 1 - Math.exp(-dt * (1.7 + 4.3 * arrive * arrive)) : 1;
+    breath += ((live && spin && !calm ? 1 : 0) - breath) * (live ? 1 - Math.exp(-dt * 1.2) : 1);
+    const stands = STANDS.has(current) ? 1 : 0;
+    shine += (stands - shine) * (live ? 1 - Math.exp(-dt * 2.5) : 1);
+    if (stands) floor = shine < 0.05 || !live ? floorAt(current) : floor + (floorAt(current) - floor) * k;
     shift = [shift[0] + (stand.x - shift[0]) * k, shift[1] + (stand.y - shift[1]) * k];
     room += (stand.room - room) * k;
     // Now and then a faint wave leaves the middle, as long as nothing is chosen.
@@ -456,11 +672,17 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       since += dt;
       const e = settle > 0 ? 1 - Math.exp(-dt * 9) : 1;
       for (let i = 0; i < count; i++) if (!waits || waits[i] <= since || e === 1) info[i * 4 + 1] += (goal[i] - info[i * 4 + 1]) * e;
+      for (let i = 0; i < threads.count; i++) lineInfo[i * 2] += (lineGoal[i] - lineInfo[i * 2]) * e;
       write(b.info, info);
+      if (threads.count) write(lb.info, lineInfo);
     }
     draw();
     hooks.frame();
-    const still = mix >= 1 && grow >= growTo && settle <= 0 && (waveR > 6 || !live) && near(shift[0], stand.x) && near(shift[1], stand.y) && near(room, stand.room) && near(cam.yaw, want.yaw) && near(cam.pitch, want.pitch) && near(cam.dist, want.dist) && near(cam.target[0], want.target[0]) && near(cam.target[1], want.target[1]) && near(cam.target[2], want.target[2]);
+    const round = current === "globe" ? 1 : 0;
+    ball += (round - ball) * (live ? 1 - Math.exp(-dt * 2.5) : 1);
+    if (Math.abs(ball - round) < 0.004) ball = round;
+    (GAIN[current] ?? ONE).forEach((g, i) => { gain[i] += (g - gain[i]) * (live ? 1 - Math.exp(-dt * 3) : 1); });
+    const still = ball === round && arrive >= 1 && near(shine, stands) && (live || breath < 0.001) && mix >= 1 && grow >= growTo && settle <= 0 && (waveR > 6 || !live) && near(shift[0], stand.x) && near(shift[1], stand.y) && near(room, stand.room) && near(cam.yaw, want.yaw) && near(cam.pitch, want.pitch) && near(cam.dist, want.dist) && near(cam.target[0], want.target[0]) && near(cam.target[1], want.target[1]) && near(cam.target[2], want.target[2]);
     if ((live && !calm) || !still) raf ||= requestAnimationFrame(tick);
     else {
       last = 0;
@@ -481,6 +703,12 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     gl.uniform1f(p.u("uLive"), live && !calm ? 1 : 0);
     gl.uniform4f(p.u("uPing"), ...waveAt, waveR);
     gl.uniform1f(p.u("uPingA"), waveA * Math.max(0, 1 - waveR / 5));
+    gl.uniform1f(p.u("uNear"), nearness());
+    gl.uniform1f(p.u("uPlane"), cam.dist);
+    gl.uniform1f(p.u("uBall"), ball);
+    gl.uniform3f(p.u("uEye"), eye[0], eye[1], eye[2]);
+    gl.uniform1f(p.u("uReach"), HOME[current].dist);
+    gl.uniform1f(p.u("uPitchV"), scale);
   };
   const pass = (p: ReturnType<typeof program>, out: Target | null, tex: WebGLTexture, step?: [number, number]) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, out?.fb ?? null);
@@ -491,55 +719,153 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     gl.uniform1i(p.u("uTex"), 0);
     if (step) gl.uniform2f(p.u("uStep"), ...step);
   };
+  const also = (p: ReturnType<typeof program>, name: string, unit: number, tex: WebGLTexture) => {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.uniform1i(p.u(name), unit);
+  };
+  /** Directions in the room through the middle of the window and its edges. */
+  const rays = (p: ReturnType<typeof program>) => {
+    const [X, Y, Z] = axes;
+    const v = 1 / proj[5];
+    const h = (width / height) * v;
+    gl.uniform3f(p.u("uRight"), X[0] * h, X[1] * h, X[2] * h);
+    gl.uniform3f(p.u("uUp"), Y[0] * v, Y[1] * v, Y[2] * v);
+    const ahead = [0, 1, 2].map((i) => -Z[i] - shift[0] * h * X[i] - shift[1] * v * Y[i]);
+    gl.uniform3f(p.u("uAhead"), ahead[0], ahead[1], ahead[2]);
+  };
+  let landVao: WebGLVertexArrayObject | null = null;
+  let landPoints: WebGLBuffer | null = null;
+  let landDrawn = 0;
+  /** Lines and points into what is bound. `mirror`: strength of the picture in the floor; 0 draws the scene itself. */
+  const everything = (mirror: number, w: number, h: number, share: number) => {
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    if (ball > 0) {
+      if (!mirror) {
+        gl.useProgram(air.p);
+        rays(air);
+        gl.uniform3f(air.u("uEye"), eye[0], eye[1], eye[2]);
+        gl.uniform3f(air.u("uSun"), sun[0], sun[1], sun[2]);
+        gl.uniform1f(air.u("uBall"), ball * (1 - nearness() * 0.6));
+        gl.bindVertexArray(quadVao);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      if (!landVao) {
+        const at = Float32Array.from(landAt());
+        landPoints = buffer(at, gl.STATIC_DRAW);
+        landVao = vao([[landPoints, 3]]);
+        landDrawn = at.length / 3;
+      }
+      gl.useProgram(ground.p);
+      gl.uniformMatrix4fv(ground.u("uView"), false, view);
+      gl.uniformMatrix4fv(ground.u("uProj"), false, proj);
+      gl.uniform3f(ground.u("uEye"), eye[0], eye[1], eye[2]);
+      gl.uniform3f(ground.u("uSun"), sun[0], sun[1], sun[2]);
+      gl.uniform2f(ground.u("uMirror"), floor, mirror);
+      gl.uniform1f(ground.u("uPitchV"), scale * share * Math.max(1, HOME.globe.dist / cam.dist) ** 0.5);
+      gl.uniform1f(ground.u("uBall"), ball);
+      gl.bindVertexArray(landVao);
+      gl.drawArrays(gl.POINTS, 0, landDrawn);
+    }
+    if (threads.count) {
+      common(lines);
+      gl.uniform1f(lines.u("uFade"), threadFade * tuning.lines);
+      gl.uniform1f(lines.u("uGain"), gain[1]);
+      gl.uniform2f(lines.u("uMirror"), floor, mirror);
+      gl.uniform2f(lines.u("uWindow"), w / 2, h / 2);
+      gl.uniform1f(lines.u("uPitchV"), scale * share);
+      gl.bindVertexArray(lineVao);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, threads.count >> 1);
+    }
+    common(points);
+    gl.uniform1f(points.u("uPitch"), scale);
+    gl.uniform1f(points.u("uPitchV"), scale * share);
+    gl.uniform1f(points.u("uGain"), gain[0]);
+    gl.uniform1f(points.u("uDof"), fx && !mirror && !FLAT.has(current) ? 0.45 + 0.55 * nearness() : 0);
+    gl.uniform2f(points.u("uMirror"), floor, mirror);
+    gl.uniform1i(points.u("uNodes"), layout.nodeCount);
+    gl.uniform1i(points.u("uHover"), hover);
+    gl.uniform1f(points.u("uScale"), (Math.min(width, height * 1.4) / 900) * scale * share * 4 * tuning.size);
+    gl.bindVertexArray(pointVao);
+    gl.drawArrays(gl.POINTS, 0, count);
+    gl.disable(gl.BLEND);
+  };
   function draw() {
     if (!targets.length) return;
     matrices();
-    const [scene, a1, a2, b1, b2] = targets;
+    const [scene, d1, d2, d3, d4, d5, u4, u3, u2, u1, smoke, pool, pool2, long, long2] = targets;
     gl!.bindFramebuffer(gl!.FRAMEBUFFER, smooth?.fb ?? scene.fb);
     gl!.viewport(0, 0, scene.w, scene.h);
     gl!.clearColor(0, 0, 0, 1);
     gl!.clear(gl!.COLOR_BUFFER_BIT);
-    gl!.enable(gl!.BLEND);
-    gl!.blendFunc(gl!.ONE, gl!.ONE);
-    if (threads.count) {
-      common(lines);
-      gl!.uniform1f(lines.u("uFade"), threadFade * tuning.lines);
-      gl!.bindVertexArray(lineVao);
-      gl!.drawArrays(gl!.LINES, 0, threads.count);
-    }
-    common(points);
-    gl!.uniform1f(points.u("uReach"), HOME[current].dist);
-    gl!.uniform1f(points.u("uPitch"), scale);
-    gl!.uniform1i(points.u("uNodes"), layout.nodeCount);
-    gl!.uniform1i(points.u("uHover"), hover);
-    gl!.uniform1f(points.u("uScale"), (Math.min(width, height * 1.4) / 900) * scale * 4 * tuning.size);
-    gl!.bindVertexArray(pointVao);
-    gl!.drawArrays(gl!.POINTS, 0, count);
-    gl!.disable(gl!.BLEND);
+    everything(0, scene.w, scene.h, 1);
     if (smooth) {
       gl!.bindFramebuffer(gl!.READ_FRAMEBUFFER, smooth.fb);
       gl!.bindFramebuffer(gl!.DRAW_FRAMEBUFFER, scene.fb);
       gl!.blitFramebuffer(0, 0, scene.w, scene.h, 0, 0, scene.w, scene.h, gl!.COLOR_BUFFER_BIT, gl!.NEAREST);
     }
-    gl!.bindVertexArray(quadVao);
+    const n = nearness();
+    const rich = fx && !look.light;
+    // The floor is seen from above only, and close by there is something else to look at.
+    const mirror = rich ? shine * 0.42 * Math.min(1, Math.max(0, (eye[1] - floor) / 0.6)) * (1 - n) : 0;
     const tri = () => gl!.drawArrays(gl!.TRIANGLES, 0, 3);
+    if (mirror > 0.004) {
+      gl!.bindFramebuffer(gl!.FRAMEBUFFER, pool.fb);
+      gl!.viewport(0, 0, pool.w, pool.h);
+      gl!.clear(gl!.COLOR_BUFFER_BIT);
+      everything(mirror, pool.w, pool.h, 0.5);
+    } else if (rich) {
+      gl!.bindFramebuffer(gl!.FRAMEBUFFER, pool2.fb);
+      gl!.clear(gl!.COLOR_BUFFER_BIT);
+    }
+    gl!.bindVertexArray(quadVao);
+    if (rich && mirror > 0.004) {
+      // Glass that is a little dull.
+      pass(down, pool2, pool.tex, [1.6 / pool.w, 1.6 / pool.h]);
+      gl!.uniform1f(down.u("uFirst"), 0);
+      tri();
+    }
     if (bloom) {
-      pass(blur, a1, scene.tex, [1 / a1.w, 0]); tri();
-      pass(blur, a2, a1.tex, [0, 1 / a1.h]); tri();
-      pass(blur, b1, a2.tex, [1 / b1.w, 0]); tri();
-      pass(blur, b2, b1.tex, [0, 1 / b1.h]); tri();
-      pass(blur, b1, b2.tex, [2 / b1.w, 0]); tri();
-      pass(blur, b2, b1.tex, [0, 2 / b1.h]); tri();
+      let from = scene;
+      for (const to of [d1, d2, d3, d4, d5]) {
+        pass(down, to, from.tex, [1 / from.w, 1 / from.h]);
+        gl!.uniform1f(down.u("uFirst"), from === scene ? 1 : 0);
+        tri();
+        from = to;
+      }
+      let wide = d5;
+      for (const [to, tight, share] of [[u4, d4, 0.62], [u3, d3, 0.6], [u2, d2, 0.55], [u1, d1, 0.5]] as const) {
+        pass(up, to, tight.tex, [1 / wide.w, 1 / wide.h]);
+        also(up, "uWide", 1, wide.tex);
+        gl!.uniform1f(up.u("uShare"), share);
+        tri();
+        wide = to;
+      }
+      if (rich) {
+        pass(haze, smoke, u4.tex, [1 / u4.w, 1 / u4.h]);
+        rays(haze);
+        gl!.uniform1f(haze.u("uClock"), clock);
+        tri();
+        pass(streak, long, d3.tex, [2.2 / d3.w, 0]);
+        gl!.uniform1f(streak.u("uFirst"), 1);
+        tri();
+        pass(streak, long2, long.tex, [7 / d3.w, 0]);
+        gl!.uniform1f(streak.u("uFirst"), 0);
+        tri();
+      }
     }
     pass(final, null, scene.tex);
-    gl!.activeTexture(gl!.TEXTURE1);
-    gl!.bindTexture(gl!.TEXTURE_2D, a2.tex);
-    gl!.uniform1i(final.u("uBloomA"), 1);
-    gl!.activeTexture(gl!.TEXTURE2);
-    gl!.bindTexture(gl!.TEXTURE_2D, b2.tex);
-    gl!.uniform1i(final.u("uBloomB"), 2);
+    also(final, "uGlow", 1, u1.tex);
+    also(final, "uHaze", 2, smoke.tex);
+    also(final, "uFloor", 3, pool2.tex);
+    also(final, "uStreak", 4, long2.tex);
     // Closer in, the spread light would lie over the edges like fog.
-    gl!.uniform1f(final.u("uBloom"), bloom ? tuning.glow * (1 - 0.6 * nearness()) : 0);
+    gl!.uniform1f(final.u("uBloom"), bloom ? tuning.glow * (1 - 0.72 * n) : 0);
+    gl!.uniform1f(final.u("uMist"), 1 - 0.5 * n);
+    gl!.uniform1f(final.u("uFx"), rich && bloom ? 1 : 0);
+    gl!.uniform1f(final.u("uExpo"), arrive * arrive * (3 - 2 * arrive));
+    gl!.uniform1f(final.u("uClock"), clock);
     gl!.uniform1f(final.u("uPaper"), look.light ? 1 : 0);
     gl!.uniform1f(final.u("uScan"), tuning.scan);
     gl!.uniform1f(final.u("uPitch"), scale);
@@ -547,9 +873,10 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     tri();
   }
 
-  /** 0 at the usual distance of a shape, 1 when the camera is five times as close. */
+  /** 0 at the usual distance of a shape, 1 when the camera is three times as close. */
   function nearness() {
-    return Math.min(1, Math.max(0, HOME[current].dist / cam.dist - 1.2) / 3.8);
+    const n = Math.min(1, Math.max(0, HOME[current].dist / cam.dist - 1.15) / 1.85);
+    return n * (2 - n);
   }
 
   const onVisible = () => wake();
@@ -591,10 +918,10 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     }
     let [best, score] = [-1, 90];
     for (let i = 0; i < count; i++) {
-      if (goal[i] < 0.05 || !inTime(i)) continue;
+      if (told[i] < 0.05 || !inTime(i)) continue;
       const s = projectAt(to[i * 3], to[i * 3 + 1], to[i * 3 + 2]);
       if (!s || s[2] < 0.12) continue;
-      const d = Math.hypot(s[0] - x, s[1] - y) * (i < layout.nodeCount ? 0.6 : 1) * (goal[i] > 1 ? 0.5 : 1) + s[2] * 4;
+      const d = Math.hypot(s[0] - x, s[1] - y) * (i < layout.nodeCount ? 0.6 : 1) * (told[i] > 1 ? 0.5 : 1) + s[2] * 4;
       if (d < score) [best, score] = [i, d];
     }
     let p: [number, number, number];
@@ -650,7 +977,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       mix = 0;
       if (!same) {
         Object.assign(want, { pitch: HOME[id].pitch, dist: HOME[id].dist });
-        if (FRONT.has(id) || id === "city" || id === "space") want.yaw = Math.round((want.yaw - HOME[id].yaw) / (2 * Math.PI)) * 2 * Math.PI + HOME[id].yaw;
+        if (FRONT.has(id) || id === "city" || id === "space" || id === "tracks") want.yaw = Math.round((want.yaw - HOME[id].yaw) / (2 * Math.PI)) * 2 * Math.PI + HOME[id].yaw;
         want.target = [...HOME[id].target];
       }
       wake();
@@ -667,12 +994,22 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     },
     /** How bright each point and thread is: 0 hidden, about 0.1 in the background, 1 as it is, 2 lit. `wait`: seconds before each point follows. */
     light(state: Float32Array, thread: Float32Array, wait: Float32Array | null = null) {
-      goal.set(state);
+      told.set(state);
+      lineTold.set(thread.subarray(0, threads.count));
+      aimLight();
       waits = live ? wait : null;
       since = 0;
       settle = 0.7 + (waits ? waits.reduce((a, x) => Math.max(a, x), 0) : 0);
-      for (let i = 0; i < threads.count; i++) lineInfo[i * 2] = thread[i];
-      write(lb.info, lineInfo);
+      wake();
+    },
+    /** From close up one thing is in focus: each point and thread keeps this share of its light. Null: all of it. */
+    lean(to: { points: Float32Array; threads: Float32Array } | null) {
+      if (!to && !lean) return;
+      lean = to;
+      aimLight();
+      waits = null;
+      since = 0;
+      settle = 0.7;
       wake();
     },
     /** 0 to 1: hides what happened later, and what happened before `since`. Above 1: everything. */
@@ -696,19 +1033,19 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     },
     /** Draws one frame at a given sharpness and hands the canvas over while it still holds it. */
     still(sharpness: number, take: (c: HTMLCanvasElement) => void) {
-      const was = [scale, bloom, held] as const;
-      [scale, bloom, held] = [sharpness, true, true];
+      const was = [scale, bloom, held, fx, arrive] as const;
+      [scale, bloom, held, fx, arrive] = [sharpness, true, true, true, 1];
       fit();
       draw();
       take(canvas);
-      [scale, bloom, held] = was;
+      [scale, bloom, held, fx, arrive] = was;
       fit();
       draw();
     },
     /** Comes closer (below 1) or steps back. Under a pointer the place it points at stays where it is; stepping back leads to the middle again. */
     zoom(f: number, x?: number, y?: number) {
       const far = HOME[current];
-      const dist = Math.min(far.dist * 1.7, Math.max(0.24, want.dist * f));
+      const dist = Math.min(far.dist * 1.7, Math.max(far.dist / CLOSEST, want.dist * f));
       const g = dist / want.dist;
       if (g < 1 && x != null && y != null) {
         const p = aimAt(x, y);
@@ -732,21 +1069,35 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       hover = i;
       wake();
     },
+    /** Those of a list that stand nearest to a place in the window, and near the plane the camera looks at. */
+    nearest(x: number, y: number, among: Iterable<number>, most: number, covered: readonly [number, number, number, number][] = []): { i: number; d: number }[] {
+      const out: { i: number; d: number }[] = [];
+      for (const i of among) {
+        if (told[i] < 0.3 || !inTime(i)) continue;
+        const s = projectAt(to[i * 3], to[i * 3 + 1], to[i * 3 + 2]);
+        if (!s || s[0] < 8 || s[1] < 8 || s[0] > width - 8 || s[1] > height - 8) continue;
+        if (covered.some((c) => s[0] > c[0] && s[0] < c[0] + c[2] && s[1] > c[1] && s[1] < c[1] + c[3])) continue;
+        const plane = s[2] / cam.dist;
+        if (plane < 0.35 || plane > 2.1) continue;
+        out.push({ i, d: Math.hypot(s[0] - x, s[1] - y) + Math.abs(plane - 1) * 170 });
+      }
+      return out.sort((a, b) => a.d - b.d).slice(0, most);
+    },
     /** What stands in the window: how many points, from when to when, and those nearest to a place, things first. */
     sight(x: number, y: number, most: number): { seen: number; from: number; to: number; near: number[] } {
       let [seen, lo, hi] = [0, 2, -1];
       const best: [number, number][] = [];
       const reach = cam.dist * 1.9;
       for (let i = 0; i < count; i++) {
-        if (goal[i] < 0.3 || !inTime(i)) continue;
+        if (told[i] < 0.3 || !inTime(i)) continue;
         const j = i * 3;
         const s = projectAt(to[j], to[j + 1], to[j + 2]);
         if (!s || s[0] < 0 || s[1] < 0 || s[0] > width || s[1] > height) continue;
         seen++;
         const t = layout.time[i];
         if (t >= 0) [lo, hi] = [Math.min(lo, t), Math.max(hi, t)];
-        if (s[2] < 0.1 || s[2] > reach) continue;
-        const d = (Math.hypot(s[0] - x, s[1] - y) + s[2] * 60) * (i < layout.nodeCount ? 0.55 : 1) - Math.min(1, goal[i] - 1) * 60;
+        if (!most || s[2] < 0.1 || s[2] > reach) continue;
+        const d = (Math.hypot(s[0] - x, s[1] - y) + s[2] * 60) * (i < layout.nodeCount ? 0.55 : 1) - Math.min(1, told[i] - 1) * 60;
         if (best.length < most || d < best[best.length - 1][0]) {
           let at = best.length;
           while (at > 0 && best[at - 1][0] > d) at--;
@@ -778,19 +1129,21 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       if (!frames) [shift, room] = [[x, y], scale];
       wake();
     },
-    visible: (i: number) => goal[i] > 0.05 && inTime(i),
-    lit: (i: number) => goal[i],
+    visible: (i: number) => told[i] > 0.05 && inTime(i),
+    lit: (i: number) => told[i],
     /** The point under the pointer: nodes win over records that are as close. */
     pick(x: number, y: number, reach = 11): number {
       let best = -1;
       let score = reach * reach;
+      const close = nearness() > 0.3;
       for (let i = 0; i < count; i++) {
         // While something is chosen the rest is dark: things can still be reached there, records cannot.
-        if (goal[i] < (i < layout.nodeCount ? 0.05 : 0.3) || !inTime(i)) continue;
+        if (told[i] < (i < layout.nodeCount ? 0.05 : 0.3) || !inTime(i)) continue;
         const j = i * 3;
         const s = projectAt(to[j], to[j + 1], to[j + 2]);
-        if (!s) continue;
-        const d = ((s[0] - x) ** 2 + (s[1] - y) ** 2) * (i < layout.nodeCount ? 0.25 : 1) + s[2] * 0.8 - (goal[i] > 1 ? 12 : 0) + (goal[i] < 0.3 ? 30 : 0);
+        // What hangs in front of the place looked at is not drawn, so it is not in the way of the pointer either.
+        if (!s || (close && s[2] < cam.dist * 0.4 && told[i] <= 1)) continue;
+        const d = ((s[0] - x) ** 2 + (s[1] - y) ** 2) * (i < layout.nodeCount ? 0.25 : 1) + s[2] * 0.8 - (goal[i] > 1 ? 12 : 0) + (told[i] < 0.3 ? 30 : 0);
         if (d < score) {
           score = d;
           best = i;
@@ -802,7 +1155,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     within(x0: number, y0: number, x1: number, y1: number): number[] {
       const out: number[] = [];
       for (let i = 0; i < count; i++) {
-        if (goal[i] < 0.3 || !inTime(i)) continue;
+        if (told[i] < 0.3 || !inTime(i)) continue;
         const s = projectAt(to[i * 3], to[i * 3 + 1], to[i * 3 + 2]);
         if (s && s[0] >= x0 && s[0] <= x1 && s[1] >= y0 && s[1] <= y1) out.push(i);
       }
@@ -817,8 +1170,9 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       canvas.removeEventListener("webglcontextlost", onLost);
       drop();
       for (const x of [...Object.values(b), ...Object.values(lb)]) gl.deleteBuffer(x);
-      for (const v of [pointVao, lineVao, quadVao]) gl.deleteVertexArray(v);
-      for (const p of [points, lines, blur, final]) gl.deleteProgram(p.p);
+      gl.deleteBuffer(landPoints);
+      for (const v of [pointVao, lineVao, quadVao, landVao]) gl.deleteVertexArray(v);
+      for (const p of [points, lines, down, up, haze, streak, ground, air, final]) gl.deleteProgram(p.p);
     },
   };
 }

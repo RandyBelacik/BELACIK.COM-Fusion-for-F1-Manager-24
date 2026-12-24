@@ -27,7 +27,7 @@ async function Seasons({ searchParams }: { searchParams: PageProps<"/compare/sea
   return (
     <>
       <PageHeader title="Compare seasons" description="Two seasons of the career side by side: title, form, line-up and circuits." />
-      <SeasonsView key={season.sourceId} career={season.sourceId} season={season.id} a={year(sp.a)} b={year(sp.b)} view={typeof sp.view === "string" ? sp.view : undefined} />
+      <SeasonsView key={season.sourceId} career={season.sourceId} a={year(sp.a)} b={year(sp.b)} view={typeof sp.view === "string" ? sp.view : undefined} />
     </>
   );
 }

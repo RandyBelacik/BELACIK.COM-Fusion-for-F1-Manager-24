@@ -64,7 +64,7 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
   return (
     <div>
       <RecordVisit kind="race" label={`${season.year} ${race.name}`} detail={`Round ${race.round}`} href={`/races/${id}`} />
-      <SeasonInView seasonId={season.id} />
+      <SeasonInView view={String(season.id)} />
       <PageHeader
         title={
           <span className="flex items-center gap-2">
@@ -75,7 +75,7 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
         description={[circuit?.name, fmtDate(race.raceDate), laps ? `${laps} laps` : null].filter(Boolean).join(", ")}
         actions={
           <>
-            <CoreLink node={`race:${race.id}`} season={race.seasonId} />
+            <CoreLink node={`race:${race.id}`} />
             {nav.prev && (
               <ButtonLink href={`/races/${nav.prev.id}`} variant="ghost" aria-label={`R${nav.prev.round}, previous: ${nav.prev.name}`}>
                 <ChevronLeft className="size-4" /> R{nav.prev.round}
@@ -94,7 +94,7 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
       ) : (
         <>
           <Tabs label="Sessions" items={tabs} current={tab} href={(t) => `/races/${id}${t === "race" ? "" : `?tab=${t}`}`} />
-          {tab === "race" && <CoreNotes career={season.sourceId} season={season.id} node={`race:${id}`} />}
+          {tab === "race" && <CoreNotes career={season.sourceId} node={`race:${id}`} />}
           <div className="mt-4">
             {tab === "race" && (
               <>
@@ -136,7 +136,7 @@ async function RacePace({ seasonId, raceId, rows }: { seasonId: number; raceId: 
         <BarRows
           labelWidth="8rem"
           valueWidth="4rem"
-          rows={gaps.filter((r) => r.g.gapPerLapMs !== 0).slice(0, 12).map(({ driver, team, g }) => ({ key: driver.id, label: driver.lastName, color: team.color, href: `/drivers/${driver.id}`, value: Math.max(0, g.gapPerLapMs), text: fmtSigned(g.gapPerLapMs / 1000, 3) }))}
+          rows={gaps.filter((r) => r.g.gapPerLapMs !== 0).map(({ driver, team, g }) => ({ key: driver.id, label: driver.lastName, color: team.color, href: `/drivers/${driver.id}`, value: Math.max(0, g.gapPerLapMs), text: fmtSigned(g.gapPerLapMs / 1000, 3) }))}
         />
       ) : (
         <EmptyState title="No race times stored">Import the save again to add them.</EmptyState>
@@ -147,7 +147,7 @@ async function RacePace({ seasonId, raceId, rows }: { seasonId: number; raceId: 
 
 async function AfterRound({ seasonId, round }: { seasonId: number; round: number }) {
   const results = (await loadFacts({ seasonId })).results.filter((r) => r.round <= round);
-  const table = driverStandings(results).slice(0, 12);
+  const table = driverStandings(results);
   const moves = standingsMovement(results, driverStandings);
   const teamOf = new Map(table.map((s) => [s.key, latestTeamOf(s.key, results)!]));
   const [drivers, teams] = await Promise.all([getDriversByIds(table.map((s) => s.key)), getTeamsByIds([...new Set(teamOf.values())])]);

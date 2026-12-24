@@ -10,7 +10,7 @@ type Item = { id: string; title: string; text: string; value: string; rule: stri
  * What the Core notices about the thing a page is on, or about the whole career without one. The rules run in the browser
  * over the same records as in the Core, once the strip comes near the window, so a page never waits for them.
  */
-export function CoreNotes({ career, season, node, max = 4 }: { career: number; season: number | null; node?: string; max?: number }) {
+export function CoreNotes({ career, view, node, max = 4 }: { career: number; /** What the pages count, for the links. */ view?: string; node?: string; max?: number }) {
   const box = useRef<HTMLElement>(null);
   const [items, setItems] = useState<Item[] | null>(null);
   useEffect(() => {
@@ -20,10 +20,10 @@ export function CoreNotes({ career, season, node, max = 4 }: { career: number; s
       near.disconnect();
       Promise.all([import("./graph"), import("@/lib/core/about"), import("@/lib/core/signals"), import("@/lib/core/model")])
         .then(async ([{ graphFor }, { about }, { signals }, { findNode }]) => {
-          const core = await graphFor(season, career);
+          const core = await graphFor(career);
           const i = node ? findNode(core, node) : -1;
           const list = node ? (i < 0 ? [] : about(core, i)) : signals(core);
-          const q = (extra: Record<string, string>) => `/core?${new URLSearchParams({ ...(season != null ? { season: String(season) } : {}), ...extra })}`;
+          const q = (extra: Record<string, string>) => `/core?${new URLSearchParams({ ...(view ? { season: view } : {}), ...extra })}`;
           if (!gone) setItems(list.slice(0, max).map((n) => ({ id: n.id, title: n.title, text: n.text, value: n.value, rule: n.rule, href: q(node ? { node, note: n.id } : { find: n.id }) })));
         })
         // The strip is an addition: without it the page is complete, so a failure stays quiet.
@@ -34,7 +34,7 @@ export function CoreNotes({ career, season, node, max = 4 }: { career: number; s
       gone = true;
       near.disconnect();
     };
-  }, [career, season, node, max]);
+  }, [career, view, node, max]);
   if (items && !items.length) return null;
   return (
     <section ref={box} aria-label="Noticed by the Core" className="core-strip no-print" data-count={items?.length ?? max}>

@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, type ReactNode } from "react";
 import { fmtPoints } from "@/lib/format";
+import type { Stop } from "@/lib/analytics";
 import { ChartFrame, type FrameEntity } from "./chart-frame";
 import { axisStyle, baseOption, lineSeries, tooltipRows, type ChartCaps, type ChartEnv } from "./style";
 
@@ -24,7 +25,7 @@ const VALUE: Record<RoundMode, (v: number) => string> = {
 export const MAX_LINES = 5;
 
 /** ECharts option of the season chart. Pure, so tests can check it without a browser. */
-export function roundOption(env: ChartEnv, { rounds, series, mode }: { rounds: number[]; series: RoundSeries[]; mode: RoundMode }): Record<string, unknown> {
+export function roundOption(env: ChartEnv, { rounds, series, mode, stops }: { rounds: number[]; series: RoundSeries[]; mode: RoundMode; stops?: Stop[] }): Record<string, unknown> {
   const { theme, prefs, height } = env;
   const base = baseOption(env);
   const coloured = series.filter((s) => s.color);
@@ -50,6 +51,7 @@ export function roundOption(env: ChartEnv, { rounds, series, mode }: { rounds: n
   const endLabels = prefs.labels !== "none" && rounds.length > 1 && prefs.shape !== "bar";
   const caps = capsOf(mode, coloured.length);
   const axis = axisStyle(env, "y");
+  const x = axisStyle(env, "x");
   const row = (i: number, list: RoundSeries[]) =>
     list
       .filter((s) => s.values[i] != null)
@@ -65,10 +67,13 @@ export function roundOption(env: ChartEnv, { rounds, series, mode }: { rounds: n
         const one = Array.isArray(p) ? null : p;
         const i = (Array.isArray(p) ? p[0] : p)?.dataIndex ?? 0;
         const list = one ? series.filter((s) => s.id === one.seriesId) : coloured.length ? coloured : series;
-        return `<div style="color:${theme.muted};margin-bottom:4px">After round ${rounds[i]}</div>${tooltipRows(row(i, list))}`;
+        return `<div style="color:${theme.muted};margin-bottom:4px">${roundName(rounds, i, stops)}</div>${tooltipRows(row(i, list))}`;
       },
     },
-    xAxis: { type: "category", data: rounds.map((r) => `R${r}`), boundaryGap: prefs.shape === "bar" && !!caps.bar, ...axisStyle(env, "x") },
+    // Over several seasons the axis names the years, each where its first race stands.
+    xAxis: stops
+      ? { type: "category", data: rounds.map((r, i) => (i && stops[i].year === stops[i - 1].year ? `${stops[i].year} ${r}` : String(stops[i].year))), boundaryGap: prefs.shape === "bar" && !!caps.bar, ...x, axisLabel: { ...x.axisLabel, interval: (i: number) => !i || stops[i]?.year !== stops[i - 1].year, align: "left" }, axisTick: { show: true, interval: (i: number) => !i || stops[i]?.year !== stops[i - 1].year, lineStyle: { color: theme.axis } }, splitLine: { show: prefs.grid, interval: (i: number) => i > 0 && stops[i]?.year !== stops[i - 1].year, lineStyle: { color: theme.axis, type: "solid" } } }
+      : { type: "category", data: rounds.map((r) => `R${r}`), boundaryGap: prefs.shape === "bar" && !!caps.bar, ...x },
     yAxis: {
       type: "value",
       inverse,
@@ -94,6 +99,8 @@ export function roundOption(env: ChartEnv, { rounds, series, mode }: { rounds: n
   };
 }
 
+const roundName = (rounds: number[], i: number, stops?: Stop[]) => `After ${stops ? stops[i]?.label : `round ${rounds[i]}`}`;
+
 /** Bars and fills start at zero, so only points can have them; an area under a position would point the wrong way. */
 export const capsOf = (mode: RoundMode, coloured: number): ChartCaps => ({ step: true, area: mode === "points", bar: mode === "points" && coloured <= 3, labels: true, zoom: true });
 
@@ -101,8 +108,8 @@ export const capsOf = (mode: RoundMode, coloured: number): ChartCaps => ({ step:
  * The championship round by round. Coloured lines are the compared entrants, labelled at their end; everyone else
  * is grey context. `gap` counts down from the leader of each round, so the title fight fills the plot.
  */
-export function RoundChart({ id, title, subtitle, rounds, series, mode, height = 320, highlight, ariaLabel, toolbar, note }: { id: string; title: string; subtitle?: string; rounds: number[]; series: RoundSeries[]; mode: RoundMode; height?: number; highlight?: string | null; ariaLabel: string; toolbar?: ReactNode; note?: string }) {
-  const build = useCallback((env: ChartEnv) => roundOption(env, { rounds, series, mode }), [rounds, series, mode]);
+export function RoundChart({ id, title, subtitle, rounds, series, mode, height = 320, highlight, ariaLabel, toolbar, note, stops }: { id: string; title: string; subtitle?: string; rounds: number[]; /** Season and round of each entry, over several seasons. */ stops?: Stop[]; series: RoundSeries[]; mode: RoundMode; height?: number; highlight?: string | null; ariaLabel: string; toolbar?: ReactNode; note?: string }) {
+  const build = useCallback((env: ChartEnv) => roundOption(env, { rounds, series, mode, stops }), [rounds, series, mode, stops]);
   const entities = useMemo<FrameEntity[]>(() => series.filter((s) => s.color).map((s) => ({ key: s.id, name: s.name, color: s.color! })), [series]);
   const shown = entities.length ? series.filter((s) => s.color) : series;
   return (
@@ -120,8 +127,8 @@ export function RoundChart({ id, title, subtitle, rounds, series, mode, height =
       highlight={highlight}
       ariaLabel={ariaLabel}
       toolbar={toolbar}
-      describe={(i) => `After round ${rounds[i]}: ${shown.map((s) => `${s.name} ${s.values[i] == null ? "no value" : VALUE[mode](s.values[i]!)}`).join(", ")}`}
-      table={() => ({ head: ["Round", ...series.map((s) => s.name)], rows: rounds.map((r, i) => [r, ...series.map((s) => s.values[i])]) })}
+      describe={(i) => `${roundName(rounds, i, stops)}: ${shown.map((s) => `${s.name} ${s.values[i] == null ? "no value" : VALUE[mode](s.values[i]!)}`).join(", ")}`}
+      table={() => ({ head: ["Round", ...series.map((s) => s.name)], rows: rounds.map((r, i) => [stops?.[i]?.label ?? r, ...series.map((s) => s.values[i])]) })}
     />
   );
 }

@@ -10,12 +10,13 @@ import { APP_NAV, DATA_NAV, type NavGroup, type NavLink, groupFor, isActive } fr
 import { Wordmark } from "./wordmark";
 import { useEntityCrumb } from "./entity-crumb";
 import { APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance } from "@/lib/appearance";
+import { parseView } from "@/lib/context";
 import { coreHref } from "@/lib/core/place";
 import { useStored } from "@/lib/use-stored";
-import { useCurrentSeason, useSeasonHref } from "./season-in-view";
+import { useSeasonHref, useShownView } from "./season-in-view";
 import { ContextBar, type ContextSeason } from "./context-bar";
 
-type SeasonContext = { seasons: ContextSeason[]; current: number | null };
+type SeasonContext = { seasons: ContextSeason[]; current: string };
 
 /*
  * Application chrome: a persistent left rail listing every page (one level per group, like Grafana or
@@ -170,9 +171,9 @@ function Crumbs({ pathname, to = same }: { pathname: string; to?: ToHref }) {
 /** From the page to the same thing as windows in the Core, by the button or by the full stop. */
 function InTheCore({ pathname, seasons, to }: { pathname: string; seasons: ContextSeason[]; to: ToHref }) {
   const router = useRouter();
-  const season = useCurrentSeason();
+  const { season, every } = parseView(useShownView());
   const year = seasons.find((s) => s.id === season)?.year ?? null;
-  const href = seasons.length ? coreHref(pathname, year) : null;
+  const href = seasons.length ? coreHref(pathname, year, every) : null;
   const link = href && to(href);
   useEffect(() => {
     if (!link) return;

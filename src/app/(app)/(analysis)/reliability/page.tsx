@@ -33,7 +33,7 @@ export default function ReliabilityPage(props: PageProps<"/reliability">) {
 async function Reliability({ searchParams }: { searchParams: PageProps<"/reliability">["searchParams"] }) {
   await connection();
   const sp = await searchParams;
-  const { season } = await resolveSeason(sp.season);
+  const { season, whole: every, view } = await resolveSeason(sp.season, "/reliability");
   if (!season) {
     return (
       <>
@@ -43,15 +43,17 @@ async function Reliability({ searchParams }: { searchParams: PageProps<"/reliabi
     );
   }
   const tab = pickTab(TABS, sp.tab);
-  const [ov, parts, usage] = await Promise.all([seasonOverview(season), listCarParts(season.sourceId), listPowertrain(season.id)]);
+  // Parts and power units are kept for the current season; retirements can be counted over the career.
+  const whole = every && tab === "retirements";
+  const [ov, parts, usage] = await Promise.all([seasonOverview(season, whole), listCarParts(season.sourceId), listPowertrain(season.id)]);
   const asOf = ov.snapshot?.asOfDate;
 
   return (
     <>
-      <PageHeader title={`${season.year} reliability`} description={tab === "parts" ? (asOf ? `Cars as of ${fmtDate(asOf)}` : undefined) : `${ov.completed.length} races run`} />
-      <Tabs items={TABS} current={tab} label="Reliability" href={(t) => `/reliability?season=${season.id}${t === "retirements" ? "" : `&tab=${t}`}`} />
+      <PageHeader title={whole ? "Reliability over the career" : `${season.year} reliability`} description={tab === "parts" ? (asOf ? `Cars as of ${fmtDate(asOf)}` : undefined) : `${ov.completed.length} races run`} />
+      <Tabs items={TABS} current={tab} label="Reliability" href={(t) => `/reliability?season=${view}${t === "retirements" ? "" : `&tab=${t}`}`} />
       <div className="mt-4">
-        {tab === "retirements" && <Retirements ov={ov} seasonId={season.id} />}
+        {tab === "retirements" && <Retirements ov={ov} seasonId={view} />}
         {tab === "parts" && <FittedParts ov={ov} parts={parts} />}
         {tab === "power-units" && <PowerUnits ov={ov} usage={usage} limits={season.rules} />}
       </div>
@@ -80,7 +82,7 @@ function rateCells(rows: ResultFact[], raceName: (round: number) => string): Rec
   };
 }
 
-function Retirements({ ov, seasonId }: { ov: Overview; seasonId: number }) {
+function Retirements({ ov, seasonId }: { ov: Overview; seasonId: string }) {
   const raceName = (round: number) => ov.raceList.find((r) => r.race.round === round)?.race.name ?? `Round ${round}`;
   if (!ov.results.length) return <EmptyState title="No race has been run yet" />;
   return (

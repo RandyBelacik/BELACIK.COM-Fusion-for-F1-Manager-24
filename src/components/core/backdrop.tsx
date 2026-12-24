@@ -36,16 +36,14 @@ export function Backdrop({ core, glow }: { core: Core; glow: Glow | null }) {
       const r = createRenderer(c, layout, "reactor", theme(), { frame: () => {} });
       if (!r) return;
       let light = isLight();
-      // One driver or one team shines in the colour of the car, many things in the colours of their kind.
-      const colours = (g: Glow | null) => paint(core, layout, g && !g.second && g.nodes.length > 0 && g.nodes.length < 7 ? "team" : "family", light);
-      let p = colours(wanted.current);
-      let painted = "";
-      r.tune({ glow: 0.45, size: 0.8, lines: 0.7, turn: 0.7, scan: 0 });
+      const colours = () => paint(core, layout, "team", light);
+      let p = colours();
+      let painted = light;
+      r.tune({ glow: 0.6, size: 0.8, lines: 0.8, turn: 0.7, scan: 0 });
       const place = () => { const w = c.clientWidth; r.shift(w > 1100 ? 0.5 : 0.42, 0.42, 0.95); };
       let last = "";
       const draw = (g: Glow | null) => {
-        const by = `${light} ${!!g && g.nodes.length > 0 && g.nodes.length < 7}`;
-        if (by !== painted) [p, painted] = [colours(g), by];
+        if (light !== painted) [p, painted] = [colours(), light];
         const sides = g?.second?.length ? ([new Set(g.nodes), new Set(g.second)] as [Set<number>, Set<number>]) : null;
         const q = sides ? tint(core, layout, p, sides, light) : p;
         r.paint(q.color, p.size, q.thread);

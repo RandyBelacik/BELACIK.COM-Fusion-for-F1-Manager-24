@@ -116,8 +116,13 @@
   .core-plot-note { margin-top: 0.5rem; font-size: 11px; line-height: 1rem; color: var(--color-fg-3); }
   .core-plot [data-n] { transition: opacity 0.12s; }
   .core-plot .core-grid { stroke: var(--color-line); }
+  .core-gridtable td.is-nil { color: color-mix(in oklab, var(--color-fg-3) 62%, transparent); }
   .core-tick { font-family: var(--font-mono); font-size: 10px; fill: var(--color-fg-3); }
   .core-tick.is-at { fill: var(--color-fg); }
+  /* A line in the dark gives off light: a wide faint stroke under the sharp one, and a fall to the floor. */
+  .core-glow { stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; opacity: 0.17; }
+  .core-fall { stroke: none; pointer-events: none; }
+  [data-look="light"] .core-glow { opacity: 0.08; }
   .core-name { font-size: 11px; }
   .core-name.is-at { font-weight: 700; }
   .core-plot .is-quiet { opacity: 0.4; }
@@ -126,6 +131,8 @@
   .core-cross { stroke: var(--color-fg-3); stroke-width: 1; stroke-dasharray: 2 3; }
   .core-mid { stroke: var(--color-line-strong); stroke-dasharray: 4 4; }
   .core-span { fill: var(--color-accent); opacity: 0.16; }
+  .core-stop line { stroke: var(--color-line-strong); stroke-width: 1; }
+  .core-stop text { fill: var(--color-fg-2); font-weight: 600; }
   .core-tip { position: absolute; z-index: 6; display: grid; gap: 1px; min-width: 9rem; max-width: 16rem; padding: 0.375rem 0.5rem; border: 1px solid var(--color-line-strong); background: var(--color-bg); font-size: 11px; line-height: 1rem; color: var(--color-fg-2); pointer-events: none; }
   .core-tip > b { color: var(--color-fg); }
   .core-tip > span { display: flex; align-items: center; gap: 0.375rem; }
@@ -140,16 +147,19 @@
 
   .core-bars > li > :is(button, div) { display: grid; width: 100%; grid-template-columns: minmax(4.5rem, 9rem) minmax(0, 1fr) minmax(3.5rem, auto); align-items: center; gap: 0.625rem; min-height: 1.375rem; padding-inline: 0.125rem; text-align: left; color: var(--color-fg-2); }
   .core-bars > li > button:hover { color: var(--color-fg); }
-  .core-bars-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .core-bars-name { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
   .core-bars-track { position: relative; display: flex; height: 0.625rem; gap: 1px; background: color-mix(in oklab, var(--color-line) 55%, transparent); }
   .core-bars-track > i { display: block; height: 100%; min-width: 1px; }
+  /* One bar is a beam: it gathers light towards its value and ends in the cut of the wordmark. */
+  .core-bars-track > i:only-child { mask: linear-gradient(90deg, rgb(0 0 0 / 0.42), #000 88%); clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+  .core-bars-track > i[data-below]:only-child { mask: linear-gradient(270deg, rgb(0 0 0 / 0.42), #000 88%); clip-path: polygon(0 0, 100% 0, 100% 100%, 4px 100%); }
   .is-both .core-bars-track { background: linear-gradient(90deg, transparent calc(50% - 0.5px), var(--color-line-strong) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
   .is-both .core-bars-track > i { position: absolute; left: 50%; }
   .is-both .core-bars-track > i[data-below] { left: auto; right: 50%; }
   .core-bars .core-val { text-align: right; color: var(--color-fg); }
 
   .core-figures { display: flex; flex: none; flex-wrap: wrap; gap: 1px; margin-bottom: 0.625rem; border-block: 1px solid var(--color-line); background: var(--color-line); }
-  .core-figures > div { display: flex; flex: 1 1 7.5rem; flex-direction: column-reverse; justify-content: flex-end; padding: 0.375rem 0.5rem; background: var(--color-bg); }
+  .core-figures > div { display: flex; flex: 1 1 7.5rem; flex-direction: column; padding: 0.375rem 0.5rem; background: var(--color-bg); }
   .core-figures dt { font-size: 11px; color: var(--color-fg-3); }
   .core-figures dd { font-size: 1.0625rem; line-height: 1.3; font-weight: 800; font-stretch: 112%; font-variant-numeric: tabular-nums; color: var(--color-fg); overflow-wrap: anywhere; }
   .core-figures dd button { text-align: left; }
@@ -197,6 +207,9 @@
   .core-matrix table { border-collapse: separate; border-spacing: 1px; font-size: 11px; line-height: 1rem; }
   .core-matrix :is(thead th, tbody th) { font-weight: 500; color: var(--color-fg-3); white-space: nowrap; }
   .core-matrix thead th { padding: 0.125rem 0.25rem; font-family: var(--font-mono); font-size: 10.5px; text-align: center; }
+  .core-matrix thead th { vertical-align: bottom; }
+  .core-matrix :is(th, td)[data-stop] { border-left: 2px solid var(--color-line-strong); }
+  .core-matrix th[data-stop]::before { content: attr(data-stop); display: block; font-weight: 700; color: var(--color-fg); }
   .core-matrix :is(thead, tbody) th:first-child { position: sticky; left: 0; z-index: 1; background: var(--color-bg); padding-right: 0.5rem; text-align: left; }
   .core-matrix tbody th button { display: flex; align-items: center; color: var(--color-fg); }
   .core-matrix button:hover { color: var(--color-accent); }
@@ -332,12 +345,15 @@
   .lab-list > button { flex: none; border: 1px solid var(--color-line); background: var(--color-panel); padding: 0.375rem 0.75rem; text-align: left; cursor: pointer; }
   .lab-list > button b { display: block; font-size: 13px; line-height: 1.25rem; font-weight: 700; font-stretch: 108%; }
   .lab-list > button span { display: none; font-size: 11.5px; line-height: 1rem; color: var(--color-fg-3); }
+  .lab-group { flex: none; align-self: center; padding: 0 0.5rem; font-family: var(--font-mono); font-size: 11px; color: var(--color-fg-3); }
   .lab-list > button:hover { border-color: var(--color-line-strong); }
   .lab-list > button[aria-selected="true"] { border-color: var(--color-accent); box-shadow: inset 2px 0 0 var(--color-accent); background: var(--color-elevated); }
   @media (width >= 64rem) {
     .lab { grid-template-columns: 15.5rem minmax(0, 1fr); align-items: start; }
     .lab-list { position: sticky; top: 3.5rem; max-height: calc(100dvh - 8rem); flex-direction: column; overflow: hidden auto; }
     .lab-list > button[aria-selected="true"] span { display: block; }
+    .lab-group { align-self: stretch; padding: 0.75rem 0 0.25rem; }
+    .lab-group:first-child { padding-top: 0; }
   }
   .versus-says small { display: block; font-size: 12px; font-weight: 400; font-stretch: 100%; line-height: 1.25rem; color: var(--color-fg-3); }
   .versus-says { margin-block: 1rem 0.75rem; font-size: 1.125rem; line-height: 1.5rem; font-weight: 700; font-stretch: 112%; text-wrap: balance; }
@@ -347,6 +363,10 @@
   .core-sheet .core-win-body { overflow: auto clip; }
   .core-sheet .core-plot.is-fluid { flex: none; height: 22rem; }
   .core-sheet-tools { display: flex; align-items: center; margin-left: auto; }
+  @media (max-width: 479px) {
+    .core-sheet-tools { width: 100%; justify-content: space-between; }
+    .core-sheet-tools > * { padding-inline: 0.375rem !important; }
+  }
   .core-sheet > header { display: flex; align-items: baseline; gap: 0.75rem; min-height: 2.25rem; padding: 0.375rem 0.75rem; border-bottom: 1px solid var(--color-line); }
   .core-sheet > header h2 { font-size: 0.9375rem; font-weight: 800; font-stretch: 118%; }
   .core-sheet > header p { overflow: hidden; font-size: 12px; color: var(--color-fg-3); text-overflow: ellipsis; white-space: nowrap; }
@@ -379,3 +399,26 @@
   .has-terminal .core-status { display: none; }
 }
 @keyframes window { from { opacity: 0; transform: translateY(6px) scale(0.985); } }
+
+/* A picture made of races. The canvas keeps its shape and takes the room there is. */
+.core-poster { display: flex; flex-direction: column; align-items: center; gap: 0.625rem; }
+.core-poster > canvas { display: block; max-width: 100%; height: auto; max-height: min(78dvh, 60rem); border: 1px solid var(--color-line); }
+.core-poster[data-format="phone"] > canvas { max-height: min(86dvh, 66rem); }
+.core-poster > figcaption { width: 100%; max-width: 46rem; }
+.core-poster-says { min-height: 2.25rem; text-align: center; font-size: 12px; line-height: 1.125rem; color: var(--color-fg-2); text-wrap: balance; }
+.core-poster-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; }
+.core-poster-tools .core-styles > button { padding-inline: 0.625rem; }
+.core-poster-said { min-height: 1.125rem; text-align: center; font-size: 11.5px; color: var(--color-fg-3); }
+.core-poster-said:empty { min-height: 0; }
+.core-seals { margin-top: 1.5rem; border: 1px solid var(--color-line); background: var(--color-panel); }
+.core-seals > header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--color-line); }
+.core-seals h2 { font-size: 13px; font-weight: 700; font-stretch: 112%; }
+.core-seals .core-styles > button { padding-inline: 0.625rem; }
+.core-seals > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); overflow: hidden; }
+.core-seals li { display: grid; margin: 0 -1px -1px 0; border: solid var(--color-line); border-width: 0 1px 1px 0; }
+.core-seals li > button { display: flex; flex-direction: column; align-items: center; padding: 0.75rem 0.75rem 0.625rem; font-size: 12px; color: var(--color-fg-2); transition: background-color 0.15s, color 0.15s; }
+.core-seals li > button > canvas { width: 100%; height: auto; aspect-ratio: 1; transition: scale 0.35s var(--ease-move); }
+.core-seals li > button > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.core-seals li > button:hover { background: var(--color-elevated); color: var(--color-fg); }
+.core-seals li > button:hover > canvas { scale: 1.05; }
+.core-seals li > button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--color-accent); color: var(--color-fg); font-weight: 700; }

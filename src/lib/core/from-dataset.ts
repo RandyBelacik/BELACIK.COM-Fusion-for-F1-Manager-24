@@ -28,7 +28,7 @@ export function graphOfDataset(ds: CanonicalDatasetInput): CoreGraph {
   const states = ds.states ?? [];
 
   const rows: GraphRows = {
-    seasonRows: ds.seasons.map((s, i) => ({ id: i + 1, year: s.year, status: s.status, boardConfidence: n(s.boardConfidence) })),
+    seasonRows: ds.seasons.map((s, i) => ({ id: i + 1, year: s.year, status: s.status, boardConfidence: n(s.boardConfidence), rules: s.rules ? { ...s.rules, spendingCap: n(s.rules.spendingCap), engineLimit: n(s.rules.engineLimit), ersLimit: n(s.rules.ersLimit), gearboxLimit: n(s.rules.gearboxLimit) } : null })),
     raceRows: races.map(({ season, r }, i) => ({
       r: {
         id: i + 1, seasonId: season, circuitId: maybe(C, r.circuitRef), round: r.round, name: r.name, country: n(r.country), raceDate: n(r.raceDate), hasSprint: r.hasSprint, completed: r.completed,

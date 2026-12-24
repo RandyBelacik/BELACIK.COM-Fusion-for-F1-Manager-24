@@ -1,4 +1,4 @@
-import { plain } from "./ask";
+import { plain, takeNames } from "./ask";
 import { FORMATIONS, type FormationId } from "./layout";
 import { isoDay, type Core } from "./model";
 import { AXES, readAxes } from "./shapes";
@@ -15,7 +15,11 @@ export type Command =
   /** The three axes of the space; what is not named stays. */
   | { do: "axes"; words: string[] }
   | { do: "style"; style: string }
-  | { do: "clear" | "drift" | "replay" | "grow" | "show" | "pin" | "board" | "table" | "picture" | "record" | "alone" | "full" | "manual" | "tune" | "frame" };
+  /** The time before the career from the real results, or from the save alone. */
+  | { do: "real"; on: boolean }
+  /** `of`: a driver or a constructor; without it the whole career is told. */
+  | { do: "show"; of?: number }
+  | { do: "clear" | "drift" | "replay" | "grow" | "pin" | "board" | "table" | "picture" | "record" | "alone" | "full" | "manual" | "tune" | "shapes" | "frame" };
 
 /** Ready settings of the picture: glow, size of the points, strength of the lines, turning, lines of a screen. */
 export const STYLES: { id: string; label: string; tune: { glow: number; size: number; lines: number; turn: number; scan: number } }[] = [
@@ -26,7 +30,7 @@ export const STYLES: { id: string; label: string; tune: { glow: number; size: nu
   { id: "blaze", label: "Blaze", tune: { glow: 2.2, size: 1.35, lines: 1.7, turn: 1.6, scan: 0 } },
 ];
 
-const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "colour" | "axes" | "style">, string[]][] = [
+const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "colour" | "axes" | "style" | "real">, string[]][] = [
   ["clear", ["clear", "deselect", "nothing"]],
   ["drift", ["drift", "surprise me", "random"]],
   ["replay", ["replay", "play"]],
@@ -41,6 +45,7 @@ const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "col
   ["full", ["full screen", "fullscreen"]],
   ["manual", ["help", "manual", "?"]],
   ["tune", ["tune"]],
+  ["shapes", ["shapes", "all shapes", "formations", "gallery"]],
   ["frame", ["select", "frame", "lasso"]],
 ];
 const FAMILIES: Record<string, Family> = { track: "track", "on track": "track", people: "people", money: "money", factory: "factory", archive: "archive", fields: "archive", before: "before", past: "before", history: "before", "before the career": "before" };
@@ -64,7 +69,16 @@ export function command(c: Core, line: string): Command | null {
   }
   if (/^(?:all years|whole career|show all|everything|today)$/.test(q)) return { do: "year", year: null };
   const fam = /^(hide|show) (.+)$/.exec(q);
+  const real = /^(?:(?:use |show )?real (?:history|results)(?: (on|off))?|(no|hide|without) real (?:history|results)|(?:use )?(save) (?:data )?only|only the (save))$/.exec(q);
+  if (real) return { do: "real", on: !real.slice(1).some((w) => w && w !== "on") };
   if (fam && FAMILIES[fam[2]]) return { do: "family", family: FAMILIES[fam[2]], on: fam[1] === "show" };
+  const told = /^(?:(?:guided )?show|story|tour)(?: of| about)? (.+)$/.exec(q);
+  if (told) {
+    // "show Verstappen" stays what it was, a way to find a driver; the story has to be asked for.
+    const { found, rest } = takeNames(c, told[1]);
+    const of = found.length === 1 && !rest && (/^(?:story|tour|guided)/.test(q) || / (?:of|about) /.test(q)) ? found[0].filter((n) => c.nodes[n].k === "driver" || c.nodes[n].k === "team") : [];
+    if (of.length === 1) return { do: "show", of: of[0] };
+  }
   if (/^colou?r (?:by )?(?:teams?|constructors?)$/.test(q)) return { do: "colour", by: "team" };
   if (/^colou?r (?:by )?(?:family|kinds?)$/.test(q)) return { do: "colour", by: "family" };
   if (/^colou?r (?:by )?(?:results?|finish|places?)$/.test(q)) return { do: "colour", by: "finish" };
@@ -101,12 +115,14 @@ export function yearWindow(c: Core, year: number): [number, number] {
 
 /** Commands for the manual: the line, and what it does. */
 export const COMMANDS: [string, string][] = [
-  ["globe, city, ridge …", "Another shape"],
+  ["globe, crown, tree …", "Another shape"],
+  ["shapes", "All of them side by side"],
   ["axes date finish grid", `The three axes of the space: ${AXES.map((a) => a.words[0]).join(", ")}`],
   ["only 2025", "One year; all years brings the rest back"],
   ["from 2026-03 to 2026-08", "A part of the career, by month or by year"],
   ["hide money", `A family of records: ${Object.values(FAMILY_LABEL).slice(0, 4).join(", ").toLowerCase()}`],
   ["hide history", "The time before the career, here and on every page"],
+  ["save only", "Firsts, ages and lifetime totals from the save alone; \"real history\" brings the real results back"],
   ["colour by result", "Or by constructor, by year, by family"],
   [`style ${STYLES[1].id}`, `Another picture: ${STYLES.map((x) => x.id).join(", ")}`],
   ["select", "Draw a frame around points to see what they are"],
@@ -114,6 +130,7 @@ export const COMMANDS: [string, string][] = [
   ["pin", "Puts what is open on the board"],
   ["table", "What is open, as a table with every field"],
   ["show", "The career as a guided show"],
+  ["story of Hamilton", "The same for one driver or one constructor"],
   ["replay", "The career in time, with the championship"],
   ["grow", "Builds the Core again, record by record"],
   ["picture, video", "Saves what is seen"],

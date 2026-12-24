@@ -53,7 +53,7 @@ async function Rail() {
 async function TopBar() {
   const ops = await operations();
   // The page itself reports a database error; the bar then only loses its season picker.
-  const context = await seasonContext().catch(() => ({ seasons: [], current: null }));
+  const context = await seasonContext().catch(() => ({ seasons: [], current: "" }));
   return <AppTopBar ops={ops} context={context} />;
 }
 
@@ -63,10 +63,10 @@ async function Foot() {
   return context && <><Deck {...context} /><FixtureBanner {...context} /></>;
 }
 
-async function seasonContext(): Promise<{ seasons: ContextSeason[]; current: number | null }> {
-  const [{ season, all }, dates] = await Promise.all([resolveSeason(undefined), saveDates()]);
+async function seasonContext(): Promise<{ seasons: ContextSeason[]; current: string }> {
+  const [{ view, all }, dates] = await Promise.all([resolveSeason(undefined), saveDates()]);
   return {
-    current: season?.id ?? null,
+    current: view,
     seasons: all.map((s) => ({
       id: s.id,
       year: s.year,

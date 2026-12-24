@@ -3,6 +3,7 @@
 import { ArrowLeftRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { MiniCore } from "@/components/core/mini-core";
+import { Waiting } from "@/components/core/wait";
 import { Sheet, useGraph, useOpenPage } from "@/components/core/sheet";
 import { ButtonLink, EmptyState, buttonClass } from "@/components/ui/misc";
 import { fmtNumber } from "@/lib/format";
@@ -12,10 +13,10 @@ import { sayScreen, screenDef, screenOf, type Spec } from "@/lib/core/screens";
 import { seasonsRun, yearOf } from "@/lib/core/screens/base";
 
 /** The page is the window of the Core with a plate for each season, and one Core in which both are lit. */
-export function SeasonsView({ career, season, a, b, view }: { career: number; season: number; a?: string; b?: string; view?: string }) {
-  const { core, failed, again } = useGraph(season, career);
+export function SeasonsView({ career, a, b, view }: { career: number; a?: string; b?: string; view?: string }) {
+  const { core, failed, again } = useGraph(career);
   if (failed) return <p className="core-sheet-wait">The records could not be read. <button type="button" className={buttonClass("secondary", "sm")} onClick={again}>Try again</button></p>;
-  if (!core) return <p className="core-sheet-wait" role="status">Reading the seasons…</p>;
+  if (!core) return <Waiting>Reading the seasons…</Waiting>;
   if (seasonsRun(core).length < 2) return <div className="panel-secondary"><EmptyState title="One season so far" action={<ButtonLink href="/seasons">Open the season</ButtonLink>}>Two seasons with results are needed. They stand here as soon as a save with a second season is imported.</EmptyState></div>;
   return <Two core={core} a={a} b={b} view={view} />;
 }

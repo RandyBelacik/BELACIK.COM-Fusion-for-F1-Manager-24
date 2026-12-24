@@ -1,6 +1,5 @@
 import type { Core } from "@/lib/core/model";
 import { isoDay } from "@/lib/core/model";
-import { LAND } from "@/lib/core/geo";
 import { FAMILY_ORDER, orbit, type FormationId, type Layout } from "@/lib/core/layout";
 import { onDark, onLight } from "@/lib/color";
 import { axis, GROUND, PLAIN_AXES, RIDGE_FLOOR, SPACE_HALF, type Axes, type SpaceFrame } from "@/lib/core/shapes";
@@ -116,25 +115,38 @@ export function tint(core: Core, l: Layout, p: { color: Float32Array; thread: Fl
   return { color: out, thread };
 }
 
+/** Two rivals in two colours: their points, their results and their lines through the races. */
+export function rivals(core: Core, l: Layout, p: { color: Float32Array; thread: Float32Array }, sides: [number, number], light: boolean): { color: Float32Array; thread: Float32Array } {
+  const out = p.color.slice();
+  const thread = p.thread.slice();
+  const tone = light ? "light" : "dark";
+  const hues = [FAMILY_COLOR[tone].track, SECOND_COLOR[tone]].map(rgb);
+  const put = (i: number, side: number) => { for (let k = 0; k < 3; k++) out[i * 3 + k] = hues[side][k]; };
+  core.sets.forEach((s, si) => {
+    const at = s.links.indexOf("driver");
+    if (at >= 0) s.rows.forEach((r, i) => { const side = sides.indexOf(r[at] as number); if (side >= 0) put(l.first[si] + i, side); });
+  });
+  sides.forEach(put);
+  for (let i = 0; i < l.threads.count; i++) { const side = sides.indexOf(l.threads.driver[i]); if (side >= 0 && l.threads.driver[i] >= 0) thread.set(hues[side], i * 3); }
+  return { color: out, thread };
+}
+
 type P3 = [number, number, number];
 export type Guide = {
   lines: P3[][];
   labels: { p: P3; text: string; /** Written stronger: the name of an axis. */ head?: boolean }[];
-  /** Land of the globe: dots on a ball around the middle, drawn only on the near side. */
-  dots?: P3[];
+  /** A ball stands in the middle, which hides the names behind it. */
+  ball?: boolean;
   /** Names of the rows of the wall, written to the left of it. */
   rows?: { p: P3; text: string }[];
   /** The seasons before the career, drawn only while they are shown. */
   old?: { lines: P3[][]; labels: { p: P3; text: string; head?: boolean }[] };
 };
-const land = (): P3[] =>
-  Array.from({ length: LAND.length / 2 }, (_, i) => {
-    const [a, b] = [(LAND[i * 2] * Math.PI) / 180, (LAND[i * 2 + 1] * Math.PI) / 180];
-    return [Math.cos(b) * Math.sin(a), Math.sin(b), Math.cos(b) * Math.cos(a)];
-  });
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const square = (x: number, z: number, h: number, y: number): P3[] => [[x - h, y, z - h], [x + h, y, z - h], [x + h, y, z + h], [x - h, y, z + h], [x - h, y, z - h]];
 const short = (core: Core, node: number) => { const n = core.nodes[node].k === "driver" ? (core.nodes[node].a?.[0] ?? core.nodes[node].n) : core.nodes[node].n; return n.length > 15 ? `${n.slice(0, 14).trimEnd()}…` : n; };
+/** What a circuit is called for short: the place, without the words that all of them share. */
+const circuitName = (core: Core, node: number) => { const n = core.nodes[node].n.replace(/\b(International|Autodromo|Autódromo|Internazionale|Internacional|Nazionale|Circuit|Circuito|Street|Racing|Course|Track|Grand Prix|de la|del|de|the|of|du)\b/gi, " ").replace(/\s+/g, " ").trim() || core.nodes[node].n; return n.length > 16 ? `${n.slice(0, 15).trimEnd()}…` : n; };
 /** The box of the space with the values of its three axes. */
 export function spaceGuide(core: Core, f: SpaceFrame, axes: Axes): Guide {
   const h = SPACE_HALF;
@@ -180,7 +192,7 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
     },
     cortex: { lines: [], labels: [] },
     helix: { lines: [[[0, 1.25, 0], [0, -1.25, 0]]], labels: years.map(({ y, t }) => ({ p: [0, 1.25 - 2.5 * t, 0], text: String(y) })) },
-    globe: { lines: [circle(1, 0)], labels: [], dots: land() },
+    globe: { lines: [], labels: [], ball: true },
     wall: {
       lines: layout.wall.years.map(({ x }): P3[] => [[x, layout.wall.height + 0.1, 0], [x, Math.min(...layout.wall.rows.map((r) => r.y), 0) - 0.05, 0]]),
       labels: layout.wall.years.map(({ x, year }) => ({ p: [x + 0.12, layout.wall.height + 0.13, 0], text: String(year) })),
@@ -217,6 +229,35 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
       };
     })(),
     space: spaceGuide(core, layout.space, PLAIN_AXES),
+    crown: (() => {
+      const { floor, most, at } = layout.forms.crown;
+      const step = [500, 200, 100, 50, 25, 10].find((s) => most / s >= 2.4) ?? 5;
+      const heights = Array.from({ length: Math.floor(most / step) }, (_, i) => (i + 1) * step);
+      return {
+        lines: [Array.from({ length: 97 }, (_, i) => at(i / 96, 0)), ...heights.map((h) => Array.from({ length: 97 }, (_, i) => at(i / 96, h))), ...years.map(({ t }): P3[] => [at(t, 0), [at(t, 0)[0] * 1.1, floor, at(t, 0)[2] * 1.1]])],
+        labels: [...years.map(({ y, t }) => ({ p: [at(t, 0)[0] * 1.2, floor, at(t, 0)[2] * 1.2] as P3, text: String(y), head: true })), ...heights.map((h) => ({ p: at(1.02, h), text: `${h} pts` }))],
+      };
+    })(),
+    tree: {
+      lines: [circle(1.3, layout.forms.tree.ground), [[0, layout.forms.tree.ground, 0], [0, layout.forms.tree.top, 0]]],
+      labels: [...layout.forms.tree.seasons.map(({ y, year }) => ({ p: [0.13, y + 0.02, 0] as P3, text: String(year), head: true }))],
+    },
+    orbits: {
+      lines: [circle(layout.forms.orbits.rim, 0, 0.02, 0.98), ...years.map(({ t }): P3[] => [[Math.cos(turn(t)) * (layout.forms.orbits.rim - 0.06), 0, Math.sin(turn(t)) * (layout.forms.orbits.rim - 0.06)], [Math.cos(turn(t)) * (layout.forms.orbits.rim + 0.08), 0, Math.sin(turn(t)) * (layout.forms.orbits.rim + 0.08)]])],
+      labels: [...years.map(({ y, t }) => ({ p: [Math.cos(turn(t)) * (layout.forms.orbits.rim + 0.17), 0, Math.sin(turn(t)) * (layout.forms.orbits.rim + 0.17)] as P3, text: String(y) }))],
+    },
+    hourglass: (() => {
+      const { half, radius } = layout.forms.hourglass;
+      return {
+        lines: [half, -half].flatMap((y) => [1, 10, 22].map((p) => circle(radius(p), y))).concat([circle(0.95, 0, 0.02, 0.98)]),
+        labels: [
+          { p: [0, half + 0.16, 0] as P3, text: "Grid", head: true }, { p: [0, -half - 0.16, 0] as P3, text: "Flag", head: true },
+          ...[half, -half].flatMap((y) => [10, 20].map((p) => ({ p: [radius(p), y, 0] as P3, text: `P${p}` }))),
+          ...years.map(({ y, t }) => ({ p: [Math.cos(turn(t)) * 1.08, 0, Math.sin(turn(t)) * 1.08] as P3, text: String(y) })),
+        ],
+      };
+    })(),
+    tracks: { lines: layout.forms.tracks.spots.map((s) => s.line), labels: layout.forms.tracks.spots.map((s) => ({ p: [s.x, s.y, s.z + s.size * 0.62] as P3, text: circuitName(core, s.node) })) },
     archive: { lines: [circle(1.3, 0)], labels: [] },
   });
 
@@ -226,13 +267,24 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
   }
 }
 
-export type Marked = { selected: number; hovered: number; lit: number[]; labels: number[]; /** Names only, when nothing is chosen. */ brief: boolean; /** The time before the career is shown. */ old: boolean; links: number[]; /** Areas of the window that panels cover: no label goes there. */ covered: [number, number, number, number][]; /** The points nearest to the middle, once the camera has come closer, and how much is written beside them: 1 names, 2 a line, 3 cards. */ near: number[]; level: number; /** When the chosen thing was chosen, for the frame that closes in on it. */ since: number; /** A line that runs from a place on the window, the search, to the thing it means. */ beam: { x: number; y: number; /** Runs across first, not up. */ flat: boolean; /** From a name that is only pointed at. */ quiet?: boolean; to: number; since: number } | null };
-export const UNMARKED: Marked = { selected: -1, hovered: -1, lit: [], labels: [], brief: true, old: false, links: [], covered: [], near: [], level: 0, since: 0, beam: null };
+export type Marked = { selected: number; hovered: number; lit: number[]; labels: number[]; /** Names only, when nothing is chosen. */ brief: boolean; /** The time before the career is shown. */ old: boolean; links: number[]; /** Areas of the window that panels cover: no label goes there. */ covered: [number, number, number, number][]; /** How close the camera is, 0 to 3; from 1 on one thing is in focus, and only it, some names and the values of its nearest records are written. */ level: number; focus: number; names: number[]; values: number[]; /** Since when the pointer is on what it is on. */ hoveredAt: number; /** Colours of their own for a few names: the two sides of a duel. */ tones?: ReadonlyMap<number, string>; /** When the chosen thing was chosen, for the frame that closes in on it. */ since: number; /** A line that runs from a place on the window, the search, to the thing it means. */ beam: { x: number; y: number; /** Runs across first, not up. */ flat: boolean; /** From a name that is only pointed at. */ quiet?: boolean; to: number; since: number } | null };
+export const UNMARKED: Marked = { selected: -1, hovered: -1, lit: [], labels: [], brief: true, old: false, links: [], covered: [], level: 0, focus: -1, names: [], values: [], hoveredAt: 0, since: 0, beam: null };
+/** What was written in the frame before: labels keep their place and come and go softly. */
+export type Memory = { shown: Map<number, { a: number; draw: () => void }>; place: Map<number, number>; at: number; live: boolean };
 /** What is written beside a point: its name and a line, the fewest characters, a card. */
-export type Words = { tag: (i: number) => [string, string?]; short: (i: number) => string; lines: (i: number) => Line[]; /** The last races of a driver or constructor, 0 to 1 each; null for a retirement. */ last?: (i: number) => (number | null)[] | null };
+export type Words = { tag: (i: number) => [string, string?]; /** Who or where, and the value, while a thing (-1: none) is in focus. */ beside: (i: number, focus: number) => [string, string]; lines: (i: number) => Line[]; /** The last races of a driver or constructor, 0 to 1 each; null for a retirement. */ last?: (i: number) => (number | null)[] | null };
 
-/** Labels, leader lines and guides on the plain canvas above the Core. */
-export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core, l: Layout, g: Guide, m: Marked, ink: { fg: string; mute: string; line: string; plate: string; plateInk: string; box: string }, words: Words, font: string, at = performance.now()) {
+/** Labels, leader lines and guides on the plain canvas above the Core. True while something is still coming or going. */
+const hues = new WeakMap<Core, Map<number, string | undefined>[]>();
+/** The colour of the car a thing belongs to, readable on the ground of the look. */
+function hueOf(core: Core, l: Layout, i: number, light = false): string | undefined {
+  const own = hues.get(core) ?? hues.set(core, [new Map(), new Map()]).get(core)!;
+  const known = own[Number(light)];
+  if (!known.has(i)) { const c = core.nodes[l.team[i]]?.c; known.set(i, c ? (light ? onLight : onDark)(c) : undefined); }
+  return known.get(i);
+}
+
+export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core, l: Layout, g: Guide, m: Marked, ink: { fg: string; mute: string; line: string; plate: string; plateInk: string; box: string; light?: boolean }, words: Words, font: string, at = performance.now(), memory?: Memory): boolean {
   const { width, height } = r.size();
   const dpr = ctx.canvas.width / width;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -255,21 +307,10 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
       }
       ctx.stroke();
     }
-    if (g.dots) {
-      // The far side of the ball is further away than its middle.
-      const mid = r.projectAt(0, 0, 0)?.[2] ?? 0;
-      ctx.fillStyle = ink.mute;
-      for (const p of g.dots) {
-        const s = r.projectAt(...p);
-        if (!s || s[2] > mid - 0.12) continue;
-        ctx.globalAlpha = Math.min(1, 0.25 + (mid - s[2]) * 0.9);
-        ctx.fillRect(s[0] - 1, s[1] - 1, 2, 2);
-      }
-      ctx.globalAlpha = 1;
-    }
     ctx.font = `11px ${font}`;
     ctx.textBaseline = "middle";
-    if (g.rows) {
+    // Beside two rivals the names of the other rows would be read as theirs.
+    if (g.rows && !m.tones) {
       ctx.textAlign = "right";
       ctx.fillStyle = ink.mute;
       let last = -Infinity;
@@ -384,13 +425,29 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
     }
   }
   const taken: [number, number, number, number][] = [...m.covered];
-  const room = 18 + taken.length + m.level * 16;
+  const room = 18 + taken.length;
   const free = (b: [number, number, number, number]) => b[0] > 4 && b[1] > 4 && b[0] + b[2] < width - 4 && b[1] + b[3] < height - 4 && !taken.some((t) => b[0] < t[0] + t[2] + 4 && b[0] + b[2] + 4 > t[0] && b[1] < t[1] + t[3] + 3 && b[1] + b[3] + 3 > t[1]);
-  const tag = (i: number, strong: boolean, brief = false) => {
+  /** The first free place around a point. A label that has a place keeps it for as long as it is free, so that it does not jump from side to side. */
+  const spot = (i: number, places: [number, number][], s: [number, number, number], w: number, h: number) => {
+    const had = memory?.place.get(i);
+    const order = had != null && had < places.length ? [had, ...places.keys()] : [...places.keys()];
+    for (const k of order) {
+      const b: [number, number, number, number] = [Math.round(s[0] + places[k][0]), Math.round(s[1] + places[k][1]), w, h];
+      if (!free(b)) continue;
+      memory?.place.set(i, k);
+      taken.push(b);
+      return { b, dx: places[k][0], dy: places[k][1] };
+    }
+    return null;
+  };
+  /** How far a label has come in: 0 to 1. */
+  let shown = 1;
+  const dim = (x: number) => { ctx.globalAlpha = x * shown; };
+  const tag = (i: number, strong: boolean, brief = false, mark = false) => {
     const s = r.project(i);
     if (!s || s[0] < 0 || s[1] < 0 || s[0] > width || s[1] > height) return;
     // On the globe a name on the far side would seem to belong to the near one.
-    if (g.dots && !strong && s[2] > (r.projectAt(0, 0, 0)?.[2] ?? 0) + 0.1) return;
+    if (g.ball && !strong && s[2] > (r.projectAt(0, 0, 0)?.[2] ?? 0) + 0.1) return;
     const [name, more] = words.tag(i);
     const sub = brief ? undefined : more;
     ctx.font = `600 11px ${font}`;
@@ -399,48 +456,65 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
     const last = strong && !brief ? (words.last?.(i) ?? null) : null;
     const w = Math.max(w1, sub ? ctx.measureText(sub).width : 0, last ? last.length * 6 : 0) + 14;
     const h = (sub ? 33 : 19) + (last ? 21 : 0);
-    for (const [dx, dy] of [[26, -22], [-26 - w, -22], [26, 14], [-26 - w, 14], [40, -46], [-40 - w, 38], [-w / 2, -52], [-w / 2, 34]]) {
-      const b: [number, number, number, number] = [Math.round(s[0] + dx), Math.round(s[1] + dy), w, h];
-      if (!free(b)) continue;
-      taken.push(b);
-      ctx.strokeStyle = strong ? ink.fg : ink.mute;
-      ctx.beginPath();
-      ctx.moveTo(s[0], s[1]);
-      ctx.lineTo(dx >= 0 ? b[0] : dx < -w ? b[0] + w : b[0] + w / 2, dy < 0 ? b[1] + h - 0.5 : b[1] + 0.5);
-      ctx.globalAlpha = strong ? 0.9 : 0.45;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = strong ? ink.plate : ink.box;
-      ctx.fillRect(...b);
-      if (!strong) {
-        ctx.strokeStyle = ink.line;
-        ctx.strokeRect(b[0] + 0.5, b[1] + 0.5, w - 1, h - 1);
-      }
-      ctx.fillStyle = strong ? ink.plateInk : ink.fg;
-      ctx.font = `600 11px ${font}`;
-      ctx.fillText(name, b[0] + 7, b[1] + 10);
-      if (sub) {
-        ctx.fillStyle = strong ? ink.plateInk : ink.mute;
-        ctx.font = `11px ${font}`;
-        ctx.fillText(sub, b[0] + 7, b[1] + 23);
-      }
-      // The last races as bars: the higher, the better; a gap with a dot is a race that was not finished.
-      last?.forEach((v, k) => {
-        const [x, y] = [b[0] + 7 + k * 6, b[1] + h - 5];
-        ctx.fillStyle = ink.plateInk;
-        ctx.globalAlpha = v == null ? 0.6 : 0.45 + 0.55 * v;
-        if (v == null) ctx.fillRect(x + 1, y - 2, 2, 2);
-        else ctx.fillRect(x, y - 1 - 14 * v, 4, 1 + 14 * v);
-      });
-      ctx.globalAlpha = 1;
-      return;
+    const at = spot(i, [[26, -22], [-26 - w, -22], [26, 14], [-26 - w, 14], [40, -46], [-40 - w, 38], [-w / 2, -52], [-w / 2, 34]], s, w, h);
+    if (!at) return;
+    const { b, dx, dy } = at;
+    const hue = strong || mark ? undefined : hueOf(core, l, i, ink.light);
+    ctx.strokeStyle = strong || mark ? ink.fg : (hue ?? ink.mute);
+    ctx.beginPath();
+    ctx.moveTo(s[0], s[1]);
+    ctx.lineTo(dx >= 0 ? b[0] : dx < -w ? b[0] + w : b[0] + w / 2, dy < 0 ? b[1] + h - 0.5 : b[1] + 0.5);
+    dim(strong || mark ? 0.9 : 0.55);
+    ctx.stroke();
+    // A name in passing is written on smoked glass with the colour of its car at the edge; what is meant has a frame.
+    dim(strong || mark ? 1 : 0.62);
+    ctx.fillStyle = strong ? ink.plate : ink.box;
+    ctx.fillRect(...b);
+    dim(1);
+    if (mark) {
+      ctx.strokeStyle = ink.mute;
+      ctx.strokeRect(b[0] + 0.5, b[1] + 0.5, w - 1, h - 1);
+    } else if (!strong) {
+      ctx.fillStyle = hue ?? ink.mute;
+      ctx.fillRect(dx < 0 && dx <= -w ? b[0] + w - 2 : b[0], b[1], 2, h);
     }
+    const tone = m.tones?.get(i);
+    if (tone && !strong) {
+      ctx.fillStyle = tone;
+      ctx.fillRect(b[0], b[1], 3, h);
+      ctx.strokeStyle = tone;
+      ctx.beginPath();
+      ctx.arc(s[0], s[1], 11, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (mark) {
+      // The thing in focus: a bar in the accent on its label, and a ring around its point.
+      ctx.fillStyle = ink.plate;
+      ctx.fillRect(b[0], b[1], 2, h);
+      ctx.strokeStyle = ink.plate;
+      ctx.beginPath();
+      ctx.arc(s[0], s[1], 13, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = strong ? ink.plateInk : ink.fg;
+    ctx.font = `600 11px ${font}`;
+    ctx.fillText(name, b[0] + 7, b[1] + 10);
+    if (sub) {
+      ctx.fillStyle = strong ? ink.plateInk : ink.mute;
+      ctx.font = `11px ${font}`;
+      ctx.fillText(sub, b[0] + 7, b[1] + 23);
+    }
+    // The last races as bars: the higher, the better; a gap with a dot is a race that was not finished.
+    last?.forEach((v, k) => {
+      const [x, y] = [b[0] + 7 + k * 6, b[1] + h - 5];
+      ctx.fillStyle = ink.plateInk;
+      dim(v == null ? 0.6 : 0.45 + 0.55 * v);
+      if (v == null) ctx.fillRect(x + 1, y - 2, 2, 2);
+      else ctx.fillRect(x, y - 1 - 14 * v, 4, 1 + 14 * v);
+    });
+    ctx.globalAlpha = 1;
   };
-  if (m.hovered >= 0) tag(m.hovered, true);
-  if (m.selected >= 0 && m.selected !== m.hovered) tag(m.selected, true);
-  if (quiet) return;
-  const told = new Set([m.hovered, m.selected]);
-  /** A card with the fields of a point: only for the few that are nearest. */
+  /** A card with the fields of a point: for the one under the pointer, once the pointer rests on it. */
   const card = (i: number) => {
     const s = r.project(i);
     if (!s) return false;
@@ -455,78 +529,94 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
     ctx.font = `11px ${font}`;
     const w = Math.min(280, Math.max(head, ...lines.map(([a, b]) => ctx.measureText(a).width + ctx.measureText(b).width + 14)) + 18);
     const h = 23 + under + lines.length * 14 + 5;
-    for (const [dx, dy] of [[22, -h / 2], [-22 - w, -h / 2], [22, 12], [-22 - w, 12], [22, -h - 12], [-22 - w, -h - 12]]) {
-      const b: [number, number, number, number] = [Math.round(s[0] + dx), Math.round(s[1] + dy), w, h];
-      if (!free(b)) continue;
-      taken.push(b);
-      ctx.strokeStyle = ink.mute;
-      ctx.beginPath();
-      ctx.moveTo(s[0] + (dx > 0 ? 8 : -8), s[1]);
-      ctx.lineTo(dx > 0 ? b[0] : b[0] + w, Math.min(b[1] + h - 1, Math.max(b[1] + 1, s[1])));
-      ctx.stroke();
-      ctx.globalAlpha = 0.9;
-      ctx.fillStyle = ink.box;
-      ctx.fillRect(...b);
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = ink.line;
-      ctx.strokeRect(b[0] + 0.5, b[1] + 0.5, w - 1, h - 1);
-      ctx.strokeStyle = ink.plate;
-      ctx.beginPath();
-      for (const [x, y, ex, ey] of [[b[0], b[1], 1, 1], [b[0] + w, b[1], -1, 1], [b[0] + w, b[1] + h, -1, -1], [b[0], b[1] + h, 1, -1]]) { ctx.moveTo(x + ex * 6, y + ey * 0.5); ctx.lineTo(x + ex * 0.5, y + ey * 0.5); ctx.lineTo(x + ex * 0.5, y + ey * 6); }
-      ctx.stroke();
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(b[0] + 1, b[1] + 1, w - 2, h - 2);
-      ctx.clip();
+    const at = spot(i, [[22, -h / 2], [-22 - w, -h / 2], [22, 12], [-22 - w, 12], [22, -h - 12], [-22 - w, -h - 12]], s, w, h);
+    if (!at) return false;
+    const { b, dx } = at;
+    ctx.strokeStyle = ink.fg;
+    ctx.beginPath();
+    ctx.moveTo(s[0] + (dx > 0 ? 8 : -8), s[1]);
+    ctx.lineTo(dx > 0 ? b[0] : b[0] + w, Math.min(b[1] + h - 1, Math.max(b[1] + 1, s[1])));
+    ctx.stroke();
+    ctx.fillStyle = ink.box;
+    ctx.fillRect(...b);
+    ctx.strokeStyle = ink.mute;
+    ctx.strokeRect(b[0] + 0.5, b[1] + 0.5, w - 1, h - 1);
+    ctx.strokeStyle = ink.plate;
+    ctx.beginPath();
+    for (const [x, y, ex, ey] of [[b[0], b[1], 1, 1], [b[0] + w, b[1], -1, 1], [b[0] + w, b[1] + h, -1, -1], [b[0], b[1] + h, 1, -1]]) { ctx.moveTo(x + ex * 6, y + ey * 0.5); ctx.lineTo(x + ex * 0.5, y + ey * 0.5); ctx.lineTo(x + ex * 0.5, y + ey * 6); }
+    ctx.stroke();
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(b[0] + 1, b[1] + 1, w - 2, h - 2);
+    ctx.clip();
+    ctx.fillStyle = ink.fg;
+    ctx.font = `600 11px ${font}`;
+    heads.forEach((x, k) => ctx.fillText(x, b[0] + 9, b[1] + 13 + k * 14));
+    ctx.font = `11px ${font}`;
+    lines.forEach(([a, v], k) => {
+      ctx.fillStyle = ink.mute;
+      ctx.fillText(a, b[0] + 9, b[1] + 29 + under + k * 14);
       ctx.fillStyle = ink.fg;
-      ctx.font = `600 11px ${font}`;
-      heads.forEach((x, k) => ctx.fillText(x, b[0] + 9, b[1] + 13 + k * 14));
-      ctx.font = `11px ${font}`;
-      lines.forEach(([a, v], k) => {
-        ctx.fillStyle = ink.mute;
-        ctx.fillText(a, b[0] + 9, b[1] + 29 + under + k * 14);
-        ctx.fillStyle = ink.fg;
-        ctx.textAlign = "right";
-        ctx.fillText(v, b[0] + w - 9, b[1] + 29 + under + k * 14);
-        ctx.textAlign = "left";
-      });
-      ctx.restore();
-      return true;
-    }
-    return false;
+      ctx.textAlign = "right";
+      ctx.fillText(v, b[0] + w - 9, b[1] + 29 + under + k * 14);
+      ctx.textAlign = "left";
+    });
+    ctx.restore();
+    return true;
   };
-  /** The value of a record right beside it, without a box. */
+  /** What a record says, right beside it, without a box: who or where in grey, the value in full. */
   const whisper = (i: number) => {
     const s = r.project(i);
     if (!s) return;
-    const word = words.short(i);
+    const [who, value] = words.beside(i, m.focus);
+    ctx.font = `600 10px ${font}`;
+    const wide = value ? ctx.measureText(value).width : 0;
     ctx.font = `10px ${font}`;
-    const w = ctx.measureText(word).width + 6;
-    for (const dx of [9, -9 - w]) {
-      const b: [number, number, number, number] = [Math.round(s[0] + dx), Math.round(s[1] - 7), w, 14];
-      if (!free(b)) continue;
-      taken.push(b);
-      ctx.globalAlpha = 0.6;
-      ctx.fillStyle = ink.box;
-      ctx.fillRect(...b);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = ink.fg;
-      ctx.fillText(word, b[0] + 3, b[1] + 7);
-      return;
-    }
+    const lead = ctx.measureText(who).width;
+    const w = lead + (value ? 5 + wide : 0) + 6;
+    const at = spot(i, [[9, -7], [-9 - w, -7]], s, w, 14);
+    if (!at) return;
+    const { b } = at;
+    dim(0.72);
+    ctx.fillStyle = ink.box;
+    ctx.fillRect(...b);
+    dim(1);
+    ctx.fillStyle = ink.mute;
+    ctx.fillText(who, b[0] + 3, b[1] + 7);
+    ctx.fillStyle = ink.fg;
+    ctx.font = `600 10px ${font}`;
+    if (value) ctx.fillText(value, b[0] + 3 + lead + 5, b[1] + 7);
+    ctx.globalAlpha = 1;
   };
-  let cards = m.level >= 3 ? 3 : 0;
-  /** Names take much room; closer in they leave it to the values. */
-  let names = [0, 16, 9, 5][m.level];
-  for (const i of [...m.lit, ...m.labels]) if (!told.has(i) && r.visible(i) && taken.length < room) {
-    told.add(i);
-    tag(i, false, m.brief && m.level < 2);
+  let busy = false;
+  if (m.hovered >= 0) {
+    const rested = m.level > 1 && at - m.hoveredAt > 260;
+    if (m.level > 1 && !rested) busy = true;
+    if (!rested || !card(m.hovered)) tag(m.hovered, true, m.level > 1 && !rested);
   }
-  if (m.level > 0) for (const i of m.near) {
-    if (told.has(i) || !r.visible(i) || taken.length >= room) continue;
-    told.add(i);
-    if (cards > 0 && card(i)) cards--;
-    else if (i < l.nodeCount) { if (names-- > 0) tag(i, false, m.level < 2); }
-    else if (m.level > 1) whisper(i);
+  if (m.selected >= 0 && m.selected !== m.hovered) tag(m.selected, true, m.level > 1);
+  if (quiet) return busy;
+  const told = new Set([m.hovered, m.selected]);
+  /** Everything that is written now, in the order of its weight. What was written a moment ago fades out in the place it had. */
+  const plan = new Map<number, () => void>();
+  const add = (i: number, draw: () => void) => { if (i >= 0 && !told.has(i) && !plan.has(i) && r.visible(i)) plan.set(i, draw); };
+  if (m.level > 0) {
+    if (m.focus !== m.selected) add(m.focus, () => tag(m.focus, false, false, true));
+    for (const i of m.names) add(i, () => tag(i, false, true));
+    for (const i of m.values) add(i, () => (i < l.nodeCount ? tag(i, false, true) : whisper(i)));
+  } else for (const i of [...m.lit, ...m.labels]) add(i, () => { if (taken.length < room) tag(i, false, m.brief); });
+  if (!memory) for (const draw of plan.values()) draw();
+  else {
+    const step = memory.live ? Math.min(1, Math.max(0, at - memory.at) / 200) : 1;
+    for (const [i, x] of memory.shown) if (!plan.has(i)) {
+      x.a -= step * 1.4;
+      if (x.a <= 0 || told.has(i)) { memory.shown.delete(i); memory.place.delete(i); }
+    }
+    for (const [i, draw] of plan) { const x = memory.shown.get(i); memory.shown.set(i, { a: Math.min(1, (x?.a ?? 0) + step), draw }); }
+    for (const i of plan.keys()) { shown = memory.shown.get(i)!.a; plan.get(i)!(); if (shown < 1) busy = true; }
+    for (const [i, x] of memory.shown) if (!plan.has(i)) { shown = x.a; x.draw(); busy = true; }
+    memory.at = at;
   }
+  ctx.globalAlpha = 1;
+  return busy;
 }

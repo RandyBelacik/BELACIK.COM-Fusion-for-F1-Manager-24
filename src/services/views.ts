@@ -13,14 +13,23 @@ import {
   standingsMovement,
   titleHistory,
   titleStatus,
+  NONE,
+  ZERO,
+  polesFromRecord,
+  polesOver,
+  reachBack,
   type CalendarRound,
+  type CareerCounts,
   type EntrantKind,
   type PointsRules,
+  type QualifyingFact,
   type ResultFact,
+  type Span,
 } from "@/lib/analytics";
 import type { LinkedRow } from "@/components/analysis/linked-standings";
 import { driverName } from "@/lib/format";
 import { getDriversByIds, getTeamsByIds, listDrivers, listRaces, listSeasons, listSources, listTeams, loadFacts, type DriverRow, type SeasonSummary } from "./data";
+import { listEarlier } from "./before";
 import { getSnapshot } from "./extended";
 
 /** The team a driver represented in the last of the given facts, which arrive in order of season and round. */
@@ -44,8 +53,22 @@ export function rulesOf(season: SeasonSummary, results: ResultFact[]): PointsRul
     : rulesFromResults(results);
 }
 
-export async function seasonOverview(season: SeasonSummary) {
-  const [{ results, qualifying, stages }, raceList, snapshot] = await Promise.all([loadFacts({ seasonId: season.id }), listRaces(season.id), getSnapshot(season.sourceId)]);
+/**
+ * Facts and calendar of one season, or of the whole career. Over a career the rounds are counted through, because a round
+ * number names several races there, and a race carries its year.
+ */
+async function reachOf(season: SeasonSummary, whole: boolean) {
+  if (!whole) return Promise.all([loadFacts({ seasonId: season.id }), listRaces(season.id)]);
+  const seasons = (await listSeasons()).filter((s) => s.sourceId === season.sourceId).sort((a, b) => a.year - b.year);
+  const [facts, lists] = await Promise.all([loadFacts({ sourceId: season.sourceId }), Promise.all(seasons.map((s) => listRaces(s.id)))]);
+  const raceList = lists.flatMap((l, i) => l.map((r) => ({ ...r, race: { ...r.race, name: `${seasons[i].year} ${r.race.name}` } }))).map((r, i) => ({ ...r, race: { ...r.race, round: i + 1 } }));
+  const at = new Map(raceList.map((r) => [r.race.id, r.race.round]));
+  const through = <T extends { raceId: number; round: number }>(l: T[]) => l.map((f) => ({ ...f, round: at.get(f.raceId) ?? f.round }));
+  return [{ results: through(facts.results), qualifying: through(facts.qualifying), stages: through(facts.stages) }, raceList] as const;
+}
+
+export async function seasonOverview(season: SeasonSummary, whole = false) {
+  const [[{ results, qualifying, stages }, raceList], snapshot] = await Promise.all([reachOf(season, whole), getSnapshot(season.sourceId)]);
   const dStand = driverStandings(results);
   const cStand = constructorStandings(results);
   const dMove = standingsMovement(results, driverStandings);
@@ -71,7 +94,7 @@ export async function seasonOverview(season: SeasonSummary) {
   const rules = rulesOf(season, results);
   const remaining = calendar.filter((r) => !r.completed).length;
   const title = (kind: EntrantKind) => {
-    if (!rules || !results.length) return null;
+    if (whole || !rules || !results.length) return null;
     const standings = kind === "driver" ? driverStandings : constructorStandings;
     const status = titleStatus(kind === "driver" ? dStand : cStand, pointsAvailable(calendar, rules, kind), remaining);
     return status && { ...status, history: titleHistory(results, calendar, rules, kind, standings) };
@@ -79,7 +102,8 @@ export async function seasonOverview(season: SeasonSummary) {
   const drivers = title("driver");
   const constructors = title("constructor");
 
-  const rowsOf = (kind: EntrantKind): LinkedRow[] => {
+  /** `view`: what the page counts, for the links. */
+  const rowsOf = (kind: EntrantKind, view = String(season.id)): LinkedRow[] => {
     const driver = kind === "driver";
     const prog = pointsProgression(results, (r) => (driver ? r.driverId : r.teamId));
     const pos = positionProgression(results, driver ? driverStandings : constructorStandings, prog.series.map((s) => s.key));
@@ -89,7 +113,7 @@ export async function seasonOverview(season: SeasonSummary) {
     return driver
       ? driverTable.map((d) => ({
           key: d.key,
-          href: `/drivers/${d.key}?season=${season.id}`,
+          href: `/drivers/${d.key}?season=${view}`,
           position: d.position,
           name: driverName(d.driver),
           shortName: short.get(d.key)!,
@@ -107,7 +131,7 @@ export async function seasonOverview(season: SeasonSummary) {
         }))
       : teamTable.map((t) => ({
           key: t.key,
-          href: `/teams/${t.key}?season=${season.id}`,
+          href: `/teams/${t.key}?season=${view}`,
           position: t.position,
           name: t.team.name,
           shortName: t.team.name,
@@ -127,22 +151,37 @@ export async function seasonOverview(season: SeasonSummary) {
 }
 export type SeasonOverview = Awaited<ReturnType<typeof seasonOverview>>;
 
-/** Career rows for every driver, computed per source (drivers never span sources). */
-/** Every driver of one career, or of all careers of the workspace. */
-export async function driverDirectory(sourceId?: number) {
+/** Championships of the finished seasons of a career, by entrant. */
+function titlesOf(results: ResultFact[], seasons: SeasonSummary[], of: typeof driverStandings) {
+  const n = new Map<number, number>();
+  for (const s of seasons) {
+    if (!s.totalRaces || s.completedRaces < s.totalRaces) continue;
+    const first = of(results.filter((r) => r.seasonId === s.id))[0]?.key;
+    if (first != null) n.set(first, (n.get(first) ?? 0) + 1);
+  }
+  return n;
+}
+/** What a list counts: one season, or the career and as much from before it as asked. */
+export type Counted = { seasonId?: number; span?: Span };
+
+/** Every driver of one career, or of all careers of the workspace; computed per career, because a driver belongs to one. */
+export async function driverDirectory(sourceId?: number, { seasonId, span = "career" }: Counted = {}) {
   const [rows, every, teamRows, seasons] = await Promise.all([listDrivers(), listSources(), listTeams(), listSeasons()]);
   const teamsById = new Map(teamRows.map((t) => [t.team.id, t.team]));
   const years = new Map(seasons.map((s) => [s.id, s.year]));
   const sources = every.filter((s) => sourceId == null || s.id === sourceId);
-  const facts = await Promise.all(sources.map(async (src) => ({ src, ...(await loadFacts({ sourceId: src.id })) })));
-  return facts.flatMap(({ src, results, qualifying }) => {
+  const facts = await Promise.all(sources.map(async (src) => ({ src, earlier: await listEarlier(src.id), ...(await loadFacts(seasonId == null ? { sourceId: src.id } : { seasonId })) })));
+  return facts.flatMap(({ src, results, qualifying, earlier }) => {
     const mine = Map.groupBy(results, (r) => r.driverId);
+    const titles = titlesOf(results, seasons.filter((s) => s.sourceId === src.id), driverStandings);
     return rows
       .filter((r) => r.driver.sourceId === src.id)
       .map(({ driver: d, sourceName, sourceKind }) => {
         const own = mine.get(d.id) ?? [];
         const stats = computeDriverStats(d.id, own, qualifying);
         const team = teamsById.get(own.at(-1)?.teamId ?? -1);
+        const poles = stats.poles != null ? { poles: stats.poles } : polesByRecord(d.id, own, qualifying, earlier.played, years);
+        const career: CareerCounts = stats.starts ? { starts: stats.starts, wins: stats.wins, podiums: stats.podiums, ...poles, fastestLaps: stats.fastestLaps, points: stats.points, titles: titles.get(d.id) ?? 0 } : span === "career" ? NONE : ZERO;
         return {
           id: d.id,
           name: driverName(d),
@@ -155,18 +194,31 @@ export async function driverDirectory(sourceId?: number) {
           teamColor: team?.color ?? null,
           seasons: [...new Set(own.map((r) => years.get(r.seasonId)!))].sort(),
           stats,
+          tally: reachBack(career, earlier.drivers.get(d.id), span),
         };
       });
   });
 }
 
-export async function teamDirectory(sourceId?: number) {
-  const [rows, every, drivers] = await Promise.all([listTeams(), listSources(), listDrivers()]);
+/** Poles of a driver with those of finished seasons, whose qualifying the game deletes, from its own season record. */
+function polesByRecord(id: number, own: ResultFact[], qualifying: QualifyingFact[], records: { driverId: number; season: number | null; starts: number; poles: number | null }[], years: Map<number, number>): Pick<CareerCounts, "poles" | "part"> {
+  const each: (number | null)[] = [];
+  for (const [season, rows] of Map.groupBy(own, (r) => r.seasonId)) {
+    const s = computeDriverStats(id, rows, qualifying);
+    const p = s.starts ? (s.poles ?? polesFromRecord(s.starts, records.filter((r) => r.driverId === id && r.season === years.get(season)))) : 0;
+    each.push(p);
+  }
+  return polesOver(each);
+}
+
+export async function teamDirectory(sourceId?: number, { seasonId, span = "career" }: Counted = {}) {
+  const [rows, every, drivers, seasons] = await Promise.all([listTeams(), listSources(), listDrivers(), listSeasons()]);
   const names = new Map(drivers.map((d) => [d.driver.id, d.driver.lastName]));
   const sources = every.filter((s) => sourceId == null || s.id === sourceId);
-  const facts = await Promise.all(sources.map(async (src) => ({ src, ...(await loadFacts({ sourceId: src.id })) })));
-  return facts.flatMap(({ src, results }) => {
+  const facts = await Promise.all(sources.map(async (src) => ({ src, earlier: await listEarlier(src.id), ...(await loadFacts(seasonId == null ? { sourceId: src.id } : { seasonId })) })));
+  return facts.flatMap(({ src, results, earlier }) => {
     const latestSeason = results.at(-1)?.seasonId;
+    const titles = titlesOf(results, seasons.filter((s) => s.sourceId === src.id), constructorStandings);
     return rows
       .filter((r) => r.team.sourceId === src.id)
       .map(({ team: t, sourceName, sourceKind }) => ({
@@ -178,6 +230,10 @@ export async function teamDirectory(sourceId?: number) {
         sourceKind,
         lineup: [...new Set(results.filter((r) => r.teamId === t.id && r.seasonId === latestSeason).map((r) => names.get(r.driverId)!))].sort(),
         stats: computeTeamStats(t.id, results),
+      }))
+      .map((r) => ({
+        ...r,
+        tally: reachBack(r.stats.raceWeekends ? { ...NONE, starts: r.stats.raceWeekends, wins: r.stats.wins, podiums: r.stats.podiums, points: r.stats.points, titles: titles.get(r.id) ?? 0 } : span === "career" ? NONE : ZERO, earlier.teams.get(r.id), span),
       }));
   });
 }

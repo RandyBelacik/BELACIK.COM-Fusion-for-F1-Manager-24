@@ -6,7 +6,7 @@ import { APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance } from "@/lib/appea
 import { ask, plain, type Answer } from "@/lib/core/ask";
 import { command, COMMANDS, type Command } from "@/lib/core/commands";
 import { fmtCell, recordsUnder, type Core } from "@/lib/core/model";
-import { available, DESKS, readScreen, sayScreen, screenOf, type Spec } from "@/lib/core/screens";
+import { available, DESKS, readScreen, sayScreen, screenOf, whyNone, type Spec } from "@/lib/core/screens";
 import { screenText } from "@/lib/core/screens/text";
 import { FAMILY_LABEL, KIND_LABEL } from "@/lib/core/types";
 import { meant } from "@/lib/core/meant";
@@ -82,7 +82,7 @@ export function useShell(x: ShellActs) {
   };
 
   type Out = Omit<Log, "id" | "line">;
-  const no = (say: string, tries?: string[]): Out => ({ bad: true, say, tries });
+  const no = (say: string, tries?: string[]): Out => ({ bad: true, say, tries, silent: true });
   const order = (s: Shell): Out => {
     const d = desk.state;
     switch (s.do) {
@@ -150,7 +150,7 @@ export function useShell(x: ShellActs) {
     const quiet = pipes.length > 0 && !["table", "chart", "pin", "isolate", "full"].some((p) => has(p as Pipe));
     if (spec) {
       const sc = screenOf(core, spec, until);
-      if (!sc) return no("This career holds nothing for it.");
+      if (!sc) { const why = whyNone(core, spec); return no(why.say, why.instead ? [sayScreen(core, why.instead)] : undefined); }
       if (!sc.views.length && sc.hints) return no(sc.sub ?? sc.title, sc.hints);
       if (!quiet) x.openScreen(spec);
       if (has("full")) desk.set((d) => { const w = front(d); return w && d.full !== w.id ? fill(d, w.id) : d; });
@@ -203,7 +203,8 @@ export function useShell(x: ShellActs) {
     walk(line, 0);
     setLog((l) => [...l, ...out].slice(-200));
     const last = out.at(-1);
-    if (last?.bad && last.say && (open || out.length > 1 || last.line.includes("|"))) x.say(last.say);
+    // An answer that has no panel of its own is said, whether the terminal is open or not.
+    if (last?.bad && last.say && (last.silent || open || out.length > 1 || last.line.includes("|"))) x.say(last.tries?.length === 1 ? `${last.say} Try: ${last.tries[0]}` : last.say);
     else if (out.length === 1 && last?.say && line.includes("|")) x.say(last.say);
     // A list or a text has no other place than the terminal.
     if (out.some((o) => o.text || (o.rows && shell(o.line)))) setOpen(true);

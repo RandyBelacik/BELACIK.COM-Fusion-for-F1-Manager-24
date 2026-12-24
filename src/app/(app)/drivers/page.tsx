@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import { SeasonInView } from "@/components/layout/season-in-view";
 import { StatTable } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { countCell, EARLIER_NOTE, reachText, readScope, scopesOf, SPAN, SpanLinks } from "@/components/ui/span-links";
+import { listEarlier } from "@/services/before";
 import { resolveSeason } from "@/services/data";
 import { driverDirectory } from "@/services/views";
 
@@ -21,11 +22,17 @@ export default function DriversPage(props: PageProps<"/drivers">) {
 async function Drivers({ searchParams }: { searchParams: PageProps<"/drivers">["searchParams"] }) {
   await connection();
   const sp = await searchParams;
-  const { season, all: seasons } = await resolveSeason(sp.season);
+  const { season, whole, run, view, all: seasons } = await resolveSeason(sp.season, "/drivers");
   // One career at a time, the one named in the header: the same person in two careers is two drivers.
   const careers = new Set(seasons.map((s) => s.sourceId)).size;
   const every = careers > 1 && sp.career === "all";
-  const rows = (await driverDirectory(every ? undefined : season?.sourceId)).sort((a, b) => b.stats.points - a.stats.points || a.lastName.localeCompare(b.lastName));
+  const past = every || !season ? null : await listEarlier(season.sourceId);
+  const career = whole || run.length < 2;
+  const open = past && career ? scopesOf(past.drivers.values()) : [];
+  const scope = career || every ? readScope(sp.scope, open, "all") : "season";
+  const earlier = scope === "since" || scope === "ever";
+  const rows = (await driverDirectory(every ? undefined : season?.sourceId, { ...(scope === "season" ? { seasonId: season?.id } : {}), span: SPAN[scope] }))
+    .sort((a, b) => (b.tally.v.points ?? -1) - (a.tally.v.points ?? -1) || a.lastName.localeCompare(b.lastName));
   if (!rows.length) {
     return (
       <>
@@ -34,30 +41,32 @@ async function Drivers({ searchParams }: { searchParams: PageProps<"/drivers">["
       </>
     );
   }
-  const raced = rows.filter((r) => r.stats.starts).length;
+  const raced = rows.filter((r) => r.tally.v.starts || r.tally.seasons.length).length;
+  const at = (q: { scope?: string | null; career?: string }) => `/drivers?${new URLSearchParams({ ...(season ? { season: view } : {}), ...(q.career ? { career: q.career } : {}), ...(q.scope ? { scope: q.scope } : {}) })}`;
   return (
     <>
-      {season && <SeasonInView seasonId={season.id} />}
       <PageHeader
         title="Drivers"
-        description={`${raced} with at least one start, ${rows.length} in total. Totals cover every imported season${every ? " of each career" : ""}.`}
+        description={`${raced} who raced, ${rows.length} in total. ${reachText(scope, season?.year, past?.since, every, past?.real)}.`}
         actions={
-          careers > 1 && (
-            <ButtonLink href={`/drivers?${new URLSearchParams({ ...(season ? { season: String(season.id) } : {}), ...(every ? {} : { career: "all" }) })}`}>{every ? "This career only" : `All ${careers} careers`}</ButtonLink>
-          )
+          <>
+            {season && !every && <SpanLinks open={open} current={scope} since={past?.since} href={(s) => at({ scope: s })} />}
+            {careers > 1 && <ButtonLink href={every ? at({}) : at({ career: "all" })}>{every ? "This career only" : `All ${careers} careers`}</ButtonLink>}
+          </>
         }
       />
       <StatTable
-        key={every ? "all" : season?.sourceId}
+        key={`${every ? "all" : season?.sourceId} ${scope}`}
         id={every ? "drivers-all" : "drivers"}
         level="primary"
         noun={["driver", "drivers"]}
         search="Find a driver, constructor or nationality"
         pinFirst
         toggles={[{ column: "starts", label: "Only with starts", defaultOn: raced > 0 }]}
+        source={earlier ? EARLIER_NOTE : undefined}
         actions={[
-          { label: "Compare", href: "/compare/drivers?scope=all&ids=", min: 2, max: 4 },
-          { label: "Open in analysis", href: "/analysis?d=", max: 4 },
+          { label: "Compare", href: `/compare/drivers?season=${view}&ids=`, min: 2, max: 4 },
+          { label: "Open in analysis", href: `/analysis?season=${view}&d=`, max: 4 },
         ]}
         columns={[
           { key: "name", label: "Driver" },
@@ -66,10 +75,12 @@ async function Drivers({ searchParams }: { searchParams: PageProps<"/drivers">["
           { key: "nationality", label: "Nationality", mute: true, hidden: true },
           ...(every ? [{ key: "career", label: "Career", mute: true, filter: "All careers" }] : []),
           { key: "seasons", label: "Seasons", align: "right", mute: true, hidden: true },
+          ...(scope === "season" ? [] : [{ key: "titles", label: "Titles", format: "int" as const, title: "Finished seasons won" }]),
           { key: "starts", label: "Starts", format: "int" },
           { key: "wins", label: "Wins", format: "int" },
           { key: "podiums", label: "Podiums", format: "int" },
-          { key: "poles", label: "Poles", format: "int", priority: 2, title: "Empty unless qualifying is stored for every race the driver took part in; the game deletes past seasons" },
+          { key: "poles", label: "Poles", format: "int", priority: 2, title: "First in qualifying. For finished seasons from the game's own record, used when it counts the same starts" },
+          { key: "laps", label: "Fastest laps", format: "int", priority: 3, hidden: true },
           { key: "p1", label: "Started P1", format: "int", hidden: true, title: "Grid position 1, stored for every season" },
           { key: "avg", label: "Average finish", format: "dec1", firstDir: "asc", priority: 2, title: "Classified finishes" },
           { key: "out", label: "Retired", format: "pct", priority: 3, title: "Share of starts" },
@@ -78,23 +89,25 @@ async function Drivers({ searchParams }: { searchParams: PageProps<"/drivers">["
         ]}
         rows={rows.map((r) => ({
           id: r.id,
-          href: `/drivers/${r.id}`,
+          href: `/drivers/${r.id}?season=${view}`,
           cells: {
             name: { v: r.name, color: r.teamColor, badge: r.sourceKind === "dev_fixture" ? "Demo" : undefined },
             number: r.number,
             team: r.teamName,
             nationality: r.nationality,
             career: r.sourceName,
-            seasons: r.seasons.length ? { v: r.seasons.length, title: r.seasons.join(", ") } : null,
-            starts: r.stats.starts,
-            wins: r.stats.wins,
-            podiums: r.stats.podiums,
-            poles: r.stats.starts ? r.stats.poles : null,
+            seasons: r.seasons.length + r.tally.seasons.length ? { v: r.seasons.length + r.tally.seasons.length, title: [...r.tally.seasons, ...r.seasons].join(", ") } : null,
+            titles: countCell(r.tally, "titles"),
+            starts: countCell(r.tally, "starts"),
+            wins: countCell(r.tally, "wins"),
+            podiums: countCell(r.tally, "podiums"),
+            poles: countCell(r.tally, "poles"),
+            laps: countCell(r.tally, "fastestLaps"),
             p1: r.stats.startsFromP1,
             avg: r.stats.avgFinish,
             out: r.stats.dnfRate,
             pps: r.stats.pointsPerStart,
-            points: r.stats.points,
+            points: countCell(r.tally, "points"),
           },
         }))}
       />

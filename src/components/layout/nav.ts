@@ -1,4 +1,5 @@
 import {
+  Aperture,
   Activity,
   Atom,
   BookOpen,
@@ -6,6 +7,7 @@ import {
   CalendarRange,
   CalendarSync,
   CarFront,
+  ClipboardList,
   Coins,
   Columns2,
   Database,
@@ -54,13 +56,15 @@ export const APP_NAV: NavGroup[] = [
   {
     id: "championship",
     label: "Championship",
-    match: ["/dashboard", "/seasons", "/races", "/drivers", "/teams", "/before"],
+    match: ["/dashboard", "/seasons", "/log", "/poster", "/races", "/drivers", "/teams", "/before"],
     children: [
-      { href: "/dashboard", label: "Overview", icon: LayoutDashboard, description: "Standings, last result and next round of a season", keywords: "standings championship table points title leader next race last result dashboard home summary" },
+      { href: "/dashboard", label: "Overview", icon: LayoutDashboard, description: "The career or one season: champions, standings, last result and next round", keywords: "standings championship table points title leader next race last result dashboard home summary" },
       { href: "/seasons", label: "Seasons", icon: CalendarRange, description: "Every season with full standings and the results grid", keywords: "standings championship table title fight results grid matrix statistics season report print pdf winners" },
+      { href: "/log", label: "Season log", icon: ClipboardList, description: "A season weekend by weekend for one constructor, with your own notes", keywords: "diary logbook notes journal story of a season weekend by weekend starts finishes post reddit share" },
       { href: "/races", label: "Calendar and results", icon: Flag, description: "Rounds of a season and each race classification", keywords: "schedule rounds grand prix classification weather safety car sprint podium sponsor target overtakes" },
       { href: "/drivers", label: "Drivers", icon: UserRound, description: "Totals, profiles and career records of every driver", keywords: "ratings attributes ability overall wins podiums poles career records teammate age sponsor targets met" },
       { href: "/teams", label: "Constructors", icon: Shield, description: "Totals and profiles of every constructor", keywords: "teams car budget both cars points against the field compare rival board confidence target history" },
+      { href: "/poster", label: "Posters", icon: Aperture, description: "The career, a season, a driver or a constructor as one picture, to save and share", keywords: "picture image wallpaper art share png download print portrait" },
       { href: "/before", label: "Before the career", icon: Hourglass, description: "Final tables, race results and totals the save holds from before the career", keywords: "history historic records past seasons all-time 2020 2021 2022 2023 champions titles former drivers archive old results", past: true },
     ],
   },
@@ -69,8 +73,8 @@ export const APP_NAV: NavGroup[] = [
     label: "Analysis",
     match: ["/analysis", "/patterns", "/qualifying", "/reliability", "/compare", "/career"],
     children: [
-      { href: "/analysis", label: "Analysis workspace", icon: Activity, description: "Up to four measures over a season on one cursor", keywords: "chart graph trend gap points progression cumulative position plot telemetry line sponsor target expectation" },
-      { href: "/patterns", label: "Patterns", icon: Waypoints, description: "Elo rating, title race, head to head, grid value, streaks, weather and more read from the results", keywords: "elo rating strength ranking title fight duel h2h matrix grid to finish order changes points systems balance dominance rain wet safety car streak run youngest oldest age form circuit favourite analytics statistics" },
+      { href: "/analysis", label: "Analysis workspace", icon: Activity, description: "Up to four measures on one cursor, over a season or the career", keywords: "chart graph trend gap points progression cumulative position plot telemetry line sponsor target expectation" },
+      { href: "/patterns", label: "Patterns and records", icon: Waypoints, description: "Elo rating, title race, duels, streaks, record book, winning margins, rivalries, racecraft, lap records and more", keywords: "record book hall of fame most wins hat trick perfect weekend one-two front row margin closest finish rivalry overtakes defence second half nations country lap record elo rating strength ranking title fight duel h2h matrix grid to finish order changes points systems balance dominance rain wet safety car streak run youngest oldest age form circuit favourite analytics statistics" },
       { href: "/qualifying", label: "Qualifying", icon: Gauge, description: "One-lap pace: gaps to pole, to the stage best and to the teammate", keywords: "gap to pole pole position q1 q2 q3 one-lap pace teammate laps grid sprint shootout" },
       { href: "/reliability", label: "Reliability", icon: ShieldCheck, description: "Retirements, part condition and power units used", keywords: "retirements dnf engine ers gearbox power units penalties condition wear parts faults" },
       { href: "/compare/drivers", label: "Compare drivers", icon: GitCompare, description: "Results, pace and head to head for a season or the career", keywords: "teammate head to head versus h2h comparison duel" },

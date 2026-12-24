@@ -3,6 +3,8 @@
  * row) that tie them together. The server builds it from the database (services/core.ts); everything in lib/core works
  * on this shape alone, so it runs in the browser and is tested without a database.
  */
+import type { RealHistory } from "@/lib/analytics/real";
+
 export const NODE_KINDS = ["season", "race", "circuit", "driver", "team", "staff", "design", "past", "former", "table"] as const;
 export type NodeKind = (typeof NODE_KINDS)[number];
 
@@ -61,6 +63,8 @@ export type CoreGraph = {
   career: { id: number; name: string; demo: boolean; asOf: string | null; playerTeam: number | null };
   nodes: CoreNode[];
   sets: RecordSet[];
+  /** What its people had really done before the career. Not from the save, so it is no record and is counted nowhere among them. */
+  real?: RealHistory<number> & { source: string };
 };
 
 /** The archive half: every table and column of the save, with what is known about it. */

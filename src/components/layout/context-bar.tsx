@@ -3,52 +3,68 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useTransition } from "react";
 import clsx from "clsx";
-import { CONTEXT_COOKIE, CONTEXT_MAX_AGE, contextHref, showsState, usesSeason, withoutContext } from "@/lib/context";
+import { careerView, CONTEXT_MAX_AGE, contextHref, parseView, showsState, usesSeason, usualOf, VIEW_COOKIE, withoutContext } from "@/lib/context";
 import { fmtDate } from "@/lib/format";
-import { rememberSeason, useCurrentSeason } from "./season-in-view";
+import { rememberView, useCareerSeason, useCurrentView } from "./season-in-view";
 
 export type ContextSeason = { id: number; year: number; sourceId: number; sourceName: string; fixture: boolean; completed: number; total: number; asOf: string | null };
 
-const remember = (id: number) => {
-  rememberSeason(id);
-  document.cookie = `${CONTEXT_COOKIE}=${id}; path=/; max-age=${CONTEXT_MAX_AGE}; samesite=lax`;
+const remember = (view: string) => {
+  rememberView(view);
+  document.cookie = `${VIEW_COOKIE}=${view}; path=/; max-age=${CONTEXT_MAX_AGE}; samesite=lax`;
 };
 
 /**
- * Career and season every page works in, with the in-game date of the save behind it. Changing either keeps
- * the current page where that makes sense and is remembered for the next page.
+ * What every page counts: the entire save, or one season of it as a filter, with the in-game date of the save behind it.
+ * A choice keeps the current page where that makes sense and is remembered for the next page.
  */
-export function ContextBar({ seasons, current }: { seasons: ContextSeason[]; current: number | null }) {
+export function ContextBar({ seasons, current }: { seasons: ContextSeason[]; current: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const [pending, start] = useTransition();
-  const shown = useCurrentSeason() ?? current;
-  const season = seasons.find((s) => s.id === shown) ?? seasons.find((s) => s.id === current) ?? seasons[0];
-  const id = season?.id;
+  const { career, season: one } = useCareerSeason(seasons, current);
+  const said = useCurrentView();
+  const known = parseView(said);
+  const chosen = said != null && seasons.some((s) => s.id === known.season || s.sourceId === known.career) ? said : current;
+  const own = seasons.filter((s) => s.sourceId === career).sort((a, b) => b.year - a.year);
+  const newest = own.find((s) => s.completed > 0) ?? own[0];
+  /** One season with a race is all there is of a career. */
+  const several = own.filter((s) => s.completed > 0).length > 1;
+  const season = one ?? newest;
+  const asked = parseView(chosen);
+  // A race or a season page of another career moves the choice to that career, not to the one season.
+  const view = career == null ? null : asked.career === career || own.some((s) => s.id === asked.season) ? chosen : careerView(career);
+  /** What this page shows: all of the career, or a season. */
+  const whole = several && !one && (asked.every || usualOf(pathname) === "all");
 
-  // A shared link or a drill-down into another season moves the remembered context along.
+  // A shared link moves the remembered choice along.
   useEffect(() => {
-    if (id != null) remember(id);
-  }, [id]);
+    if (view != null) remember(view);
+  }, [view]);
 
-  // The address always names the season it shows, so a copied link or a second tab cannot mean another one.
+  // The address always names what it shows, so a copied link or a second tab cannot mean something else.
   const named = params.get("season");
   useEffect(() => {
-    if (id == null || !usesSeason(pathname) || /^\/races\/\d+$/.test(pathname) || named === String(id)) return;
+    if (view == null || !usesSeason(pathname) || /^\/races\/\d+$/.test(pathname) || named === view) return;
     const next = new URLSearchParams(window.location.search);
-    next.set("season", String(id));
+    next.set("season", view);
     window.history.replaceState(null, "", `${pathname}?${next}${window.location.hash}`);
-  }, [id, named, pathname]);
+  }, [view, named, pathname]);
 
   const careers = [...new Map(seasons.map((s) => [s.sourceId, s])).values()];
-  const own = seasons.filter((s) => s.sourceId === season?.sourceId).sort((a, b) => b.year - a.year);
-  const go = (next: ContextSeason) => {
-    remember(next.id);
+  const go = (next: string, to: number) => {
+    remember(next);
     start(() => {
-      router.push(contextHref(pathname, new URLSearchParams(params), next.id, next.sourceId !== season.sourceId));
+      router.push(contextHref(pathname, new URLSearchParams(params), next, to !== career));
       router.refresh();
     });
+  };
+  // The usual reach of a page is no choice: taking it lets every other page have its own again.
+  const pick = (to: ContextSeason | "all") => {
+    if (career == null) return;
+    const usual = usualOf(pathname);
+    go(to === "all" ? careerView(career, usual !== "all") : usual === "season" && to.id === newest.id ? careerView(career) : String(to.id), career);
   };
   // The square brackets go one season back or on, like in the Core, where they change the window.
   const step = useRef<(by: number) => void>(() => {});
@@ -63,25 +79,24 @@ export function ContextBar({ seasons, current }: { seasons: ContextSeason[]; cur
   }, []);
   useEffect(() => {
     step.current = (by) => {
-      if (!season || pathname === "/core" || withoutContext(pathname) || showsState(pathname)) return;
-      const next = own[own.findIndex((s) => s.id === season.id) - by];
-      if (next) go(next);
+      if (career == null || pathname === "/core" || withoutContext(pathname) || showsState(pathname)) return;
+      // In time: the seasons, then all of them together.
+      const steps = [...[...own].reverse(), ...(several ? ["all" as const] : [])];
+      const next = steps[steps.indexOf(whole ? "all" : season) + by];
+      if (next && own.length > 1) pick(next);
     };
   });
 
-  if (!season || withoutContext(pathname)) return null;
+  if (!season || career == null || withoutContext(pathname)) return null;
   const state = showsState(pathname);
   return (
-    <div className={clsx("flex min-w-0 items-center gap-2 transition-opacity", pending && "opacity-60")} role="group" data-season-shown={state ? (season.asOf ? fmtDate(season.asOf) : "") : season.year} aria-label="Career and season" aria-busy={pending || undefined}>
+    <div className={clsx("flex min-w-0 items-center gap-2 transition-opacity", pending && "opacity-60")} role="group" data-season-shown={state ? (season.asOf ? fmtDate(season.asOf) : "") : whole ? "Entire career" : season.year} aria-label="Career and season" aria-busy={pending || undefined}>
       {careers.length > 1 ? (
         <select
           aria-label="Career"
           className="field field-sm w-44 truncate max-xl:w-32 max-md:hidden"
           value={season.sourceId}
-          onChange={(e) => {
-            const list = seasons.filter((s) => s.sourceId === Number(e.target.value)).sort((a, b) => b.year - a.year);
-            go(list.find((s) => s.year === season.year) ?? list[0]);
-          }}
+          onChange={(e) => go(careerView(Number(e.target.value)), Number(e.target.value))}
         >
           {careers.map((c) => (
             <option key={c.sourceId} value={c.sourceId}>
@@ -99,16 +114,19 @@ export function ContextBar({ seasons, current }: { seasons: ContextSeason[]; cur
           {season.asOf ? <><span className="max-sm:sr-only">State </span>{fmtDate(season.asOf)}</> : "Newest state"}
         </span>
       ) : (
-      <select aria-label="Season" title="Season ([ and ] go one back or on)" className="field field-sm num" value={season.id} onChange={(e) => go(seasons.find((s) => s.id === Number(e.target.value))!)}>
-        {own.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.year}
-          </option>
-        ))}
-      </select>
+        own.length > 1 ? (
+          <select aria-label="Season" title="What every page counts. [ and ] go one season back or on" className="field field-sm num" value={whole ? "all" : season.id} onChange={(e) => pick(own.find((s) => String(s.id) === e.target.value) ?? "all")}>
+            {several && <option value="all">Entire career</option>}
+            {own.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.year}
+              </option>
+            ))}
+          </select>
+        ) : <span className="num text-[13px] text-fg-2">{season.year}</span>
       )}
       {!state && <span className="num whitespace-nowrap text-xs text-fg-3 max-lg:hidden" title="Rounds with results, and the in-game date of the newest imported save">
-        R{season.completed}/{season.total}
+        {!whole ? `R${season.completed}/${season.total}` : `${own.reduce((n, s) => n + s.completed, 0)} races`}
         {season.asOf && `, save ${fmtDate(season.asOf)}`}
       </span>}
     </div>

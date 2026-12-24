@@ -71,18 +71,19 @@ export type Measure = {
 const CHAMPION = ["championship standings", "standings", "championship", "world champion", "champion", "champions"];
 const MAIN: Cond = { field: "session", op: "=", value: "race" };
 const BUDGET = "Season totals as the game keeps them. The running season counts up to the date of the save.";
+const LIFE = "In the races of this save. Whole lives, with the time before it: lifetime records.";
 export const MEASURES: Measure[] = [
   { id: "sprintwins", label: "Sprint wins", words: ["sprint wins", "sprint win", "sprints won"], set: "results", where: [{ field: "session", op: "=", value: "sprint" }, { field: "position", op: "=", value: 1 }], agg: "count", best: "high", group: "driver" },
   { id: "sprintpoles", label: "First in sprint qualifying", words: ["sprint pole positions", "sprint pole position", "sprint poles", "sprint pole"], set: "stages", where: [{ field: "stage", op: "=", value: "SQ3" }, { field: "position", op: "=", value: 1 }], agg: "count", best: "high", group: "driver" },
   { id: "sprintquali", places: "place in sprint qualifying", label: "Average place in sprint qualifying", words: ["sprint qualifying position", "sprint qualifying place", "sprint qualifying", "sprint shootout", "shootout"], set: "stages", field: "position", agg: "avg", best: "low", group: "driver", format: "num", keep: lastSprintStage, note: "The place in the last stage a driver took part in." },
   { id: "sprintlap", label: "Fastest lap in sprint qualifying", words: ["sprint qualifying laps", "sprint qualifying lap"], set: "stages", field: "lap", where: [{ field: "stage", op: "~", value: "SQ" }], agg: "min", best: "low", group: "driver" },
-  { id: "wins", label: "Wins", words: ["wins", "win", "won", "victories", "victory", "winner", "winners", "race wins"], set: "results", where: [MAIN, { field: "position", op: "=", value: 1 }], agg: "count", best: "high", group: "driver" },
-  { id: "podiums", label: "Podiums", words: ["podiums", "podium", "podium finishes", "top three"], set: "results", where: [MAIN, { field: "position", op: "<=", value: 3 }], agg: "count", best: "high", group: "driver" },
+  { id: "wins", label: "Wins", words: ["wins", "win", "won", "victories", "victory", "winner", "winners", "race wins"], set: "results", where: [MAIN, { field: "position", op: "=", value: 1 }], agg: "count", best: "high", group: "driver", note: LIFE },
+  { id: "podiums", label: "Podiums", words: ["podiums", "podium", "podium finishes", "top three"], set: "results", where: [MAIN, { field: "position", op: "<=", value: 3 }], agg: "count", best: "high", group: "driver", note: LIFE },
   { id: "points", label: "Points", words: ["points", "point", "scored", "score", ...CHAMPION], set: "results", field: "points", agg: "sum", best: "high", group: "driver", format: "points" },
-  { id: "poles", label: "Pole positions", words: ["pole positions", "pole position", "poles", "pole"], set: "qualifying", where: [{ field: "position", op: "=", value: 1 }], agg: "count", best: "high", group: "driver" },
+  { id: "poles", label: "Pole positions", words: ["pole positions", "pole position", "poles", "pole"], set: "qualifying", where: [{ field: "position", op: "=", value: 1 }], agg: "count", best: "high", group: "driver", note: LIFE },
   { id: "dnf", label: "Retirements", words: ["retirements", "retirement", "dnfs", "dnf", "retired", "did not finish"], set: "results", where: [MAIN, { field: "status", op: "=", value: "dnf" }], agg: "count", best: "low", group: "driver", note: "The save does not record why a car retired." },
   { id: "fastest", label: "Fastest laps", words: ["fastest laps", "fastest lap awards"], set: "results", where: [{ field: "fastest", op: "=", value: true }], agg: "count", best: "high", group: "driver" },
-  { id: "starts", label: "Starts", words: ["starts", "started", "races started"], set: "results", where: [MAIN, { field: "status", op: "!=", value: "dns" }], agg: "count", best: "high", group: "driver" },
+  { id: "starts", label: "Starts", words: ["starts", "started", "races started"], set: "results", where: [MAIN, { field: "status", op: "!=", value: "dns" }], agg: "count", best: "high", group: "driver", note: LIFE },
   { id: "gained", label: "Places gained in one race", words: ["places gained", "positions gained", "gained", "climb", "comeback", "comebacks"], set: "results", where: [MAIN], agg: "max", best: "high", group: "driver", value: (s, r) => minus(r[col(s, "grid")], r[col(s, "position")]) },
   { id: "overtakes", label: "Overtakes", words: ["overtakes", "overtake", "overtaken cars", "passes"], set: "results", field: "overtakes", agg: "sum", best: "high", group: "driver" },
   { id: "racelap", label: "Fastest lap in a race", words: ["fastest lap", "fastest race lap", "race lap", "race laps"], set: "results", field: "best", agg: "min", best: "low", group: "driver" },
@@ -100,7 +101,6 @@ export const MEASURES: Measure[] = [
   { id: "marketability", label: "Marketability", words: ["marketability", "marketable", "popular"], set: "states", field: "marketability", agg: "last", best: "high", group: "driver" },
   { id: "aggression", label: "Aggression", words: ["aggression", "aggressive"], set: "states", field: "aggression", agg: "last", best: "high", group: "driver" },
   { id: "facility", label: "Mean facility level", words: ["facilities", "facility", "buildings", "headquarters"], set: "facilities", field: "level", agg: "avg", best: "high", group: "team", format: "num" },
-  { id: "titles", label: "Titles in the career records", words: ["titles", "title", "championships"], set: "careers", field: "titles", agg: "sum", best: "high", group: "driver", keep: inCareerTotal, note: "Formula 1. The game's own count: its total up to the start of the career, and the seasons since." },
   { id: "objectives", label: "Championship place the board asks for", words: ["objectives", "objective", "board", "expectations"], set: "objectives", field: "target", agg: "min", best: "low", group: "team" },
   { id: "engines", label: "Engines used in a season", words: ["engines", "power units", "engines used"], set: "units", field: "engines", agg: "max", best: "low", group: "team", fixed: true },
 ];
@@ -112,12 +112,6 @@ function lastSprintStage(c: Core, s: RecordSet, row: Cell[]): boolean {
   const all = once(c, "stage keys", () => new Set(s.rows.map((r) => `${r[0]} ${r[2]} ${r[at]}`)));
   const n = /^SQ(\d)$/.exec(String(row[at]))?.[1];
   return !!n && !all.has(`${row[0]} ${row[2]} SQ${Number(n) + 1}`);
-}
-/** The total before the game already holds the seasons up to its start, so only the seasons of this career are added to it. */
-function inCareerTotal(c: Core, s: RecordSet, row: Cell[]): boolean {
-  if (row[col(s, "series")] !== "Formula 1") return false;
-  const season = row[col(s, "season")];
-  return season == null || (season as number) >= Math.min(...c.nodes.flatMap((n) => (n.k === "season" ? [Number(n.a?.[0])] : [])));
 }
 const minus = (a: Cell, b: Cell) => (typeof a === "number" && typeof b === "number" ? a - b : null);
 

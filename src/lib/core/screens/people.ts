@@ -1,9 +1,11 @@
+import { reachBack, type Count } from "@/lib/analytics/earlier";
 import { mean } from "@/lib/analytics/statistics";
 import { fmtNumber } from "@/lib/format";
-import { qualifyingFacts, results, sprintQualifyingFacts, standings } from "../facts";
+import { careerCounts, earlier, earlierReach, lives, PLUS, sourceOf, tallyCells, timeText, type Time } from "../earlier";
+import { finished, qualifyingFacts, results, sprintQualifyingFacts, standings } from "../facts";
 import { day, fmtCell, isoDay, ofKind, type Core } from "../model";
 import type { Cell } from "../types";
-import { brief, C, colour, dashes, factOf, heat, name, num, pickControl, placeText, raceName, raced, roundAxis, rowsOf, seasonControl, seasonsRun, sum, table, teamOf, thing, tidy, until, yearOf } from "./base";
+import { brief, C, colour, dashes, factOf, heat, name, num, pickControl, placeText, raceName, raced, reach, roundAxis, rowsOf, seasonsRun, SPANS, sum, table, teamOf, thing, tidy, until, yearOf } from "./base";
 import { statsOf } from "./track";
 import type { Block, Control, MatrixCell, ScreenDef, Tone } from "./types";
 
@@ -27,40 +29,46 @@ export function ratingRadar(c: Core, list: number[], season = -1): Block | null 
 }
 
 const driver: ScreenDef = {
-  id: "driver", words: ["driver profile", "driver"], label: "Driver", about: "A season race by race, ratings, career and contract of one driver", group: "Championship", season: true, takes: { kinds: ["driver"], max: 1, needs: true },
-  views: [["season", "Season"], ["races", "Races"], ["ratings", "Ratings"], ["career", "Career"], ["states", "States"]],
+  id: "driver", words: ["driver profile", "driver"], label: "Driver", about: "The career or a season race by race, ratings and contract of one driver", group: "Championship", season: true, takes: { kinds: ["driver"], max: 1, needs: true }, words2: SPANS,
+  views: [["season", "Overview"], ["races", "Races"], ["ratings", "Ratings"], ["career", "Career"], ["states", "States"]],
   has: (c) => raced(c, "driver").length > 0,
   build(c, x) {
     const d = x.nodes[0] ?? standings(c, x.season)[0]?.key ?? raced(c, "driver")[0];
     if (d == null) return null;
     const own = until(results(c), x.until).filter((r) => r.driverId === d);
     const known = seasonsRun(c).filter((s) => own.some((r) => r.seasonId === s));
-    const season = known.includes(x.season) ? x.season : (known.at(-1) ?? x.season);
-    const list = own.filter((r) => r.seasonId === season);
+    const newest = known.includes(x.season) ? x.season : (known.at(-1) ?? x.season);
+    const { all, season, controls } = reach(c, { ...x, season: newest }, "all", known);
+    const list = all ? own : own.filter((r) => r.seasonId === season);
     const main = list.filter((r) => r.session === "race");
     const q = new Map(qualifyingFacts(c).filter((r) => r.driverId === d).map((r) => [r.raceId, r.position]));
     const sq = new Map(sprintQualifyingFacts(c).filter((r) => r.driverId === d).map((r) => [r.raceId, r.position]));
     const s = statsOf(c, d, season, x.until);
-    const place = standings(c, season, "driver", x.until).find((r) => r.key === d);
+    const place = all ? null : standings(c, season, "driver", x.until).find((r) => r.key === d);
     const team = teamOf(c, d, season);
     const table0 = known.map((k) => { const st = statsOf(c, d, k, x.until); const p = standings(c, k, "driver", x.until).find((r) => r.key === d); return { k, st, p }; });
+    const high = Math.min(...table0.flatMap((r) => r.p?.position ?? []));
+    const top = table0.filter((r) => r.p?.position === high);
     const seat = rowsOf(c, "contracts").filter((r) => r.link("driver") === d).sort((a, b) => seatRank(String(a.at("seat"))) - seatRank(String(b.at("seat"))));
     const states = rowsOf(c, "states").filter((r) => r.link("driver") === d && r.day != null).sort((a, b) => a.day! - b.day!);
-    const past = rowsOf(c, "careers").filter((r) => r.link("driver") === d);
+    // Of Formula 1 the save keeps shortened totals; where the real seasons are known they stand in their place.
+    const real = (earlier(c).get(d)?.seasons ?? []).filter((s) => s.real);
+    const past = rowsOf(c, "careers").filter((r) => r.link("driver") === d && (!earlier(c).get(d)?.real || r.at("series") !== "Formula 1"));
     const radar = ratingRadar(c, [d], season);
     const lines = main.length > 1;
     return {
       title: name(c, d), sub: [name(c, team), c.nodes[d].d, ageOf(c, d) != null ? `${ageOf(c, d)} years old` : null].filter(Boolean).join(", "), href: c.nodes[d].href, nodes: [d], refs: c.touching[d],
-      controls: [...seasonControl(c, season, known), pickControl(c, "node", "Driver", raced(c, "driver").includes(d) ? raced(c, "driver") : [d, ...raced(c, "driver")], [d])],
+      controls: [...controls, pickControl(c, "node", "Driver", raced(c, "driver").includes(d) ? raced(c, "driver") : [d, ...raced(c, "driver")], [d])],
       views: [
-        ...(main.length ? [{ id: "season", label: "Season", blocks: [
-          { is: "figures" as const, items: [{ label: "Championship", value: place ? `P${place.position}` : "—" }, { label: "Points", value: fmtCell(s.points, "points") }, { label: "Wins", value: String(s.wins) }, { label: "Podiums", value: String(s.podiums) }, { label: "Average finish", value: fmtNumber(s.avgFinish, 1) }, { label: "Retired", value: String(s.dnfs) }] },
-          ...(lines ? [{ is: "lines" as const, title: "Places in every round", x: roundAxis(c, main.map((r) => r.raceId)), y: { label: "Place", f: "int" as const, places: true }, series: [{ name: "Finish", color: colour(c, d, season), v: main.map((r) => r.finishPosition) }, { name: "Grid", dash: true, color: null, v: main.map((r) => r.gridPosition) }] },
-            { is: "bars" as const, f: "points" as const, title: "Points in every round, sprints included", items: main.map((r) => ({ label: raceName(c, r.raceId), node: r.raceId, color: colour(c, d, season), v: [tidy(sum(list.filter((k) => k.raceId === r.raceId).map((k) => k.points)))] })) }] : []),
-        ] }, { id: "races", label: "Races", blocks: [table([C("Race", "node"), C("Session", "text"), C("Constructor", "node"), C("Qualifying"), C("Grid"), C("Finish", "text"), C("Gained", "int", { signed: true, best: "high" }), C("Points", "points", { bar: true }), C("Overtakes"), C("Fastest lap", "bool")], own.map((r) => ({ node: r.raceId, color: c.nodes[r.teamId]?.c, ref: r.ref, v: [r.raceId, r.session === "sprint" ? "Sprint" : "Race", r.teamId, (r.session === "race" ? q : sq).get(r.raceId) ?? null, r.gridPosition, placeText(r), r.finishPosition != null && r.gridPosition != null ? r.gridPosition - r.finishPosition : null, r.points, r.overtakes, r.fastestLap] as Cell[] })).reverse())] }] : []),
+        ...(main.length ? [{ id: "season", label: "Overview", blocks: [
+          { is: "figures" as const, items: [all ? { label: "Best championship", value: top.length ? `P${top[0].p!.position}` : "—", sub: top.map((r) => `${yearOf(c, r.k)}${finished(c, r.k, x.until) ? "" : " so far"}`).join(", ") } : { label: "Championship", value: place ? `P${place.position}` : "—" }, { label: "Points", value: fmtCell(s.points, "points") }, { label: "Wins", value: String(s.wins) }, { label: "Podiums", value: String(s.podiums) }, { label: "Average finish", value: fmtNumber(s.avgFinish, 1) }, { label: "Retired", value: String(s.dnfs) }] },
+          ...(lines ? [{ is: "lines" as const, title: all ? "Places in every race" : "Places in every round", x: roundAxis(c, main.map((r) => r.raceId)), y: { label: "Place", f: "int" as const, places: true }, series: [{ name: "Finish", color: colour(c, d, season), v: main.map((r) => r.finishPosition) }, { name: "Grid", dash: true, color: null, v: main.map((r) => r.gridPosition) }] },
+            all ? { is: "bars" as const, f: "points" as const, title: "Points by season, sprints included", items: table0.map(({ k, st, p }) => ({ label: yearOf(c, k), node: k, color: colour(c, d, k), v: [st.points], text: `${fmtCell(st.points, "points")}${p ? `, P${p.position}` : ""}` })) } : { is: "bars" as const, f: "points" as const, title: "Points in every round, sprints included", items: main.map((r) => ({ label: raceName(c, r.raceId), node: r.raceId, color: colour(c, d, season), v: [tidy(sum(list.filter((k) => k.raceId === r.raceId).map((k) => k.points)))] })) }] : []),
+        ] }, { id: "races", label: "Races", blocks: [table([C("Race", "node"), C("Session", "text"), C("Constructor", "node"), C("Qualifying"), C("Grid"), C("Finish", "text"), C("Gained", "int", { signed: true, best: "high" }), C("Points", "points", { bar: true }), C("Overtakes"), C("Fastest lap", "bool")], list.map((r) => ({ node: r.raceId, color: c.nodes[r.teamId]?.c, ref: r.ref, v: [r.raceId, r.session === "sprint" ? "Sprint" : "Race", r.teamId, (r.session === "race" ? q : sq).get(r.raceId) ?? null, r.gridPosition, placeText(r), r.finishPosition != null && r.gridPosition != null ? r.gridPosition - r.finishPosition : null, r.points, r.overtakes, r.fastestLap] as Cell[] })).reverse())] }] : []),
         ...(radar ? [{ id: "ratings", label: "Ratings", blocks: [radar] }] : []),
-        ...(table0.length || past.length ? [{ id: "career", label: "Career", blocks: [
+        ...(table0.length || past.length || real.length ? [{ id: "career", label: "Career", blocks: [
           ...(table0.length ? [table([C("Season", "node"), C("Constructor", "node"), C("Place"), C("Points", "points", { bar: true }), C("Starts"), C("Wins"), C("Podiums"), C("Average finish", "num", { best: "low" }), C("Retired")], table0.map(({ k, st, p }) => ({ node: k, color: colour(c, d, k), v: [k, teamOf(c, d, k), p?.position ?? null, st.points, st.starts, st.wins, st.podiums, st.avgFinish, st.dnfs] })), undefined, "In this career")] : []),
+          ...(real.length ? [table([C("Season", "text"), C("Constructor", "text"), C("Place", "int", { best: "low" }), C("Points", "points", { bar: true }), C("Starts"), C("Wins", "int", { best: "high" }), C("Podiums", "int", { best: "high" }), C("Poles", "int", { best: "high" }), C("Fastest laps", "int", { best: "high" })], real.toReversed().map((s) => ({ mark: s.place === 1, v: [String(s.season), s.team ?? null, s.place, s.points, s.starts, s.wins, s.podiums, s.poles, s.fastestLaps] })), sourceOf(c), "Before this career")] : []),
           ...(past.length ? [table([C("Series", "text"), C("Season", "code"), C("Starts"), C("Wins"), C("Podiums"), C("Poles"), C("Points", "points"), C("Titles"), C("Best place")], past.map((r) => ({ ref: r.ref, v: ["series", "season", "starts", "wins", "podiums", "poles", "points", "titles", "rank"].map(r.at) })), "As the game keeps them. A row without a season is the total before the career.", "Records of the game")] : []),
         ] }] : []),
         ...(seat.length || states.length ? [{ id: "states", label: "States", blocks: [
@@ -175,22 +183,23 @@ const states: ScreenDef = {
 };
 
 const records: ScreenDef = {
-  id: "alltime", words: ["career records", "all time", "all-time"], label: "Career records", about: "Lifetime totals of the drivers as the game counts them", group: "People",
-  views: [["table", "Table"], ["wins", "Wins"]],
-  has: (c) => rowsOf(c, "careers").length > 0,
-  build(c) {
-    const rows = rowsOf(c, "careers").filter((r) => r.at("series") === "Formula 1");
-    const first = Math.min(...ofKind(c, "season").map((s) => Number(yearOf(c, s))));
-    const total = [...Map.groupBy(rows, (r) => r.link("driver"))].map(([d, l]) => {
-      const use = l.filter((r) => r.at("season") == null || Number(r.at("season")) >= first);
-      const add = (k: string) => sum(use.map((r) => num(r.at(k)) ?? 0));
-      return { d, v: [add("starts"), add("wins"), add("podiums"), add("poles"), add("points"), add("titles")], refs: use.map((r) => r.ref) };
-    }).filter((r) => r.d >= 0 && r.v[0] > 0).sort((a, b) => b.v[1] - a.v[1] || b.v[2] - a.v[2] || b.v[4] - a.v[4]);
+  id: "alltime", words: ["lifetime records", "career records", "all time", "all-time"], label: "Lifetime records", about: "Everything the drivers of the save have won in their lives: real results before the career and those of the save together", group: "People",
+  views: [["table", "Table"], ["wins", "Wins"], ["firsts", "First and last"]],
+  has: (c) => earlierReach(c).totals && results(c).length > 0,
+  build(c, x) {
+    const people = raced(c, "driver").map((d) => ({ d, t: reachBack(careerCounts(c, d, x.until), earlier(c).get(d), "all"), n: careerCounts(c, d, x.until) }));
+    const v = (p: (typeof people)[number], k: Count) => p.t.v[k] ?? 0;
+    const list = people.sort((a, b) => v(b, "wins") - v(a, "wins") || v(b, "podiums") - v(a, "podiums") || v(b, "points") - v(a, "points"));
+    const KEYS: Count[] = ["titles", "starts", "wins", "podiums", "poles", "fastestLaps", "points"];
+    const plus = list.some((p) => Object.keys(p.t.least).length);
+    const times = new Map((["starts", "wins", "titles"] as const).map((k) => [k, new Map(lives(c, k, x.until).map((l) => [l.d, l]))]));
+    const say = (t: Time | null | undefined) => (t ? (t.r ? t.r.raceId : timeText(t)) : null);
     return {
-      title: "Career records", sub: "Formula 1: the game's total before the career and the seasons since", href: "/drivers", nodes: total.slice(0, 5).map((r) => r.d), refs: total.flatMap((r) => r.refs),
+      title: "Lifetime records", sub: "Everything before the career and in it, added up", href: "/drivers?scope=ever", nodes: list.slice(0, 5).map((p) => p.d), refs: results(c).filter((r) => r.day <= x.until && r.finishPosition === 1 && r.session === "race").map((r) => r.ref),
       views: [
-        { id: "table", label: "Table", blocks: [table([C("Driver", "node"), C("Starts", "int", { best: "high" }), C("Wins", "int", { best: "high", bar: true }), C("Podiums", "int", { best: "high" }), C("Poles", "int", { best: "high" }), C("Points", "points", { best: "high" }), C("Titles", "int", { best: "high" })], total.map((r) => ({ node: r.d, color: colour(c, r.d), v: [r.d, ...r.v] })))] },
-        { id: "wins", label: "Wins", blocks: [{ is: "bars", f: "int", title: "Wins and other podiums", keys: [{ name: "Wins" }, { name: "Second and third" }], items: total.filter((r) => r.v[2]).map((r) => ({ label: brief(c, r.d), node: r.d, color: colour(c, r.d), v: [r.v[1], r.v[2] - r.v[1]] })) }] },
+        { id: "table", label: "Table", blocks: [table([C("Driver", "node"), C("Titles", "int", { best: "high" }), C("Starts", "int", { best: "high" }), C("Wins", "int", { best: "high", bar: true }), C("Podiums", "int", { best: "high" }), C("Poles", "int", { best: "high" }), C("Fastest laps", "int", { best: "high" }), C("Points", "points", { best: "high" }), C("Wins in this save")], list.map((p) => { const cells = tallyCells(p.t, 1, KEYS); return { node: p.d, color: colour(c, p.d), ...(cells.least ? { least: cells.least } : {}), v: [p.d, ...cells.v, p.n.wins] }; }), `${sourceOf(c)}${plus ? ` ${PLUS}` : ""} Points as they were given in their day.`)] },
+        { id: "wins", label: "Wins", blocks: [{ is: "bars", f: "int", title: "Wins before the career and in it", keys: [{ name: "Before" }, { name: "In this career" }], items: list.filter((p) => v(p, "wins")).map((p) => ({ label: brief(c, p.d), node: p.d, color: colour(c, p.d), v: [v(p, "wins") - (p.n.wins ?? 0), p.n.wins ?? 0] })) }] },
+        { id: "firsts", label: "First and last", blocks: [table([C("Driver", "node"), C("First start", "node"), C("First win", "node"), C("Latest win", "node"), C("First title", "text")], list.map((p) => { const [s, w, t] = (["starts", "wins", "titles"] as const).map((k) => times.get(k)!.get(p.d)); return { node: p.d, color: colour(c, p.d), v: [p.d, say(s?.first), say(w?.first), say(w?.last), t?.first ? String(t.first.year) : null] }; }), sourceOf(c))] },
       ],
     };
   },

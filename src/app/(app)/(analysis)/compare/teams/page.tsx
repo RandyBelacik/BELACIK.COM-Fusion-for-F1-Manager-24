@@ -9,8 +9,7 @@ import { StatTable } from "@/components/tables/stat-table";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { ButtonLink, EmptyState, PageSkeleton, TeamSwatch } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
-import { Tabs } from "@/components/ui/tabs";
-import { bothCars, circuitTypeEffect, computeTeamStats, constructorStandings, mean, medianGap, pointsProgression, qualifyingTrend, retirementRate } from "@/lib/analytics";
+import { bothCars, circuitTypeEffect, computeTeamStats, constructorStandings, countThrough, mean, medianGap, pointsProgression, qualifyingTrend, retirementRate } from "@/lib/analytics";
 import { resolveSeriesColors } from "@/lib/color";
 import { fmtNumber, fmtPercent, fmtPoints, fmtSigned, humanize } from "@/lib/format";
 import { resolveCompareScope } from "@/services/compare";
@@ -31,7 +30,7 @@ const int = (v: number | null) => fmtNumber(v);
 
 async function Compare({ searchParams }: { searchParams: PageProps<"/compare/teams">["searchParams"] }) {
   await connection();
-  const { season, seasons, whole, ids: requested } = await resolveCompareScope(await searchParams);
+  const { season, seasons, whole, view, ids: requested } = await resolveCompareScope(await searchParams);
   if (!season) {
     return (
       <>
@@ -74,27 +73,17 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
     { label: "Retirements per start", values: ids.map((id) => retirementRate(main.filter((r) => r.teamId === id))?.rate ?? null), format: (v) => fmtPercent(v, 0), better: "low", hint: "The save has no cause of retirement" },
   ];
   const drivers = shortNames(await getDriversByIds([...new Set(stats.flatMap((s) => s.driverContribution.map((c) => c.driverId)))]));
-  const prog = whole ? null : pointsProgression(results, (r) => r.teamId);
+  // Over a career the rounds are counted through.
+  const through = whole ? countThrough(results, new Map(seasons.map((x) => [x.id, x.year]))) : null;
+  const prog = pointsProgression(through?.results ?? results, (r) => r.teamId);
   // Circuit types need a career's worth of races, whatever the scope is.
   const effects = ids.map((id) => circuitTypeEffect(id, facts.results, layouts));
   const kinds = [...new Set(effects.flat().map((e) => e.layout))].sort();
-  const scope = (all: boolean) => `/compare/teams?season=${season.id}${all ? "&scope=all" : ""}&ids=${ids.join(",")}`;
 
   return (
     <>
       <PageHeader title="Compare constructors" description={whole ? `${season.sourceName}, ${seasons.length} seasons` : `${season.year} season`} />
-      {seasons.length > 1 && (
-        <Tabs
-          label="Scope"
-          current={whole ? "all" : "season"}
-          items={[
-            { id: "season", label: `${season.year} season` },
-            { id: "all", label: "Whole career" },
-          ]}
-          href={(t) => scope(t === "all")}
-        />
-      )}
-      <div className="mt-4 space-y-6">
+      <div className="space-y-6">
         <EntityPicker options={options} selected={ids} noun="constructor" />
         {!selected.length ? (
           <EmptyState title="Choose constructors to compare">Up to five constructors of this career.</EmptyState>
@@ -104,60 +93,63 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
               <Panel level="primary" title="Side by side" flush source={`Calculated from stored results. Purple marks the best value of a row.${fallback ? " The colours tell the constructors apart; their own colours are too close." : ""}`}>
                 <MetricMatrix entrants={entrants} metrics={metrics} />
               </Panel>
-              <Panel title="Who scored the points" source="Points of the drivers for this constructor, sprints included.">
-                <div className="space-y-4">
-                  {selected.map((t, i) => (
-                    <div key={t.id}>
-                      <div className="mb-1.5 flex items-center gap-2 text-[13px] font-medium">
-                        <TeamSwatch color={css[i]} />
-                        {t.name}
-                      </div>
-                      <div className="flex h-2.5 gap-px" aria-hidden>
-                        {stats[i].driverContribution
-                          .filter((c) => c.points > 0)
-                          .map((c, k) => (
-                            <span key={c.driverId} className="first:rounded-l-[1px] last:rounded-r-[1px]" style={{ width: `${(c.share ?? 0) * 100}%`, background: css[i], opacity: k === 0 ? 1 : k === 1 ? 0.6 : 0.35 }} />
+              <div className="space-y-6">
+                <Panel title="Who scored the points" source="Points of the drivers for this constructor, sprints included.">
+                  <div className="space-y-4">
+                    {selected.map((t, i) => (
+                      <div key={t.id}>
+                        <div className="mb-1.5 flex items-center gap-2 text-[13px] font-medium">
+                          <TeamSwatch color={css[i]} />
+                          {t.name}
+                        </div>
+                        <div className="flex h-2.5 gap-px" aria-hidden>
+                          {stats[i].driverContribution
+                            .filter((c) => c.points > 0)
+                            .map((c, k) => (
+                              <span key={c.driverId} className="first:rounded-l-[1px] last:rounded-r-[1px]" style={{ width: `${(c.share ?? 0) * 100}%`, background: css[i], opacity: k === 0 ? 1 : k === 1 ? 0.6 : 0.35 }} />
+                            ))}
+                        </div>
+                        <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-fg-2">
+                          {stats[i].driverContribution.map((c) => (
+                            <span key={c.driverId}>
+                              {drivers.get(c.driverId)} <span className="num text-fg">{fmtPoints(c.points)}</span> <span className="num text-fg-3">{fmtPercent(c.share, 0)}</span>
+                            </span>
                           ))}
+                        </div>
                       </div>
-                      <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-fg-2">
-                        {stats[i].driverContribution.map((c) => (
-                          <span key={c.driverId}>
-                            {drivers.get(c.driverId)} <span className="num text-fg">{fmtPoints(c.points)}</span> <span className="num text-fg-3">{fmtPercent(c.share, 0)}</span>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Panel>
+                    ))}
+                  </div>
+                </Panel>
+                {whole && (
+                  <Panel title="Points by season" flush>
+                    <MetricMatrix
+                      entrants={entrants}
+                      label="Season"
+                      metrics={seasons.map((s) => ({
+                        label: String(s.year),
+                        format: fmtPoints,
+                        better: "high" as const,
+                        values: ids.map((id) => {
+                          const mine = results.filter((r) => r.seasonId === s.id && r.teamId === id);
+                          return mine.length ? mine.reduce((a, r) => a + r.points, 0) : null;
+                        }),
+                      }))}
+                    />
+                  </Panel>
+                )}
+              </div>
             </div>
-            {prog && prog.rounds.length > 1 && (
-              <Panel title="Points, round by round" source="Race and sprint points. Grey lines are the other constructors." flush>
+            {prog.rounds.length > 1 && (
+              <Panel title={whole ? "Points over the career" : "Points, round by round"} source="Race and sprint points. Grey lines are the other constructors." flush>
                 <RoundChart
                   id="compare-teams"
                   title={`Points after each round, ${entrants.map((e) => e.name).join(", ")}`}
                   mode="points"
                   height={340}
                   rounds={prog.rounds}
+                  stops={through?.stops}
                   ariaLabel={`Points of ${entrants.map((e) => e.name).join(", ")} after each round`}
                   series={prog.series.map((s) => ({ id: `team-${s.key}`, name: candidates.find((t) => t.id === s.key)!.name, values: s.cumulative, color: colors[ids.indexOf(s.key)] }))}
-                />
-              </Panel>
-            )}
-            {whole && (
-              <Panel title="Points by season" flush>
-                <MetricMatrix
-                  entrants={entrants}
-                  label="Season"
-                  metrics={seasons.map((s) => ({
-                    label: String(s.year),
-                    format: fmtPoints,
-                    better: "high" as const,
-                    values: ids.map((id) => {
-                      const mine = results.filter((r) => r.seasonId === s.id && r.teamId === id);
-                      return mine.length ? mine.reduce((a, r) => a + r.points, 0) : null;
-                    }),
-                  }))}
                 />
               </Panel>
             )}
@@ -171,7 +163,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
                 columns={[{ key: "team", label: "Constructor" }, ...kinds.map((k) => ({ key: k, label: humanize(k), format: "signed1" as const }))]}
                 rows={selected.map((t, i) => ({
                   id: t.id,
-                  href: `/teams/${t.id}?season=${season.id}`,
+                  href: `/teams/${t.id}?season=${view}`,
                   cells: {
                     team: { v: t.name, color: css[i] },
                     ...Object.fromEntries(

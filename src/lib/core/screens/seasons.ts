@@ -5,7 +5,7 @@ import { mean } from "@/lib/analytics/statistics";
 import { circuitOf, finished, once, qualifyingFacts, results, type CoreResult } from "../facts";
 import { fmtCell, type Core } from "../model";
 import type { Cell, Format } from "../types";
-import { brief, C, colour, dashes, factOf, name, racesOf, seasonControl, seasonsRun, sum, table, thing, tidy, until, yearOf } from "./base";
+import { brief, C, colour, dashes, factOf, name, racesOf, seasonsRun, sum, table, thing, tidy, until, yearOf } from "./base";
 import { calendarOf } from "./patterns";
 import type { Block, Control, Row, ScreenDef, Series } from "./types";
 
@@ -76,7 +76,7 @@ export const SEASONS: ScreenDef = {
     const [wholeA, wholeB] = [a, b].map((s) => all.filter((r) => r.seasonId === s));
     const [na, nb] = [wholeA, wholeB].map((l) => Math.max(0, ...l.map((r) => r.round)));
     const same = Math.min(na, nb);
-    const [overA, overB] = [a, b].map((s) => finished(c, s) && x.until === Infinity);
+    const [overA, overB] = [a, b].map((s) => finished(c, s, x.until));
     const count = x.opt("count") === "all" || x.opt("count") === "same" ? x.opt("count")! : overA && overB ? "all" : "same";
     const limit = count === "same" ? same : Infinity;
     const [la, lb] = [firstRounds(wholeA, limit), firstRounds(wholeB, limit)];
@@ -143,7 +143,7 @@ export const SEASONS: ScreenDef = {
     const col = k === "team" ? "Constructor" : "Driver";
     const only = ["overview", "course", "table", "change", "circuits"];
     const controls: Control[] = [
-      ...seasonControl(c, a, run).map((q): Control => ({ ...q, label: "A", options: q.options.filter(([v]) => v !== yb) })), { id: "and", label: "B", value: yb, options: run.map((s): [string, string] => [yearOf(c, s), yearOf(c, s)]).reverse().filter(([v]) => v !== ya) },
+      { id: "year", label: "A", value: ya, options: run.map((s): [string, string] => [yearOf(c, s), yearOf(c, s)]).reverse().filter(([v]) => v !== yb) }, { id: "and", label: "B", value: yb, options: run.map((s): [string, string] => [yearOf(c, s), yearOf(c, s)]).reverse().filter(([v]) => v !== ya) },
       ...(na !== nb ? [{ id: "count", label: "Rounds", value: count, options: [["same", `First ${same} of both`], ["all", "All of each"]] as [string, string][], only }] : []),
       { id: "of", label: "Championship", value: k === "team" ? "teams" : "drivers", options: [["drivers", "Drivers"], ["teams", "Constructors"]], only: ["course", "table", "change", "all"] },
     ];
@@ -181,7 +181,7 @@ export const SEASONS: ScreenDef = {
       ] }] : []),
       ...(each.length > 1 ? [{ id: "all", label: "Every season", blocks: [
         ...(who.length ? [{ is: "lines" as const, title: `Place in the ${k === "team" ? "constructors'" : "drivers'"} championship`, x: each.map((e) => ({ label: `Season ${yearOf(c, e.s)}`, short: yearOf(c, e.s), node: e.s })), y: { label: "Place", f: "int" as const, places: true }, series: who.map((i, j): Series => ({ ...thing(c, i, a), dash: dash[j], v: each.map((e) => places.get(e.s)!.get(i) ?? null) })) }] : []),
-        table([C("What", "text"), ...each.map((e) => C(`${yearOf(c, e.s)}${finished(c, e.s) && x.until === Infinity ? "" : ", so far"}`, "text"))], LINES.map((l): Row => ({ v: [l.label, ...each.map((e) => (l.text ? l.text(c, e.p, e.s) : say(l.v(e.p), l.f)))] })), "Every round of each season."),
+        table([C("What", "text"), ...each.map((e) => C(`${yearOf(c, e.s)}${finished(c, e.s, x.until) ? "" : ", so far"}`, "text"))], LINES.map((l): Row => ({ v: [l.label, ...each.map((e) => (l.text ? l.text(c, e.p, e.s) : say(l.v(e.p), l.f)))] })), "Every round of each season."),
       ] }] : []),
     ];
     return {

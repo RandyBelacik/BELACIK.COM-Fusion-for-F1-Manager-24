@@ -1,6 +1,7 @@
 import { StatTable, type StatRow } from "@/components/tables/stat-table";
 import { SERIES_LABEL } from "@/components/extended/labels";
-import { computeDriverStats, driverStandings, type QualifyingFact, type ResultFact } from "@/lib/analytics";
+import { computeDriverStats, driverStandings, polesFromRecord, type Counts, type Earlier, type QualifyingFact, type ResultFact } from "@/lib/analytics";
+import { ReachTable } from "@/components/before/reach-table";
 import type { SeasonSummary, TeamRow } from "@/services/data";
 import type { getDriverExtended } from "@/services/extended";
 
@@ -10,38 +11,40 @@ type Records = Awaited<ReturnType<typeof getDriverExtended>>["records"];
  * Every season of a driver: calculated from stored results where they exist, otherwise from the game's own record.
  * The two are never mixed in one row, except for poles: the game deletes old qualifying but keeps the count.
  */
-export function DriverCareer({ driverId, seasons, results, qualifying, teams, records }: { driverId: number; seasons: SeasonSummary[]; results: ResultFact[]; qualifying: QualifyingFact[]; teams: Map<number, TeamRow>; records: Records }) {
+export function DriverCareer({ driverId, seasons, results, qualifying, teams, records, earlier }: { driverId: number; seasons: SeasonSummary[]; results: ResultFact[]; qualifying: QualifyingFact[]; teams: Map<number, TeamRow>; records: Records; earlier?: Earlier }) {
   const f1 = records.filter((r) => r.r.scope === "season" && r.r.series === 1);
   const raced = seasons.filter((s) => results.some((r) => r.seasonId === s.id && r.driverId === driverId)).sort((a, b) => b.year - a.year);
   const byYear = new Map(raced.map((s) => [s.year, s]));
-  const years = [...new Set([...raced.map((s) => s.year), ...f1.map((r) => r.r.season!)])].sort((a, b) => b - a);
+  const before = new Map(earlier?.seasons.map((s) => [s.season, s]));
+  const years = [...new Set([...raced.map((s) => s.year), ...f1.map((r) => r.r.season!), ...before.keys()])].sort((a, b) => b - a);
   const rows: StatRow[] = years.map((year) => {
     const season = byYear.get(year);
     const game = f1.filter((r) => r.r.season === year);
     if (!season) {
-      const total = (key: "starts" | "wins" | "podiums" | "points" | "poles" | "fastestLaps") => game.reduce((a, r) => a + (r.r[key] ?? 0), 0);
+      // Of the last seasons before a career that starts later the save holds the final table only.
+      const past = before.get(year);
+      const total = (key: "starts" | "wins" | "podiums" | "points" | "poles" | "fastestLaps") => (game.length && !past?.real ? game.reduce((a, r) => a + (r.r[key] ?? 0), 0) : (past?.[key] ?? null));
       return {
         id: year,
         className: seasons.every((x) => x.year > year) ? "past-only" : undefined,
         cells: {
           year: { v: year },
-          team: game.map((g) => g.teamName).filter(Boolean).join(", ") || null,
+          team: past?.team ?? (game.map((g) => g.teamName).filter(Boolean).join(", ") || null),
+          pos: past?.place ?? null,
           starts: total("starts"),
           wins: total("wins"),
           podiums: total("podiums"),
           poles: total("poles"),
           laps: total("fastestLaps"),
           points: total("points"),
-          source: "Game's record",
+          source: past?.real ? "Real results" : game.length ? "Game's record" : "Final table",
         },
       };
     }
     const facts = results.filter((r) => r.seasonId === season.id);
     const stats = computeDriverStats(driverId, facts, qualifying.filter((q) => q.seasonId === season.id));
     const mine = [...new Set(facts.filter((r) => r.driverId === driverId).map((r) => r.teamId))].map((id) => teams.get(id)!);
-    // The game counts some seasons with more starts than there were races, so its pole count is used only when the starts agree.
-    const agrees = game.reduce((a, r) => a + r.r.starts, 0) === stats.starts;
-    const gamePoles = agrees && game.every((r) => r.r.poles != null) ? game.reduce((a, r) => a + r.r.poles!, 0) : null;
+    const gamePoles = polesFromRecord(stats.starts, game.map((r) => r.r));
     return {
       id: year,
       href: `/drivers/${driverId}?season=${season.id}`,
@@ -64,7 +67,12 @@ export function DriverCareer({ driverId, seasons, results, qualifying, teams, re
     };
   });
   const first = Math.min(...f1.map((r) => r.r.season!), ...raced.map((s) => s.year));
-  const before = records.filter((r) => r.r.scope === "before_game");
+  // Formula 1 before the career stands above, season by season, where the real results are known.
+  const totals = records.filter((r) => r.r.scope === "before_game" && !(earlier?.real && r.r.series === 1));
+  const main = computeDriverStats(driverId, results, qualifying);
+  const poles = rows.filter((r) => r.cells.source === "Results").map((r) => { const c = r.cells.poles; return typeof c === "object" ? (c?.v ?? null) : c; });
+  const champion = raced.filter((s) => s.completedRaces >= s.totalRaces && driverStandings(results.filter((r) => r.seasonId === s.id))[0]?.key === driverId).length;
+  const career: Counts | null = main.starts ? { starts: main.starts, wins: main.wins, podiums: main.podiums, poles: poles.every((p) => typeof p === "number") ? poles.reduce<number>((a, p) => a + (p as number), 0) : null, fastestLaps: main.fastestLaps, points: main.points, titles: champion } : null;
 
   return (
     <div className="space-y-6">
@@ -87,16 +95,17 @@ export function DriverCareer({ driverId, seasons, results, qualifying, teams, re
           { key: "out", label: "Retired", format: "int", mute: true, priority: 2 },
           { key: "pps", label: "Per start", title: "Race points per start", format: "dec1", mute: true, priority: 3 },
           { key: "points", label: "Points", format: "points", strong: true },
-          { key: "source", label: "Source", mute: true, priority: 3, title: "Results: calculated from stored race results. Game's record: career statistics kept by the game." },
+          { key: "source", label: "Source", mute: true, priority: 3, title: "Results: calculated from stored race results. Real results: what happened before the career (F1DB). Game's record: career statistics kept by the game. Final table: only the place and the points are stored." },
         ]}
         rows={rows}
         empty="No Formula 1 season stored."
       />
-      {before.length > 0 && (
+      <ReachTable id="driver-reach" career={career} before={earlier} />
+      {totals.length > 0 && (
         <div className="past-only">
         <StatTable
           id="driver-before"
-          title={`Before ${Number.isFinite(first) ? first : "this career"}`}
+          title={earlier?.real ? "Other series before the career" : `Before ${Number.isFinite(first) ? first : "this career"}`}
           noun={["series", "series"]}
           source="The game's own career statistics. They continue the real record of a driver up to the start of the career, and seasons between then and the first stored one are not separated."
           columns={[
@@ -112,7 +121,7 @@ export function DriverCareer({ driverId, seasons, results, qualifying, teams, re
             { key: "firstWin", label: "First win", align: "right", mute: true, priority: 3 },
             { key: "points", label: "Points", format: "points", strong: true },
           ]}
-          rows={before.map(({ r }) => ({
+          rows={totals.map(({ r }) => ({
             id: r.id,
             cells: {
               series: SERIES_LABEL[r.series] ?? `Series ${r.series}`,

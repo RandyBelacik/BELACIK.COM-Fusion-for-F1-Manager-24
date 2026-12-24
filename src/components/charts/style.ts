@@ -62,6 +62,8 @@ export function lineSeries({ theme, prefs }: ChartEnv, caps: ChartCaps, opts: { 
   const bar = prefs.shape === "bar" && caps.bar && !context;
   const isolated = opts.onlyPoint;
   const size = prefs.points || opts.points === 1 ? prefs.pointSize : 0;
+  // The lines that were chosen shine in the dark look, as those of the Core do.
+  const glow = !context && theme.name === "dark" ? { shadowBlur: 12, shadowColor: `${color}8c` } : {};
   // A chart that shows a value only under the pointer needs a mark to point at.
   const marks = !context && (size > 0 || prefs.tooltip === "item");
   return {
@@ -73,7 +75,7 @@ export function lineSeries({ theme, prefs }: ChartEnv, caps: ChartCaps, opts: { 
     symbol: "circle",
     showSymbol: marks || !!isolated,
     symbolSize: isolated && !marks ? (_: unknown, p: { dataIndex: number }) => (isolated(p.dataIndex) ? 6 : 0) : marks ? size || CHART_DEFAULTS.pointSize : 6,
-    lineStyle: { width: context ? 1 : prefs.lineWidth, type: context ? ("solid" as const) : prefs.lineStyle, opacity: context ? 0.75 : 1 },
+    lineStyle: { width: context ? 1 : prefs.lineWidth, type: context ? ("solid" as const) : prefs.lineStyle, opacity: context ? 0.75 : 1, ...glow },
     itemStyle: bar ? { opacity: Math.max(0.35, prefs.opacity / 100 + 0.5) } : undefined,
     areaStyle: prefs.area && caps.area && !context && !bar ? { opacity: prefs.opacity / 100 } : undefined,
     labelLayout: prefs.labels === "all" ? { hideOverlap: true } : undefined,

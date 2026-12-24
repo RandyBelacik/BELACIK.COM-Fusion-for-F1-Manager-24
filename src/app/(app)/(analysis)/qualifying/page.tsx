@@ -9,7 +9,8 @@ import { Panel } from "@/components/ui/panel";
 import { pickTab, SegmentLinks, Tabs } from "@/components/ui/tabs";
 import { mean, medianGap, orderFromStages, poleGaps, QUALIFYING_MIN, qualifyingTrend, stageGaps, stageRates, stagesOf, teammateGaps, type QualifyingSession } from "@/lib/analytics";
 import { driverName, fmtSigned } from "@/lib/format";
-import { resolveSeason } from "@/services/data";
+import { SAVE_TIP } from "@/lib/save-tip";
+import { loadFacts, resolveSeason } from "@/services/data";
 import { seasonOverview } from "@/services/views";
 
 export const metadata: Metadata = { title: "Qualifying" };
@@ -34,7 +35,7 @@ export default function QualifyingPage(props: PageProps<"/qualifying">) {
 async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifying">["searchParams"] }) {
   await connection();
   const sp = await searchParams;
-  const { season } = await resolveSeason(sp.season);
+  const { season, whole: every, view } = await resolveSeason(sp.season, "/qualifying");
   if (!season) {
     return (
       <>
@@ -44,21 +45,24 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
     );
   }
   const tab = pickTab(TABS, sp.tab);
-  const { qualifying: main, stages, driverTable, teamTable, raceList, short } = await seasonOverview(season);
+  // A save holds the qualifying of its own season; several saves of one career add up.
+  const stored = new Set((await loadFacts({ sourceId: season.sourceId })).qualifying.map((q) => q.seasonId)).size;
+  const whole = every && stored > 1;
+  const { qualifying: main, stages, driverTable, teamTable, raceList, short } = await seasonOverview(season, whole);
   // The two sessions of a sprint weekend are read apart: one page, one switch.
   const sprints = orderFromStages(stages, "sprint");
   const session: QualifyingSession = sp.session === "sprint" && sprints.length ? "sprint" : "race";
   const isSprint = session === "sprint";
   const qualifying = isSprint ? sprints : main;
   const Q = isSprint ? "SQ" : "Q";
-  const at = (t: string, s: QualifyingSession) => `/qualifying?${new URLSearchParams({ season: String(season.id), ...(s === "sprint" ? { session: s } : {}), ...(t === "summary" ? {} : { tab: t }) })}`;
+  const at = (t: string, s: QualifyingSession) => `/qualifying?${new URLSearchParams({ season: view, ...(s === "sprint" ? { session: s } : {}), ...(t === "summary" ? {} : { tab: t }) })}`;
   const sessions = [...new Set(qualifying.map((q) => q.round))].sort((a, b) => a - b);
   const sprintRounds = new Set(sprints.map((q) => q.raceId)).size;
   const header = (
     <PageHeader
-      title={`${season.year} ${isSprint ? "sprint qualifying" : "qualifying"}`}
+      title={whole ? (isSprint ? "Sprint qualifying over the career" : "Qualifying over the career") : `${season.year} ${isSprint ? "sprint qualifying" : "qualifying"}`}
       description={sessions.length ? `${sessions.length} ${sessions.length === 1 ? "session" : "sessions"}${isSprint ? ", setting the grid of a sprint each" : ""}` : undefined}
-      actions={sprints.length ? <SegmentLinks label="Session" current={session} href={(s) => at(tab, s as QualifyingSession)} items={[{ id: "race", label: "Qualifying" }, { id: "sprint", label: "Sprint qualifying", count: sprintRounds }]} /> : undefined}
+      actions={sprints.length ? <SegmentLinks label="Session" current={session} href={(s) => at(tab, s as QualifyingSession)} items={[{ id: "race", label: "Qualifying" }, { id: "sprint", label: "Sprint qualifying", count: sprintRounds }]} /> : null}
     />
   );
   if (!sessions.length) {
@@ -66,7 +70,7 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
       <>
         {header}
         <EmptyState title="No qualifying stored for this season" action={<ButtonLink href="/seasons">Choose another season</ButtonLink>}>
-          The game deletes qualifying results when a season ends. Import a save made during {season.year} to add them. Grid positions are kept and shown on the driver pages.
+          {SAVE_TIP} A save made during {season.year} still closes this gap. Grid positions are kept and shown on the driver pages.
         </EmptyState>
       </>
     );
@@ -75,6 +79,11 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
   const drivers = driverTable.filter((d) => qualifying.some((q) => q.driverId === d.key));
   const byStage = stagesOf(stages, session).length > 0;
   const nameOf = (round: number) => raceList.find((r) => r.race.round === round)?.race.name ?? `Round ${round}`;
+  /** Column of a round; over a career with its year in front. */
+  const tagOf = (round: number) => {
+    const race = raceList.find((r) => r.race.round === round)?.race;
+    return whole && race ? `${race.name.slice(2, 4)} R${raceList.filter((r) => r.race.seasonId === race.seasonId && r.race.round <= round).length}` : `R${round}`;
+  };
   /** The teammate met most often in qualifying. */
   const mateOf = (id: number) => {
     const count = new Map<number, number>();
@@ -161,7 +170,7 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
             columns={[
               { key: "driver", label: "Driver" },
               ...(byStage ? [{ key: "median", label: "Median", format: "dec2" as const, better: "low" as const, strong: true }] : []),
-              ...sessions.map((r) => ({ key: `r${r}`, label: `R${r}`, format: byStage ? ("dec2" as const) : ("int" as const), firstDir: "asc" as const, title: nameOf(r) })),
+              ...sessions.map((r) => ({ key: `r${r}`, label: tagOf(r), format: byStage ? ("dec2" as const) : ("int" as const), firstDir: "asc" as const, title: nameOf(r) })),
             ]}
             rows={drivers.map((d) => {
               const gaps = stageGaps(d.key, stages, session);
@@ -190,7 +199,7 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
             <PaceChange teams={teamTable.map((t) => ({ key: t.key, name: t.team.name, color: t.team.color, rounds: qualifyingTrend(t.key, stages, session).rounds }))} seasonId={season.id} />
             <StatTable
               id={isSprint ? "sprint-qualifying-teams" : "qualifying-teams"}
-              title="Car pace over the season"
+              title={whole ? "Car pace over the career" : "Car pace over the season"}
               subtitle={`Best ${Q}1 lap of the team against the median team`}
               noun={["constructor", "constructors"]}
               sort={{ key: "late", dir: "asc" }}
@@ -213,7 +222,7 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
                 const best = [...trend.rounds].sort((a, b) => a.gapPct - b.gapPct)[0];
                 return {
                   id: t.key,
-                  href: `/teams/${t.key}?season=${season.id}`,
+                  href: `/teams/${t.key}?season=${view}`,
                   cells: {
                     team: { v: t.team.name, color: t.team.color },
                     early: enough ? med(trend.rounds.slice(0, 5)) : null,

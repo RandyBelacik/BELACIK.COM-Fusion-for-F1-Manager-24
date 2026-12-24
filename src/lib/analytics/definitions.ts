@@ -3,6 +3,7 @@ import { TEAMMATE_MARGIN_MIN } from "./head-to-head";
 import { PARAMETERS } from "./parameters";
 import { ELO_K, ELO_MIN, ELO_START, ORDER_MIN, SPLIT_MIN } from "./patterns";
 import { QUALIFYING_MIN } from "./qualifying";
+import { HALF_MIN } from "./records";
 
 /**
  * Written definition of every calculated figure. /docs/methodology renders this list and `npm run docs:metrics`
@@ -130,11 +131,11 @@ export const METRIC_GROUPS: MetricGroup[] = [
       { name: "Order change", formula: "Pairs of cars that finished in the other order than they started ÷ all pairs (normalised Kemény distance).", unit: "%", reading: "0 is the order of the grid, about 50 what chance would give, 100 the reverse. Strategy and retirements of others move cars too, so it is no number of overtakes.", missing: `From ${ORDER_MIN} classified cars with a grid place on.`, code: "orderChange, raceOrderChange" },
       { name: "Value of a grid place", formula: "Per place: starts, wins, podiums, starts with points, mean points per start, mean classified finish.", unit: "per start", reading: "What was reached from there in this career. Fast cars start in front, so it is no effect of the place alone.", missing: "Starts without a stored grid place are left out.", code: "gridSlots, gridToFinish" },
       { name: "Duel", formula: "Races in which the first of two drivers finished ahead ÷ races that at least one of them finished.", unit: "races", reading: "A classified finish beats a retirement. Between different teams it compares the cars as well.", missing: "Races that neither finished do not count.", code: "ahead, duels, sharedPodiums" },
-      { name: "Streak", formula: "Longest unbroken series of starts that meet the condition, and the one still open after the last start.", unit: "races", reading: "Races a driver did not start neither extend nor end it.", missing: "— without such a start.", code: "runs" },
+      { name: "Streak", formula: "Longest unbroken series of starts that meet the condition, and the one still open after the last start.", unit: "races", reading: "Races a driver did not start neither extend nor end it. Over whole lives the real races before the career come first; a season nobody knows race by race ends a run.", missing: "— without such a start.", code: "runs" },
       { name: "Points of another era", formula: "Finishing places of the main races × the points of that era.", unit: "points", reading: "Compares scales, not seasons: everyone would have raced differently. All results count, also where the era dropped the worst; sprints and bonus points are left out.", missing: NONE, code: "standingsUnder" },
       { name: "Gain in the rain, with a safety car", formula: "Mean points per start in such races − mean points per start in the others.", unit: "points per start", reading: "Few races of one kind make a large difference easily; the number of races stands beside it.", missing: `From ${SPLIT_MIN} starts of each kind on.`, code: "splitBy" },
       { name: "Rolling form", formula: "Mean points of the last 3, 5 or 8 starts, after every start.", unit: "points per start", reading: "Runs on over the winter within the career.", missing: "Nothing before there are as many starts.", code: "rollingPoints" },
-      { name: "Age on a day", formula: "Full years and days between the stored date of birth and the day of the race.", unit: "years and days", reading: "Dates of the save, so of the game's calendar.", missing: "— without a stored date of birth.", code: "ageOn" },
+      { name: "Age on a day", formula: "Full years and days between the stored date of birth and the day of the race.", unit: "years and days", reading: "Dates of the save, so of the game's calendar. A first win before the career has the day of the real race; where only its season is known, the age is one of two years.", missing: "— without a stored date of birth.", code: "ageOn" },
     ],
   },
   {
@@ -148,6 +149,36 @@ export const METRIC_GROUPS: MetricGroup[] = [
       { name: "Order changed in the race", formula: "Mean order change over the races of the season.", unit: "%", reading: "See order change.", missing: "— when no race has enough classified cars with a grid place.", code: "seasonProfile" },
       { name: "Winner ahead by", formula: "Median of the gap between first and second, where both drove the same laps.", unit: "seconds", reading: "The median, so that one runaway win does not decide it.", missing: "— without stored race times.", code: "seasonProfile" },
       { name: "Table against table", formula: "Order change between the final positions of those who stand in both.", unit: "%", reading: "How much the championship order was reshuffled from one season to the other.", missing: `From ${ORDER_MIN} entrants in both on.`, code: "tableChange" },
+    ],
+  },
+  {
+    id: "career",
+    title: "Entire career and whole lives",
+    intro: "What is counted over every season of a save, and what is added from before it. The figures of the career itself never hold anything from before. A first, an age, a milestone or a lifetime total does, because it would be wrong without: a driver who won in 2016 does not win for the first time in 2026. Before the career stand the real results (F1DB, CC BY 4.0) or, with that switched off, what the save keeps.",
+    metrics: [
+      { name: "Same person", formula: "Same date of birth and family name; or the same full name with a date of birth less than 400 days away.", unit: "yes or no", reading: "An invented driver, or a real one whom the game gave another birthday and name, keeps what the save says.", missing: "Without exactly one match nothing is added. Somebody whom an old table names a second time counts once. Two drivers with a birthday who would be the same person are both left out.", code: "matchDriver" },
+      { name: "Real season", formula: "Two thirds of the known drivers in the final table of the save have the real place, or the real points within one.", unit: "yes or no", reading: "A season that was played, or changed by a mod, is not the real one and keeps the data of the save. Seasons older than every table of the save are real, because the game begins in 2024.", missing: "From three known drivers in the table on.", code: "realHistory" },
+      { name: "Constructor before the career", formula: "The real constructor with the same place and points (within two) in a final table.", unit: "constructor", reading: "Names change and the save does not follow, so the tables decide. Older names stay constructors of their own, except Toro Rosso, which the game itself counts under AlphaTauri.", missing: "Without a table that fits, the totals of the save stand. Where the save counts more than was found, its total stays as a lower limit.", code: "realHistory" },
+      { name: "Lifetime total", formula: "Figure of the career + the same figure of every season before it.", unit: "as the figure", reading: "Shown beside the career, never in place of it. A plus marks a lower limit and says which season is not known in full.", missing: "A season without the figure is unknown, not zero.", code: "reachBack, withReal" },
+      { name: "First and last time", formula: "The earliest and the latest race in which it happened, before the career or in it.", unit: "race", reading: "A title is dated with the last race of its season.", missing: "— where an older season is unknown and could hold an earlier one.", code: "priorOf" },
+      { name: "Milestone", formula: "The race in which a count of starts, wins, podiums, poles or points reaches 1 or a round number.", unit: "race", reading: "Counts on from what somebody had before the career. A constructor starts and wins once per race.", missing: "Said to be of this career where the count before it is not known exactly.", code: "milestones, nextMark" },
+      { name: "Poles of a finished season", formula: "Season record of the game, if it counts as many starts as there are results.", unit: "poles", reading: "The game deletes the qualifying of a season once the next one begins.", missing: "— where the two do not agree, and then for the career as well.", code: "polesFromRecord" },
+      { name: "Drivers who can still win the title", formula: "Drivers whose points + points left ≥ points of the leader, with those who start later in the season counted from the first round.", unit: "drivers", reading: "Never rises from one round to the next.", missing: "Needs the calendar and the points of the season.", code: "titleHistory" },
+      { name: "Seasons joined", formula: "Rounds of all seasons numbered through; a sprint keeps the number of its weekend.", unit: "races", reading: "Lets a chart of the workspace run over the career. Points and places begin again with each season.", missing: "Who did not race has no value there.", code: "countThrough, joinChannels" },
+    ],
+  },
+  {
+    id: "records",
+    title: "Records",
+    intro: "Read from finishing orders, grid places, points and stored times of the main races.",
+    metrics: [
+      { name: "Hat-trick", formula: "Started first, won, and set the fastest lap.", unit: "races", reading: "The first grid place stands for pole, because it is stored for every season. Laps led are not in the save, so there is no grand slam.", missing: "Only races with a stored winner.", code: "weekendFeats" },
+      { name: "One-two, front row, double podium, sweep", formula: "Both cars of a constructor first and second; on the first two grid places; among the first three; all of the first two and the fastest lap.", unit: "races", reading: "A sweep holds the other three.", missing: "Only races with a stored winner.", code: "weekendFeats" },
+      { name: "Winning margin", formula: "Race time of the second − race time of the winner.", unit: "seconds", reading: "Small margins can come from a late safety car.", missing: "Only where both have a time and drove the same laps.", code: "winningMargins" },
+      { name: "Rivals", formula: "Races in which two drivers finished directly behind one another.", unit: "races", reading: "Teammates in equal cars rank high by nature.", missing: "Only races both finished.", code: "rivalries" },
+      { name: "Halves of a season", formula: "Points per race started in the second half − in the first half.", unit: "points per race", reading: "The second half begins after half of the rounds, rounded down.", missing: `From ${HALF_MIN * 2} races of a season on, with at least ${HALF_MIN - 1} starts in each half. A running season does not count into a mean.`, code: "seasonHalves" },
+      { name: "Character of a circuit", formula: "Wins from the first grid place, mean grid place of the winner, mean order change, share of cars that retired, median winning margin.", unit: "per circuit", reading: "Few races are held at one circuit, so the number of races stands beside it.", missing: "— for each part that is not stored.", code: "circuitCharacter" },
+      { name: "Moves that worked", formula: "Overtakes ÷ (overtakes + attempts that failed), as counted by the game.", unit: "%", reading: "The game decides what an attempt is.", missing: "Only results that hold both numbers.", code: "attempts" },
     ],
   },
   {

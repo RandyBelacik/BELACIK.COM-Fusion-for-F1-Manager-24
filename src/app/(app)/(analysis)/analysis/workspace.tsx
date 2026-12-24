@@ -43,14 +43,19 @@ export type WorkspaceDriver = {
 };
 
 export type WorkspaceData = {
-  seasonId: number;
-  year: number;
+  /** What is shown, as the value of `?season=`. */
+  view: string;
+  /** "2028", or the years of a career. */
+  span: string;
   rounds: number[];
   roundNames: string[];
+  /** "R5", or "26 R5" where the rounds of several seasons follow one another. */
+  ticks: string[];
   drivers: WorkspaceDriver[];
   channels: ChannelSet["channels"];
   events: RoundEvent[];
-  coverage: SeasonCoverage;
+  /** Null over several seasons. */
+  coverage: SeasonCoverage | null;
 };
 
 export const MAX_DRIVERS = 5;
@@ -188,7 +193,7 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
   }, []);
   const plotted = () => ({
     head: ["Round", "Grand Prix", ...drivers.flatMap((d) => defs.map((def) => `${d.lastName}, ${def.label}`))],
-    rows: data.rounds.slice(range[0], range[1] + 1).map((r, k) => [r, data.roundNames[range[0] + k], ...drivers.flatMap((d) => defs.map((def) => {
+    rows: data.rounds.slice(range[0], range[1] + 1).map((r, k) => [data.ticks[range[0] + k], data.roundNames[range[0] + k], ...drivers.flatMap((d) => defs.map((def) => {
       const v = data.channels[def.id][d.id]?.[range[0] + k];
       return v == null ? null : +v.toFixed(3);
     }))]),
@@ -201,9 +206,9 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
       for (const d of drivers)
         for (const def of defs) {
           const v = data.channels[def.id][d.id]?.[i];
-          rows.push([data.rounds[i], data.roundNames[i], d.name, d.team ?? "", def.label, def.unit, def.provenance, v == null ? null : +v.toFixed(6)]);
+          rows.push([data.ticks[i].replace("R", ""), data.roundNames[i], d.name, d.team ?? "", def.label, def.unit, def.provenance, v == null ? null : +v.toFixed(6)]);
         }
-    downloadCsv(`fusion-analysis-${data.year}-R${data.rounds[range[0]]}-R${data.rounds[range[1]]}`, head, rows);
+    downloadCsv(`fusion-analysis-${data.span}-${data.ticks[range[0]]}-${data.ticks[range[1]]}`, head, rows);
   };
 
   const marks = useCallback(
@@ -223,7 +228,7 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
   };
 
   const zoomed = range[0] > 0 || range[1] < n - 1;
-  const rangeLabel = `R${data.rounds[range[0]]}–R${data.rounds[range[1]]}`;
+  const rangeLabel = `${data.ticks[range[0]]}–${data.ticks[range[1]]}`;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[17.5rem_minmax(0,1fr)]">
@@ -244,7 +249,7 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
             {defs.length && drivers.length ? (
               <ChartFrame
                 id="analysis"
-                title={`${defs.map((d) => d.label).join(", ")}, ${data.year}`}
+                title={`${defs.map((d) => d.label).join(", ")}, ${data.span}`}
                 subtitle={`${drivers.map((d) => d.name).join(", ")}, by round`}
                 build={build}
                 height={(p) => layout(defs.length, drivers.length, p).total}
@@ -252,7 +257,7 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
                 entities={entities}
                 marks={marks}
                 steps={n}
-                zoomKey={`${data.seasonId}`}
+                zoomKey={data.view}
                 cursorY={90}
                 onInit={onInit}
                 ariaLabel={`${defs.map((d) => d.label).join(", ")} by round for ${drivers.map((d) => d.lastName).join(", ")}`}
@@ -319,7 +324,7 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
               </Link>
             </p>
           </Panel>
-          <Panel title="Rounds with data" source="Completed rounds of this season. The game deletes qualifying and practice results when a season ends.">
+          {data.coverage && <Panel title="Rounds with data" source="Completed rounds of this season. The game deletes qualifying and practice results when a season ends.">
             <FactGrid
               cols={1}
               items={[
@@ -328,9 +333,9 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
                 { label: "Qualifying lap times", value: data.coverage.qualiLaps },
                 { label: "Practice sessions", value: data.coverage.practice },
                 { label: "Pit stops", value: data.coverage.pitStops },
-              ].map((x) => ({ ...x, value: `${x.value} of ${Math.max(data.coverage.completed, n)}` }))}
+              ].map((x) => ({ ...x, value: `${x.value} of ${Math.max(data.coverage!.completed, n)}` }))}
             />
-          </Panel>
+          </Panel>}
         </div>
       </div>
     </div>
@@ -368,7 +373,7 @@ function buildOption(env: ChartEnv, data: WorkspaceData, drivers: WorkspaceDrive
   const yStyle = axisStyle(env, "y");
   const rule = { show: prefs.grid, lineStyle: yStyle.splitLine.lineStyle };
   const left = Math.round(58 + (size - 11) * 4);
-  const labels = data.rounds.map((r) => `R${r}`);
+  const labels = data.ticks;
   const grids = [...L.tops.map((top) => ({ top, height: L.h })), { top: L.laneTop, height: L.lane }].map((g) => ({
     ...g,
     left,
@@ -538,7 +543,7 @@ function esc(s: string): string {
 /** Cursor readout: every plotted parameter for every selected driver at one round. */
 function tooltipHtml(theme: ChartTheme, data: WorkspaceData, drivers: WorkspaceDriver[], defs: ParameterDef[], paint: string[], i: number) {
   if (i < 0 || data.rounds[i] == null) return "";
-  const head = `<div style="font-weight:600;margin-bottom:4px">R${data.rounds[i]} ${esc(data.roundNames[i])}</div>`;
+  const head = `<div style="font-weight:600;margin-bottom:4px">${data.ticks[i]} ${esc(data.roundNames[i])}</div>`;
   const th = defs.map((d) => `<th style="text-align:right;padding:0 0 3px 10px;color:${theme.muted};font-weight:500">${esc(d.short)}</th>`).join("");
   const rows = drivers
     .map((d, di) => {
@@ -632,7 +637,7 @@ function ParameterBrowser({
                       checked={on}
                       disabled={disabled}
                       onChange={() => toggle(p.id)}
-                      className="size-3.5 accent-[var(--color-accent)]"
+                      className="tick -mx-1.5 -my-1 shrink-0"
                     />
                     <label htmlFor={`${uid}${p.id}`} className={clsx("min-w-0 flex-1 truncate text-[13px]", disabled ? "text-fg-3" : "cursor-pointer")}>
                       {p.label}
@@ -836,7 +841,7 @@ function Readout({
   const i = Math.min(Math.max(cursor, 0), data.rounds.length - 1);
   return (
     <Panel
-      title={mode === "cursor" ? `Values at R${data.rounds[i]}` : `Summary, ${rangeLabel}`}
+      title={mode === "cursor" ? `Values at ${data.ticks[i]}` : `Summary, ${rangeLabel}`}
       subtitle={mode === "cursor" ? data.roundNames[i] : `${RANGE_STATS[stat].subtitle}${zoomed ? " (zoomed range)" : ""}`}
       flush
       actions={
@@ -890,7 +895,7 @@ function Readout({
                 <td>
                   <span className="inline-flex items-center gap-2">
                     <span aria-hidden className="h-0.5 w-3 shrink-0 rounded-full" style={{ background: colors[di]?.color }} />
-                    <Link href={`/drivers/${d.id}?season=${data.seasonId}`} className="font-medium hover:text-accent">
+                    <Link href={`/drivers/${d.id}?season=${data.view}`} className="font-medium hover:text-accent">
                       {d.lastName}
                     </Link>
                   </span>

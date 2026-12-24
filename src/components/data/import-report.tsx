@@ -6,6 +6,7 @@ import type { ImportSummaryJson } from "@/db/schema";
 import { buttonClass, TableWrap } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { fmtDate, fmtNumber, humanize } from "@/lib/format";
+import { SAVE_TIP } from "@/lib/save-tip";
 
 const ENTITY: Record<string, string> = {
   raceResults: "Race and sprint results",
@@ -47,6 +48,7 @@ const MATCH = {
 /** What an import read, checked and changed. The status word stands above it; nothing here repeats it. */
 export function ImportReportView({ summary, importId }: { summary: ImportSummaryJson; importId: number }) {
   const r = summary.report;
+  const main = r?.states.find((s) => s.primary);
   const failed = r?.checks.filter((c) => !c.passed) ?? [];
   const passed = r?.checks.filter((c) => c.passed) ?? [];
   const entities = Object.entries(summary.entities)
@@ -85,6 +87,11 @@ export function ImportReportView({ summary, importId }: { summary: ImportSummary
               </table>
             </TableWrap>
             </div>
+            {main && (
+              <p className="mt-2 text-[13px] text-fg-2">
+                Its qualifying, practice and pit stops cover {main.season} only. {SAVE_TIP}
+              </p>
+            )}
             <p className="mt-2 text-xs text-fg-3">
               Game version {r.gameVersion ?? "not stated"}. {fmtNumber(r.tables.total)} tables with {fmtNumber(r.columns.total)} fields, {fmtNumber(r.tables.empty)} of the tables are empty{r.tables.read ? `, ${fmtNumber(r.tables.read)} are read` : ""}.
               {r.durationMs != null && ` Read in ${fmtNumber(r.durationMs / 1000, 1)} s.`}

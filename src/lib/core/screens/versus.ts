@@ -5,7 +5,7 @@ import { finished, qualifyingFacts, results, type CoreResult } from "../facts";
 import { fmtCell, isoDay, type Core } from "../model";
 import { kinship, pairs, sideOf, trunk, type Pairs } from "../versus";
 import type { Cell, Format } from "../types";
-import { brief, C, colour, keyOf, name, num, pickControl, placeText, raced, raceName, racesOf, rowsOf, seasonControl, seasonsRun, sum, table, teamOf, tidy, until, yearOf } from "./base";
+import { brief, C, colour, keyOf, name, num, pickControl, placeText, raced, raceName, racesOf, rowsOf, seasonsRun, sum, table, teamOf, tidy, until, yearOf } from "./base";
 import { ratingMean } from "./people";
 import type { Column, Control, Row, ScreenDef, Series } from "./types";
 
@@ -155,7 +155,7 @@ export const VERSUS: ScreenDef = {
       nodes: [...elsewhere.map((m) => m.a), ...change], refs: results(c).filter((r) => change.has(r.raceId)).map((r) => r.ref),
       controls: [
         ...(t.common.length ? [{ id: "count", label: "Races counted", value: count, options: [["both", "Races of both"], ["all", "All races"]] as [string, string][], only: ["table", "rounds", "drivers", "teams", "one"] }] : []),
-        ...seasonControl(c, seasonA, open).map((k): Control => ({ ...k, only: ["table", "rounds", "one"] })),
+        ...(open.length > 1 ? [{ id: "year", label: "Season", value: yearOf(c, seasonA), options: open.map((s): [string, string] => [yearOf(c, s), yearOf(c, s)]).reverse(), only: ["table", "rounds", "one"] }] : []),
         { id: "of", label: "Championship", value: kind === "team" ? "teams" : "drivers", options: [["drivers", "Drivers"], ["teams", "Constructors"]], only: ["table", "rounds"] },
         { ...pickControl(c, "node", "Driver or constructor", [...raced(c, "driver"), ...raced(c, "team")], [who]), only: ["one"] }, raceControl,
       ],

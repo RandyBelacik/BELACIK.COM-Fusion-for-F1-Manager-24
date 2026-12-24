@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import { useMemo } from "react";
+import { RealSwitch } from "@/components/before/real-switch";
 import { capsOf, RoundChart, type RoundSeries } from "@/components/charts/round-chart";
 import { LookControls } from "@/components/charts/look-panel";
 import { useAllChartPrefs, useChartTheme, useEntityColors } from "@/components/charts/use-chart";
@@ -55,7 +56,10 @@ export function Settings() {
           <Choice label="Menu" hint="Icons that open under the pointer, or the words always beside them. In the Core it is always slim.">
             <Segmented label="Menu" value={look.rail} onChange={(v) => setLook({ ...look, rail: v })} options={[{ id: "slim", label: "Slim" }, { id: "wide", label: "Wide" }]} />
           </Choice>
-          <Choice label="Before the career" hint="Seasons, results and totals the save holds from before the first race. They never count into the figures of the career.">
+          <Choice label="History of drivers and constructors" hint="Real history: firsts, ages and lifetime totals know the real races before the career (F1DB). Save data only: nothing but what the file holds, for mods and invented worlds.">
+            <RealSwitch />
+          </Choice>
+          <Choice label="Before the career" hint="Seasons and totals from before the first race, beside those of the career. The figures of the career itself never hold them.">
             <Segmented label="Before the career" value={before ? "show" : "hide"} onChange={(v) => setBefore(v === "show")} options={[{ id: "show", label: "Show" }, { id: "hide", label: "Hide" }]} />
           </Choice>
         </div>

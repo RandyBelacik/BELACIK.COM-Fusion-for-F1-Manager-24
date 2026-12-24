@@ -23,7 +23,7 @@ const parseTall = (raw: unknown, fallback: number) => (typeof raw === "number" &
 const nothing = () => {};
 
 /** The windows are those of the Core, kept in one place: what is opened here is open there, and the other way round. */
-export default function DeckLive({ core, year, pathname, start, focus, behind }: { core: Core; year: string; pathname: string; start: string; focus: boolean; behind: boolean }) {
+export default function DeckLive({ core, year, every, pathname, start, focus, behind }: { core: Core; year: number | null; every: boolean; pathname: string; start: string; focus: boolean; behind: boolean }) {
   const router = useRouter();
   const to = useSeasonHref();
   const wm = useWindows(core);
@@ -82,11 +82,11 @@ export default function DeckLive({ core, year, pathname, start, focus, behind }:
   const inFront = up ? front(wm.state) : undefined;
   const glow = useMemo((): Glow | null => {
     // In front a window, else what the page itself is about: the windows that would show the same.
-    const specs = inFront ? [inFront.spec] : (placeOf(pathname, Number(year)) ?? "").split(";").flatMap((l) => (l ? (readScreen(core, l) ?? []) : [])).slice(0, 1);
+    const specs = inFront ? [inFront.spec] : (placeOf(pathname, year, every) ?? "").split(";").flatMap((l) => (l ? (readScreen(core, l) ?? []) : [])).slice(0, 1);
     const sc = specs[0] && screenOf(core, specs[0]);
     if (!sc) return null;
     return { key: sayScreen(core, specs[0]), nodes: sc.nodes ?? [], refs: sc.refs ?? [], ...(sc.second ? { second: sc.second } : {}) };
-  }, [core, inFront, pathname, year]);
+  }, [core, inFront, pathname, year, every]);
   const count = wm.state.list.length;
   return (
     <>

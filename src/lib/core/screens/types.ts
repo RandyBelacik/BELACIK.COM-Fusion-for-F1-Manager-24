@@ -42,7 +42,7 @@ export type Column = {
   /** A bar behind the number: share of the largest value. */
   bar?: boolean;
 };
-export type Row = { v: Cell[]; /** What the row is about. */ node?: number; color?: string | null; ref?: RecordRef; /** Lit when pointed at, besides the thing itself. */ mark?: boolean };
+export type Row = { v: Cell[]; /** Cells, by column, that are a lower limit, with the reason. */ least?: Record<number, string>; /** What the row is about. */ node?: number; color?: string | null; ref?: RecordRef; /** Lit when pointed at, besides the thing itself. */ mark?: boolean };
 /** Cells of a matrix are coloured by outcome or by a step from 1 (lowest) to 5. */
 export type Tone = "p1" | "p2" | "p3" | "pts" | "ret" | "none" | 1 | 2 | 3 | 4 | 5;
 export type MatrixCell = { t: string; tone?: Tone; tip: string; node?: number; strong?: boolean };
@@ -50,11 +50,13 @@ export type MatrixCell = { t: string; tone?: Tone; tip: string; node?: number; s
 export type Block =
   | { is: "figures"; items: { label: string; value: string; sub?: string; node?: number }[] }
   | { is: "table"; title?: string; cols: Column[]; rows: Row[]; note?: string }
-  | { is: "lines"; title?: string; x: { label: string; short: string; node?: number }[]; y: Axis; series: Series[]; note?: string; /** A value holds until the next one. */ steps?: boolean }
+  | { is: "lines"; title?: string; x: { label: string; short: string; node?: number; /** Something new begins here, a season for one: a line and this word. */ stop?: string }[]; y: Axis; series: Series[]; note?: string; /** A value holds until the next one. */ steps?: boolean }
   | { is: "bars"; title?: string; f: Format; signed?: boolean; unit?: string; keys?: { name: string; color?: string | null }[]; items: { label: string; node?: number; color?: string | null; v: number[]; text?: string }[]; note?: string }
   | { is: "scatter"; title?: string; x: Axis; y: Axis; points: { label: string; node: number; color?: string | null; x: number; y: number }[]; note?: string }
   | { is: "radar"; title?: string; axes: { label: string; max: number }[]; series: { name: string; node?: number; color?: string | null; dash?: boolean; v: (number | null)[] }[]; note?: string }
-  | { is: "matrix"; title?: string; corner: string; cols: { label: string; short: string; node?: number }[]; rows: { label: string; node?: number; color?: string | null }[]; cells: (MatrixCell | null)[][]; legend?: [Tone, string][]; note?: string }
+  | { is: "matrix"; title?: string; corner: string; cols: { label: string; short: string; node?: number; stop?: string }[]; rows: { label: string; node?: number; color?: string | null }[]; cells: (MatrixCell | null)[][]; legend?: [Tone, string][]; note?: string }
+  /** A picture made of the races of a driver, a constructor or a season (`lib/core/poster.ts`), up to a day. */
+  | { is: "poster"; node: number; until: number }
   | { is: "spread"; title?: string; y: Axis; items: { label: string; node: number; color?: string | null; v: { v: number; tip: string }[] }[]; note?: string };
 
 /** One of the forms a screen can take: the table, the course, the picture. */
@@ -93,7 +95,7 @@ export type ScreenDef = {
   words: string[];
   label: string;
   about: string;
-  group: "Championship" | "Analysis" | "Patterns" | "People" | "Operations" | "Anything";
+  group: "Championship" | "Analysis" | "Patterns" | "Records" | "People" | "Operations" | "Anything";
   /** Tabs, so that a line can name one: `standings 2026 places`. */
   views: [id: string, label: string][];
   season?: boolean;

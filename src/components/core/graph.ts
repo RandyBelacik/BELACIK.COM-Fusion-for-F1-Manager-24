@@ -9,13 +9,13 @@ import { builtCore, forgetCore } from "./load";
  * or a save is imported.
  */
 const kept = new Map<string, Promise<Core>>();
-export function graphFor(season: number | null, career?: number | null): Promise<Core> {
+export function graphFor(career: number | null): Promise<Core> {
   const built = career != null ? builtCore(career) : null;
   if (built) return Promise.resolve(built.core);
-  const key = career != null ? `c${career}` : `s${season}`;
+  const key = `c${career}`;
   const known = kept.get(key);
   if (known) return known;
-  const made = fetch(`/api/core?part=career${season != null ? `&season=${season}` : ""}${career != null ? `&source=${career}` : ""}`, { cache: "no-store" }).then(async (r) => {
+  const made = fetch(`/api/core?part=career${career != null ? `&source=${career}` : ""}`, { cache: "no-store" }).then(async (r) => {
     if (!r.ok) throw new Error(String(r.status));
     return createCore((await r.json()) as CoreGraph);
   });

@@ -223,9 +223,16 @@ export async function listFacilities(sourceId: number) {
 }
 
 /** Pit stops and fastest-stop awards of one season. */
-export async function listSeasonPitStops(seasonId: number) {
+/** Seasons of a career with stored pit stops: the game keeps those of the current one, so several come from several saves. */
+export async function seasonsWithStops(sourceId: number): Promise<number[]> {
   const { db, seasonIds } = await scoped();
-  const scope = and(eq(races.seasonId, seasonId), inArray(races.seasonId, seasonIds));
+  const rows = await db.selectDistinct({ id: races.seasonId }).from(pitStops).innerJoin(races, eq(races.id, pitStops.raceId)).innerJoin(seasons, eq(seasons.id, races.seasonId)).where(and(eq(seasons.sourceId, sourceId), inArray(races.seasonId, seasonIds)));
+  return rows.map((r) => r.id);
+}
+
+export async function listSeasonPitStops(of: number | number[]) {
+  const { db, seasonIds } = await scoped();
+  const scope = and(inArray(races.seasonId, [of].flat()), inArray(races.seasonId, seasonIds));
   const [stops, awards] = await Promise.all([
     db
       .select({ id: pitStops.id, teamId: pitStops.teamId, driverId: pitStops.driverId, raceId: pitStops.raceId, round: races.round, raceName: races.name, lap: pitStops.lap, durationMs: pitStops.durationMs, incidentDelayMs: pitStops.incidentDelayMs, wingChange })
@@ -242,14 +249,14 @@ export async function listSeasonPitStops(seasonId: number) {
 }
 
 /** Mean time per stage and team over clean stops (no incident, no wing change): where a stop is won or lost. */
-export async function listStageAverages(seasonId: number) {
+export async function listStageAverages(of: number | number[]) {
   const { db, seasonIds } = await scoped();
   return db
     .select({ teamId: pitStops.teamId, stage: pitStopStages.stage, avgMs: sql<number>`avg(${pitStopStages.durationMs})::float`, n: sql<number>`count(*)::int` })
     .from(pitStopStages)
     .innerJoin(pitStops, eq(pitStops.id, pitStopStages.pitStopId))
     .innerJoin(races, eq(races.id, pitStops.raceId))
-    .where(and(eq(races.seasonId, seasonId), inArray(races.seasonId, seasonIds), sql`${pitStopStages.durationMs} > 0`, eq(pitStops.incidentDelayMs, 0), sql`not ${wingChange}`))
+    .where(and(inArray(races.seasonId, [of].flat()), inArray(races.seasonId, seasonIds), sql`${pitStopStages.durationMs} > 0`, eq(pitStops.incidentDelayMs, 0), sql`not ${wingChange}`))
     .groupBy(pitStops.teamId, pitStopStages.stage);
 }
 

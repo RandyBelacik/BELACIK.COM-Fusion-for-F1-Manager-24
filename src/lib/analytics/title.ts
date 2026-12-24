@@ -83,6 +83,7 @@ export function titleStatus(standings: StandingRow[], available: number, remaini
 }
 
 export type TitleHistory = {
+  /** `alive`: entrants who could still finish first, those whose first race of the season came later included. */
   rounds: { round: number; leader: number; lead: number; available: number; alive: number }[];
   leadChanges: number;
   leaders: number;
@@ -94,6 +95,7 @@ export type TitleHistory = {
 export function titleHistory(results: ResultFact[], calendar: CalendarRound[], rules: PointsRules, kind: EntrantKind, standings: (results: ResultFact[]) => StandingRow[]): TitleHistory {
   const done = calendar.filter((r) => r.completed).sort((a, b) => a.round - b.round);
   const out: TitleHistory = { rounds: [], leadChanges: 0, leaders: 0, largestLead: null, clinchRound: null };
+  const everyone = standings(results).length;
   for (const { round } of done) {
     const table = standings(results.filter((r) => r.round <= round));
     if (!table.length) continue;
@@ -103,7 +105,8 @@ export function titleHistory(results: ResultFact[], calendar: CalendarRound[], r
     const lead = table[0].points - (table[1]?.points ?? 0);
     const previous = out.rounds.at(-1);
     if (previous && previous.leader !== table[0].key) out.leadChanges++;
-    out.rounds.push({ round, leader: table[0].key, lead, available, alive: status.alive.size });
+    const later = available > table[0].points ? everyone - table.length : 0;
+    out.rounds.push({ round, leader: table[0].key, lead, available, alive: status.alive.size + later });
     if (!out.largestLead || lead > out.largestLead.points) out.largestLead = { round, points: lead };
     if (status.champion != null) out.clinchRound ??= round;
   }

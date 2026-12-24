@@ -4,13 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { withoutContext } from "@/lib/context";
 import type { ContextSeason } from "./context-bar";
-import { useCurrentSeason } from "./season-in-view";
+import { useCareerSeason } from "./season-in-view";
 
 /** Notice at the lower edge of every page that shows the fictional demo career. Other careers are not called into question. */
-export function FixtureBanner({ seasons, current }: { seasons: ContextSeason[]; current: number | null }) {
-  const shown = useCurrentSeason() ?? current;
+export function FixtureBanner({ seasons, current }: { seasons: ContextSeason[]; current: string }) {
+  const { career } = useCareerSeason(seasons, current);
   const pathname = usePathname();
-  const season = seasons.find((s) => s.id === shown) ?? seasons.find((s) => s.id === current) ?? seasons[0];
+  const season = seasons.find((s) => s.sourceId === career);
   if (!season?.fixture || withoutContext(pathname)) return null;
   return (
     <aside aria-label="Demo career" className="fixture-note no-print">

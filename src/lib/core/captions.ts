@@ -1,6 +1,6 @@
 import { fmtDate, fmtPoints } from "@/lib/format";
-import { circuitOf, finished, once, results, rounds, standings } from "./facts";
-import { fmtCell, recordsUnder, type Core } from "./model";
+import { circuitOf, finished, once, results, rounds, seasonOf, standings } from "./facts";
+import { fmtCell, recordsUnder, type Core, type RecordRef } from "./model";
 import { KIND_LABEL, type Cell, type RecordSet } from "./types";
 
 /**
@@ -74,9 +74,38 @@ export function factsOf(c: Core, i: number): Line[] {
   return out.slice(0, 6);
 }
 
-/** One line about a thing. */
-export function captionOf(c: Core, i: number): string {
+/** The one season a list of records belongs to, or -1 when it spans several or none. */
+export function seasonAt(c: Core, refs: readonly RecordRef[]): number {
+  let one = -1;
+  for (const [si, ri] of refs) {
+    const s = c.sets[si];
+    const race = s.links.indexOf("race");
+    const direct = s.links.indexOf("season");
+    const n = direct >= 0 ? (s.rows[ri][direct] as number) : race >= 0 && (s.rows[ri][race] as number) >= 0 ? seasonOf(c, s.rows[ri][race] as number) : -1;
+    if (n < 0 || (one >= 0 && n !== one)) return -1;
+    one = n;
+  }
+  return one;
+}
+
+/** What was true of a driver or constructor in one season: for whom, in which place, with how many points. */
+export function seasonLine(c: Core, i: number, season: number): string {
   const n = c.nodes[i];
+  if (n.k !== "driver" && n.k !== "team") return "";
+  const year = c.nodes[season].n.replace(/ season$/, "");
+  const row = table(c, season, n.k).find((x) => x.key === i);
+  if (!row) return `no race in ${year}`;
+  const team = n.k === "driver" ? results(c).findLast((r) => r.seasonId === season && r.driverId === i)?.teamId : undefined;
+  return [team != null && c.nodes[team].n, `P${row.position} in ${year}`, `${fmtPoints(row.points)} pts`].filter(Boolean).join(" · ");
+}
+
+/**
+ * One line about a thing. `season`: the season in view, whose places and points then count; -1 when no season is meant,
+ * so that no place of another year stands beside a name. Left out: the newest.
+ */
+export function captionOf(c: Core, i: number, season?: number): string {
+  const n = c.nodes[i];
+  if (season != null && (n.k === "driver" || n.k === "team")) return season < 0 ? "" : seasonLine(c, i, season);
   const f = new Map(factsOf(c, i));
   const s = newest(c);
   const year = s < 0 ? "" : c.nodes[s].n.replace(/ season$/, "");

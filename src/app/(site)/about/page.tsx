@@ -39,6 +39,14 @@ export default function AboutPage() {
             This is <span className="num">Build {version}</span>. Releases are listed in the <Out href={CHANGELOG_URL}>changelog</Out>.
           </p>
         </DocSection>
+        <DocSection title="Open data">
+          <p>
+            What real drivers and constructors did before a career comes from <Out href="https://github.com/f1db/f1db">F1DB</Out>, licensed under <Out href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out> and reduced to figures per season. It can be switched off in the settings.
+          </p>
+          <p>
+            Outlines and places of circuits come from <Out href="https://github.com/bacinger/f1-circuits">f1-circuits</Out> by Tomislav Bacinger (MIT), the land of the globe from <Out href="https://www.naturalearthdata.com">Natural Earth</Out> (public domain).
+          </p>
+        </DocSection>
         <DocSection title="Licence">
           <p>© 2026 Randy Belacik. All rights reserved. The source is public so that it can be read and reviewed; it is not licensed for reuse.</p>
           <p>F1 Manager 24 is a product of Frontier Developments. Fusion is not affiliated with Frontier Developments, Formula 1 or the FIA.</p>

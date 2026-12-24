@@ -15,6 +15,8 @@ import car from "./screens/car.png";
 import carPhone from "./screens/car-m.png";
 import dashboard from "./screens/dashboard.png";
 import dashboardPhone from "./screens/dashboard-m.png";
+import driver from "./screens/driver.png";
+import driverPhone from "./screens/driver-m.png";
 import explorer from "./screens/explorer.png";
 import explorerPhone from "./screens/explorer-m.png";
 import exportDark from "./screens/export-dark.png";
@@ -25,6 +27,8 @@ import globe from "./screens/globe.png";
 import globePhone from "./screens/globe-m.png";
 import gap from "./screens/gap.png";
 import gapPhone from "./screens/gap-m.png";
+import poster from "./screens/poster.png";
+import posterPhone from "./screens/poster-m.png";
 import resultsGrid from "./screens/results-grid.png";
 import resultsGridPhone from "./screens/results-grid-m.png";
 import patterns from "./screens/patterns.png";
@@ -53,7 +57,9 @@ const DEMO = `Demo career, fictional data. Build ${captures.build}.`;
 const TOUR: TourStop[] = [
   { id: "windows", title: "The Core: every table and chart", wide: windows, phone: windowsPhone, href: "/core?open=race%20control", open: "Open race control", caption: DEMO, alt: "Four windows over the Core: standings, last race, places round by round and the results grid", text: `${SCREENS.length} windows bring the whole application over the Core. Put them side by side, point at a driver and every window follows. Name one by a line such as standings 2026 constructors.` },
   { id: "file", title: "The Core: one driver", wide: file, phone: filePhone, href: "/core?form=wall", open: "Open the Core", caption: DEMO, alt: "The Core as a wall of rounds and drivers with one driver selected, and the file of the driver beside it", text: "Choose anything and its file opens: what stands out, charts, links and every record. Pin it, compare it, or save it as a table, a picture or a video." },
-  { id: "globe", title: "The Core: around the world", wide: globe, phone: globePhone, href: "/core?form=globe", open: "Open the globe", caption: `${DEMO} Land and places of circuits are open data.`, alt: "The Core as a globe: race weekends rise as spires from the circuits", text: "The same records stand at the circuits where they happened. Eleven shapes, each with a written meaning; replay the career in any of them." },
+  { id: "life", title: "A whole career", wide: driver, phone: driverPhone, href: "/drivers", open: "Open the drivers", caption: DEMO, alt: "Driver page: the entire career with a poster made of every race, seasons, milestones and lifetime totals", text: "Everything counts the entire save first, and one season when you ask for it. Real drivers bring their real past with them, so a first win is the first of their life and not of the save. If you want the save alone, one switch does it." },
+  { id: "poster", title: "Posters", wide: poster, phone: posterPhone, href: "/poster", open: "Open the posters", caption: DEMO, alt: "Poster of the demo career: a ring of all its races with the winners at the rim", text: "A driver, a constructor, a season or the whole career as one picture, drawn from its races: around the ring runs the calendar, and the further out, the better the finish. Save it as a PNG." },
+  { id: "globe", title: "The Core: around the world", wide: globe, phone: globePhone, href: "/core?form=globe", open: "Open the globe", caption: `${DEMO} Land and places of circuits are open data.`, alt: "The Core as a globe: race weekends rise as spires from the circuits", text: "The same records stand at the circuits where they happened. Sixteen shapes, each with a written meaning; replay the career in any of them." },
   { id: "car", title: "Car engineering", wide: car, phone: carPhone, href: "/car", open: "Open the car", caption: DEMO, alt: "Car engineering page: drawing of the car with its parts, the values of the chosen part and its place in the field", text: "Click a part to see every value the save holds for it, its place among all constructors and how it developed. What the game stores, what is calculated and what it means on a real car are labelled apart." },
   { id: "dashboard", title: "The championship", wide: dashboard, phone: dashboardPhone, href: "/dashboard", open: "Open the overview", caption: DEMO, alt: "Overview: calendar strip, title fight, constructors' bars and the points chart of the drivers", text: "Who leads, by how much, and whether it can still change. The table and the chart are one: point at a driver in either." },
   { id: "workspace", title: "Analysis workspace", wide: workspace, phone: workspacePhone, href: "/analysis", open: "Open the workspace", caption: DEMO, alt: "Analysis workspace: drivers in stacked charts over the rounds of a season, with an events lane below", text: "Up to five drivers and four measures share the rounds of a season. Cursor, arrow keys and zoom move every chart together, and the link reopens the view." },
@@ -79,8 +85,8 @@ type Kept = "Every season" | "Current season" | "Date of the save" | "Calculated
 /** What a save holds, how long the game keeps it and where Fusion shows it. */
 const SHEET: { area: string; contents: string; kept: Kept; open: [string, string][] }[] = [
   { area: "Race and sprint results", contents: "Grid, finish, laps, race time, best lap, points, overtakes, safety cars", kept: "Every season", open: [["Calendar and results", "/races"]] },
-  { area: "Championship", contents: "Standings after every round, title chances, results grid, season report", kept: "Calculated", open: [["Overview", "/dashboard"], ["Seasons", "/seasons"], ["Compare seasons", "/compare/seasons"]] },
-  { area: "Patterns", contents: "Elo rating, duels, streaks, value of a grid place, form in the rain, other points systems", kept: "Calculated", open: [["Patterns", "/patterns"]] },
+  { area: "Championship", contents: "Standings after every round, title chances, results grid, season report", kept: "Calculated", open: [["Overview", "/dashboard"], ["Seasons", "/seasons"], ["Season log", "/log"], ["Compare seasons", "/compare/seasons"]] },
+  { area: "Patterns and records", contents: "Elo rating, duels, streaks, value of a grid place, form in the rain, milestones, lap records, rivalries, margins", kept: "Calculated", open: [["Patterns and records", "/patterns"]] },
   { area: "Qualifying", contents: "The lap of every driver in Q1, Q2 and Q3, gaps to pole and to the teammate", kept: "Current season", open: [["Qualifying", "/qualifying"]] },
   { area: "Practice and pit stops", contents: "Best laps and laps run; every stage of every stop", kept: "Current season", open: [["Pit crews", "/paddock/pit-stops"]] },
   { area: "Finances", contents: "Balances, transactions and budgets of every constructor", kept: "Current season", open: [["Finances", "/paddock/finances"]] },

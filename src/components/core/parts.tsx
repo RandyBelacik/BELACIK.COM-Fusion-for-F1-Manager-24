@@ -182,7 +182,7 @@ function questions(core: Core, i: number): string[] {
 }
 
 /** The file on one thing: stored facts, every record that names it, everything it is tied to. */
-export function Dossier({ i, season, archiveOwn, core, noted, note, ...p }: Shared & { i: number; season: number | null; archiveOwn: boolean; noted: string | null; note: (n: Note) => void }) {
+export function Dossier({ i, season, archiveOwn, core, noted, note, ...p }: Shared & { i: number; season: string | null; archiveOwn: boolean; noted: string | null; note: (n: Note) => void }) {
   const n = core.nodes[i];
   const near = useMemo(() => neighbours(core, i), [core, i]);
   const groups = useMemo(() => {

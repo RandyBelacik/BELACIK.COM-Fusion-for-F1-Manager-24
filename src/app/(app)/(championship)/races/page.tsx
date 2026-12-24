@@ -20,7 +20,8 @@ export default function RacesPage(props: PageProps<"/races">) {
 
 async function Races({ searchParams }: { searchParams: PageProps<"/races">["searchParams"] }) {
   await connection();
-  const { season } = await resolveSeason((await searchParams).season);
+  const sp = await searchParams;
+  const { season, whole, view, all } = await resolveSeason(sp.season, "/races");
   if (!season) {
     return (
       <>
@@ -29,7 +30,12 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
       </>
     );
   }
-  const [races, { results, qualifying, stages }] = await Promise.all([listRaces(season.id), loadFacts({ seasonId: season.id })]);
+  const career = all.filter((s) => s.sourceId === season.sourceId).sort((a, b) => a.year - b.year);
+  const [lists, { results, qualifying, stages }] = await Promise.all([
+    Promise.all((whole ? career : [season]).map(async (s) => (await listRaces(s.id)).map((r) => ({ ...r, year: s.year })))),
+    loadFacts(whole ? { sourceId: season.sourceId } : { seasonId: season.id }),
+  ]);
+  const races = lists.flat();
   const main = Map.groupBy(
     results.filter((r) => r.session === "race"),
     (r) => r.raceId,
@@ -44,7 +50,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
   const teamsById = new Map(teamRows.map((t) => [t.id, t]));
   const who = (r?: { driverId: number; teamId: number }) => {
     const d = r && driversById.get(r.driverId);
-    return d ? { v: d.lastName, title: driverName(d), color: teamsById.get(r.teamId)?.color ?? null, href: `/drivers/${d.id}?season=${season.id}` } : null;
+    return d ? { v: d.lastName, title: driverName(d), color: teamsById.get(r.teamId)?.color ?? null, href: `/drivers/${d.id}?season=${view}` } : null;
   };
   // A gap exists only when second place finished on the winner's lap.
   const margin = (a?: ResultFact, b?: ResultFact) => (a?.totalTimeMs && b?.totalTimeMs && a.lapsCompleted === b.lapsCompleted ? b.totalTimeMs - a.totalTimeMs : null);
@@ -55,7 +61,8 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
   const columns: StatColumn[] = [
     { key: "round", label: "Rd", format: "int", firstDir: "asc", mute: true },
     { key: "race", label: "Grand Prix" },
-    { key: "circuit", label: "Circuit", mute: true, priority: 3 },
+    ...(whole ? [{ key: "season", label: "Season", align: "right", mute: true, filter: "All seasons" } satisfies StatColumn] : []),
+    { key: "circuit", label: "Circuit", mute: true, priority: 3, ...(whole ? { filter: "All circuits" } : {}) },
     ...(races.some((r) => r.layout) ? [{ key: "type", label: "Circuit type", mute: true, priority: 3, hidden: true, title: "The game's own circuit type" } satisfies StatColumn] : []),
     { key: "date", label: "Date", format: "date", mute: true, priority: 2 },
     { key: "pole", label: "Pole", priority: 2 },
@@ -77,7 +84,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
   return (
     <>
       <PageHeader
-        title={`${season.year} calendar and results`}
+        title={whole ? "Every race of the career" : `${season.year} calendar and results`}
         description={`${done.length} of ${races.length} rounds run`}
         meta={[
           { label: "Race winners", value: new Set(done.map((r) => at(r.race.id, 1)?.driverId).filter(Boolean)).size || null },
@@ -86,7 +93,9 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
         ]}
       />
       <StatTable
-        id="calendar"
+        key={whole ? "career" : season.id}
+        id={whole ? "calendar-career" : "calendar"}
+        toggles={whole ? [{ column: "winner", label: "Only races run", defaultOn: true }] : undefined}
         level="primary"
         noun={["round", "rounds"]}
         search="Find a race, circuit or driver"
@@ -96,7 +105,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
             ? "Stored results and session conditions. Scheduled rounds have no conditions: the save does not hold future weather."
             : "Stored results. Pole positions exist for the current season only, because the game deletes older qualifying."
         }
-        rows={races.map(({ race, circuitName, layout }) => {
+        rows={races.map(({ race, circuitName, layout, year }) => {
           const win = at(race.id, 1);
           const field = main.get(race.id) ?? [];
           return {
@@ -106,9 +115,10 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
             cells: {
               race: { v: race.name, badge: [race.hasSprint && "Sprint", race.id === next && "Next"].filter(Boolean).join(", ") || undefined },
               round: race.round,
+              season: year,
               circuit: circuitName,
               type: layout && humanize(layout),
-              date: { v: race.raceDate, t: race.raceDate ? fmtDate(race.raceDate).slice(0, -5) : undefined },
+              date: { v: race.raceDate, t: race.raceDate && !whole ? fmtDate(race.raceDate).slice(0, -5) : undefined },
               pole: who(poles.get(race.id)),
               winner: who(win),
               sprintPole: who(sprintPoles.get(race.id)),

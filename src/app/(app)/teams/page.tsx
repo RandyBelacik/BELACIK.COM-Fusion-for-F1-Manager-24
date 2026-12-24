@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import { SeasonInView } from "@/components/layout/season-in-view";
 import { Garage } from "@/components/team/garage";
 import { StatTable } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { countCell, EARLIER_NOTE, reachText, readScope, scopesOf, SPAN, SpanLinks } from "@/components/ui/span-links";
+import { listEarlier } from "@/services/before";
 import { resolveSeason } from "@/services/data";
 import { teamDirectory } from "@/services/views";
 
@@ -22,13 +23,19 @@ export default function TeamsPage(props: PageProps<"/teams">) {
 async function Teams({ searchParams }: { searchParams: PageProps<"/teams">["searchParams"] }) {
   await connection();
   const sp = await searchParams;
-  const { season, all: seasons } = await resolveSeason(sp.season);
+  const { season, whole, run, view, all: seasons } = await resolveSeason(sp.season, "/teams");
   // One career at a time, the one named in the header: the same person in two careers is two drivers.
   const careers = new Set(seasons.map((s) => s.sourceId)).size;
   const every = careers > 1 && sp.career === "all";
-  const all = await teamDirectory(every ? undefined : season?.sourceId);
+  const past = every || !season ? null : await listEarlier(season.sourceId);
+  const career = whole || run.length < 2;
+  const open = past && career ? scopesOf(past.teams.values()) : [];
+  const scope = career || every ? readScope(sp.scope, open, "all") : "season";
+  const earlier = scope === "since" || scope === "ever";
+  const all = await teamDirectory(every ? undefined : season?.sourceId, { ...(scope === "season" ? { seasonId: season?.id } : {}), span: SPAN[scope] });
   // A save also names teams of lower series; only those with results are constructors here.
-  const rows = all.filter((r) => r.stats.raceWeekends).sort((a, b) => b.stats.points - a.stats.points || a.name.localeCompare(b.name));
+  const rows = all.filter((r) => r.stats.raceWeekends || r.tally.seasons.length).sort((a, b) => (b.tally.v.points ?? -1) - (a.tally.v.points ?? -1) || a.name.localeCompare(b.name));
+  const at = (q: { scope?: string | null; career?: string }) => `/teams?${new URLSearchParams({ ...(season ? { season: view } : {}), ...(q.career ? { career: q.career } : {}), ...(q.scope ? { scope: q.scope } : {}) })}`;
   if (!rows.length) {
     return (
       <>
@@ -39,25 +46,30 @@ async function Teams({ searchParams }: { searchParams: PageProps<"/teams">["sear
   }
   return (
     <>
-      {season && <SeasonInView seasonId={season.id} />}
-      <PageHeader title="Constructors" description={`${rows.length} with results. Totals cover every imported season${every ? " of each career" : ""}.`} actions={
-          careers > 1 && (
-            <ButtonLink href={`/teams?${new URLSearchParams({ ...(season ? { season: String(season.id) } : {}), ...(every ? {} : { career: "all" }) })}`}>{every ? "This career only" : `All ${careers} careers`}</ButtonLink>
-          )
-        } />
-      {!every && <Garage teams={rows.map((r) => ({ id: r.id, name: r.name, color: r.color, lineup: r.lineup, points: r.stats.points }))} />}
+      <PageHeader
+        title="Constructors"
+        description={`${rows.length} with results. ${reachText(scope, season?.year, past?.since, every, past?.real)}.`}
+        actions={
+          <>
+            {season && !every && <SpanLinks open={open} current={scope} since={past?.since} href={(s) => at({ scope: s })} />}
+            {careers > 1 && <ButtonLink href={every ? at({}) : at({ career: "all" })}>{every ? "This career only" : `All ${careers} careers`}</ButtonLink>}
+          </>
+        }
+      />
+      {!every && <Garage teams={rows.map((r) => ({ id: r.id, name: r.name, color: r.color, lineup: r.lineup, points: r.tally.v.points ?? 0 }))} />}
       <StatTable
-        key={every ? "all" : season?.sourceId}
+        key={`${every ? "all" : season?.sourceId} ${scope}`}
         id="teams"
         level="primary"
         noun={["constructor", "constructors"]}
         pinFirst
-        actions={[{ label: "Compare", href: "/compare/teams?scope=all&ids=", min: 2, max: 4 }]}
-        source="A result counts for the team the driver raced for that day."
+        actions={[{ label: "Compare", href: `/compare/teams?season=${view}&ids=`, min: 2, max: 4 }]}
+        source={`A result counts for the team the driver raced for that day.${earlier ? ` ${EARLIER_NOTE}` : ""}`}
         columns={[
           { key: "name", label: "Constructor" },
           ...(every ? [{ key: "career", label: "Career", mute: true, filter: "All careers" }] : []),
           { key: "lineup", label: "Drivers, latest season", mute: true, priority: 3 },
+          ...(scope === "season" ? [] : [{ key: "titles", label: "Titles", format: "int" as const, title: "Finished seasons won" }]),
           { key: "races", label: "Races", format: "int" },
           { key: "wins", label: "Wins", format: "int" },
           { key: "podiums", label: "Podiums", format: "int" },
@@ -74,14 +86,15 @@ async function Teams({ searchParams }: { searchParams: PageProps<"/teams">["sear
             name: { v: r.name, color: r.color, badge: r.sourceKind === "dev_fixture" ? "Demo" : undefined },
             career: r.sourceName,
             lineup: r.lineup.join(", ") || null,
-            races: r.stats.raceWeekends,
-            wins: r.stats.wins,
-            podiums: r.stats.podiums,
+            titles: countCell(r.tally, "titles"),
+            races: countCell(r.tally, "starts"),
+            wins: countCell(r.tally, "wins"),
+            podiums: countCell(r.tally, "podiums"),
             oneTwos: r.stats.oneTwos,
             avg: r.stats.avgFinish,
             out: r.stats.entries ? r.stats.dnfs / r.stats.entries : null,
             ppr: r.stats.pointsPerRace,
-            points: r.stats.points,
+            points: countCell(r.tally, "points"),
           },
         }))}
       />

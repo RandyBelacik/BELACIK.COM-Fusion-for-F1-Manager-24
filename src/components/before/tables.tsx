@@ -2,6 +2,7 @@ import Link from "next/link";
 import { StatTable } from "@/components/tables/stat-table";
 import { TeamSwatch } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
+import type { EarlierSeason } from "@/lib/analytics/earlier";
 import { fmtPoints } from "@/lib/format";
 import type { PastResult, PastStanding, PastTotals } from "@/services/before";
 
@@ -141,6 +142,34 @@ export function PastTotalsTable({ totals }: { totals: PastTotals[] }) {
       rows={totals.map(({ t, name, color }) => ({ id: t.teamId, cells: { team: { v: name, color, href: `/teams/${t.teamId}?tab=history` }, entered: t.seasonsEntered, starts: t.starts, wins: t.wins, podiums: t.podiums, poles: t.poles, dt: t.driverTitles, ct: t.constructorTitles, first: t.firstRaceYear, last: t.lastWinYear } }))}
       source={counted ? COUNTED : "This save holds no more than the number of seasons; the table with the totals is empty."}
     />
+  );
+}
+
+/** Every real season of a constructor up to the career, the newest first. Seasons that were not the real ones keep what the save says. */
+export function PastSeasons({ id, seasons, name }: { id: string; seasons: EarlierSeason[]; name: string }) {
+  return (
+    <div className="past-only">
+      <StatTable
+        id={id}
+        title="Before the career"
+        subtitle={`${seasons.length} seasons as ${name}`}
+        noun={["season", "seasons"]}
+        maxHeight="26rem"
+        columns={[
+          { key: "year", label: "Season", strong: true },
+          { key: "pos", label: "Championship", format: "pos" },
+          { key: "engine", label: "Engine", mute: true, priority: 2 },
+          { key: "races", label: "Races", format: "int" },
+          { key: "wins", label: "Wins", format: "int" },
+          { key: "podiums", label: "Podiums", format: "int" },
+          { key: "poles", label: "Poles", format: "int" },
+          { key: "laps", label: "Fastest laps", format: "int", priority: 3 },
+          { key: "points", label: "Points", format: "points", strong: true },
+        ]}
+        rows={seasons.toReversed().map((s) => ({ id: s.season, cells: { year: s.season, pos: s.place, engine: s.engine ?? null, races: s.starts, wins: s.wins, podiums: s.podiums, poles: s.poles, laps: s.fastestLaps, /* The constructors have a championship since 1958. */ points: s.season < 1958 ? null : s.points } }))}
+        source="Real results from F1DB (CC BY 4.0), under the real names of these years. They count for firsts and lifetime totals, never for a figure of the career."
+      />
+    </div>
   );
 }
 

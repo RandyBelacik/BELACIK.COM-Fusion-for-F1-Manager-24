@@ -1,7 +1,9 @@
 import { longest } from "./about";
 import { circuitOf, first, finished, once, results, sprintQualifyingFacts, standings } from "./facts";
-import { col, day, fmtCell, recordDay, type Core, type RecordRef } from "./model";
+import { col, fmtCell, recordDay, type Core, type RecordRef } from "./model";
 import { patternSignals } from "./found";
+import { sourceOf, timeText } from "./earlier";
+import { ageRecords } from "./screens/patterns";
 import type { Cell, RecordSet } from "./types";
 
 /**
@@ -162,9 +164,9 @@ function racing(c: Core): Signal[] {
   const gaps = wins.flatMap((w) => { const t = second.get(w.raceId); const v = t?.totalTimeMs && w.totalTimeMs && t.lapsCompleted === w.lapsCompleted ? t.totalTimeMs - w.totalTimeMs : 0; return t && v > 0 ? [{ w, t, v }] : []; }).sort((a, b) => a.v - b.v);
   if (gaps.length >= 3) for (const [id, title, g] of [["close", "Closest finish", gaps[0]], ["far", "Largest winning margin", gaps.at(-1)!]] as const) out.push({ id, title, text: `${name(g.w.driverId)} ahead of ${name(g.t.driverId)}, ${name(g.w.raceId)}`, value: fmtCell(g.v, "sec"), nodes: [g.w.driverId, g.t.driverId, g.w.raceId], refs: [g.w.ref, g.t.ref], rule: "Elapsed time of the second minus that of the winner, main races with the same laps." });
 
-  // Age on the day of the win.
-  const aged = wins.flatMap((w) => { const born = c.nodes[w.driverId].facts?.find(([l]) => l === "Born")?.[1]; return typeof born === "string" ? [{ w, v: (w.day - day(born)) / 365.2425 }] : []; }).sort((a, b) => a.v - b.v);
-  if (new Set(aged.map((x) => x.w.driverId)).size >= 3) for (const [id, title, g] of [["young", "Youngest winner", aged[0]], ["old", "Oldest winner", aged.at(-1)!]] as const) out.push({ id, title, text: `${name(g.w.driverId)}, ${name(g.w.raceId)}`, value: `${Math.floor(g.v)} years`, nodes: [g.w.driverId, g.w.raceId], refs: [g.w.ref], rule: "Age on the day of a main race won, from the stored date of birth." });
+  // Age at a win, over the whole life of a driver and not only within the save.
+  const aged = ageRecords(c).find((x) => x.id === "wins");
+  if (aged && !aged.unknown.length && new Set(wins.map((r) => r.driverId)).size >= 3) for (const [id, title, g] of [["young", "Youngest winner", aged.young], ["old", "Oldest winner", aged.old]] as const) out.push({ id, title, text: `${name(g.d)}, ${timeText(g.t)}`, value: g.text.replace(/ years.*/, " years"), nodes: [g.d, ...(g.t.r ? [g.t.r.raceId] : [])], refs: g.t.r ? [g.t.r.ref] : [], line: "ages", rule: `Age on the day of a main race won, among the drivers of this career and over their whole lives. ${sourceOf(c)}` });
 
   const { top: at, same: masters, more: level } = first([...Map.groupBy(wins.filter((w) => circuitOf(c, w.raceId) >= 0), (w) => `${w.driverId}:${circuitOf(c, w.raceId)}`).values()].sort((a, b) => b.length - a.length), (l) => l.length);
   if (at && at.length >= 2) out.push({ id: "home", title: "Master of a circuit", text: `${name(at[0].driverId)} at ${name(circuitOf(c, at[0].raceId))}${level}`, value: `${at.length} wins`, nodes: [...new Set(masters.flatMap((l) => [l[0].driverId, circuitOf(c, l[0].raceId)]))], refs: masters.flat().map((w) => w.ref), rule: "Most main races won by one driver at one circuit." });

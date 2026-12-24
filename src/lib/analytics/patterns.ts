@@ -180,6 +180,11 @@ export function rollingPoints(starts: ResultFact[], n: number): (number | null)[
 
 /* ---- Ages ---- */
 /** Full years and days between two dates (YYYY-MM-DD). Null when a date is missing or the wrong way round. */
+/** Age where only the year of an event is known: one of two, by whether the birthday had passed. */
+export function ageInYear(born: string | null | undefined, year: number): { years: [number, number]; exact: number } | null {
+  const b = Number(/^(\d{4})-/.exec(born ?? "")?.[1]);
+  return b && year > b ? { years: [year - b - 1, year - b], exact: year - b - 0.5 } : null;
+}
 export function ageOn(born: string | null | undefined, date: string | null | undefined): { years: number; days: number; /** For sorting and charts. */ exact: number } | null {
   const [b, d] = [born, date].map((x) => /^(\d{4})-(\d{2})-(\d{2})/.exec(x ?? "")?.slice(1).map(Number));
   if (!b || !d) return null;

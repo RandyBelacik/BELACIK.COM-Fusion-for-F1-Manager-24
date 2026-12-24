@@ -3,6 +3,7 @@ import { EmptyState } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { PIT_STOP_STAGES } from "@/ingestion/canonical";
 import { driverName, fmtGap, humanize } from "@/lib/format";
+import { SAVE_TIP } from "@/lib/save-tip";
 import type { getRaceResults } from "@/services/data";
 import type { getRaceExtended } from "@/services/extended";
 import type { RaceRow } from "./race-summary";
@@ -18,7 +19,7 @@ export function QualifyingTable({ id, title, stages, qualifying, grid, shootout 
   const mine = stages.filter((s) => s.s.shootout === shootout);
   const gridOf = new Map(grid.map((r) => [r.driver.id, r.result.gridPosition]));
   if (!mine.length) {
-    if (!qualifying.length || shootout) return <Panel level="primary" title={title}><EmptyState title="No qualifying stored">The game keeps qualifying results of the current season only.</EmptyState></Panel>;
+    if (!qualifying.length || shootout) return <Panel level="primary" title={title}><EmptyState title="No qualifying stored">{SAVE_TIP}</EmptyState></Panel>;
     return (
       <StatTable
         id={`${id}-plain`}

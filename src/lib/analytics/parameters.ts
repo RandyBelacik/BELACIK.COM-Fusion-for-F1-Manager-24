@@ -455,3 +455,21 @@ export function rangeStatistics(values: (number | null)[]) {
   }
   return { ...base, sd, change, slope };
 }
+
+/**
+ * The channels of several seasons one after the other, with the rounds counted through. Each season keeps its own table, so a
+ * gap to the leader starts again with every season instead of growing over a career.
+ */
+export function joinChannels(sets: ChannelSet[]): ChannelSet {
+  const start = sets.map((_, i) => sets.slice(0, i).reduce((n, s) => n + s.rounds.length, 0));
+  const length = sets.reduce((n, s) => n + s.rounds.length, 0);
+  const channels = {} as ChannelSet["channels"];
+  for (const p of PARAMETERS) {
+    channels[p.id] = {};
+    sets.forEach((s, i) => Object.entries(s.channels[p.id]).forEach(([driver, values]) => {
+      const line = (channels[p.id][Number(driver)] ??= Array.from({ length }, () => null));
+      values.forEach((v, k) => (line[start[i] + k] = v));
+    }));
+  }
+  return { rounds: Array.from({ length }, (_, i) => i + 1), channels, events: sets.flatMap((s, i) => s.events.map((e) => ({ ...e, round: start[i] + s.rounds.indexOf(e.round) + 1 }))) };
+}

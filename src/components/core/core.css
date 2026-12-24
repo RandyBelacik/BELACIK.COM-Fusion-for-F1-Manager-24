@@ -27,7 +27,7 @@
   [data-family="before"] { --fam: var(--fam-before); }
 
   .core-stage {
-    --glass: color-mix(in oklab, var(--color-bg) 78%, transparent);
+    --glass: color-mix(in oklab, var(--color-bg) 66%, transparent);
     position: relative;
     margin: -1.25rem -1rem -2.5rem;
     height: calc(100dvh - 2.75rem);
@@ -48,12 +48,41 @@
   /* Formation switch */
   .core-top { position: absolute; inset: 0.75rem 0 auto; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; pointer-events: none; }
   .core-forms { display: flex; pointer-events: auto; border: 1px solid var(--color-line-strong); background: var(--glass); backdrop-filter: blur(6px); max-width: calc(100% - 1.5rem); overflow-x: auto; scrollbar-width: none; }
+  .core-formbar { display: flex; max-width: calc(100% - 1.5rem); pointer-events: auto; }
+  .core-formbar > .core-forms { max-width: none; min-width: 0; }
+  .core-formbar > button { display: inline-flex; flex: none; align-items: center; gap: 0.375rem; padding-inline: 0.6875rem; border: 1px solid var(--color-line-strong); border-left: 0; background: var(--glass); backdrop-filter: blur(6px); font-family: var(--font-mono); font-size: 11.5px; color: var(--color-fg); white-space: nowrap; }
+  .core-formbar > button:hover { background: var(--color-elevated); }
+
+  /* All shapes, drawn from the open career */
+  .shape-gallery { width: min(82rem, calc(100vw - 2rem)); max-height: calc(100dvh - 3rem); margin: auto; padding: 0; overflow: auto; border: 1px solid var(--color-line-strong); background: var(--color-bg); color: var(--color-fg); animation: rise 0.18s var(--ease-move) both; }
+  .shape-gallery::backdrop { background: color-mix(in oklab, var(--color-bg) 62%, transparent); }
+  .shape-gallery > header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 1rem; padding: 0.625rem 0.75rem 0.625rem 1rem; border-bottom: 1px solid var(--color-line); background: var(--color-bg); }
+  .shape-gallery h2 { font-weight: 800; font-stretch: 118%; }
+  .shape-gallery > header p { flex: 1; font-size: 12px; line-height: 1.35; color: var(--color-fg-3); }
+  .shape-gallery > header button { display: grid; width: 2rem; height: 2rem; place-items: center; }
+  .shape-gallery > header button:hover { background: var(--color-elevated); }
+  .shape-gallery > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); overflow: hidden; }
+  .shape-gallery li { display: grid; margin: 0 -1px -1px 0; border: 0 solid var(--color-line); border-width: 0 1px 1px 0; }
+  .shape-gallery li button { display: grid; grid-template-rows: auto auto 1fr; gap: 0.25rem; padding: 0.5rem 0.75rem 0.75rem; text-align: left; }
+  .shape-gallery li button:hover { background: var(--color-elevated); }
+  .shape-gallery canvas { width: 100%; opacity: 0.86; transition: opacity 0.15s; }
+  .shape-gallery li button:hover canvas, .shape-gallery li button[aria-pressed="true"] canvas { opacity: 1; }
+  .shape-gallery b { display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono); font-size: 12px; }
+  .shape-gallery li button[aria-pressed="true"] { box-shadow: inset 0 2px 0 var(--color-accent); }
+  .shape-gallery li button[aria-pressed="true"] b { color: var(--color-accent); }
+  .shape-gallery kbd { min-width: 1.125rem; border: 1px solid var(--color-line); text-align: center; font-size: 10.5px; font-weight: 500; color: var(--color-fg-3); }
+  .shape-gallery span { font-size: 11.5px; line-height: 1.4; color: var(--color-fg-3); }
   .core-forms > button { position: relative; padding: 0.4375rem 0.6875rem; font-family: var(--font-mono); font-size: 11.5px; color: var(--color-fg-2); white-space: nowrap; transition: color 0.12s, background-color 0.12s; }
   .core-forms > button + button { border-left: 1px solid var(--color-line); }
   .core-forms > button:hover { color: var(--color-fg); background: var(--color-elevated); }
   .core-forms > button[aria-pressed="true"] { background: var(--color-plate); color: var(--color-plate-ink); font-weight: 700; }
   .core-reads { max-width: 34rem; margin-inline: 0.75rem; padding: 0.25rem 0.75rem; background: var(--glass); text-align: center; font-size: 11.5px; line-height: 1rem; color: var(--color-fg-3); text-wrap: balance; }
 
+  /* What a shape reads as is said when it comes up, then the picture has the room; the tab says it again. */
+  .core-reads.is-passing { animation: reads-pass 11s linear both; }
+  @media (prefers-reduced-motion: reduce) { .core-reads.is-passing { animation: none !important; } }
+  [data-motion="off"] .core-reads.is-passing { animation: none !important; }
+  @keyframes reads-pass { 0% { opacity: 0; } 6%, 88% { opacity: 1; } 100% { opacity: 0; } }
   .core-axes { display: flex; pointer-events: auto; border: 1px solid var(--color-line-strong); background: var(--glass); backdrop-filter: blur(6px); max-width: calc(100% - 1.5rem); }
   .core-axes label { display: flex; min-width: 0; align-items: center; gap: 0.25rem; padding: 0.25rem 0.25rem 0.25rem 0.625rem; font-family: var(--font-mono); font-size: 11.5px; color: var(--color-fg-3); }
   .core-axes label + label { border-left: 1px solid var(--color-line); }
@@ -80,7 +109,7 @@
   .core-styles > button[aria-pressed="true"] { background: var(--color-plate); color: var(--color-plate-ink); font-weight: 700; }
 
   /* Panels */
-  .core-side { position: absolute; z-index: 3; display: flex; flex-direction: column; background: var(--glass); backdrop-filter: blur(10px); border: 1px solid var(--color-line); }
+  .core-side { position: absolute; z-index: 3; display: flex; flex-direction: column; background: var(--glass); backdrop-filter: blur(18px) saturate(1.25); border: 1px solid var(--color-line); }
   .core-side > header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 2.125rem; padding: 0 0.75rem; border-bottom: 1px solid var(--color-line); font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: var(--color-fg); }
   .core-side > header > span:first-child::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 0.5rem; background: var(--color-accent); }
   .core-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.75rem; }
@@ -202,6 +231,10 @@
   .core-status { display: flex; align-items: center; gap: 0.75rem; min-height: 1.75rem; font-family: var(--font-mono); font-size: 11px; color: var(--color-fg-2); background: color-mix(in oklab, var(--color-bg) 68%, transparent); }
   .core-legend { display: flex; gap: 1rem; }
   @media (width < 64rem) { .core-legend { display: none; } }
+  .core-cars { gap: 0 !important; }
+  .core-cars > button { width: 1.125rem; height: 1.5rem; border-block: 0.5rem solid transparent; background-clip: padding-box; transition: border-width 0.15s var(--ease-move); }
+  .core-cars > button:hover, .core-cars > button:focus-visible { border-block-width: 0.25rem; }
+  .core-cars > span { margin-left: 0.625rem; color: var(--color-fg-3); }
   .core-legend > span { display: inline-flex; align-items: center; gap: 0.375rem; }
   .core-legend i { width: 7px; height: 7px; }
   /* Over the Core the search stands at the side, so that its hits can be seen lighting up. */
@@ -283,10 +316,14 @@
   .core-pins[aria-pressed="true"] > b { color: inherit; }
 
   /* Championship beside the replay */
+  .core-live { --line: 1.625rem; }
+  .core-live.is-brief { --line: 1.3125rem; font-size: 12px; }
+  .is-brief .core-row { min-height: 1.25rem; padding-block: 0; }
   .core-race { position: relative; margin-top: 0.625rem; }
+  .core-gain { flex: none; font-family: var(--font-mono); font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--color-fg-3); }
   .core-race > li { position: absolute; inset: 0 0 auto; transition: translate 0.45s var(--ease-move); }
   .core-race .core-bar { height: 2px; }
-  .core-float { display: none; pointer-events: none; position: absolute; z-index: 2; left: 0.75rem; top: 6.5rem; width: 15rem; padding: 0.625rem 0.75rem; background: var(--glass); }
+  .core-float { display: none; max-height: calc(100% - 15rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; position: absolute; z-index: 2; left: 0.75rem; top: 6.5rem; width: 15rem; padding: 0.625rem 0.75rem; background: var(--glass); }
   .is-bare .core-float { display: block; top: 0.75rem; }
   @media (width < 64rem) { .core-stage:not([data-sheet]) .core-float { display: block; } .is-bare .core-float { top: 6.5rem; } }
   .core-tell { display: flex; align-items: center; gap: 0.5rem; padding-inline: 0.75rem; font-size: 11.5px; }
@@ -305,6 +342,25 @@
   .core-scene { max-width: 44rem; animation: rise 0.6s var(--ease-move) both; text-shadow: 0 0 14px var(--color-bg), 0 0 3px var(--color-bg); }
   .core-scene h2 { margin-top: 0.375rem; font-size: clamp(1.75rem, 1.1rem + 2.6vw, 3.25rem); line-height: 1.02; font-weight: 800; font-stretch: 118%; letter-spacing: -0.015em; color: var(--color-fg); text-wrap: balance; }
   .core-scene-figure { margin-top: 0.5rem; font-size: clamp(2.25rem, 1.2rem + 4vw, 4.5rem); line-height: 1; font-weight: 800; font-stretch: 122%; font-variant-numeric: tabular-nums; color: var(--color-accent); }
+  .core-duel { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.5rem; margin-top: 0.875rem; --side-a: var(--fam-track); --side-b: var(--color-second); }
+  .core-duel ul { display: grid; gap: 1px; min-width: min(100%, 27rem); }
+  .core-duel li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.5rem 0.875rem 0.5rem 0.75rem; border-left: 3px solid var(--side-a); background: var(--glass); text-shadow: none; }
+  .core-duel li[data-side="b"] { border-left-color: var(--side-b); }
+  .core-duel-place { font-family: var(--font-mono); font-size: 1rem; font-weight: 700; color: var(--color-fg); }
+  .core-duel-who, .core-duel-points { display: grid; font-size: 0.75rem; line-height: 1.35; color: var(--color-fg-3); }
+  .core-duel-who > b { overflow: hidden; font-size: 1rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; color: var(--color-fg); }
+  .core-duel-points { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .core-duel-points > b { font-size: 1.625rem; line-height: 1.05; font-weight: 700; color: var(--side-a); }
+  .core-duel li[data-side="b"] .core-duel-points > b { color: var(--side-b); }
+  .core-duel svg { width: 20rem; max-width: 100%; height: auto; overflow: visible; }
+  .core-duel path { fill: none; stroke: var(--side-a); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .core-duel path[data-side="b"] { stroke: var(--side-b); }
+  .core-duel path.core-duel-axis { stroke: var(--color-line-strong); stroke-width: 1; }
+  .core-near { display: inline-flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.5rem; padding-inline: 0.5rem; border: 1px solid var(--color-line-strong); color: var(--color-fg-2); white-space: nowrap; }
+  .core-near[hidden] { display: none; }
+  .core-near > i { width: 7px; height: 7px; border: 1px solid var(--color-accent); border-radius: 50%; }
+  .core-near > b { overflow: hidden; max-width: 14rem; font-weight: 600; text-overflow: ellipsis; color: var(--color-fg); }
+  .core-near:hover { background: var(--color-elevated); }
   .core-scene-text { margin-top: 0.625rem; max-width: 34rem; font-size: 0.9375rem; line-height: 1.4; color: var(--color-fg-2); }
   .core-show-bar { display: flex; align-items: center; gap: 1px; margin-top: 1.25rem; pointer-events: auto; }
   .core-show-bar .core-play { height: 2.25rem; }
@@ -328,6 +384,7 @@
   /* Findings on the other pages */
   .core-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin-top: 1rem; border: 1px solid var(--color-line); background: var(--color-line); }
   .core-strip-item { display: flex; flex-direction: column; min-height: 6.25rem; padding: 0.625rem 0.75rem; background: var(--color-panel); font-size: 12px; line-height: 1.0625rem; color: var(--color-fg-2); transition: background-color 0.12s; }
+  span.core-strip-item { background: linear-gradient(100deg, transparent 35%, color-mix(in oklab, var(--color-accent) 9%, transparent) 50%, transparent 65%) 0 0 / 300% 100% var(--color-panel); animation: sweep 1.8s linear infinite; }
   .core-strip-item > b { margin-block: 0.25rem 0.1875rem; font-size: 1.25rem; line-height: 1.5rem; font-weight: 800; font-stretch: 116%; font-variant-numeric: tabular-nums; color: var(--color-accent); }
   a.core-strip-item:hover { background: var(--color-elevated); color: var(--color-fg); }
   a.core-strip-item svg { color: var(--color-fg-3); }
@@ -343,11 +400,16 @@
   .import-core[data-over] canvas { opacity: 0.35; }
   .import-says { position: absolute; left: 1rem; top: 0.875rem; display: grid; max-width: 17rem; color: var(--color-fg-2); }
   .import-says > b { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 12.5px; color: var(--color-accent); }
-  .import-says.is-live { width: 15rem; }
+  /* The whole table stands beside the growing career, so the stage makes room for it. */
+  .import-core { transition: height 0.45s var(--ease-move); }
+  .import-core:has(.is-live) { height: clamp(30rem, 64vh, 40rem); }
+  .import-says.is-live { width: 16rem; max-height: calc(100% - 1.5rem); overflow-y: auto; scrollbar-width: thin; }
+  .is-live .core-live { --line: 1.1875rem; }
+  .is-live .core-row { min-height: 1.125rem; }
   .import-end { position: absolute; right: 1rem; bottom: 0.875rem; display: grid; justify-items: end; gap: 0.25rem; color: var(--color-fg-2); }
   .import-enter { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; padding: 0.5rem 0.875rem; background: var(--color-plate); color: var(--color-plate-ink); font-size: 14px; font-weight: 700; }
   .import-enter:hover { background: var(--color-fg); color: var(--color-bg); }
-  @media (width < 40rem) { .import-core { height: 26rem; } .import-says.is-live { width: 11.5rem; } }
+  @media (width < 40rem) { .import-core { height: 26rem; } .import-core:has(.is-live) { height: 37rem; } .import-says.is-live { width: 12.5rem; } }
 
   /* The opening of the public site. */
   .hero-core { position: relative; min-height: min(calc(100dvh - 3.5rem), 56rem); overflow: hidden; }
@@ -363,7 +425,10 @@
 
   /* Start */
   .core-boot { font-family: var(--font-mono); font-size: 11.5px; color: var(--color-fg-3); }
-  .core-boot-ring { display: block; width: 5rem; height: 5rem; margin: 0 auto 1.25rem; border-radius: 50%; border: 1px solid var(--color-line-strong); border-top-color: var(--color-accent); border-right-color: var(--color-accent); animation: spin 1.1s linear infinite; }
+  .wait-ring { overflow: visible; }
+  .wait-ring ellipse { fill: none; stroke: var(--color-accent); stroke-width: 0.9; stroke-dasharray: 26 74; opacity: 0.75; animation: wait-run 2.6s linear infinite; }
+  .wait-ring ellipse:nth-child(3n) { stroke: var(--fam-people); }
+  @keyframes wait-run { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
   .core-boot li[data-state="now"] { color: var(--color-fg); }
   .core-boot li[data-state="done"] { color: var(--color-accent); }
 }

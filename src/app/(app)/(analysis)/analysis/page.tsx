@@ -3,7 +3,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
-import { buildChannels } from "@/lib/analytics";
+import { buildChannels, joinChannels } from "@/lib/analytics";
+import { careerView } from "@/lib/context";
 import { driverCode, driverName } from "@/lib/format";
 import { resolveSeason } from "@/services/data";
 import { seasonCoverage } from "@/services/extended";
@@ -23,7 +24,7 @@ export default function AnalysisPage(props: PageProps<"/analysis">) {
 async function Analysis({ searchParams }: { searchParams: PageProps<"/analysis">["searchParams"] }) {
   await connection();
   const sp = await searchParams;
-  const { season } = await resolveSeason(sp.season);
+  const { season, whole, run } = await resolveSeason(sp.season, "/analysis");
   if (!season) {
     return (
       <>
@@ -33,14 +34,18 @@ async function Analysis({ searchParams }: { searchParams: PageProps<"/analysis">
     );
   }
 
-  const [ov, coverage] = await Promise.all([seasonOverview(season), seasonCoverage(season.id)]);
-  const set = buildChannels(ov.results, ov.qualifying, ov.stages);
+  // Over a career each season is worked out by itself and the seasons follow one another.
+  const [ov, coverage, seasons] = await Promise.all([seasonOverview(season, whole), whole ? null : seasonCoverage(season.id), whole ? Promise.all(run.map((s) => seasonOverview(s))) : []]);
+  const set = whole ? joinChannels(seasons.map((s) => buildChannels(s.results, s.qualifying, s.stages))) : buildChannels(ov.results, ov.qualifying, ov.stages);
+  const stops = whole ? seasons.flatMap((s, i) => [...new Set(s.results.filter((r) => r.session === "race").map((r) => r.round))].sort((a, b) => a - b).map((round) => ({ tick: `${String(run[i].year).slice(2)} R${round}`, name: `${run[i].year} ${s.raceList.find((r) => r.race.round === round)?.race.name ?? `round ${round}`}` }))) : null;
   const names = new Map(ov.raceList.map(({ race }) => [race.round, race.name]));
+  const span = whole ? `${run[0].year} to ${run.at(-1)!.year}` : String(season.year);
   const data: WorkspaceData = {
-    seasonId: season.id,
-    year: season.year,
+    view: whole ? careerView(season.sourceId, true) : String(season.id),
+    span,
     rounds: set.rounds,
-    roundNames: set.rounds.map((r) => names.get(r) ?? `Round ${r}`),
+    roundNames: stops?.map((s) => s.name) ?? set.rounds.map((r) => names.get(r) ?? `Round ${r}`),
+    ticks: stops?.map((s) => s.tick) ?? set.rounds.map((r) => `R${r}`),
     drivers: ov.driverTable.map((d) => ({
       id: d.key,
       code: driverCode(d.driver),
@@ -58,9 +63,9 @@ async function Analysis({ searchParams }: { searchParams: PageProps<"/analysis">
 
   return (
     <>
-      <PageHeader title={`${season.year} analysis`} description="Up to five drivers and four measures over the season, on one cursor and one range." />
+      <PageHeader title={whole ? "Analysis of the career" : `${season.year} analysis`} description={`Up to five drivers and four measures over ${whole ? "every season, each with its own table" : "the season"}, on one cursor and one range.`} />
       {set.rounds.length ? (
-        <AnalysisWorkspace key={season.id} data={data} />
+        <AnalysisWorkspace key={data.view} data={data} />
       ) : (
         <EmptyState title="No completed rounds">Measures appear after the first race of the season.</EmptyState>
       )}

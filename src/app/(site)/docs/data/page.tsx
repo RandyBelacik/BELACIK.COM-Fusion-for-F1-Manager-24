@@ -54,6 +54,7 @@ export default function DataReferencePage() {
         <p>
           What the game drops stays in Fusion once it was imported. The file can also hold backups of earlier dates of the same career; each becomes a state of its own.
         </p>
+        <p>For the best history, make a separate save after the last race of every season, before the game moves on, and import all of them with “Add to its career”. Every season then keeps its qualifying, practice, pit stops and power units, and the views over a whole career have all of it.</p>
       </DocSection>
       <DocSection title="What is read">
         <p>

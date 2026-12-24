@@ -13,7 +13,7 @@ import { getCurrentWorkspace } from "@/lib/workspace";
 import type { StoredProfile } from "@/ingestion/registry/coverage";
 import { circuits, dataSources, drivers, importProfiles, imports, qualifyingResults, qualifyingStages, raceResults, races, seasons, type SeasonRulesJson, sourceSnapshots, teams } from "@/db/schema";
 import type { QualifyingFact, ResultFact, StageFact } from "@/lib/analytics";
-import { CONTEXT_COOKIE, parseSeasonId } from "@/lib/context";
+import { careerView, OLD_COOKIE, parseSeasonId, parseView, usualOf, VIEW_COOKIE } from "@/lib/context";
 
 /** Database handle plus subqueries for "sources/seasons/races of the current workspace". */
 export async function scoped() {
@@ -93,13 +93,32 @@ export function pickDefaultSeason(list: SeasonSummary[]): SeasonSummary | undefi
   return [...list].sort((a, b) => (b.lastImportId ?? 0) - (a.lastImportId ?? 0) || Number(b.completedRaces > 0) - Number(a.completedRaces > 0) || b.year - a.year)[0];
 }
 
-/** Season a page works in: its `?season=`, else the remembered context (lib/context.ts), else the newest. */
-export async function resolveSeason(requested?: string | string[]): Promise<{ season?: SeasonSummary; all: SeasonSummary[] }> {
+export type InView = {
+  /** The season chosen, or the newest with a race of the career in view. */
+  season?: SeasonSummary;
+  /** The page shows the entire career: it is asked for or usual there, and there is more than one season with a race. */
+  whole: boolean;
+  /** Seasons of the career with a finished race, oldest first. */
+  run: SeasonSummary[];
+  /** The choice as the value of `?season=`, for links that keep it. */
+  view: string;
+  all: SeasonSummary[];
+};
+/** What the page at a path works in: its `?season=`, else the remembered choice (lib/context.ts), else the newest career. */
+export async function resolveSeason(requested?: string | string[], path = ""): Promise<InView> {
   const all = await listSeasons();
-  const find = (id: number | null) => (id == null ? undefined : all.find((s) => s.id === id));
-  const remembered = parseSeasonId((await cookies()).get(CONTEXT_COOKIE)?.value);
-  const season = find(parseSeasonId(requested)) ?? find(remembered) ?? pickDefaultSeason(all);
-  return { season, all };
+  const jar = await cookies();
+  const read = (v?: string | string[]): { season: SeasonSummary; view: string; whole: boolean } | null => {
+    const { season, career, every } = parseView(v);
+    const s = season != null ? all.find((x) => x.id === season) : career != null ? pickDefaultSeason(all.filter((x) => x.sourceId === career)) : undefined;
+    return s ? { season: s, view: season != null ? String(season) : careerView(s.sourceId, every), whole: season == null && (every || usualOf(path) === "all") } : null;
+  };
+  const old = all.find((s) => s.id === parseSeasonId(jar.get(OLD_COOKIE)?.value))?.sourceId;
+  const newest = pickDefaultSeason(all);
+  const got = read(requested) ?? read(jar.get(VIEW_COOKIE)?.value) ?? (old != null ? read(careerView(old)) : null) ?? (newest ? read(careerView(newest.sourceId)) : null);
+  if (!got) return { whole: false, run: [], view: "", all };
+  const run = all.filter((s) => s.sourceId === got.season.sourceId && s.completedRaces > 0).sort((a, b) => a.year - b.year);
+  return { season: got.season, whole: got.whole && run.length > 1, run, view: got.view, all };
 }
 
 const factSelect = {

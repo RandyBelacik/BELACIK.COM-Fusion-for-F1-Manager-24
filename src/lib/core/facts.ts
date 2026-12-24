@@ -97,9 +97,12 @@ export function championshipOn(c: Core, day: number) {
   };
 }
 
-/** A season is decided for a list of its races only when every one of them has a result. */
-export function finished(c: Core, season: number) {
-  const races = c.below[season].filter((n) => c.nodes[n].k === "race");
-  const run = new Set(results(c).filter((r) => r.seasonId === season && r.session === "race").map((r) => r.raceId));
-  return races.length > 0 && races.every((r) => run.has(r));
+/** A season is over when every one of its races has a result, and on an earlier day only if the last of them had been run by then. */
+export function finished(c: Core, season: number, until = Infinity) {
+  const end = once(c, `end of season ${season}`, () => {
+    const races = c.below[season].filter((n) => c.nodes[n].k === "race");
+    const run = new Map(results(c).filter((r) => r.seasonId === season && r.session === "race").map((r) => [r.raceId, r.day]));
+    return races.length > 0 && races.every((r) => run.has(r)) ? Math.max(...run.values()) : null;
+  });
+  return end != null && end <= until;
 }

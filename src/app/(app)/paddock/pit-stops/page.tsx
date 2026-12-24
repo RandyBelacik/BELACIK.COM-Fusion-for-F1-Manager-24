@@ -11,8 +11,9 @@ import { PIT_STOP_STAGES } from "@/ingestion/canonical";
 import { pitStopSummary, quantile } from "@/lib/analytics";
 import { heatOf, teamColor } from "@/lib/color";
 import { fmtDate, fmtSeconds, humanize } from "@/lib/format";
+import { SAVE_TIP } from "@/lib/save-tip";
 import { listDriversOfSource, listTeamsOfSource } from "@/services/data";
-import { listPitCrewAttributes, listSeasonPitStops, listStageAverages } from "@/services/extended";
+import { listPitCrewAttributes, listSeasonPitStops, listStageAverages, seasonsWithStops } from "@/services/extended";
 import { shortNames } from "@/services/views";
 import { loadPaddock } from "../shared";
 
@@ -40,12 +41,17 @@ export default function PitStopsPage(props: PageProps<"/paddock/pit-stops">) {
 
 async function PitStops({ searchParams }: { searchParams: PageProps<"/paddock/pit-stops">["searchParams"] }) {
   await connection();
-  const r = await loadPaddock("Pit crews", (await searchParams).season);
+  const sp = await searchParams;
+  const r = await loadPaddock("Pit crews", sp.season);
   if ("page" in r) return r.page;
   const { season, snapshot } = r.ctx;
+  const stored = await seasonsWithStops(season.sourceId);
+  // Only several seasons of stops make a career; a single save holds one.
+  const whole = r.ctx.whole && stored.length > 1;
+  const of = whole ? stored : season.id;
   const [{ stops, awards }, stageRows, teams, drivers, ratings] = await Promise.all([
-    listSeasonPitStops(season.id),
-    listStageAverages(season.id),
+    listSeasonPitStops(of),
+    listStageAverages(of),
     listTeamsOfSource(season.sourceId),
     listDriversOfSource(season.sourceId),
     // The game keeps the attributes of the save date only.
@@ -60,10 +66,10 @@ async function PitStops({ searchParams }: { searchParams: PageProps<"/paddock/pi
     <PageHeader
       title={
         <>
-          {season.year} pit crews <FixtureBadge kind={season.sourceKind} />
+          {whole ? "Pit crews of the career" : `${season.year} pit crews`} <FixtureBadge kind={season.sourceKind} />
         </>
       }
-      description={stops.length ? `${stops.length} pit stops in ${races} races, ${incidents} with an incident` : undefined}
+      description={stops.length ? `${stops.length} pit stops in ${races} races, ${incidents} with an incident${whole ? `, ${stored.length} seasons` : ""}` : undefined}
     />
   );
   if (!stops.length) {
@@ -71,7 +77,7 @@ async function PitStops({ searchParams }: { searchParams: PageProps<"/paddock/pi
       <>
         {header}
         <EmptyState title={`No pit stops stored for ${season.year}`} action={<ButtonLink href="/seasons">Choose another season</ButtonLink>}>
-          The game keeps pit stops of the current season only.
+          The game keeps pit stops of the current season only. {SAVE_TIP}
         </EmptyState>
       </>
     );

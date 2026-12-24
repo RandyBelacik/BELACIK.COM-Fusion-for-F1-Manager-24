@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import type { Core } from "@/lib/core/model";
 
 export type LogRow = { label: string; sub?: string; value?: string; node?: number; /** A line to run. */ line?: string };
-export type Log = { id: number; line: string; /** What the line did, in a sentence. */ say?: string; text?: string; rows?: LogRow[]; bad?: boolean; tries?: string[] };
+export type Log = { id: number; line: string; /** What the line did, in a sentence. */ say?: string; text?: string; rows?: LogRow[]; bad?: boolean; tries?: string[]; /** Nothing but the terminal shows it, so it is said as well. */ silent?: boolean };
 
 /** What was typed and what came of it. Names open their file, lines run again. */
 export function Terminal({ core, log, run, open, point, close, tall, setTall }: { core: Core; log: Log[]; run: (line: string) => void; open: (i: number) => void; point: (i: number | null) => void; close: () => void; tall: number; setTall: (n: number) => void }) {

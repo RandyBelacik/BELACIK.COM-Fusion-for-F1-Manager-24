@@ -9,10 +9,10 @@ import { MetricMatrix, type MetricDef } from "@/components/tables/metric-matrix"
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
-import { Tabs } from "@/components/ui/tabs";
 import {
   bandGains,
   computeDriverStats,
+  countThrough,
   driverStandings,
   finishDistribution,
   gridAdjustedGain,
@@ -90,6 +90,9 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
   const rate = ids.map((id) => scoringRate(id, results));
   const spread = ids.map((id) => finishDistribution(id, results));
   const bands = bandGains(results);
+  // The game keeps qualifying for a few weekends only, so its rows say how many of the races they rest on.
+  const weekends = new Set(results.map((r) => r.raceId)).size;
+  const timed = new Set(qualifying.map((q) => q.raceId)).size;
   const metrics: MetricDef[] = [
     { group: "Results", label: "Points", values: stats.map((s) => s.points), format: fmtPoints, better: "high", hint: "Race and sprint points" },
     { label: "Starts", values: stats.map((s) => s.starts), format: int },
@@ -99,36 +102,26 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
     { label: "Starts in the points", values: rate.map((r) => r.pointsFinishRate), format: (v) => fmtPercent(v, 0), better: "high" },
     { label: "Average finish", values: stats.map((s) => s.avgFinish), format: dec1, better: "low", hint: "Classified finishes only" },
     { label: "Middle half of finishes", values: spread.map((d) => d?.iqr ?? null), format: (v) => (v == null ? "—" : `${fmtNumber(v, 1)} places`), better: "low", hint: "Interquartile range of classified finishes: smaller is more consistent" },
-    { group: "Qualifying", label: "Pole positions", values: stats.map((s) => s.poles), format: int, better: "high", hint: "Unknown when the save no longer holds a qualifying session the driver took part in" },
-    { label: "Average grid", values: stats.map((s) => s.avgGrid), format: dec1, better: "low" },
+    { group: timed < weekends ? `Qualifying, stored for ${timed} of ${weekends} weekends` : "Qualifying", label: "Pole positions", values: stats.map((s) => s.poles), format: int, better: "high", hint: "Unknown when the save no longer holds a qualifying session the driver took part in" },
     { label: "Median gap to pole", values: ids.map((id) => medianGap(poleGaps(id, qualifying))), format: pct2, better: "low", hint: "Sessions with stored laps" },
     ...(sprints.length ? [{ label: "Average place in sprint qualifying", values: ids.map((id) => mean(sprints.filter((q) => q.driverId === id).map((q) => q.position))), format: dec1, better: "low" as const, hint: "Place in the last stage a driver took part in" }] : []),
-    { group: "Race", label: "Median race pace to the winner", values: ids.map((id) => medianOf(raceGaps(id, results))), format: pct2, better: "low", hint: "Average lap over the whole race, stops and safety cars included" },
+    { group: "Race", label: "Average grid", values: stats.map((s) => s.avgGrid), format: dec1, better: "low", hint: "Place on the starting grid of every race" },
+    { label: "Median race pace to the winner", values: ids.map((id) => medianOf(raceGaps(id, results))), format: pct2, better: "low", hint: "Average lap over the whole race, stops and safety cars included" },
     { label: "Places gained for the grid slot", values: ids.map((id) => gridAdjustedGain(id, results, bands)?.value ?? null), format: (v) => fmtSigned(v, 1), better: "high", hint: "Per race, compared with drivers who started from the same part of the grid" },
     { label: "Sponsor targets met", values: ids.map((id) => sponsorTargets(id, results)?.rate.rate ?? null), format: (v) => fmtPercent(v, 0), better: "high", hint: "Races in which the finish the sponsor asked for was reached, by the game's own count; from five races on" },
     { label: "Retirements", values: stats.map((s) => s.dnfs), format: int, better: "low" },
   ];
 
   const pairs = ids.flatMap((a, i) => ids.slice(i + 1).map((b) => ({ a, b, h: headToHead(a, b, results, qualifying), gap: medianGap(teammateGaps(a, b, stages)) })));
-  const prog = whole ? null : pointsProgression(results, (r) => r.driverId);
+  // Over a career the rounds are counted through.
+  const through = whole ? countThrough(results, new Map(seasons.map((x) => [x.id, x.year]))) : null;
+  const prog = pointsProgression(through?.results ?? results, (r) => r.driverId);
   const cars = Math.max(20, ...results.map((r) => r.finishPosition ?? 0));
-  const scope = (all: boolean) => `/compare/drivers?season=${season.id}${all ? "&scope=all" : ""}&ids=${ids.join(",")}`;
 
   return (
     <>
       <PageHeader title="Compare drivers" description={whole ? `${season.sourceName}, ${seasons.length} seasons` : `${season.year} season`} />
-      {seasons.length > 1 && (
-        <Tabs
-          label="Scope"
-          current={whole ? "all" : "season"}
-          items={[
-            { id: "season", label: `${season.year} season` },
-            { id: "all", label: "Whole career" },
-          ]}
-          href={(t) => scope(t === "all")}
-        />
-      )}
-      <div className="mt-4 space-y-6">
+      <div className="space-y-6">
         <EntityPicker options={options} selected={ids} noun="driver" />
         {!selected.length ? (
           <EmptyState title="Choose drivers to compare">Up to five drivers of this career.</EmptyState>
@@ -163,7 +156,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
                             ) : (
                               <p className="text-xs text-fg-3">No race together in this scope.</p>
                             )}
-                            {h.sharedQualifying > 0 && <VersusBar label="Qualifying" a={h.qualifyingAhead[0]} b={h.qualifyingAhead[1]} note={gap == null ? undefined : fmtMargin(gap, "%")} />}
+                            {h.sharedQualifying > 0 && <VersusBar label={h.sharedQualifying < h.sharedRaces ? `Qualifying (${h.sharedQualifying})` : "Qualifying"} a={h.qualifyingAhead[0]} b={h.qualifyingAhead[1]} note={gap == null ? undefined : fmtMargin(gap, "%")} />}
                           </div>
                         );
                       })}
@@ -187,35 +180,36 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
                     />
                   </Panel>
                 )}
+                {whole && (
+                  <Panel title="Points by season" flush>
+                    <MetricMatrix
+                      entrants={entrants}
+                      label="Season"
+                      metrics={seasons.map((s) => ({
+                        label: String(s.year),
+                        format: fmtPoints,
+                        better: "high" as const,
+                        values: ids.map((id) => {
+                          const mine = results.filter((r) => r.seasonId === s.id && r.driverId === id);
+                          return mine.length ? mine.reduce((a, r) => a + r.points, 0) : null;
+                        }),
+                      }))}
+                    />
+                  </Panel>
+                )}
               </div>
             </div>
-            {prog && prog.rounds.length > 1 && (
-              <Panel title="Points, round by round" source="Race and sprint points. Grey lines are the other drivers." flush>
+            {prog.rounds.length > 1 && (
+              <Panel title={whole ? "Points over the career" : "Points, round by round"} source="Race and sprint points. Grey lines are the other drivers." flush>
                 <RoundChart
                   id="compare-drivers"
                   title={`Points after each round, ${entrants.map((e) => e.name).join(", ")}`}
                   mode="points"
                   height={340}
                   rounds={prog.rounds}
+                  stops={through?.stops}
                   ariaLabel={`Points of ${entrants.map((e) => e.name).join(", ")} after each round`}
                   series={prog.series.map((s) => ({ id: `driver-${s.key}`, name: short.get(s.key)!, values: s.cumulative, color: colors[ids.indexOf(s.key)] }))}
-                />
-              </Panel>
-            )}
-            {whole && (
-              <Panel title="Points by season" flush>
-                <MetricMatrix
-                  entrants={entrants}
-                  label="Season"
-                  metrics={seasons.map((s) => ({
-                    label: String(s.year),
-                    format: fmtPoints,
-                    better: "high" as const,
-                    values: ids.map((id) => {
-                      const mine = results.filter((r) => r.seasonId === s.id && r.driverId === id);
-                      return mine.length ? mine.reduce((a, r) => a + r.points, 0) : null;
-                    }),
-                  }))}
                 />
               </Panel>
             )}

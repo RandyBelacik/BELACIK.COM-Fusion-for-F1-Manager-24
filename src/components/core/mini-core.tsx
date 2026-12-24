@@ -24,7 +24,7 @@ export function MiniCore({ core, lit, second, className = "versus-core" }: { cor
       const hex = /^#([0-9a-f]{6})$/i.exec(bg)?.[1];
       const r = createRenderer(c, layout, races.current.second ? "collider" : "reactor", { light, bg: hex ? [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number] : light ? [1, 1, 1] : [0, 0, 0] }, { frame: () => {} });
       if (!r) return;
-      const p = paint(core, layout, "family", light);
+      const p = paint(core, layout, "team", light);
       // Lines are one pixel of the screen wide, so they are thinner and darker on a fine one.
       const fine = Math.min(2, Math.max(1, devicePixelRatio));
       // At this size the glow of the large picture would run together into one light.

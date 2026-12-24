@@ -9,6 +9,7 @@ import { formText, formTone, type FormResult } from "@/components/layout/profile
 import { EntityLink, PositionCell } from "@/components/ui/misc";
 import { MovementCell } from "@/components/ui/movement";
 import { resolveSeriesColors } from "@/lib/color";
+import type { Stop } from "@/lib/analytics";
 import { fmtPoints } from "@/lib/format";
 
 export type LinkedRow = {
@@ -46,9 +47,8 @@ const MODES: { id: RoundMode; label: string }[] = [
  * Standings linked to the championship chart. Ticked rows are coloured lines, everyone else is grey; the row under
  * the pointer lights up in the chart. The table is the legend, so the chart needs none.
  */
-export function LinkedStandings({ rows, rounds, kind, title, limit }: { rows: LinkedRow[]; rounds: number[]; kind: "driver" | "constructor"; /** Heads exported pictures. */ title: string; limit?: number }) {
-  const [mode, setMode] = useState<RoundMode>("gap");
-  const [all, setAll] = useState(false);
+export function LinkedStandings({ rows, rounds, kind, title, stops }: { rows: LinkedRow[]; /** Season and round of each entry, over several seasons. */ stops?: Stop[]; rounds: number[]; kind: "driver" | "constructor"; /** Heads exported pictures. */ title: string }) {
+  const [mode, setMode] = useState<RoundMode>(stops ? "points" : "gap");
   const [selected, setSelected] = useState<number[]>(() => {
     const top = rows.slice(0, 3).map((r) => r.key);
     const own = rows.filter((r) => r.own && !top.includes(r.key)).map((r) => r.key);
@@ -72,10 +72,9 @@ export function LinkedStandings({ rows, rounds, kind, title, limit }: { rows: Li
   }, [rows, rounds, selected, mode, kind]);
 
   const toggle = (key: number) => setSelected((s) => (s.includes(key) ? s.filter((k) => k !== key) : s.length >= MAX_LINES ? s : [...s, key]));
-  const shown = all || !limit ? rows : rows.filter((r) => r.position <= limit || r.own);
-  const height = Math.min(620, Math.max(300, shown.length * 28 - 8));
+  const height = Math.min(620, Math.max(300, rows.length * 28 - 8));
   const hovered = hover == null ? null : `${kind === "driver" ? "driver" : "team"}-${hover}`;
-  const what = mode === "position" ? "Championship position after each round" : mode === "gap" ? "Points behind the leader after each round" : "Points after each round";
+  const what = stops ? (mode === "position" ? "Order by points of the career after each race" : mode === "gap" ? "Points of the career behind the leader after each race" : "Points of the career after each race") : mode === "position" ? "Championship position after each round" : mode === "gap" ? "Points behind the leader after each round" : "Points after each round";
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-2">
@@ -88,6 +87,7 @@ export function LinkedStandings({ rows, rounds, kind, title, limit }: { rows: Li
             ariaLabel={`${what}, ${selected.length} of ${rows.length} ${kind}s highlighted`}
             rounds={rounds}
             series={series}
+            stops={stops}
             mode={mode}
             highlight={hovered}
             height={height}
@@ -114,14 +114,16 @@ export function LinkedStandings({ rows, rounds, kind, title, limit }: { rows: Li
                 <span className="sr-only">Highlight in the chart</span>
               </th>
               <th scope="col" className="r w-9">Pos</th>
-              <th scope="col" className="r w-9 px-1!" title="Change since the previous round">
-                +/−
-              </th>
+              {!stops && (
+                <th scope="col" className="r w-9 px-1!" title="Change since the previous round">
+                  +/−
+                </th>
+              )}
               <th scope="col">{kind === "driver" ? "Driver" : "Constructor"}</th>
               {kind === "driver" && <th scope="col" className="p3">Team</th>}
               {kind === "driver" && <th scope="col" className="p2">Last 5</th>}
               <th scope="col" className="r p2">Wins</th>
-              <th scope="col" className="r p3" title="Main races, all drivers of the team">
+              <th scope="col" className="r p3" title={kind === "driver" ? "Main races" : "Main races, all drivers of the team"}>
                 Podiums
               </th>
               <th scope="col" className="r">Gap</th>
@@ -129,7 +131,7 @@ export function LinkedStandings({ rows, rounds, kind, title, limit }: { rows: Li
             </tr>
           </thead>
           <tbody>
-            {shown.map((r) => {
+            {rows.map((r) => {
               const on = selected.includes(r.key);
               return (
                 <tr key={r.key} onMouseEnter={() => setHover(r.key)} onMouseLeave={() => setHover(null)} className={clsx("row-link", r.alive === false && "text-fg-2")}>
@@ -151,9 +153,11 @@ export function LinkedStandings({ rows, rounds, kind, title, limit }: { rows: Li
                   <td className="r">
                     <PositionCell position={r.position} />
                   </td>
-                  <td className="r px-1!">
-                    <MovementCell value={r.movement} />
-                  </td>
+                  {!stops && (
+                    <td className="r px-1!">
+                      <MovementCell value={r.movement} />
+                    </td>
+                  )}
                   <td>
                     <EntityLink href={r.href} color={r.color} sub={r.note} className="row-main font-medium">
                       {r.name}
@@ -180,11 +184,6 @@ export function LinkedStandings({ rows, rounds, kind, title, limit }: { rows: Li
             })}
           </tbody>
         </table>
-        {rows.length > shown.length && (
-          <button type="button" className="link no-print px-3 py-2 text-xs" onClick={() => setAll(true)}>
-            Show all {rows.length}
-          </button>
-        )}
       </div>
     </div>
   );

@@ -43,6 +43,8 @@ import {
   teamSnapshotStates,
 } from "@/db/schema";
 import { buildGraph, field as f } from "@/lib/core/build";
+import { withRealHistory } from "@/lib/core/real";
+import { loadReference } from "@/lib/reference/load";
 import { coverage } from "@/ingestion/registry/coverage";
 import { columnEntry, loadRegistry } from "@/ingestion/registry";
 import { lineageOf } from "@/ingestion/registry/lineage";
@@ -57,7 +59,8 @@ async function ownCareer(sourceId: number) {
   return own ?? null;
 }
 
-export async function careerGraph(sourceId: number): Promise<CoreGraph | null> {
+/** One career as a graph. `real` adds the real races before it (F1DB), as the visitor has chosen. */
+export async function careerGraph(sourceId: number, real = false): Promise<CoreGraph | null> {
   const { db } = await scoped();
   const own = await ownCareer(sourceId);
   if (!own) return null;
@@ -110,10 +113,11 @@ export async function careerGraph(sourceId: number): Promise<CoreGraph | null> {
     db.select().from(pastTeamTotals).where(eq(pastTeamTotals.sourceId, sourceId)),
   ]);
 
-  return buildGraph(
+  const graph = buildGraph(
     { id: own.id, name: own.name.replace(/^F1 Manager 24 · /, ""), demo: own.kind === "dev_fixture", asOf: snap[0]?.asOfDate ?? null, playerTeamId: snap[0]?.playerTeamId ?? null },
     { seasonRows, raceRows, circuitRows, driverRows, teamRows, staffRows, designRows, results, quali, stages, practice, stops, stopStages, awards, units, contractRows, dAttrs, sAttrs, careerRows, txns, facilityRows, facilityDates, dStats, parts, budgets, objectives, expertise, crew, dStates, tStates, pastTables, pastResults: pastRows, pastTotals },
   );
+  return real ? withRealHistory(graph, await loadReference()) : graph;
 }
 
 /** Every table and column of the career's newest save. Without a stored profile: of the saves examined for the registry. */

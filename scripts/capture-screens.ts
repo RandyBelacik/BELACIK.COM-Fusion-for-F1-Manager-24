@@ -15,9 +15,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 import { buildSyntheticDb, wrapAsGvas } from "../tests/helpers/synthetic-save";
+import { VIEW_COOKIE } from "../src/lib/context";
 import { resolveBuildInfo } from "./build-number.mjs";
 
-type Shot = { path: string; size: [number, number]; phone: [number, number]; clip?: string; phoneClip?: boolean; readme?: string; /** Not shown on the site. */ readmeOnly?: boolean; explorer?: boolean; /** The Core: wait until the shape stands. */ core?: boolean };
+type Shot = { path: string; size: [number, number]; phone: [number, number]; clip?: string; phoneClip?: boolean; readme?: string; /** Not shown on the site. */ readmeOnly?: boolean; explorer?: boolean; /** A key pressed once the page stands. */ key?: string; /** The Core: wait until the shape stands. */ core?: boolean };
 const SHOTS: Record<string, Shot> = {
   core: { path: "/core", size: [1440, 900], phone: [390, 700], readme: "core", readmeOnly: true, core: true },
   cortex: { path: "/core?form=cortex&node=driver", size: [1440, 900], phone: [390, 700], readme: "cortex", readmeOnly: true, core: true },
@@ -26,8 +27,11 @@ const SHOTS: Record<string, Shot> = {
   windows: { path: "/core?open=race%20control", size: [1440, 900], phone: [390, 700], readme: "windows", core: true },
   city: { path: "/core?form=city", size: [1440, 900], phone: [390, 700], readme: "city", readmeOnly: true, core: true },
   collider: { path: "/core?form=collider", size: [1440, 900], phone: [390, 700], readme: "collider", readmeOnly: true, core: true },
+  crown: { path: "/core?form=crown", size: [1440, 900], phone: [390, 700], readme: "crown", readmeOnly: true, core: true },
+  shapes: { path: "/core", key: "v", size: [1440, 900], phone: [390, 700], readme: "shapes", readmeOnly: true, core: true },
   file: { path: "/core?form=wall&node=driver", size: [1440, 900], phone: [390, 700], readme: "file", core: true },
-  driver: { path: "/drivers/leader", size: [1440, 900], phone: [390, 700], readme: "driver", readmeOnly: true },
+  driver: { path: "/drivers/leader", size: [1440, 1270], phone: [390, 700], readme: "driver" },
+  poster: { path: "/poster", size: [1440, 1040], phone: [390, 700], readme: "poster" },
   dashboard: { path: "/dashboard", size: [1440, 900], phone: [390, 700], readme: "overview" },
   car: { path: "/car?part=floor", size: [1440, 900], phone: [390, 700], readme: "car" },
   workspace: { path: "/analysis", size: [1440, 860], phone: [390, 660], readme: "analysis" },
@@ -37,7 +41,7 @@ const SHOTS: Record<string, Shot> = {
   explorer: { path: "/data/explorer", size: [1180, 720], phone: [390, 620], explorer: true, readme: "explorer" },
   "results-grid": { path: "season?tab=results", size: [1440, 1000], phone: [390, 620], clip: "main .panel-primary" },
   classification: { path: "race", size: [1100, 860], phone: [390, 660], readme: "race", readmeOnly: true },
-  gap: { path: "team", size: [1440, 1000], phone: [390, 900], clip: "#points-gap", phoneClip: true, readme: "gap" },
+  gap: { path: "team?tab=season", size: [1440, 1000], phone: [390, 900], clip: "#points-gap", phoneClip: true, readme: "gap" },
 };
 const OUT = "src/app/(site)/screens";
 const [base, openId, only] = process.argv.slice(2);
@@ -58,7 +62,7 @@ type Page = {
   waitForEvent(e: "download"): Promise<{ path(): Promise<string> }>;
   keyboard: { press(k: string): Promise<void> };
 };
-type Playwright = { chromium: { launch(o?: object): Promise<{ newContext(o: object): Promise<{ newPage(): Promise<Page> }>; close(): Promise<void> }> } };
+type Playwright = { chromium: { launch(o?: object): Promise<{ newContext(o: object): Promise<{ newPage(): Promise<Page>; clearCookies(o: { name: string }): Promise<void> }>; close(): Promise<void> }> } };
 const { chromium } = createRequire(import.meta.url)("playwright") as Playwright;
 
 const small = (b: Buffer) => sharp(b).png({ palette: true, quality: 92, effort: 8 }).toBuffer();
@@ -67,6 +71,9 @@ const context = await browser.newContext({ deviceScaleFactor: 2, reducedMotion: 
 const page = await context.newPage();
 await page.goto(`${base}/open/${openId}`);
 await page.goto(`${base}/dashboard`);
+await page.waitForSelector("main table");
+// The newest season holds the links to a race, a constructor and the results.
+await page.goto(base + (await page.getAttribute(".eras a", "href"))!);
 await page.waitForSelector("main table");
 const href = async (selector: string) => (await page.getAttribute(selector, "href"))!.split("?")[0];
 
@@ -89,11 +96,13 @@ writeFileSync(save, wrapAsGvas(await buildSyntheticDb({ withSprint: true })));
 
 mkdirSync(OUT, { recursive: true });
 for (const [name, s] of Object.entries(SHOTS).filter(([n]) => !only || only.split(",").includes(n))) {
-  const url = base + s.path.replace(/^season/, season).replace(/^race$/, race).replace(/^team$/, team).replace(/node=driver$/, `node=driver:${leader}`).replace(/leader$/, leader!);
+  const url = base + s.path.replace(/^season/, season).replace(/^race$/, race).replace(/^team(?=\?|$)/, team).replace(/node=driver$/, `node=driver:${leader}`).replace(/leader(?=\?|$)/, leader!);
   const take = async ([width, height]: [number, number], clip?: string) => {
     await page.setViewportSize({ width, height });
     // Windows and colours of the picture before are kept in the browser and must not show in this one.
     await page.evaluate("localStorage.clear()");
+    // A page about one season is remembered; every picture starts with the entire career unless its address says otherwise.
+    await context.clearCookies({ name: VIEW_COOKIE });
     await page.goto(url);
     if (s.explorer) {
       await page.waitForSelector("text=Choose a save file");
@@ -105,6 +114,7 @@ for (const [name, s] of Object.entries(SHOTS).filter(([n]) => !only || only.spli
     }
     // The Core behind a page is drawn on wide windows only, and after the page itself.
     await page.waitForTimeout(s.core ? 6000 : width >= 1024 && !clip ? 5000 : 1500);
+    if (s.key) { await page.keyboard.press(s.key); await page.waitForTimeout(3500); }
     return clip ? page.locator(clip).first().screenshot() : page.screenshot();
   };
   const desktop = await take(s.size, s.clip);
@@ -130,9 +140,9 @@ for (const look of ["Dark", "Light"]) {
 // Link preview: the supplied lockup, uncropped, over the Core.
 const data = (f: string) => `data:image/png;base64,${readFileSync(f).toString("base64")}`;
 await page.setViewportSize({ width: 1200, height: 630 });
-await page.setContent(`<body style="margin:0;background:#07060a;height:630px;overflow:hidden">
-<img src="${data("public/brand/belacik-com-fusion-light.png")}" style="display:block;width:520px;margin:56px 0 0 72px">
-<div style="margin:44px 0 0 72px;width:1120px;border:1px solid #453a53"><img src="${data("docs/screenshots/core.png")}" style="display:block;width:1120px"></div></body>`);
+await page.setContent(`<body style="margin:0;box-sizing:border-box;padding-top:48px;background:#07060a;height:630px;overflow:hidden">
+<img src="${data("public/brand/belacik-com-fusion-light.png")}" style="display:block;width:470px;margin:0 0 0 72px">
+<div style="margin:36px 0 0 72px;width:1120px;border:1px solid #453a53"><img src="${data("docs/screenshots/core.png")}" style="display:block;width:1120px"></div></body>`);
 await page.waitForTimeout(500);
 writeFileSync("src/app/opengraph-image.png", await small(await sharp(await page.screenshot()).resize(1200, 630).toBuffer()));
 writeFileSync("src/app/opengraph-image.alt.txt", "BELACIK.COM Fusion for F1 Manager 24: a career as a reactor of its records\n");

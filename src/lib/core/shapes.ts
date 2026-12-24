@@ -22,12 +22,13 @@ const running = (c: Core) => once(c, "running", () => {
   return after;
 });
 /** Drivers or constructors by the points they scored in the whole career. */
-const ranks = (c: Core, of: "driverId" | "teamId") => once(c, `ranks ${of}`, () => {
+export const ranks = (c: Core, of: "driverId" | "teamId") => once(c, `ranks ${of}`, () => {
   const sum = new Map<number, number>();
   for (const r of results(c)) sum.set(r[of], (sum.get(r[of]) ?? 0) + r.points + 1e-3);
   return new Map([...sum].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([n], i) => [n, i]));
 });
-const circuits = (c: Core) => once(c, "circuits by round", () => {
+/** The circuits of the career in the order in which they were first raced. */
+export const circuits = (c: Core) => once(c, "circuits by round", () => {
   const out = new Map<number, number>();
   for (const r of results(c)) { const n = c.nodes[r.raceId].up?.find((u) => c.nodes[u].k === "circuit"); if (n != null && !out.has(n)) out.set(n, out.size); }
   return out;

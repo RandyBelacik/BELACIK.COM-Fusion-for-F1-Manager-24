@@ -4,16 +4,18 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import clsx from "clsx";
 import { BeforeSwitch, ShowChosen } from "@/components/before/before-switch";
+import { RealSwitch } from "@/components/before/real-switch";
 import { FinalTable, PastRacesTable, PastMatrix, PastTotalsTable } from "@/components/before/tables";
 import { PageHeader } from "@/components/layout/page-header";
-import { SeasonInView } from "@/components/layout/season-in-view";
 import { StatTable } from "@/components/tables/stat-table";
 import { FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { teamColor } from "@/lib/color";
 import { driverName } from "@/lib/format";
-import { listDriverTotalsBefore, listPastResults, listPastStandings, listPastTotals } from "@/services/before";
-import { listSeasons, resolveSeason } from "@/services/data";
+import { countCell, EARLIER_NOTE } from "@/components/ui/span-links";
+import { priorOf, reachBack, ZERO } from "@/lib/analytics/earlier";
+import { listEarlier, listFinals, listPastResults, listPastTotals } from "@/services/before";
+import { listDriversOfSource, listSeasons, listTeamsOfSource, resolveSeason } from "@/services/data";
 
 export const metadata: Metadata = { title: "Before the career" };
 
@@ -28,7 +30,7 @@ export default function BeforePage(props: PageProps<"/before">) {
 async function Before({ searchParams }: Pick<PageProps<"/before">, "searchParams">) {
   await connection();
   const sp = await searchParams;
-  const { season: context } = await resolveSeason(sp.season);
+  const { season: context, view } = await resolveSeason(sp.season, "/before");
   if (!context) {
     return (
       <>
@@ -38,7 +40,7 @@ async function Before({ searchParams }: Pick<PageProps<"/before">, "searchParams
     );
   }
   const career = context.sourceId;
-  const [finals, results, totals, people, all] = await Promise.all([listPastStandings(career), listPastResults(career), listPastTotals(career), listDriverTotalsBefore(career), listSeasons()]);
+  const [finals, results, totals, earlier, people, crews, all] = await Promise.all([listFinals(career), listPastResults(career), listPastTotals(career), listEarlier(career), listDriversOfSource(career), listTeamsOfSource(career), listSeasons()]);
   const own = all.filter((s) => s.sourceId === career).sort((a, b) => a.year - b.year);
   const years = [...new Set([...finals.map((f) => f.season), ...results.map((r) => r.season)])].sort((a, b) => a - b);
   const wanted = Number(sp.year);
@@ -47,37 +49,52 @@ async function Before({ searchParams }: Pick<PageProps<"/before">, "searchParams
   const inYear = results.filter((r) => r.season === year);
   const table = (of: "driver" | "constructor") => finals.filter((f) => f.season === year && f.championship === of);
 
-  const drivers = people.length > 0 && (
-              <StatTable
-                id="before-people"
-                title="Drivers before the career"
-                noun={["driver", "drivers"]}
-                columns={[
-                  { key: "driver", label: "Driver", strong: true },
-                  { key: "starts", label: "Starts", format: "int" },
-                  { key: "wins", label: "Wins", format: "int" },
-                  { key: "podiums", label: "Podiums", format: "int", priority: 2 },
-                  { key: "poles", label: "Poles", format: "int", priority: 2 },
-                  { key: "titles", label: "Titles", format: "int" },
-                  { key: "first", label: "First race", align: "right", mute: true, priority: 3 },
-                ]}
-                rows={[...people].sort((a, b) => b.r.wins - a.r.wins || b.r.podiums - a.r.podiums || b.r.starts - a.r.starts).map((x) => ({ id: x.r.id, cells: { driver: { v: driverName(x), href: `/drivers/${x.r.driverId}?tab=career` }, starts: x.r.starts, wins: x.r.wins, podiums: x.r.podiums, poles: x.r.poles, titles: x.r.championships, first: x.r.firstRaceYear || null } }))}
-                source="Formula 1 only, for the drivers the game still has. The game's own totals; they can end before the last season of the tables above."
-              />
-            );
+  // Everyone still in the save, up to the first race of the career: the real results, or the totals of the save.
+  const life = (of: "drivers" | "teams", names: Map<number, { v: string; color?: string | null }>, href: (id: number) => string) =>
+    [...earlier[of]].flatMap(([id, e]) => {
+      const name = names.get(id);
+      const t = reachBack(ZERO, e, "all");
+      if (!name || !((t.v.starts ?? 0) > 0 || (t.v.points ?? 0) > 0)) return [];
+      const when = (k: "starts" | "wins") => { const f = priorOf(e, k, earlier.kept).first; return f ? { v: f.year, t: f.race ? `${f.year} ${f.race}` : String(f.year), title: f.date ?? undefined } : null; };
+      const lost = (k: "wins") => { const l = priorOf(e, k, earlier.kept).last; return l ? { v: l.year, t: l.race ? `${l.year} ${l.race}` : String(l.year), title: l.date ?? undefined } : null; };
+      return [{ id, t, cells: { name: { ...name, href: href(id) }, starts: countCell(t, "starts"), wins: countCell(t, "wins"), podiums: countCell(t, "podiums"), poles: countCell(t, "poles"), laps: countCell(t, "fastestLaps"), titles: countCell(t, "titles"), points: countCell(t, "points"), first: when("starts"), won: when("wins"), last: lost("wins") } }];
+    }).sort((a, b) => (b.t.v.wins ?? 0) - (a.t.v.wins ?? 0) || (b.t.v.podiums ?? 0) - (a.t.v.podiums ?? 0) || (b.t.v.points ?? 0) - (a.t.v.points ?? 0));
+  const lives = (of: "drivers" | "teams", rows: ReturnType<typeof life>) => rows.length > 0 && (
+    <StatTable
+      id={`before-${of}`}
+      title={of === "drivers" ? "Drivers up to the career" : "Constructors up to the career"}
+      noun={of === "drivers" ? ["driver", "drivers"] : ["constructor", "constructors"]}
+      columns={[
+        { key: "name", label: of === "drivers" ? "Driver" : "Constructor", strong: true },
+        { key: "titles", label: "Titles", format: "int" },
+        { key: "starts", label: of === "drivers" ? "Starts" : "Races", format: "int" },
+        { key: "wins", label: "Wins", format: "int" },
+        { key: "podiums", label: "Podiums", format: "int" },
+        { key: "poles", label: "Poles", format: "int" },
+        { key: "laps", label: "Fastest laps", format: "int", priority: 3 },
+        { key: "points", label: "Points", format: "points" },
+        { key: "first", label: "First race", mute: true, priority: 3 },
+        { key: "won", label: "First win", mute: true, priority: 2 },
+        { key: "last", label: "Latest win", mute: true, priority: 3 },
+      ]}
+      rows={rows.map(({ id, cells }) => ({ id, cells }))}
+      source={earlier.real ? `Real results from F1DB (CC BY 4.0), matched by birthday and name.${of === "teams" ? " A constructor is matched by its place and points in the final tables, and counts under its real names of these years." : ""} They count for firsts, ages and lifetime totals, never for a figure of the career.` : `The save's own totals; they can end before the last season of the tables above. ${EARLIER_NOTE}`}
+    />
+  );
+  const drivers = lives("drivers", life("drivers", new Map(people.map((d) => [d.id, { v: driverName(d) }])), (id) => `/drivers/${id}?tab=career`));
+  const constructors = lives("teams", life("teams", new Map(crews.map((t) => [t.id, { v: t.name, color: t.color }])), (id) => `/teams/${id}?tab=history`));
 
   return (
     <>
-      <SeasonInView seasonId={context.id} />
       <PageHeader
         title={<>Before the career <FixtureBadge kind={context.sourceKind} /></>}
-        description={years.length ? `What the save holds from ${years[0]} to ${years.at(-1)}. It never counts into a figure of the career.` : "What the save holds from the time before the first race."}
+        description={years.length ? `What the save holds from ${years[0]} to ${years.at(-1)}. It never counts into a figure of the career${earlier.real ? "; firsts, ages and lifetime totals know the real races too" : ""}.` : "What the save holds from the time before the first race."}
         meta={[
           { label: "Seasons", value: years.length || null },
           { label: "Races", value: new Set(results.map((r) => r.raceId)).size || null },
           { label: "Results", value: results.length ? results.length.toLocaleString("en-GB") : null },
         ]}
-        actions={<BeforeSwitch />}
+        actions={<><RealSwitch /><BeforeSwitch /></>}
       />
       {years.length > 0 && (
         <nav aria-label="Season" className="past-line"><ShowChosen />
@@ -86,7 +103,7 @@ async function Before({ searchParams }: Pick<PageProps<"/before">, "searchParams
               const [d, t] = [champion(y, "driver"), champion(y, "constructor")];
               return (
                 <li key={y}>
-                  <Link href={`/before?year=${y}&season=${context.id}`} aria-current={y === year ? "true" : undefined} scroll={false} className={clsx("past-cell", y === year && "is-on")} style={{ borderTopColor: teamColor(t?.teamColor ?? null) }}>
+                  <Link href={`/before?year=${y}&season=${view}`} aria-current={y === year ? "true" : undefined} scroll={false} className={clsx("past-cell", y === year && "is-on")} style={{ borderTopColor: teamColor(t?.teamColor ?? null) }}>
                     <b className="display">{y}</b>
                     <span>{d?.name ?? "—"}</span>
                     <span>{t?.teamName ?? "—"}</span>
@@ -112,16 +129,13 @@ async function Before({ searchParams }: Pick<PageProps<"/before">, "searchParams
           {year != null && (
             <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">
               <FinalTable year={year} of="driver" rows={table("driver")} />
-              <div className="space-y-6">
-                <FinalTable year={year} of="constructor" rows={table("constructor")} />
-                {drivers}
-              </div>
+              <FinalTable year={year} of="constructor" rows={table("constructor")} />
             </div>
           )}
           {year != null && inYear.length > 0 && <PastRacesTable year={year} results={inYear} />}
           {year != null && inYear.length > 0 && <PastMatrix year={year} results={inYear} finals={table("driver")} />}
-          {totals.length > 0 && <PastTotalsTable totals={totals} />}
-          {year == null && drivers}
+          {drivers}
+          {constructors || (totals.length > 0 && <PastTotalsTable totals={totals} />)}
         </div>
       )}
     </>

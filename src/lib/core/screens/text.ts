@@ -1,5 +1,6 @@
 import { fmtSigned } from "@/lib/format";
 import { fmtCell, type Core } from "../model";
+import { posterOf, posterText } from "../poster";
 import { KIND_LABEL, type Cell, type Format } from "../types";
 import type { Block, Column, Row, Screen } from "./types";
 
@@ -35,7 +36,7 @@ export function blockText(c: Core, b: Block, limit = 20): string {
     case "table": {
       // Columns that hold nothing in these rows are left out of the text.
       const use = b.cols.flatMap((k, i) => (b.rows.slice(0, limit).some((r) => cellText(c, r.v[i] ?? null, k)) ? [i] : []));
-      return head + rowsText(use.map((i) => b.cols[i].label), b.rows.slice(0, limit).map((r) => use.map((i) => cellText(c, r.v[i] ?? null, b.cols[i]))), use.map((i) => b.cols[i].f !== "node" && b.cols[i].f !== "text")) + more(b.rows.length);
+      return head + rowsText(use.map((i) => b.cols[i].label), b.rows.slice(0, limit).map((r) => use.map((i) => cellText(c, r.v[i] ?? null, b.cols[i]) + (r.least?.[i] ? "+" : ""))), use.map((i) => b.cols[i].f !== "node" && b.cols[i].f !== "text")) + more(b.rows.length);
     }
     case "lines": {
       const n = Math.max(...b.series.map((s) => s.name.length), 4);
@@ -50,8 +51,29 @@ export function blockText(c: Core, b: Block, limit = 20): string {
     case "scatter": return head + rowsText(["", b.x.label, b.y.label], [...b.points].sort((p, q) => q.y - p.y).slice(0, limit).map((p) => [p.label, valueText(p.x, b.x), valueText(p.y, b.y)]), [false, true, true]) + more(b.points.length);
     case "radar": return head + rowsText(["", ...b.series.map((s) => s.name)], b.axes.map((a, i) => [a.label, ...b.series.map((s) => (s.v[i] == null ? "" : String(Math.round(s.v[i]! * (a.max === 1 ? 100 : 1)))))]), [false, ...b.series.map(() => true)]);
     case "matrix": return head + rowsText([b.corner, ...b.cols.map((k) => k.short)], b.rows.slice(0, limit).map((r, i) => [r.label, ...b.cells[i].map((x) => x?.t ?? "·")]), [false, ...b.cols.map(() => true)], 12) + more(b.rows.length);
+    case "poster": { const p = posterOf(c, b.node, b.until); return p ? posterText(p) : ""; }
     case "spread": return head + rowsText(["", "Lowest", "Median", "Highest", "Values"], b.items.slice(0, limit).map((i) => { const v = i.v.map((x) => x.v).sort((p, q) => p - q); const m = v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2; return v.length ? [i.label, valueText(v[0], b.y), valueText(m, b.y), valueText(v.at(-1)!, b.y), String(v.length)] : [i.label, "", "", "", "0"]; }), [false, true, true, true, true]);
   }
+}
+/** Names come from a save, so nothing in them may become a link, a heading or the edge of a table. */
+export const plainMd = (s: string) => s.replace(/[\\`*_[\]<>|~]/g, "\\$&").replace(/\s+/g, " ");
+/** A window as a post: tables as Markdown, which Reddit, GitHub and most forums draw as tables. */
+export function screenMarkdown(c: Core, s: Screen, view?: string, limit = 30): string {
+  const v = s.views.find((x) => x.id === view) ?? s.views[0];
+  const part = (b: Block) => {
+    const head = "title" in b && b.title ? `**${plainMd(b.title)}**\n\n` : "";
+    if (b.is === "figures") return b.items.map((i) => `- ${plainMd(i.label)}: **${plainMd(i.value)}**${i.sub ? ` (${plainMd(i.sub)})` : ""}`).join("\n");
+    if (b.is === "poster") return plainMd(blockText(c, b));
+    if (b.is === "table") {
+      const rows = b.rows.slice(0, limit);
+      const use = b.cols.flatMap((k, i) => (rows.some((r) => cellText(c, r.v[i] ?? null, k)) ? [i] : []));
+      const line = (l: string[]) => `| ${l.map(plainMd).join(" | ")} |`;
+      return head + [line(use.map((i) => b.cols[i].label || b.cols[i].tip || "#")), line(use.map((i) => (b.cols[i].f === "node" || b.cols[i].f === "text" ? "---" : "---:"))), ...rows.map((r) => line(use.map((i) => cellText(c, r.v[i] ?? null, b.cols[i]) + (r.least?.[i] ? "+" : ""))))].join("\n") + (b.rows.length > limit ? `\n\n${b.rows.length - limit} more` : "");
+    }
+    // What is a drawing keeps its columns only in letters of one width.
+    return `${head}${blockText(c, { ...b, title: undefined }, limit).split("\n").map((l) => `    ${l}`).join("\n")}`;
+  };
+  return [`**${plainMd(s.title)}**${s.sub ? `  \n${plainMd(s.sub)}` : ""}`, ...(v ? v.blocks.map(part) : [])].join("\n\n");
 }
 export function screenText(c: Core, s: Screen, view?: string, limit?: number): string {
   const v = s.views.find((x) => x.id === view) ?? s.views[0];
@@ -70,6 +92,7 @@ export function blockTable(c: Core, b: Block): { head: string[]; rows: (string |
     case "scatter": return { head: [about(c, b.points[0]?.node, "Name"), b.x.label, b.y.label], rows: b.points.map((p) => [p.label, p.x, p.y]) };
     case "radar": return { head: ["Measure", ...b.series.map((s) => s.name)], rows: b.axes.map((a, i) => [a.label, ...b.series.map((s) => s.v[i])]) };
     case "matrix": return { head: [b.corner, ...b.cols.map((k) => k.label)], rows: b.rows.map((r, i) => [r.label, ...b.cells[i].map((x) => x?.t ?? null)]) };
+    case "poster": { const p = posterOf(c, b.node, b.until); return { head: ["Race", p?.kind === "season" ? "Won by" : "Result"], rows: (p?.rays ?? []).map((r) => [p!.slots[r.slot].label, r.says.replace(`${p!.slots[r.slot].label}: `, "")]) }; }
     case "spread": return { head: [about(c, b.items[0]?.node, "Name"), "Value", "Of"], rows: b.items.flatMap((i) => i.v.map((v) => [i.label, v.v, v.tip])) };
   }
 }

@@ -2,36 +2,42 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AppWindow, ArrowLeft, BoxSelect, Camera, CirclePause, CirclePlay, Clapperboard, Eye, EyeOff, Maximize, Minus, PanelLeft, PanelRight, Pause, Pin as PinIcon, PinOff, Play, Plus, RotateCcw, ScrollText, Shuffle, SlidersHorizontal, SquareTerminal, Table2, Video, X } from "lucide-react";
+import { AppWindow, ArrowLeft, BoxSelect, Camera, CirclePause, CirclePlay, Clapperboard, Eye, EyeOff, LayoutGrid, Maximize, Minus, PanelLeft, PanelRight, Pause, Pin as PinIcon, PinOff, Play, Plus, RotateCcw, ScrollText, Shuffle, SlidersHorizontal, SquareTerminal, Table2, Video, X } from "lucide-react";
 import clsx from "clsx";
-import { rememberSeason } from "@/components/layout/season-in-view";
+import { WaitRing } from "./wait";
+import { rememberView } from "@/components/layout/season-in-view";
 import { ask, type Answer } from "@/lib/core/ask";
 import { about, type Note } from "@/lib/core/about";
 import { askPin, MAX_PINS, nodePin, parsePins, recordPin, resolve, type Pin } from "@/lib/core/board";
 import { STYLES, yearWindow, type Command } from "@/lib/core/commands";
-import { championshipOn, results } from "@/lib/core/facts";
-import { FAMILY_ORDER, FORMATIONS, placeSpace, type FormationId } from "@/lib/core/layout";
+import { championshipOn, results, seasonOf, standings } from "@/lib/core/facts";
+import { onDark, onLight } from "@/lib/color";
+import { FAMILY_ORDER, FIELD_LINES, FORMATIONS, LINE_LIGHT, placeSpace, type FormationId } from "@/lib/core/layout";
 import { findNode, fmtCell, isoDay, neighbours, nodeKey, ofKind, recordLine, recordsUnder, type Core, type RecordRef } from "@/lib/core/model";
 import { comparable, keepPick, pickTitle, toggled, type Picked } from "@/lib/core/pick";
 import { meant } from "@/lib/core/meant";
+import { seasonsRun } from "@/lib/core/screens/base";
 import { DESKS, readScreen, sameScreen, sayScreen, screenFor, screenOf, type Spec } from "@/lib/core/screens";
 import { AXES, axis, PLAIN_AXES, readAxes, spaceSample, type Axes, type AxisId } from "@/lib/core/shapes";
 import { signals, type Signal } from "@/lib/core/signals";
-import { captionOf, factsOf, recordLines, shortOf, type Line } from "@/lib/core/captions";
+import { besideOf, DETAILS, holdFocus, holdNames, mainThings, pointsOf, ROOM, stepAt, threadsOf, weightOf, type Detail } from "@/lib/core/near";
+import { captionOf, factsOf, recordLines, seasonAt, type Line } from "@/lib/core/captions";
 import { sense, type Sense } from "@/lib/core/sense";
-import { story, type Scene } from "@/lib/core/story";
+import { hasStory, story, storyOf, type Scene } from "@/lib/core/story";
 import { FAMILY_LABEL, KIND_LABEL, type Family } from "@/lib/core/types";
 import { arrange, closeAll, closeWindow, cycle, fill, front, lowerAll, openWindow, raiseAll, reopen, shown, WAYS, type Rect } from "@/lib/core/windows";
 import { BEFORE_KEY, parseBefore } from "@/lib/appearance";
+import { chooseReal } from "@/lib/reference/load";
 import { fmtDate } from "@/lib/format";
 import { useStored } from "@/lib/use-stored";
 import { BoardView } from "./board-view";
 import { canRecord, film, inkOf, picture, save, type Caption, type Recording } from "./capture";
 import { Console, Manual } from "./console";
+import { ShapeGallery } from "./shape-gallery";
 import { builtCore, loadCore, session, type Loaded } from "./load";
-import { createRenderer, drawnWidth, FIELD_LINES, FRONT, HOME, type Renderer, type Tuning } from "./gl";
+import { createRenderer, drawnWidth, FRONT, HOME, type Renderer, type Tuning } from "./gl";
 import { Live } from "./live";
-import { COLOR_BY, drawMarks, FAMILY_COLOR, guides, paint, PLACE_COLOR, raceAt, spaceGuide, tint, UNMARKED, yearColor, yearsOf, type ColorBy, type Guide, type Marked, type Words } from "./marks";
+import { COLOR_BY, drawMarks, FAMILY_COLOR, guides, paint, PLACE_COLOR, raceAt, rivals, SECOND_COLOR, spaceGuide, tint, UNMARKED, yearColor, yearsOf, type ColorBy, type Guide, type Marked, type Memory, type Words } from "./marks";
 import { PointMenu, type MenuAt } from "./menu";
 import { AnswerFile, Dossier, IndexTree, RecordFile, SignalList, Timeline } from "./parts";
 import { PickFile } from "./pick-view";
@@ -65,21 +71,19 @@ const viewKey = (v: View | undefined) => (!v ? "" : v.is === "node" ? `n${v.i}` 
 const STEPS = ["Reading the career", "Reading the fields of the save", "Placing every record"];
 
 /** Fetches the career, builds the graph and starts the desk. The steps shown are the ones that run. */
-export function CoreView({ career, season, start }: { career: number; season: number; start: Start }) {
+export function CoreView({ career, view, start }: { career: number; /** For the links to the pages: the Core holds the whole career. */ view: string; start: Start }) {
   const [load, setLoad] = useState<Load>(() => { const done = builtCore(career); return done ? { step: 3, done } : { step: 0 }; });
-  // The graph holds the whole career: another season of it changes the links to the pages, not the Core.
-  const [entry] = useState(season);
   useEffect(() => {
     const stop = new AbortController();
-    loadCore(career, entry, stop.signal, (n) => setLoad((l) => (l.done ? l : { step: n })))
+    loadCore(career, stop.signal, (n) => setLoad((l) => (l.done ? l : { step: n })))
       .then((done) => setLoad((l) => (l.done === done ? l : { step: 3, done })))
       .catch((e: unknown) => {
         if (!stop.signal.aborted) setLoad((l) => (l.done ? l : { step: 0, failed: e instanceof Error ? e.message : "unknown" }));
       });
     return () => stop.abort();
-  }, [career, entry]);
+  }, [career]);
 
-  if (load.done) return <Desk key={load.done.stamp} {...load.done} season={season} start={start} />;
+  if (load.done) return <Desk key={load.done.stamp} {...load.done} view={view} start={start} />;
   return (
     <div className="core-stage grid place-items-center">
       {load.failed ? (
@@ -98,7 +102,7 @@ export function CoreView({ career, season, start }: { career: number; season: nu
 export function CoreBoot({ step = 0 }: { step?: number }) {
   return (
     <div className="core-boot" role="status">
-      <span aria-hidden className="core-boot-ring" />
+      <span className="mx-auto mb-5 block w-fit"><WaitRing size={132} /></span>
       <ol>
         {STEPS.map((s, i) => (
           <li key={s} data-state={i < step ? "done" : i === step ? "now" : "next"}>{s}</li>
@@ -136,8 +140,9 @@ const parseTune = (raw: unknown, fallback: Tuning): Tuning => {
 };
 /** Which panels stand open: by themselves, and beside windows, where room is short. */
 type Side = { left: boolean; right: boolean; leftBy: boolean; rightBy: boolean };
-const SIDES: Side = { left: true, right: true, leftBy: false, rightBy: false };
+const SIDES: Side = { left: false, right: true, leftBy: false, rightBy: false };
 const parseSide = (raw: unknown, fallback: Side): Side => { const v = raw as Partial<Side> | null; return v && typeof v === "object" ? (Object.fromEntries(Object.keys(SIDES).map((k) => [k, typeof v[k as keyof Side] === "boolean" ? v[k as keyof Side] : fallback[k as keyof Side]])) as Side) : fallback; };
+const parseDetail = (raw: unknown, fallback: Detail): Detail => DETAILS.find((x) => x.id === raw)?.id ?? fallback;
 const parseTall = (raw: unknown, fallback: number) => (typeof raw === "number" && raw >= 16 && raw <= 78 ? raw : fallback);
 const NO_NODES: number[] = [];
 /** Where a name is pointed at, measured from the picture: the pointer, else the middle of what has the focus. */
@@ -155,9 +160,9 @@ const FAMILY_AT = FAMILY_ORDER;
 const FILM = 180;
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || (t.matches("input, textarea, select") && !t.matches("input[type=range], input[type=checkbox]")));
 
-function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: number; start: Start }) {
+function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view: string; start: Start }) {
   const [form, setForm] = useState<FormationId>(start.form);
-  const [by, setBy] = useStored<ColorBy>("core:colour", "family", parseBy);
+  const [by, setBy] = useStored<ColorBy>("core:colour", "team", parseBy);
   const [axes, setAxes] = useStored<Axes>("core:axes", PLAIN_AXES, parseAxes);
   const [menu, setMenu] = useState<MenuAt | null>(null);
   /** The next drag draws a frame. */
@@ -179,13 +184,17 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
   const [pins, setPins] = useStored<Pin[]>(`core:board:${core.career.id}`, NO_PINS, parsePins);
   const [tune, setTune] = useStored("core:tune", PLAIN, parseTune);
   const [tuning, setTuning] = useState(false);
+  const [gallery, setGallery] = useState(false);
+  /** How much is written from close up. */
+  const [detail, setDetail] = useStored<Detail>("core:detail", "calm", parseDetail);
+  const detailRef = useRef(detail);
   /** Only this year is drawn. */
   const [year, setYear] = useState<number | null>(null);
   /** Or any other part of the career, as moments of the time axis. */
   const [range, setRange] = useState<[number, number] | null>(null);
   /** Only what is chosen is drawn. */
   const [alone, setAlone] = useState(false);
-  const [told, setTold] = useState<{ at: number; playing: boolean } | null>(null);
+  const [told, setTold] = useState<{ at: number; playing: boolean; /** One driver or constructor; the whole career without it. */ of?: number } | null>(null);
   const [filming, setFilming] = useState(false);
   /** What stands out about the thing in view, lit on its own. It belongs to one view. */
   const [lit, setLit] = useState<{ of: string; n: Note } | null>(null);
@@ -205,6 +214,8 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
   const seen = useMemo(() => new Set(stored), [stored]);
   const look = useSyncExternalStore(watchLook, readLook, () => "dark live ");
   const [tone, pace] = look.split(" ") as ["dark" | "light", string];
+  /** Constructors of the season in view, the best first: the key to the colours. */
+  const cars = useMemo(() => standings(core, seasonsRun(core).at(-1) ?? -1, "team").map((r) => r.key), [core]);
 
   const top = views.at(-1);
   const answer = top?.is === "answer" ? top : null;
@@ -215,7 +226,8 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
   const board = top?.is === "board";
   const noted = lit && lit.of === viewKey(top) ? lit.n : null;
   const showing = !!told;
-  const scenes = useMemo(() => (showing ? story(core) : []), [core, showing]);
+  const toldOf = told?.of;
+  const scenes = useMemo(() => (!showing ? [] : (toldOf == null ? story(core) : storyOf(core, toldOf)).filter((s) => before || !s.past)), [core, showing, toldOf, before]);
   const scene: Scene | null = told ? (scenes[told.at] ?? null) : null;
   const wideOpen = bare || !!told;
   const many = shown(wm.state).length > 0 && !wideOpen;
@@ -271,6 +283,8 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
   /** How far in the camera is and what it sees, written without drawing the page again. */
   const depth = useRef<HTMLOutputElement>(null);
   const sees = useRef<HTMLSpanElement>(null);
+  /** The thing in focus from close up, as a button. */
+  const nearest = useRef<HTMLButtonElement>(null);
   const params = useSearchParams();
 
   // ---------------------------------------------------------------------------------------------- actions
@@ -415,6 +429,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     if (!p) return views.at(-1)?.is === "set" ? go(under, "replace") : undefined;
     go([...under, { is: "set", p }], views.at(-1)?.is === "set" ? "replace" : "push");
   }, [views, go]);
+  const openNear = () => { const i = marked.current.focus; if (i >= 0 && selected !== i) { clicked.current = true; openAny(i); } };
   const closer = useCallback((f: number) => {
     zoomed.current = true;
     renderer.current?.zoom(f);
@@ -424,7 +439,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     // The deck is hidden during the show; the focus goes back to the button that began it.
     setTimeout(() => stage.current?.querySelector<HTMLElement>(".core-tell")?.focus({ preventScroll: true }), 60);
   }, []);
-  const tell = useCallback(() => {
+  const tell = useCallback((of?: number) => {
     setPlaying(false);
     setNow(2);
     setYear(null);
@@ -435,7 +450,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     setSheet(null);
     setOff((s) => (s.size ? new Set() : s));
     setForm("reactor");
-    setTold({ at: 0, playing: true });
+    setTold({ at: 0, playing: true, of });
   }, []);
   const build = useCallback(() => {
     setNow(2);
@@ -479,12 +494,14 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     } else if (c.do === "range") {
       showRange(c.range);
     } else if (c.do === "family" && c.family === "before") setBefore(c.on);
+    else if (c.do === "real") chooseReal(c.on);
     else if (c.do === "family") setOff((s) => { const n = new Set(s); if (c.on) n.delete(c.family); else n.add(c.family); return n; });
     else if (c.do === "colour") setBy(c.by);
     else if (c.do === "axes") { setAxes((readAxes(c.words, axes) ?? axes)); setForm("space"); }
     else if (c.do === "style") setTune(STYLES.find((x) => x.id === c.style)!.tune);
     else if (c.do === "manual" || c.do === "board") go([...views, { is: c.do }], "push");
-    else ({ clear: release, drift, replay: () => setPlaying(true), grow: build, show: tell, pin: pinThis, table: tabulate, picture: shoot, record: shootFilm, alone: () => setAlone((x) => !x), full, tune: () => setTuning(true), frame: () => setFraming(true) })[c.do]();
+    else if (c.do === "show") tell(c.of);
+    else ({ clear: release, drift, replay: () => setPlaying(true), grow: build, pin: pinThis, table: tabulate, picture: shoot, record: shootFilm, alone: () => setAlone((x) => !x), full, tune: () => setTuning(true), shapes: () => setGallery(true), frame: () => setFraming(true) })[c.do]();
   }, [release, drift, build, tell, pinThis, tabulate, shoot, shootFilm, full, go, views, showYear, showRange, setBefore, axes, setAxes, setBy, setTune]);
   const shell = useShell({
     core, desk: wm, until, act, openScreen, openNode: open, say,
@@ -565,7 +582,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     };
   }, [core]);
 
-  useEffect(() => rememberSeason(season), [season]);
+  useEffect(() => rememberView(kept_), [kept_]);
   useEffect(() => {
     // Coming back to a page that was kept runs this again; the address may then name something else already.
     if (!desk.here.id || (window.history.state as { core?: string } | null)?.core !== desk.here.id) return;
@@ -612,7 +629,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     const shape = FORMATIONS.find((x) => x.id === q.get("form"))?.id;
     const wants = shape ?? (v?.is === "node" && core.nodes[v.i].k === "table" ? "archive" : null);
     // Another season changes the links to the pages and leaves the desk as it is.
-    const subject = (search: string) => { const x = new URLSearchParams(search); return `${x.get("node")} ${x.get("ask")} ${x.get("find")}`; };
+    const subject = (search: string) => { const x = new URLSearchParams(search); return `${x.get("node")} ${x.get("ask")} ${x.get("find")} ${x.get("show")}`; };
     const kept = !old && subject(window.location.search) === subject(desk.here.search) && !!desk.here.id;
     const same = kept || (!old && !!v && viewKey(v) === viewKey(open.at(-1)));
     if (wants) {
@@ -627,9 +644,11 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
       const n = q.get("note") ? about(core, v.i).find((x) => x.id === q.get("note")) : undefined;
       if (n) setLit({ of: viewKey(v), n });
     }
+    const whose = findNode(core, q.get("show"));
+    if (whose >= 0 && hasStory(core, whose) && !kept) tell(whose);
     // A link adds to what is open.
     go(same ? open : v ? (old ? [v] : [...open, v]) : EMPTY, "replace");
-  }, [core, read, markSeen, go, setWindows]);
+  }, [core, read, markSeen, go, setWindows, tell]);
   const followed = useRef(follow);
   // Before the first paint, so that a page opened by a link never shows an empty desk first.
   useLayoutEffect(() => {
@@ -665,11 +684,19 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
 
   // ---------------------------------------------------------------------------------------------- picture
   const shapes = useMemo(() => guides(core, layout), [core, layout]);
+  /** The season in view: names in the picture say what was true in it. Undefined: the newest; -1: no single one. */
+  const inSeason = scene ? (scene.season ?? -1) : signal ? seasonAt(core, signal.refs) : noted ? seasonAt(core, noted.refs) : selected >= 0 && core.nodes[selected].k === "season" ? selected : selected >= 0 && core.nodes[selected].k === "race" ? seasonOf(core, selected) : year != null ? ofKind(core, "season").find((s) => core.nodes[s].a?.[0] === String(year)) : undefined;
+  const seasonNow = useRef(inSeason);
   const words = useMemo((): Words => {
     const rowOf = (i: number) => [core.sets[layout.set[i]], core.sets[layout.set[i]].rows[layout.row[i]]] as const;
     // The picture asks for the same few words many times a second.
     const kept = <T,>(make: (i: number) => T) => { const at = new Map<number, T>(); return (i: number) => { if (!at.has(i)) at.set(i, make(i)); return at.get(i)!; }; };
     const names = (i: number) => { const [s, row] = rowOf(i); return s.links.flatMap((k, c) => ((row[c] as number) >= 0 && k !== "team" ? [core.nodes[row[c] as number].n] : [])).slice(0, 2).join(", ") || core.nodes[row[s.links.indexOf("team")] as number]?.n || s.label; };
+    const lines = new Map<string, string>();
+    const line = (i: number, season?: number) => { const k = `${i} ${season}`; if (!lines.has(k)) lines.set(k, captionOf(core, i, season)); return lines.get(k)!; };
+    const record = kept((i): [string, string] => { const [s, row] = rowOf(i); return [names(i), `${s.label} · ${recordLine(s, row, 2)}`.slice(0, 64)]; });
+    const told = new Map<number, [string, string]>();
+    const said = (k: number, make: () => [string, string]) => { if (!told.has(k)) told.set(k, make()); return told.get(k)!; };
     return {
       last: kept((i) => {
         const n = i < layout.nodeCount ? core.nodes[i].k : null;
@@ -678,12 +705,11 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
         const races = [...Map.groupBy(own, (r) => r.raceId).values()].slice(-16);
         return races.length > 2 ? races.map((l) => { const best = Math.min(...l.map((r) => r.finishPosition ?? 99)); return best > 98 ? null : Math.max(0, 1 - (best - 1) / 21); }) : null;
       }),
-      tag: kept((i): [string, string?] => {
-        if (i < layout.nodeCount) return [core.nodes[i].n, core.nodes[i].k === "table" ? (core.nodes[i].d ?? undefined) : captionOf(core, i)];
-        const [s, row] = rowOf(i);
-        return [names(i), `${s.label} · ${recordLine(s, row, 2)}`.slice(0, 64)];
-      }),
-      short: kept((i) => (i < layout.nodeCount ? core.nodes[i].n : shortOf(...rowOf(i)))),
+      tag: (i): [string, string?] => {
+        if (i < layout.nodeCount) return [core.nodes[i].n, core.nodes[i].k === "table" ? (core.nodes[i].d ?? undefined) : line(i, seasonNow.current) || undefined];
+        return record(i);
+      },
+      beside: (i, focus) => said(i * 100003 + focus + 1, () => besideOf(core, ...rowOf(i), focus)),
       lines: kept((i): Line[] => (i < layout.nodeCount ? factsOf(core, i) : [["Kind", rowOf(i)[0].label], ...recordLines(...rowOf(i), 5)])),
     };
   }, [core, layout]);
@@ -694,41 +720,85 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     const ctx = m.getContext("2d")!;
     const css = getComputedStyle(stage.current!);
     const font = css.getPropertyValue("--font-code") || "monospace";
-    let ink = { fg: "", mute: "", line: "", plate: "", plateInk: "", box: "" };
+    let ink = { fg: "", mute: "", line: "", plate: "", plateInk: "", box: "", light: false };
     const readInk = () => {
       const v = (k: string) => css.getPropertyValue(k).trim();
-      ink = { fg: v("--color-fg"), mute: v("--color-fg-3"), line: v("--color-line-strong"), plate: v("--color-plate"), plateInk: v("--color-plate-ink"), box: v("--color-bg") };
+      ink = { fg: v("--color-fg"), mute: v("--color-fg-3"), line: v("--color-line-strong"), plate: v("--color-plate"), plateInk: v("--color-plate-ink"), box: v("--color-bg"), light: document.documentElement.dataset.look === "light" };
     };
     readInk();
     // Coming closer shows more: which points are nearest to the pointer, and how much there is room to say about them.
-    let lens: { x: number; y: number } | null = null;
-    let looked = { t: 0, x: 0, y: 0, close: 0 };
+    /** Where the wheel or two fingers came closer. The focus is looked for there, not under a pointer that only passes. */
+    let anchor: { x: number; y: number } | null = null;
+    let looked = { t: 0, stand: "" };
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const memory: Memory = { shown: new Map(), place: new Map(), at: 0, live: true };
+    const things = { career: mainThings(core, false), tables: mainThings(core, true) };
+    let own: { i: number; points: number[]; records: Set<number>; threads: (t: number) => boolean } | null = null;
+    let leaned = "";
+    /** Lets what belongs to the focus keep its light and takes some from the rest. */
+    const lean = (focus: number, level: number) => {
+      const rest = ROOM[detailRef.current].rest[level];
+      const key = focus < 0 || rest === 1 ? "" : `${focus} ${rest}`;
+      if (key === leaned) return;
+      leaned = key;
+      if (!key) return r!.lean(null);
+      const points = new Float32Array(layout.count).fill(rest);
+      for (const i of things.career) points[i] = Math.max(rest, [1, 0.8, 0.55, 0.4][level]);
+      for (const i of own!.points) points[i] = 1.5;
+      points[focus] = 2;
+      r!.lean({ points, threads: Float32Array.from({ length: layout.threads.count }, (_, t) => (own!.threads(t) ? 1.5 : rest * 0.55)) });
+    };
     const look = (now: number) => {
       const m = marked.current;
       const close = r!.closeness();
       if (depth.current) { const say = `×${close.toFixed(1)}`; if (depth.current.textContent !== say) depth.current.textContent = say; }
       // What is still closing in needs the next frames, also when the picture rests.
       if (now - m.since < 700 || m.beam) r!.wake();
-      if (now - looked.t < 170) return;
-      const level = r!.morphing() || close < 1.45 ? 0 : close < 2.3 ? 1 : close < 4 ? 2 : 3;
-      if (!level) {
-        if (m.level && sees.current) sees.current.textContent = "";
-        Object.assign(m, { level: 0, near: [] });
+      const wait = 170 - (now - looked.t);
+      if (wait > 0) {
+        // The last look is taken once everything stands.
+        again ??= setTimeout(() => { again = undefined; r?.wake(); }, wait + 10);
         return;
       }
-      const [x, y] = lens ? [lens.x, lens.y] : r!.middle();
-      // A hand that trembles does not change the labels.
-      if (m.level === level && Math.hypot(looked.x - x, looked.y - y) < 14 && Math.abs(looked.close - close) < 0.02 && now - looked.t < 1200) return;
-      looked = { t: now, x, y, close };
-      const s = r!.sight(x, y, level === 1 ? 26 : 48);
-      Object.assign(m, { level, near: level === 1 ? s.near.filter((i) => i < layout.nodeCount) : s.near });
+      const level = r!.morphing() ? 0 : stepAt(close, m.level);
+      if (!level) {
+        if (m.level) {
+          if (sees.current) sees.current.textContent = "";
+          if (nearest.current) nearest.current.hidden = true;
+          Object.assign(m, { level: 0, focus: -1, names: [], values: [] });
+          own = null;
+        }
+        lean(-1, 0);
+        return;
+      }
+      const [x, y] = anchor ? [anchor.x, anchor.y] : r!.middle();
+      const cam = r!.camera;
+      const stand = [level, detailRef.current, m.selected, m.lit.join(), x, y, ...[cam.yaw, cam.pitch, close, ...cam.target].map((v) => v.toFixed(2))].join(" ");
+      if (stand === looked.stand && now - looked.t < 1500) return;
+      looked = { t: now, stand };
+      const chosen = m.selected >= 0 || m.lit.length > 0;
+      const room = ROOM[detailRef.current];
+      const named = chosen ? [...new Set([...m.lit, ...m.labels])] : formRef.current === "archive" ? things.tables : things.career;
+      const close2 = r!.nearest(x, y, named, 60, m.covered);
+      const focus = chosen ? (m.selected >= 0 && m.selected < layout.nodeCount ? m.selected : -1) : holdFocus(close2, m.focus);
+      if (focus >= 0 && own?.i !== focus) { const points = pointsOf(core, layout, focus); own = { i: focus, points, records: new Set(points), threads: threadsOf(core, layout, focus) }; }
+      if (focus < 0) own = null;
+      const names = holdNames(close2.filter((q) => q.i !== focus), m.names, room.names[level]);
+      const from = detailRef.current === "all" ? layout.set.keys() : focus >= 0 ? own!.points : layout.set.keys();
+      const near = room.values[level] ? r!.nearest(x, y, focus < 0 && detailRef.current !== "all" ? Array.from(from).filter((i) => r!.lit(i) > 1) : from, 400, m.covered).filter((q) => q.i >= layout.nodeCount) : [];
+      const values = holdNames(near.map((q) => ({ i: q.i, d: q.d * weightOf(core.sets[layout.set[q.i]]) })).sort((a, b) => a.d - b.d), m.values, room.values[level]);
+      Object.assign(m, { level, focus, names, values });
+      lean(chosen ? -1 : focus, level);
       const on = (t: number) => fmtDate(isoDay(Math.round(core.span[0] + t * (core.span[1] - core.span[0]))));
+      const s = r!.sight(x, y, 0);
       if (sees.current) sees.current.textContent = `${s.seen.toLocaleString("en-GB")} in view${s.to >= 0 ? `, ${on(s.from)}${s.to - s.from > 0.002 ? ` to ${on(s.to)}` : ""}` : ""}`;
+      if (nearest.current) { nearest.current.hidden = chosen || focus < 0; if (focus >= 0) nearest.current.lastElementChild!.textContent = core.nodes[focus].n; }
     };
     const guideNow = () => (formRef.current === "space" ? spaceRef.current : null) ?? shapes[formRef.current];
     let r: Renderer;
     try {
       r = createRenderer(c, layout, formRef.current, { light: false, bg: [0, 0, 0] }, {
+        fly: true,
         frame: () => {
           const { width, height } = r!.size();
           look(performance.now());
@@ -737,7 +807,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
             m.width = Math.round(width * dpr);
             m.height = Math.round(height * dpr);
           }
-          drawMarks(ctx, r!, core, layout, guideNow(), marked.current, ink, words, font);
+          if (drawMarks(ctx, r!, core, layout, guideNow(), marked.current, ink, words, font, performance.now(), memory)) r!.wake();
           recording.current?.frame(c, m, caption.current);
         },
       });
@@ -770,6 +840,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     };
     const zoom = (f: number, p: { x: number; y: number }) => {
       zoomed.current = true;
+      anchor = f < 1 || anchor ? p : null;
       r!.zoom(f, p.x, p.y);
     };
     const down = (e: PointerEvent) => {
@@ -781,7 +852,6 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     };
     const move = (e: PointerEvent) => {
       const p = at(e);
-      if (e.pointerType === "mouse") lens = p;
       const was = held.get(e.pointerId);
       if (!was) {
         if (e.pointerType === "mouse" && !hover)
@@ -790,6 +860,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
             const i = r!.pick(p.x, p.y);
             if (marked.current.hovered !== i) {
               marked.current.hovered = i;
+              marked.current.hoveredAt = performance.now();
               r!.hover(i);
               // The same thing stands out in the windows.
               brush(i < 0 ? null : i < layout.nodeCount ? i : (core.sets[layout.set[i]].rows[layout.row[i]][0] as number));
@@ -825,6 +896,8 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
         cam.yaw += dx * 0.0055;
         cam.pitch = Math.min(1.5, Math.max(-1.5, cam.pitch + dy * 0.0055));
       }
+      // Turned or moved by hand: what stands in the middle now is looked at.
+      if (moved > 24) anchor = null;
       r!.wake();
     };
     const up = (e: PointerEvent) => {
@@ -856,7 +929,6 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
       zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.0026), at(e));
     };
     const leave = () => {
-      lens = null;
       marked.current.hovered = -1;
       r!.hover(-1);
       brush(null);
@@ -873,6 +945,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     c.addEventListener("wheel", wheel, { passive: false });
     return () => {
       cancelAnimationFrame(hover);
+      clearTimeout(again);
       inkWatch.disconnect();
       c.removeEventListener("webglcontextrestored", restored);
       c.removeEventListener("contextmenu", context);
@@ -917,6 +990,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     return { title: n.n, sub: KIND_LABEL[n.k][0], items: [
       { label: "Open the file", do: () => open(i) },
       { label: "Open as a window", hint: "Double click", do: () => openScreen(screenFor(core, i)) },
+      ...(hasStory(core, i) ? [{ label: "Its story as a guided show", do: () => tell(i) }, { label: "Its poster", do: () => openScreen({ id: "poster", keys: [nodeKey(core.nodes[i])] }) }] : []),
       ...(recordsUnder(core, i).length ? [{ label: `Table of ${recordsUnder(core, i).length.toLocaleString("en-GB")} records`, do: () => openScreen({ id: "records", q: `node:${nodeKey(n)}` }) }] : []),
       { label: "Only this", hint: "I", do: () => { if (selected !== i) open(i); setAlone(true); } },
       null, add, pinIt(nodePin(core, i)),
@@ -995,11 +1069,13 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
   useEffect(() => {
     const p = paint(core, layout, by, tone === "light");
     const sides = shining?.second ? ([new Set(shining.nodes), new Set(shining.second)] as const) : null;
-    const q = sides ? tint(core, layout, p, [...sides], tone === "light") : p;
+    const two = scene?.duel?.sides.map((x) => x.node) as [number, number] | undefined;
+    const q = two ? rivals(core, layout, p, two, tone === "light") : sides ? tint(core, layout, p, [...sides], tone === "light") : p;
     renderer.current?.paint(q.color, p.size, q.thread);
     renderer.current?.theme(tone === "light" ? { light: true, bg: [0.953, 0.945, 0.933] } : { light: false, bg: [0.022, 0.016, 0.03] });
-  }, [core, layout, by, tone, life, shining]);
+  }, [core, layout, by, tone, life, shining, scene]);
   useEffect(() => renderer.current?.motion(pace === "live"), [pace, layout, life]);
+  useEffect(() => { detailRef.current = detail; seasonNow.current = inSeason; renderer.current?.wake(); }, [detail, inSeason, life]);
   // Behind windows that cover it the picture rests.
   useEffect(() => renderer.current?.calm(!turning || buried), [turning, buried, life]);
   useEffect(() => renderer.current?.tune(tune), [tune, life]);
@@ -1060,7 +1136,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     if (!r) return;
     const state = new Float32Array(layout.count);
     // The field lines are the skin of the reactor; in it the drivers' own lines step back.
-    const thread = Float32Array.from(layout.threads.driver, (d) => (d < 0 ? (FIELD_LINES.has(form) ? 1 : 0) : form === "reactor" ? 0.3 : 1));
+    const thread = Float32Array.from(layout.threads.driver, (d) => (d < 0 ? (FIELD_LINES.has(form) ? (LINE_LIGHT[form]?.[0] ?? 1) : 0) : (LINE_LIGHT[form]?.[1] ?? 1)));
     const quiet = form === "archive";
     const yearOnly = scene ? !!scene.span : part != null;
     const base = (i: number) => {
@@ -1076,15 +1152,15 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     const near = !scene && !hint && !noted && !record && !answer && !signal && !picked && selected >= 0 ? neighbours(core, selected).map((x) => x.node) : [];
     const focused = lights.length + own.length + near.length > 0;
     if (focused) {
-      for (let i = 0; i < layout.count; i++) state[i] = alone && !scene ? 0 : Math.min(state[i], hint ? 0.2 : i < layout.nodeCount ? 0.1 : 0.09);
-      for (let i = 0; i < thread.length; i++) thread[i] *= alone && !scene ? 0 : 0.1;
+      for (let i = 0; i < layout.count; i++) state[i] = alone && !scene ? 0 : Math.min(state[i], i < layout.nodeCount ? 0.16 : 0.2);
+      for (let i = 0; i < thread.length; i++) thread[i] *= alone && !scene ? 0 : 0.2;
       const glow = lights.length > 1500 ? 1.1 : lights.length > 300 ? 1.5 : 2.2;
       for (const [s, i] of lights) state[layout.first[s] + i] = glow;
       for (const n of near) state[n] = 0.9;
       for (const n of own) state[n] = 2.2;
       const drivers = new Set(own.filter((n) => core.nodes[n].k === "driver"));
       const teams = new Set(own.filter((n) => core.nodes[n].k === "team"));
-      for (let i = 0; i < layout.threads.count; i++) if (drivers.has(layout.threads.driver[i]) || (teams.has(layout.threads.team[i]) && (layout.threads.driver[i] >= 0 || FIELD_LINES.has(form)))) thread[i] = drivers.size + teams.size > 6 ? 0.8 : 2.4;
+      for (let i = 0; i < layout.threads.count; i++) if (drivers.has(layout.threads.driver[i]) || (teams.has(layout.threads.team[i]) && (layout.threads.driver[i] >= 0 || FIELD_LINES.has(form)))) thread[i] = drivers.size + teams.size > 6 ? 0.8 : scene?.duel ? 4 : 2.4;
       // A season, or two of them: the lines of everyone who raced in it.
       const weekends = shining?.second && !hint && !scene ? new Set([...(shining.nodes ?? []), ...shining.second]) : !hint && !scene && !noted && selected >= 0 && core.nodes[selected].k === "season" ? new Set(core.below[selected]) : null;
       if (weekends) for (let i = 0; i < layout.threads.count; i++) if (layout.threads.driver[i] >= 0 && weekends.has(raceAt(core, layout, layout.threads.to[i]))) thread[i] = 0.7;
@@ -1108,7 +1184,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     const from = hint?.from ?? null;
     // Of two seasons only the seasons are named: the names of their races would hide them.
     const named = shining?.second && own === shining.nodes ? [...new Set([shining.nodes[0], shining.second[0]].flatMap((r) => core.nodes[r]?.up?.filter((u) => core.nodes[u].k === "season") ?? []))] : own;
-    marked.current = { ...marked.current, hovered: -1, beam: from && hint!.best >= 0 && pace === "live" ? { ...from, to: hint!.best, since: marked.current.beam?.to === hint!.best ? marked.current.beam.since : performance.now() } : null, selected: scene || hint ? -1 : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected, lit: named.slice(0, 12), labels: focused ? near.filter((n) => core.nodes[n].k !== "table").slice(0, 9) : quiet ? subjects : form === "wall" || form === "dial" || form === "ridge" || form === "collider" ? [] : form === "globe" ? heavy("circuit", 24) : [...heavy("team", 11), ...(form === "reactor" ? [] : heavy("driver", 6))], brief: !focused && !quiet, old: !off.has("before") && !scene && part == null, links: record ? own : near.slice(0, 60) };
+    marked.current = { ...marked.current, hovered: -1, beam: from && hint!.best >= 0 && pace === "live" ? { ...from, to: hint!.best, since: marked.current.beam?.to === hint!.best ? marked.current.beam.since : performance.now() } : null, selected: scene || hint ? -1 : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected, lit: named.slice(0, 12), labels: focused ? near.filter((n) => core.nodes[n].k !== "table").slice(0, 9) : quiet ? subjects : form === "wall" || form === "dial" || form === "ridge" || form === "collider" || form === "tracks" ? [] : form === "globe" ? heavy("circuit", 24) : [...heavy("team", 11), ...(form === "reactor" ? [] : heavy("driver", 6))], brief: !focused && !quiet, tones: scene?.duel ? new Map(scene.duel.sides.map((x, k) => [x.node, k ? SECOND_COLOR[tone] : FAMILY_COLOR[tone].track])) : undefined, old: !off.has("before") && !scene && part == null, links: record ? own : near.slice(0, 60) };
     // The camera moves when something else is in view, and stays where it was put otherwise.
     const at = scene ? -1 : hint ? hint.best : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected;
     const place = `${form} ${scene?.title ?? ""} ${hint?.best ?? ""} ${inView} ${life}`;
@@ -1138,7 +1214,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     }
     clicked.current = false;
     r.wake();
-  }, [core, layout, form, off, selected, answer, record, signal, picked, noted, board, pinNodes, refs, scene, alone, part, life, shining, hint, inFront, inView, pace]);
+  }, [core, layout, form, off, selected, answer, record, signal, picked, noted, board, pinNodes, refs, scene, alone, part, life, shining, hint, inFront, inView, pace, tone]);
 
   // The words of a saved picture or film.
   useEffect(() => {
@@ -1226,7 +1302,9 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
       else if (e.key === " " && !button) {
         e.preventDefault();
         setPlaying((p) => !p);
-      } else if (e.key === "d") drift();
+      } else if (e.key === "v") setGallery(true);
+      else if (e.key === "," || e.key === ".") setForm((now) => { const at = FORMATIONS.findIndex((x) => x.id === now); return FORMATIONS[(at + (e.key === "," ? FORMATIONS.length - 1 : 1)) % FORMATIONS.length].id; });
+      else if (e.key === "d") drift();
       else if (e.key === "c") setBy(COLOR_BY[(COLOR_BY.findIndex((x) => x.id === by) + 1) % COLOR_BY.length].id);
       else if (e.key === "e") setFraming(!framing);
       else if (e.key === "h") setBare((b) => !b);
@@ -1251,6 +1329,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
       else if (e.key === "q") setWindows((d) => { const w = front(d); return w ? closeWindow(d, w.id) : d; });
       else if (e.key === "u") setWindows(reopen);
       else if (e.key === "r") home();
+      else if (e.key === "n") openNear();
       else if (e.target === document.body && renderer.current) {
         // Nothing holds the focus: the arrows turn the picture, plus and minus change the distance.
         const cam = renderer.current.camera;
@@ -1280,7 +1359,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
     : answer ? <AnswerFile {...shared} a={answer.a} line={answer.line} />
     : signal ? null
     : picked ? <PickFile key={picked.id} core={core} p={picked} light={tone === "light"} open={open} point={point} narrow={(l) => choose(keepPick(core, l, []))} compare={(l) => openScreen({ id: "compare", keys: l.map((n) => nodeKey(core.nodes[n])), ...(core.nodes[l[0]].k === "team" ? { opt: { of: "teams" } } : {}) })} />
-    : selected >= 0 ? <Dossier key={selected} {...shared} i={selected} season={season} archiveOwn={archiveOwn} noted={noted?.id ?? null} note={(n) => setLit(noted?.id === n.id ? null : { of: inView, n })} />
+    : selected >= 0 ? <Dossier key={selected} {...shared} i={selected} season={kept_} archiveOwn={archiveOwn} noted={noted?.id ?? null} note={(n) => setLit(noted?.id === n.id ? null : { of: inView, n })} />
     : null;
   const live = !file && !signal && today != null;
   const says = manual ? "Manual" : board ? "Board" : record ? `Record of ${core.sets[record[0]].label}` : answer ? `${answer.a.title}. ${answer.a.lead ?? answer.a.value ?? ""}` : signal ? signal.text : picked ? `Selection: ${pickTitle(picked)}` : selected >= 0 ? `File on ${core.nodes[selected].n}` : "Findings";
@@ -1308,12 +1387,15 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
       {!drawn && <p className="core-nogl">This browser has no WebGL 2, so the picture is missing. The index, the files and the console work all the same.</p>}
 
       <div className="core-top">
+        <div className="core-formbar">
         <div ref={forms} role="group" aria-label="Formation" className="core-forms">
           {FORMATIONS.map((x, i) => (
             <button key={x.id} type="button" aria-pressed={x.id === form} onClick={() => setForm(x.id)} title={i < 10 ? `${x.reads} (${(i + 1) % 10})` : x.reads}>
               {x.label}
             </button>
           ))}
+        </div>
+        <button type="button" onClick={() => setGallery(true)} title="All shapes side by side (V)"><LayoutGrid aria-hidden className="size-3.5" />All</button>
         </div>
         {chips.length > 0 ? (
           <ul className="core-chips" aria-label="In view">
@@ -1322,7 +1404,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
             ))}
           </ul>
         ) : form === "space" && !told ? null : (
-          <p className="core-reads">{f.reads}</p>
+          <p key={form} className="core-reads is-passing">{f.reads}</p>
         )}
         {form === "space" && !told && (
           <div role="group" aria-label="Axes" className="core-axes">
@@ -1336,6 +1418,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
         {sample && !told && <p className="core-reads">{sample[0] === sample[1] ? `All ${sample[1].toLocaleString("en-GB")} results.` : `${sample[0].toLocaleString("en-GB")} of ${sample[1].toLocaleString("en-GB")} results have all three values.`} The lines follow each driver.</p>}
       </div>
 
+      {gallery && <ShapeGallery core={core} layout={layout} form={form} by={by} light={tone === "light"} pick={setForm} close={() => setGallery(false)} />}
       {wm.state.list.length > 0 && !wideOpen && (
         <>
           <WindowBar core={core} state={wm.state} set={setWindows} until={until} arrange={(w) => setWindows((d) => arrange(d, w))} closeAll={() => { setWindows(closeAll); setLamp(false); }} clear={() => setWindows(lowerAll)} more={() => showMenu(true)}>
@@ -1391,10 +1474,11 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
       </section>
 
       {live && !told && <div className="core-float"><Live core={core} at={today} light={tone === "light"} brief /></div>}
-      {told && <Show scenes={scenes} at={told.at} playing={told.playing} still={pace !== "live"} go={(at) => { setForm(scenes[at].form); setTold({ ...told, at }); }} setPlaying={(playing) => setTold({ ...told, playing })} close={endShow} />}
+      {told && <Show scenes={scenes} at={told.at} playing={told.playing} still={pace !== "live"} name={(i) => core.nodes[i].n} go={(at) => { setForm(scenes[at].form); setTold({ ...told, at }); }} setPlaying={(playing) => setTold({ ...told, playing })} close={endShow} />}
       {tuning && (
         <section className="core-tune" aria-label="Tune the picture">
           <span role="group" aria-label="Styles" className="core-styles">{STYLES.map((x) => <button key={x.id} type="button" aria-pressed={TUNES.every(([k]) => tune[k] === x.tune[k])} onClick={() => setTune(x.tune)}>{x.label}</button>)}</span>
+          <span role="group" aria-label="From close up" className="core-styles">{DETAILS.map((x) => <button key={x.id} type="button" title={x.says} aria-pressed={detail === x.id} onClick={() => setDetail(x.id)}>{x.label}</button>)}</span>
           {TUNES.map(([k, label, max]) => (
             <label key={k}><span>{label}</span><input type="range" min={0} max={max} step={0.05} value={tune[k]} onChange={(e) => setTune({ ...tune, [k]: Number(e.target.value) })} /><span className="core-val">{Math.round(tune[k] * 100)}%</span></label>
           ))}
@@ -1407,8 +1491,9 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
         {shell.open && <Terminal core={core} log={shell.log} run={run} open={openAny} point={point} close={() => shell.setOpen(false)} tall={tall} setTall={setTall} />}
         <div className="core-status">
           <span className="core-legend">
-            {by === "finish" ? PLACE_COLOR[tone].map(([label, c]) => <span key={label}><i style={{ background: c }} />{label}</span>) : by === "season" ? yearsOf(core).slice(-8).map((y) => <span key={y}><i style={{ background: yearColor(yearsOf(core).indexOf(y)) }} />{y}</span>) : by === "family" ? (["track", "people", "money", "factory", ...(before && core.sets.some((s) => s.family === "before") ? ["before"] : [])] as Family[]).map((x) => <span key={x}><i style={{ background: FAMILY_COLOR[tone][x] }} />{FAMILY_LABEL[x]}</span>) : <span>Colours of the constructors</span>}
+            {by === "finish" ? PLACE_COLOR[tone].map(([label, c]) => <span key={label}><i style={{ background: c }} />{label}</span>) : by === "season" ? yearsOf(core).slice(-8).map((y) => <span key={y}><i style={{ background: yearColor(yearsOf(core).indexOf(y)) }} />{y}</span>) : by === "family" ? (["track", "people", "money", "factory", ...(before && core.sets.some((s) => s.family === "before") ? ["before"] : [])] as Family[]).map((x) => <span key={x}><i style={{ background: FAMILY_COLOR[tone][x] }} />{FAMILY_LABEL[x]}</span>) : <span className="core-cars">{cars.map((t) => <button key={t} type="button" title={core.nodes[t].n} aria-label={core.nodes[t].n} style={{ backgroundColor: (tone === "light" ? onLight : onDark)(core.nodes[t].c) }} onPointerEnter={() => point(t)} onPointerLeave={() => point(null)} onClick={() => open(t)} />)}<span>Constructors, by points</span></span>}
           </span>
+          <button ref={nearest} type="button" hidden className="core-near" title="Open what is in focus (N)" onClick={openNear}><i aria-hidden />Near <b /></button>
           <span ref={sees} className="core-sees" />
           <span role="status" className="ml-auto truncate">{filming ? <span className="core-rec">Recording</span> : notice ? <span key={notice.id} className="text-fg">{notice.text}</span> : null}</span>
           {!filming && !notice && <span className="whitespace-nowrap">{now <= 1 ? <>up to {upTo} <button type="button" className="core-tool text-accent" onClick={() => { setPlaying(false); setNow(2); }}>{part == null ? "Today" : year != null ? `All of ${year}` : "All of this part"}</button></> : `${core.total.toLocaleString("en-GB")} records`}</span>}
@@ -1434,7 +1519,7 @@ function Desk({ core, layout, archiveOwn, season, start }: Loaded & { season: nu
         <div className="flex items-stretch gap-px">
           <button type="button" className="core-play" aria-label={playing ? "Stop the replay" : "Replay the career"} title="Replay (Space)" onClick={() => setPlaying(!playing)}>{playing ? <Pause className="size-4" /> : <Play className="size-4" />}</button>
           <Timeline core={core} point={point} now={now} span={part == null ? null : span} year={year} setRange={showRange} setYear={(y) => showYear(y === year ? null : y)} setNow={(t) => { setPlaying(false); setNow(t); if (span && (t < span[0] || t > span[1])) { setYear(null); setRange(null); } }} />
-          <button type="button" className="core-play core-tell" title="The career as a guided show (S)" onClick={tell}><Clapperboard aria-hidden className="size-4" /><span className="max-sm:sr-only">Show</span></button>
+          <button type="button" className="core-play core-tell" title="The career as a guided show (S)" onClick={() => tell()}><Clapperboard aria-hidden className="size-4" /><span className="max-sm:sr-only">Show</span></button>
         </div>
         <div className="flex items-stretch gap-px">
           <button type="button" className="core-play core-tell" aria-expanded={beside ? leftOn : sheet === "index"} title="Windows and things (W)" onClick={showLeft}><PanelLeft aria-hidden className="size-4" /><span className="max-sm:sr-only">Windows</span></button>

@@ -93,7 +93,7 @@ async function Seasons() {
   }))).flat();
   return (
     <>
-      <PageHeader title="Seasons" description={`${seasons.length} imported`} actions={past.length > 0 && <BeforeSwitch label="Before the career" />} />
+      <PageHeader title="Seasons" description={`${seasons.length} ${seasons.length === 1 ? "season" : "seasons"}, ${seasons.reduce((sum, s) => sum + s.completedRaces, 0)} races run`} actions={past.length > 0 && <BeforeSwitch label="Before the career" />} />
       <SeasonRibbons seasons={entries.map((e) => e.ribbon)} />
       <StatTable
         id="seasons"
