@@ -1,5 +1,5 @@
 import { STAGES } from "@/ingestion/browser/stages";
-import { clamp, eyeOf, halo, mix, plain, shine, smooth, TAU, word, type Ink, type Pen } from "./light";
+import { clamp, eyeOf, halo, mix, plain, shine, smooth, TAU, word, type Pen } from "./light";
 import { ribbon, type Spot } from "./ribbon";
 
 /** A ring stands for one step of the import. `heat` is how far it has lit up, 0 to 1. */
