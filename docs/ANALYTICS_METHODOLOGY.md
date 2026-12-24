@@ -145,11 +145,11 @@ Figures of the windows under Patterns. They read finishing orders, grid places a
 | Order change | Pairs of cars that finished in the other order than they started ÷ all pairs (normalised Kemény distance). | % | 0 is the order of the grid, about 50 what chance would give, 100 the reverse. Strategy and retirements of others move cars too, so it is no number of overtakes. | From 5 classified cars with a grid place on. | `orderChange, raceOrderChange` |
 | Value of a grid place | Per place: starts, wins, podiums, starts with points, mean points per start, mean classified finish. | per start | What was reached from there in this career. Fast cars start in front, so it is no effect of the place alone. | Starts without a stored grid place are left out. | `gridSlots, gridToFinish` |
 | Duel | Races in which the first of two drivers finished ahead ÷ races that at least one of them finished. | races | A classified finish beats a retirement. Between different teams it compares the cars as well. | Races that neither finished do not count. | `ahead, duels, sharedPodiums` |
-| Streak | Longest unbroken series of starts that meet the condition, and the one still open after the last start. | races | Races a driver did not start neither extend nor end it. | — without such a start. | `runs` |
+| Streak | Longest unbroken series of starts that meet the condition, and the one still open after the last start. | races | Races a driver did not start neither extend nor end it. Over whole lives the real races before the career come first; a season nobody knows race by race ends a run. | — without such a start. | `runs` |
 | Points of another era | Finishing places of the main races × the points of that era. | points | Compares scales, not seasons: everyone would have raced differently. All results count, also where the era dropped the worst; sprints and bonus points are left out. | No value without such races. | `standingsUnder` |
 | Gain in the rain, with a safety car | Mean points per start in such races − mean points per start in the others. | points per start | Few races of one kind make a large difference easily; the number of races stands beside it. | From 3 starts of each kind on. | `splitBy` |
 | Rolling form | Mean points of the last 3, 5 or 8 starts, after every start. | points per start | Runs on over the winter within the career. | Nothing before there are as many starts. | `rollingPoints` |
-| Age on a day | Full years and days between the stored date of birth and the day of the race. | years and days | Dates of the save, so of the game's calendar. | — without a stored date of birth. | `ageOn` |
+| Age on a day | Full years and days between the stored date of birth and the day of the race. | years and days | Dates of the save, so of the game's calendar. A first win before the career has the day of the real race; where only its season is known, the age is one of two years. | — without a stored date of birth. | `ageOn` |
 
 ## Comparing seasons
 
@@ -163,6 +163,36 @@ Two seasons of one career side by side. By default both are cut to the rounds th
 | Order changed in the race | Mean order change over the races of the season. | % | See order change. | — when no race has enough classified cars with a grid place. | `seasonProfile` |
 | Winner ahead by | Median of the gap between first and second, where both drove the same laps. | seconds | The median, so that one runaway win does not decide it. | — without stored race times. | `seasonProfile` |
 | Table against table | Order change between the final positions of those who stand in both. | % | How much the championship order was reshuffled from one season to the other. | From 5 entrants in both on. | `tableChange` |
+
+## Entire career and whole lives
+
+What is counted over every season of a save, and what is added from before it. The figures of the career itself never hold anything from before. A first, an age, a milestone or a lifetime total does, because it would be wrong without: a driver who won in 2016 does not win for the first time in 2026. Before the career stand the real results (F1DB, CC BY 4.0) or, with that switched off, what the save keeps.
+
+| Metric | Calculation | Unit | How to read it | Without data | Code |
+|---|---|---|---|---|---|
+| Same person | Same date of birth and family name; or the same full name with a date of birth less than 400 days away. | yes or no | An invented driver, or a real one whom the game gave another birthday and name, keeps what the save says. | Without exactly one match nothing is added. Somebody whom an old table names a second time counts once. Two drivers with a birthday who would be the same person are both left out. | `matchDriver` |
+| Real season | Two thirds of the known drivers in the final table of the save have the real place, or the real points within one. | yes or no | A season that was played, or changed by a mod, is not the real one and keeps the data of the save. Seasons older than every table of the save are real, because the game begins in 2024. | From three known drivers in the table on. | `realHistory` |
+| Constructor before the career | The real constructor with the same place and points (within two) in a final table. | constructor | Names change and the save does not follow, so the tables decide. Older names stay constructors of their own, except Toro Rosso, which the game itself counts under AlphaTauri. | Without a table that fits, the totals of the save stand. Where the save counts more than was found, its total stays as a lower limit. | `realHistory` |
+| Lifetime total | Figure of the career + the same figure of every season before it. | as the figure | Shown beside the career, never in place of it. A plus marks a lower limit and says which season is not known in full. | A season without the figure is unknown, not zero. | `reachBack, withReal` |
+| First and last time | The earliest and the latest race in which it happened, before the career or in it. | race | A title is dated with the last race of its season. | — where an older season is unknown and could hold an earlier one. | `priorOf` |
+| Milestone | The race in which a count of starts, wins, podiums, poles or points reaches 1 or a round number. | race | Counts on from what somebody had before the career. A constructor starts and wins once per race. | Said to be of this career where the count before it is not known exactly. | `milestones, nextMark` |
+| Poles of a finished season | Season record of the game, if it counts as many starts as there are results. | poles | The game deletes the qualifying of a season once the next one begins. | — where the two do not agree, and then for the career as well. | `polesFromRecord` |
+| Drivers who can still win the title | Drivers whose points + points left ≥ points of the leader, with those who start later in the season counted from the first round. | drivers | Never rises from one round to the next. | Needs the calendar and the points of the season. | `titleHistory` |
+| Seasons joined | Rounds of all seasons numbered through; a sprint keeps the number of its weekend. | races | Lets a chart of the workspace run over the career. Points and places begin again with each season. | Who did not race has no value there. | `countThrough, joinChannels` |
+
+## Records
+
+Read from finishing orders, grid places, points and stored times of the main races.
+
+| Metric | Calculation | Unit | How to read it | Without data | Code |
+|---|---|---|---|---|---|
+| Hat-trick | Started first, won, and set the fastest lap. | races | The first grid place stands for pole, because it is stored for every season. Laps led are not in the save, so there is no grand slam. | Only races with a stored winner. | `weekendFeats` |
+| One-two, front row, double podium, sweep | Both cars of a constructor first and second; on the first two grid places; among the first three; all of the first two and the fastest lap. | races | A sweep holds the other three. | Only races with a stored winner. | `weekendFeats` |
+| Winning margin | Race time of the second − race time of the winner. | seconds | Small margins can come from a late safety car. | Only where both have a time and drove the same laps. | `winningMargins` |
+| Rivals | Races in which two drivers finished directly behind one another. | races | Teammates in equal cars rank high by nature. | Only races both finished. | `rivalries` |
+| Halves of a season | Points per race started in the second half − in the first half. | points per race | The second half begins after half of the rounds, rounded down. | From 8 races of a season on, with at least 3 starts in each half. A running season does not count into a mean. | `seasonHalves` |
+| Character of a circuit | Wins from the first grid place, mean grid place of the winner, mean order change, share of cars that retired, median winning margin. | per circuit | Few races are held at one circuit, so the number of races stands beside it. | — for each part that is not stored. | `circuitCharacter` |
+| Moves that worked | Overtakes ÷ (overtakes + attempts that failed), as counted by the game. | % | The game decides what an attempt is. | Only results that hold both numbers. | `attempts` |
 
 ## Season insights
 

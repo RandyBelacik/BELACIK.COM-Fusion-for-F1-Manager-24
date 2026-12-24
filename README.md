@@ -35,13 +35,15 @@ season, race, contract and car part in PostgreSQL.
 
 | Feature | What you get |
 |---|---|
-| <img src="docs/assets/icons/atom.svg" width="20" align="absmiddle" alt=""> **The Core** | Every record of the career as one living graph in twelve formations. 43 kinds of windows bring the tables and charts of the whole application over it, side by side and linked. The closer the camera, the more is written beside each point, and what is typed lights up before `Enter`. A console and a terminal answer questions such as `most wins 2025` or `who can still win the title`, on every page; a guided show, a replay, a pinboard and export as picture, video or CSV complete it ([how it works](docs/CORE.md)). It grows before your eyes while a save is imported |
+| <img src="docs/assets/icons/atom.svg" width="20" align="absmiddle" alt=""> **The Core** | Every record of the career as one living graph in seventeen formations. 54 kinds of windows bring the tables and charts of the whole application over it, side by side and linked. The closer the camera, the more is written beside each point, and what is typed lights up before `Enter`. A console and a terminal answer questions such as `most wins 2025` or `who can still win the title`, on every page; a guided show, a replay, a pinboard and export as picture, video or CSV complete it ([how it works](docs/CORE.md)). It grows before your eyes while a save is imported |
+| <img src="docs/assets/icons/history.svg" width="20" align="absmiddle" alt=""> **The entire save** | Every page counts the whole career first and one season on request. First wins, ages, streaks and lifetime totals of real drivers include their real results before the save, or only the save if you prefer |
 | <img src="docs/assets/icons/trophy.svg" width="20" align="absmiddle" alt=""> **Championship** | Standings after every round, the title fight, a results grid and a printable season report |
 | <img src="docs/assets/icons/flag.svg" width="20" align="absmiddle" alt=""> **Race weekends** | Gaps, grid to finish, overtakes, pit stops, weather and safety cars |
 | <img src="docs/assets/icons/user-round.svg" width="20" align="absmiddle" alt=""> **Drivers** | Qualifying, sprint qualifying and race pace, teammate comparison, form, ratings and contract |
 | <img src="docs/assets/icons/shield.svg" width="20" align="absmiddle" alt=""> **Constructors** | Both cars against the field, and the points gap to the rival split into its parts |
 | <img src="docs/assets/icons/activity.svg" width="20" align="absmiddle" alt=""> **Analysis** | Up to five drivers and four measures on one shared cursor, range statistics, CSV export |
-| <img src="docs/assets/icons/waypoints.svg" width="20" align="absmiddle" alt=""> **Patterns** | Elo rating, every driver against every other, streaks, what a grid place is worth, form in the rain, and the championship under the points of other eras |
+| <img src="docs/assets/icons/waypoints.svg" width="20" align="absmiddle" alt=""> **Patterns** | Elo rating, every driver against every other, streaks, what a grid place is worth, form in the rain, and the championship under the points of other eras. A record book with lap records, rivalries, margins and milestones |
+| <img src="docs/assets/icons/image-down.svg" width="20" align="absmiddle" alt=""> **Posters and posts** | A driver, constructor, season or career as a picture made of its races, a log of every weekend with your notes, and any table as a post for a forum |
 | <img src="docs/assets/icons/calendar-sync.svg" width="20" align="absmiddle" alt=""> **Two seasons** | Title race, table, line-ups and circuits of any two seasons side by side, over the same number of rounds |
 | <img src="docs/assets/icons/wrench.svg" width="20" align="absmiddle" alt=""> **Car engineering** | The car part by part: stored values, place in the field, development, and what they mean on a real car |
 | <img src="docs/assets/icons/image-down.svg" width="20" align="absmiddle" alt=""> **Your own charts** | Colours, lines, axes and labels of every chart, saved looks, and export as PNG for dark or light pages |
@@ -65,9 +67,9 @@ season, race, contract and car part in PostgreSQL.
 |---|---|
 | ![Car engineering: the car as a drawing with the values of the selected part](docs/screenshots/car.png) | ![The Core: a driver selected, with the records and people around them](docs/screenshots/cortex.png) |
 
-| Driver, with a ring of loops from their own races | The Core, Vortex formation |
+| Entire career of a driver | The Core, Vortex formation |
 |---|---|
-| ![Driver page: a ring with one loop per race in the head, then the season round by round](docs/screenshots/driver.png) | ![The Core: the answer to "most wins", with the wins lit at the tip of the vortex](docs/screenshots/vortex.png) |
+| ![Driver page: the entire career with a poster made of every race](docs/screenshots/driver.png) | ![The Core: the answer to "most wins", with the wins lit at the tip of the vortex](docs/screenshots/vortex.png) |
 
 | The Core, windows over the picture | The Core, City formation |
 |---|---|
@@ -77,12 +79,18 @@ season, race, contract and car part in PostgreSQL.
 |---|---|
 | ![The Core: race weekends as spires at the circuits of the world](docs/screenshots/globe.png) | ![The Core: one driver selected on the wall of rounds and drivers, with the file, notes and charts](docs/screenshots/file.png) |
 
-| Patterns: duels | Two seasons side by side |
+| All shapes of the Core | The Core, Crown formation |
 |---|---|
-| ![Patterns page: every driver against every other](docs/screenshots/patterns.png) | ![Compare seasons: two seasons with their leaders and what changed](docs/screenshots/seasons.png) |
+| ![The seventeen shapes, each with what its places mean](docs/screenshots/shapes.png) | ![The Core: points of the season as height, so the line on top leads the championship](docs/screenshots/crown.png) |
+
+| Poster of a career | Patterns: duels |
+|---|---|
+| ![Poster: every race of the career on one ring, the winners at the rim](docs/screenshots/poster.png) | ![Patterns page: every driver against every other](docs/screenshots/patterns.png) |
+
 
 | | |
 |---|---|
+| **Two seasons side by side**<br>Title race, table, line-ups and circuits of any two seasons. A season that still runs is compared over the same number of rounds. | ![Compare seasons: two seasons with their leaders and what changed](docs/screenshots/seasons.png) |
 | **One disc per season**<br>In the Collider formation the seasons stand on one axis. Around a disc runs the year, from its middle outwards the finishing place, so two seasons can be seen against each other. | ![The Core: seasons as discs on one axis](docs/screenshots/collider.png) |
 | **Where the points went**<br>A standings table says how far a constructor is behind. Fusion splits the gap into the better car of each race, the other car and sprints, and lists the rounds that made most of it. | ![Constructor page: the points gap to the next constructor in parts, and the rounds that made it](docs/screenshots/gap.png) |
 
@@ -98,7 +106,7 @@ sessions are imported. See [known limitations](docs/KNOWN_LIMITATIONS.md).
 2. In the app, open **Data → Import a save** and choose the file.
 3. Copy the private link from **Data → Workspace and careers**. It opens your workspace on another
    device; anyone who has it can read and delete the workspace.
-4. Import a save of every season, or better every few races: older saves fill the gaps, newer ones never erase them.
+4. The game deletes qualifying, practice and pit stops when a season ends. Make a separate save after the last race of every season, import all of them and choose *Add to its career*.
 
 The file itself is not uploaded, only the career extracted from it.
 [What is stored and where](SECURITY.md#what-is-stored-and-where)
@@ -159,6 +167,7 @@ their own licences.
 
 [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) (GPL-3.0) was read for orientation on the
 save format; no code from it is used. Typefaces: Archivo and JetBrains Mono, SIL Open Font License.
+Real results before a career: [F1DB](https://github.com/f1db/f1db) (CC BY 4.0). Circuits: [f1-circuits](https://github.com/bacinger/f1-circuits) (MIT); land: Natural Earth.
 Icons: [Lucide](https://lucide.dev) (ISC) and [Simple Icons](https://simpleicons.org) (CC0); the logos belong to their owners.
 
 F1 Manager 24 is a product of Frontier Developments. F1 and related marks are trademarks of Formula One

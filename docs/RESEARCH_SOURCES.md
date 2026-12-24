@@ -124,7 +124,19 @@ hycaffe.sk, refused automated access and could not be studied.
 | f1-circuits by Tomislav Bacinger, MIT License, https://github.com/bacinger/f1-circuits | **Data in the application**: place and outline of 26 circuits (`src/lib/core/geo.ts`, with the licence text) |
 | Natural Earth, 1:110m land, public domain, https://www.naturalearthdata.com | **Data in the application**: dots for the land of the globe |
 
+| F1DB, https://github.com/f1db/f1db, Creative Commons Attribution 4.0 (downloaded 2026-12-23) | **Data in the application**: results of real drivers and constructors since 1950, reduced to figures per season, the letters of the races and first and last times (`src/lib/reference/f1db.json`, written by `scripts/build-reference.mjs`). Named on `/about`, `/before` and in the windows that use it |
+
 Ten pictures supplied by the author served as reference for form and colour. None of them is part of the repository.
+
+## Writing on a picture that moves (read 2026-12-23)
+
+| Source | Used for |
+|---|---|
+| Fekete, J.-D., Plaisant, C. (1999). Excentric labeling: dynamic neighborhood labeling for data visualization. CHI 1999, https://drum.lib.umd.edu/handle/1903/973 | Labels only for the neighbourhood of one place, with a line from the word to its point, and a limit on their number |
+| Been, K., Daiches, E., Yap, C. (2006). Dynamic map labeling. IEEE InfoVis, https://cs.nyu.edu/visual/home/pub/infovis06.pdf | A label must not appear and vanish, or jump, while the view zooms or moves |
+| *Transitions in Dynamic Point Labeling* (2022). arXiv 2202.11562, https://arxiv.org/abs/2202.11562 | Labels written before are kept as long as they fit |
+
+The close view of the Core follows them: one thing in focus, few names, and a choice that holds until something else is clearly nearer.
 
 ## Patterns and seasons (read 2026-12-23)
 

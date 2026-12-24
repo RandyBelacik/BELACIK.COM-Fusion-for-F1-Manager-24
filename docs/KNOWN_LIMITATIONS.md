@@ -14,6 +14,9 @@
 | Disqualified and not started never occur for real saves | The result tables do not mark them, only retirements |
 | Contract positions 6 and 7 are shown by number | Their meaning is not verified |
 | The time before the career is incomplete and in part wrong | The game stores it that way ([SAVE_FORMAT.md](SAVE_FORMAT.md#the-time-before-the-career)). Contradictions are left empty, and nothing of it counts into a figure of the career |
+| Real results before the career exist only for real people and constructors | They come from F1DB and are matched by birthday and name. An invented driver, or a real one whom a mod gave another name and birthday, has only what the save says. The file ends with the last season that was over when it was made (`until` in `lib/reference/f1db.json`) |
+| A constructor under a new name has its own history from then on | F1DB lists Racing Point and Aston Martin, or Alfa Romeo and Kick Sauber, as constructors of their own. The save knows one constructor for both; the seasons of its final tables are followed, older ones only under the names found there. The game itself counts by name too (its Alfa Romeo has 170 races without Sauber), with one exception that Fusion follows: Toro Rosso is counted under AlphaTauri (`BEFORE` in `scripts/build-reference.mjs`) |
+| The day of a real title is that of the last race of its season | The tables do not say when it was decided |
 | Two careers started from one shared save cannot be told apart before the first race | They carry the same id, and only the races they have run differ. *Keep as another career* on the import page keeps them apart |
 | Careers mixed up by an import before Build 0.1.196 stay mixed | Import the save again with *Replace a career*, the default |
 | Careers imported before Build 0.1.190 show nothing from before the career, except the totals of drivers | Import the save again; the identical file is accepted once more |
@@ -41,7 +44,7 @@
 | Grid penalties are not shown | The save lists them with team, car and reason, but without the race, so they cannot be put next to a grid. The Data explorer shows the table |
 | 14 sponsor targets contradict the finish | In four races of the two careers examined the game counted a target as met although the car finished lower or retired. They are shown as stored and marked |
 | The game's own season records can differ from totals of the results | They are shown apart and labelled; which sessions the game counts is not fully known |
-| The console of the Core understands a fixed set of English words | It matches words to names, measures and fields, then nineteen rules for everyday questions, and refuses the rest. There is no language model behind it |
+| The console of the Core understands a fixed set of English words | It matches words to names, measures and fields, then thirty-three rules for everyday questions, and refuses the rest. There is no language model behind it |
 | Distance between points inside a cluster of the Core has no meaning | Points of the same place and day are spread so that they do not cover each other. Values are in the files, not in the picture |
 | Windows of the Core leave out what only a page can show | The drawing of the car, the data explorer, the printed report, range statistics and the settings of charts stay on their pages, which a window links to |
 | Driver ratings, contracts, parts and buildings in a window are always the newest state | The save holds no older ones. A replay shows the results of its day; *Career states* compares the dates of imported saves |

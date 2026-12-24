@@ -200,14 +200,15 @@ Tabuľky, ktoré aplikácia z uloženej hry číta, uvádza tabuľka 2.
 **Špecifiká formátu.** Dátumy sú uložené ako poradové číslo dňa s počiatočným dátumom 30. 12. 1899 (napríklad
 45353 = 2. 3. 2024). Mená sú buď lokalizačné kľúče, alebo doslovné reťazce. Výsledky F2 a F3 sú v rovnakých
 tabuľkách ako výsledky F1 a musia sa odfiltrovať. Sezóny pred začiatkom kariéry obsahujú len čiastočnú
-históriu, preto sa ukladajú oddelene a do štatistík kariéry sa nezapočítavajú. Auto bez zastávky má v tabuľke ocenení ako čas najväčšie číslo typu
+históriu, preto sa ukladajú oddelene a do štatistík samotnej kariéry sa nezapočítavajú. Auto bez zastávky má v tabuľke ocenení ako čas najväčšie číslo typu
 s pohyblivou rádovou čiarkou (približne 3,4 · 10³⁸), ktoré treba interpretovať ako „bez času“. Každý
 takýto predpoklad aplikácia pri importe vypíše ako upozornenie.
 
 **Obmedzená história.** Uložená hra neuchováva všetky údaje celej kariéry. V súbore zo sezóny 2028 sú výsledky
 pretekov zo všetkých odohraných sezón, výsledky kvalifikácií a tréningov, fázy zastávok v boxoch a finančné
 transakcie však len z aktuálnej sezóny. Podrobné údaje predchádzajúcich sezón sa preto dajú zachovať iba tak, že sa
-uložené hry importujú priebežne a ich obsah sa uchováva v databáze aplikácie.
+uložené hry importujú priebežne a ich obsah sa uchováva v databáze aplikácie. Aplikácia preto odporúča uložiť hru osobitne po poslednom
+preteku každej sezóny a všetky takéto súbory pridať k jednej kariére.
 
 **Údaje o kolách.** Databáza obsahuje aj tabuľky určené pre časy kôl a sektorov. Vo všetkých piatich skúmaných
 stavoch boli prázdne. Či sa naplnia, keď hráč uloží hru počas pretekov, sa neoverovalo.
@@ -635,7 +636,7 @@ podľa farebnej témy GitHubu); v aplikácii je značka vysadená písmom, preto
 nečitateľný. Šikmý rez a purpurová farba logotypu patria len tomuto nápisu.
 
 **Obrazovka The Core.** Každá entita kariéry (sezóna, preteky, okruh, jazdec, tím, zamestnanec, návrh súčiastky) je uzol grafu a každý
-uložený riadok je záznam, ktorý uzly spája. Tie isté body možno usporiadať dvanástimi spôsobmi, v ktorých má poloha vždy určený
+uložený riadok je záznam, ktorý uzly spája. Tie isté body možno usporiadať sedemnástimi spôsobmi, v ktorých má poloha vždy určený
 význam, napríklad dátum po obvode prstenca, umiestnenie v cieli ako výšku, tímy ako štvrte mesta s vežou pre každého jazdca alebo okruhy na mieste, kde na Zemi ležia. V jednom z usporiadaní si
 používateľ sám zvolí, ktoré tri hodnoty výsledku určujú polohu. Ďalšia vrstva ukazuje polia uloženej hry a to, ktoré z nich
 aplikácia číta. Po výbere uzla sa otvorí jeho spis s grafmi, väzbami a záznamami. Výber možno zrušiť opakovaným kliknutím, krížikom, kliknutím do prázdna alebo klávesom Esc. Konzola odpovedá na otázky zapísané anglickými slovami
@@ -647,21 +648,22 @@ aj konzola. Zámernou nevýhodou je, že obrazovku sa treba naučiť používať
 aj na bežných stránkach. Stránky jazdca, tímu, pretekov a sezóny majú v záhlaví prstenec z vlastných výsledkov: každé preteky sú jedna
 slučka a lepšie umiestnenie ju zväčšuje, takže každý jazdec má vlastný tvar. Na týchto stránkach sú aj zistenia, ktoré sa počítajú v prehliadači podľa rovnakých pravidiel.
 
-Nad obrazom možno otvoriť okná s tabuľkami a grafmi, takže *The Core* môže slúžiť ako hlavné pracovné miesto celej aplikácie. K dispozícii je 43 druhov okien, od poradia
+Nad obrazom možno otvoriť okná s tabuľkami a grafmi, takže *The Core* môže slúžiť ako hlavné pracovné miesto celej aplikácie. K dispozícii je 54 druhov okien, od poradia
 šampionátu cez kvalifikáciu a financie až po ľubovoľnú otázku ako graf. Okno pomenuje jeden riadok textu, napríklad *standings 2026 constructors*; ten istý riadok sa dá napísať do
 konzoly, poslať ako odkaz alebo uložiť v zostave okien. Hodnoty sa počítajú v prehliadači rovnakými funkciami ako na bežných stránkach a zhodu s poradím šampionátu overuje
 test. Ukázanie na jazdca ho zvýrazní vo všetkých oknách aj v obraze. Terminál prijíma viac príkazov za sebou, odovzdáva výsledok ďalej (napríklad *most wins | chart*)
 a umožňuje pomenovať vlastné príkazy. Body možno vybrať rámom, výber sa spočíta podľa druhu, jazdca, tímu, sezóny a výsledku a dá sa ďalej zužovať.
 
-Množstvo textu v obraze závisí od vzdialenosti kamery. Zďaleka sú viditeľné len názvy, pri priblížení pribudnú hlavné ukazovatele, potom hodnoty jednotlivých
-záznamov (napríklad umiestnenie) a nakoniec karty s poľami najbližších bodov. Otázka alebo meno sa v obraze rozsvieti už počas písania a čiara spojí napísaný
+Množstvo textu v obraze závisí od vzdialenosti kamery. Zďaleka sú viditeľné len názvy. Pri priblížení sa obraz sústredí na jednu vec, ktorá je kamere najbližšie: jej záznamy zostanú
+svietiť a dostanú hodnoty, niekoľko susedov si ponechá názov a zvyšok ustúpi. Voľba sa nemení, kým nie je iná vec zreteľne bližšie, takže popisy pri pohybe neskáču. Postup vychádza z výskumu
+popisov v interaktívnych obrazoch [34], [35]. Otázka alebo meno sa v obraze rozsvieti už počas písania a čiara spojí napísaný
 text s bodom, ktorého sa týka.
 
-Otázku možno napísať aj bežnými slovami, napríklad *who can still win the title*. Ak riadok nie je menom ani presným dotazom, devätnásť pravidiel v ňom hľadá
+Otázku možno napísať aj bežnými slovami, napríklad *who can still win the title*. Ak riadok nie je menom ani presným dotazom, tridsaťtri pravidiel v ňom hľadá
 kľúčové slová a otvorí okno, ktoré na otázku odpovedá; konzola vždy vypíše, ako otázku prečítala. Ani tu nejde o jazykový model.
 
 **Jednotné rozhranie.** Bežné stránky a okná nad obrazom tvoria ten istý nástroj. Pod záhlavím každej stránky sa na širokej obrazovke kreslí stlmený graf kariéry, v ktorom
-svieti to, čoho sa stránka týka, a na dolnom okraji je konzola, ktorá otvára okná priamo nad stránkou. Stránky *Patterns* a *Compare seasons* sú okná
+svieti to, čoho sa stránka týka, a na dolnom okraji je konzola, ktorá otvára okná priamo nad stránkou. Stránky *Patterns and records* a *Compare seasons* sú okná
 usporiadané ako stránka, takže každý výpočet je v programe zapísaný len raz. Pozadie sa dá vypnúť v nastaveniach.
 
 Kariéru možno prehrať v čase s poradím šampionátu ku každému dňu, prejsť ako sprievodcu po scénach, pripnúť veci na nástenku s poznámkami a uložiť ako obrázok,
@@ -714,6 +716,10 @@ Na prehľade sezóny sú krátke zistenia (napr. najrýchlejší jazdec na jedno
 najtesnejší súboj kolegov), ktoré sa zobrazia, len ak je splnená minimálna veľkosť vzorky. Nič sa neodhaduje ani
 nepredpovedá a chýbajúca hodnota je v grafe medzera.
 
+**Celá kariéra ako základ.** Uloženú hru aplikácia zobrazuje ako celok: prehľad, jazdci, tímy, porovnania a rekordy počítajú so všetkými sezónami a jedna sezóna je filter, ktorý
+používateľ zapne a vypne v hornej lište. Stránky o priebehu sezóny (kalendár, kvalifikácia, spoľahlivosť, zastávky v boxoch) sa začínajú najnovšou sezónou a ostatné ponúkajú na výber.
+Pri jazdcovi a tíme je samostatná karta *Entire career* so sezónami, každým pretekom, míľnikmi, kolegami a okruhmi a s plagátom, v ktorom je každý lúč jeden pretek.
+
 **Porovnanie stavov.** Používateľ môže vybrať dva dátumy tej istej kariéry a zobraziť rozdiely medzi nimi, napríklad
 zmenu hodnotení jazdca, zostatku na účte alebo úrovne budov. Porovnanie opisuje, čo sa medzi dvoma dátumami zmenilo;
 kedy presne a z akého dôvodu zmena nastala, z neho zistiť nemožno.
@@ -727,6 +733,12 @@ alebo len z tých, ktoré sa odohrali v oboch.
 zo skúmaných hier aj výsledky pretekov z rokov 2020 až 2023 a súhrnné štatistiky tímov. Stránka *Before the career* ich zobrazuje po
 sezónach a uvádza, čo v nich chýba. Hodnoty, ktoré si navzájom odporujú, aplikácia nezobrazí. Používateľ môže celé obdobie jedným
 prepínačom skryť v celej aplikácii.
+
+**Skutočné výsledky pred kariérou.** Uložená hra neobsahuje dátum prvého víťazstva jazdca, ktorý vyhral ešte pred začiatkom kariéry. Bez tohto údaja by aplikácia za prvé víťazstvo Maxa Verstappena
+označila víťazstvo v prvej sezóne uloženej hry a uviedla by jeho nesprávny vek. Skutoční jazdci a tímy sa preto párujú s otvorenou databázou F1DB [36]. Jazdec sa považuje za rovnakého, ak sa zhoduje
+dátum narodenia a meno; sezóna sa považuje za skutočnú, len ak jej konečné poradie v uloženej hre zodpovedá skutočnému. Vymyslení jazdci a zmenené sezóny si ponechávajú údaje uloženej hry.
+Skutočné výsledky vstupujú len do prvých a posledných udalostí, veku, míľnikov, sérií a celoživotných súčtov, vždy s označením; štatistiky samotnej kariéry sa nemenia. V nastaveniach sa dajú
+vypnúť, potom aplikácia pracuje výlučne s údajmi uloženej hry.
 
 **Prehliadač dát (Data explorer).** Prehliadač dát sprístupňuje všetky tabuľky uloženej hry vrátane tých, ktoré
 aplikácia inak nevyužíva. Používateľ môže riadky vyhľadávať, filtrovať a zoraďovať, zobraziť súvisiace záznamy,
@@ -1011,9 +1023,10 @@ takže overujú aj obmedzenia a transakcie databázy (tabuľka 12).
 | Parametre a zistenia | body v kole so šprintom, poradie po kole, odstupy len z časov kôl, medzery pri nedokončených pretekoch, kvartily, štatistiky za úsek (smerodajná odchýlka, zmena, trend), zistenia len nad minimálnou vzorkou |
 | The Core | čítanie otázok a odmietnutie nečitateľných, rozdiel medzi nulou a chýbajúcou hodnotou, zúženie na sezónu, okruh a tím, prstenec z výsledkov, spojenia medzi uzlami, zistenia len z dostatočného počtu záznamov, oddelenie pracovných priestorov, zhoda grafu z prehliadača s grafom z databázy, príkazy, nástenka, sprievodca, každé okno vo všetkých kartách a v troch okamihoch kariéry, rozloženie okien bez medzier a prekrytí, terminál, význam polohy v nových usporiadaniach, výber bodov, otázky bežnými slovami |
 | Vzory a sezóny | hodnotenie Elo, súboje, série, zmena poradia, body iných období, dážď, forma, porovnanie sezón: zhody, odstúpenia, malé vzorky, chýbajúce štartové pozície |
+| Celá kariéra a skutočná história | párovanie osôb a sezón s databázou F1DB, prvé víťazstvo a vek, neznáme sezóny, míľniky, rekordy, význam polohy v nových usporiadaniach, súboje v sprievodcovi, plagáty |
 | Farby a najlepšia hodnota | rozlíšiteľnosť farieb tímov aj po simulácii porúch farebného videnia, rôzne farby pre kolegov z tímu, určenie najlepšej hodnoty pri zhode |
 
-Stav k 23. 12. 2026: **331 automatických testov prešlo**, z toho tri na reálnej uloženej hre. Tieto testy sa spúšťajú
+Stav k 24. 12. 2026: **385 automatických testov prešlo**, z toho tri na reálnej uloženej hre. Tieto testy sa spúšťajú
 len lokálne cez premennú prostredia `F1M24_SAMPLE_SAV`, pretože uložená hra sa považuje za súkromné údaje používateľa
 a do repozitára sa neukladá. Pri každej verzii sa okrem toho kontrolujú typy (`tsc`), štýl kódu (ESLint) a produkčné
 zostavenie a pred vydaním sa stránky skontrolujú v prehliadači skriptom Playwright (mimo repozitára).
@@ -1082,7 +1095,7 @@ kariéry a zobrazí z nej overiteľné štatistiky. Tabuľka 14 sumarizuje splne
 | 3. Transakčný import s overením | splnený: schéma Zod, relačné kontroly, jedna transakcia, kontrola voči tabuľke šampionátu z hry |
 | 4. Štatistické ukazovatele | splnený: zdokumentované vzorce, rozlíšenie nameraných a vypočítaných hodnôt, chýbajúca hodnota nie je nula |
 | 5. Webové rozhranie | splnený: verejná aplikácia s analytickým pracovným priestorom, porovnaniami a prevádzkovými údajmi tímov |
-| 6. Oddelenie dát a testovanie | splnený: súkromné pracovné priestory, 331 automatických testov |
+| 6. Oddelenie dát a testovanie | splnený: súkromné pracovné priestory, 385 automatických testov |
 | 7. Strojové učenie a predikcie | čiastočne splnený: teória a návrh (1.6, 2.6, 2.7), implementácia zostáva na ďalší vývoj |
 
 Analýzou formátu sa zistilo, že uložená hra obsahuje komprimované databázy SQLite, z ktorých aplikácia číta
@@ -1170,6 +1183,11 @@ Bibliografické údaje zdrojov [2], [3], [10]–[12], [21]–[25] a [29] boli ov
     Studies*, 1979, roč. 12, č. 1, s. 3–27.
 33. Motor Sport Magazine. *F1 points system: how it works and what has changed* [online]. Dostupné na:
     https://www.motorsportmagazine.com/articles/single-seaters/f1/f1-points-system-how-it-works-and-what-has-changed [cit. 23. 12. 2026].
+34. FEKETE, J.-D., PLAISANT, C. Excentric Labeling: Dynamic Neighborhood Labeling for Data Visualization. In *Proceedings of CHI 1999*.
+    Dostupné na: https://drum.lib.umd.edu/handle/1903/973 [cit. 23. 12. 2026].
+35. BEEN, K., DAICHES, E., YAP, C. Dynamic Map Labeling. *IEEE Transactions on Visualization and Computer Graphics*, 2006.
+    Dostupné na: https://cs.nyu.edu/visual/home/pub/infovis06.pdf [cit. 23. 12. 2026].
+36. *F1DB* [databáza, online]. GitHub. Licencia CC BY 4.0. Dostupné na: https://github.com/f1db/f1db [cit. 23. 12. 2026].
 
 Zoznam konzultovaných technických zdrojov s poznámkou, čo sa z nich prevzalo, je v
 [`docs/RESEARCH_SOURCES.md`](docs/RESEARCH_SOURCES.md).

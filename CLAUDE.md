@@ -45,6 +45,7 @@ src/app/            (site)/ landing, docs, about; (app)/ core (championship) (an
 src/components/     layout/, ui/, tables/, charts/, car/, core/, appearance/, driver/ team/ race/ (one view per tab), explorer/, data/, report/
 src/services/       server-only data access + view models (UI never queries the DB directly)
 src/lib/analytics/  pure metric functions (single source of truth for definitions)
+src/lib/reference/  real results before the career (F1DB, CC BY 4.0; written by scripts/build-reference.mjs), matched in lib/analytics/real.ts
 src/lib/core/       the Core: graph model, build (rows to graph), layout, shapes, screens/ (what windows show), windows (their places), shell (terminal), pick, place (page to window), findings, notes, show, commands, console
 src/lib/format/     formatting; missing values render as "—"
 src/ingestion/      canonical model (Zod), adapters/, career.ts (identity, snapshots), persist*.ts, import-service.ts,
@@ -74,6 +75,11 @@ docs/               thesis-grade documentation
   matched by id and by their races, never by name: careers from one shared base save carry the same id (`docs/SNAPSHOTS.md`).
 - Before the career: history lives in `past_*` tables (`adapters/f1m24/before.ts`, `services/before.ts`, `/before`), is never joined to a figure of the
   career, and everything that shows it carries `.past-only` (one switch, `BEFORE_KEY` in `lib/appearance.ts`; family `before` in the Core).
+- A life is longer than a save: **firsts, ages, milestones, streaks over whole lives and lifetime totals** count what a real driver or constructor did before the career (`lib/analytics/earlier.ts`, `real.ts`,
+  `lib/core/earlier.ts`), always labelled, with a plus for a lower limit. Figures of the career itself never do. The owner's example: a first win must not be the first one in the save. The switch is the cookie
+  `fusion_history` (`lib/reference/load.ts`); in "save data only" nothing real may show.
+- **The entire save first** (asked for by the owner): pages and windows about the career count every season unless one is chosen; what describes the running of a season starts with the newest (`usualOf` in
+  `lib/context.ts`, `reach()` in `lib/core/screens/base.ts`). A season is a filter that can be let go. Fusion is for viewing a save, not for managing a team.
 - Real data only: the dev fixture is fictional and must stay labelled (`kind = 'dev_fixture'`, banner,
   "Demo" badges). Never present invented numbers as real.
 - UI: use the tokens in `globals.css` and components in `src/components/ui`. Long browsable lists use
@@ -116,7 +122,8 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
   loss; light look = the same bleached to bone and black (`data-look` on `<html>`, set before the first paint, `lib/appearance.ts`). Tokens in
   `globals.css` (dark values re-declare derived variables such as `--section`, `--matrix-base`); the same hex values stand in
   `charts/theme.ts` and `core/marks.ts`, and `tests/look.test.ts` checks both and the contrast. Square corners, 1 px borders, corner ticks
-  on panes; glow only in the drawing of the Core, no gradients/glass/shadows on panels. Chosen items are plates in the accent (`plate`).
+  on panes; light belongs to data: glow in the drawing of the Core, in posters and around chosen chart lines in the dark look; dark glass only for the side panels of the Core; season plates and leader boards carry a
+  breath of the team colour. No other gradients, glass or shadows on panels. Chosen items are plates in the accent (`plate`).
   Archivo wide and heavy (`.display`) for names and titles, JetBrains Mono for figures (`.num`), column headers, panel titles, tabs and
   identifiers. The lockup's heavy italic (`.brand-cut`) and the magenta belong to the wordmark. Purple (`.best`, `lib/analytics/best.ts`) only for
   the best value of a comparable set; P1–P3 use medal chips (`podiumChip()`). Icons: lucide, 16 px, stroke 1.75, never decorative.

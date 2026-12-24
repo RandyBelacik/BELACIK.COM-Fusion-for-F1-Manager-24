@@ -34,6 +34,9 @@ paper. The favicon (`src/app/icon.svg`) is a plain "F", a typographic placeholde
 | Public site | `app/(site)`, `data-theme="dark"` | The dark tokens, whatever the look of the application |
 | Season report, printouts | `app/(report)` | Light tokens |
 
+**The whole save first.** A page about the career shows every season; a season is a filter that is seen in the top bar and let go there. A page about the running of a season (calendar, qualifying,
+reliability, pit stops) starts with the newest and offers the others. Where both make sense, the title says which it is.
+
 What lies **before the career** is hatched, carries `.past-only` and disappears with one switch (`fusion:before`, `data-before` on
 `<html>`), also from the rail. Its page stays reachable by address.
 
@@ -57,8 +60,8 @@ carried from page to page in the address (`lib/context.ts`), so a drill-down fro
 | Group | Pages |
 |---|---|
 | Core | The Core `/core`: the start after an import |
-| Championship | Overview `/dashboard`, Seasons `/seasons`, Calendar and results `/races`, Drivers `/drivers`, Constructors `/teams` |
-| Analysis | Analysis workspace `/analysis`, Patterns `/patterns`, Qualifying `/qualifying`, Reliability `/reliability`, Compare drivers and constructors `/compare/*`, Compare seasons `/compare/seasons`, Compare saves `/compare/saves`, Career states `/career` |
+| Championship | Overview `/dashboard`, Seasons `/seasons`, Season log `/log`, Calendar and results `/races`, Drivers `/drivers`, Constructors `/teams`, Posters `/poster`, Before the career `/before` |
+| Analysis | Analysis workspace `/analysis`, Patterns and records `/patterns`, Qualifying `/qualifying`, Reliability `/reliability`, Compare drivers and constructors `/compare/*`, Compare seasons `/compare/seasons`, Compare saves `/compare/saves`, Career states `/career` |
 | Operations | Car engineering `/car`, Contracts and market, Finances, Car development, Facilities, Pit crews (`/paddock/*`) |
 | Data | Import a save, Data explorer, Field coverage, Import history, Workspace and careers (`/data/*`), Appearance and charts `/settings` |
 
@@ -102,8 +105,9 @@ From a page into the Core the picture of the page grows into it. Reduced motion 
 | `gold` / `silver` / `bronze` | #E3B341 / #C8D4E4 / #D6925F | darker equivalents | Medals as text and marks. Chips use `medal-1` to `medal-3`, the same metals in both looks under dark figures |
 
 `tests/look.test.ts` computes the contrast of every text token on every surface of both looks (4.5:1 or more) and of every accent.
-Corners are square. Only menus and dialogs cast a shadow. Glow exists only where the reactor is drawn: the Core, its landing
-version and the ring in the head of a page; panes, buttons and tables have none.
+Corners are square. Only menus and dialogs cast a shadow. **Light belongs to data.** It exists where the Core is drawn, in posters, and in the dark look around the lines that were chosen in a
+chart; panes, buttons and tables have none. A line falls off into a faint area of its own colour, a bar ends in a slanted edge like a beam. In the Core the side panels are dark glass, so that the picture goes on
+behind them. Plates of a season or of a leader carry a breath of the colour of their constructor.
 
 ## Typography
 
@@ -184,7 +188,7 @@ Motion confirms a change and is never needed to understand it: the plate slides 
 are mounted on (320 ms), the dots of a table light up when it has been read, menus fade in
 (100 ms). The title of a page is written in by a block of the accent (420 ms; the text is there from the start), and the lit corners of a
 panel reach out under the pointer. In the Core a line runs from a name, or from the word being typed, to its point, an answer lights up in the order of its dates, and a window that comes to the front sends one wave. After an import the Core grows by date for 14 seconds;
-the figure beside it is the number of records drawn at that moment. Nothing loops except the mark of a running stage and the slow turn
+the figure beside it is the number of records drawn at that moment. Nothing loops except the mark of a running stage, the light that passes over a loading page and the slow turn
 of the Core, which stops while something is in view. `prefers-reduced-motion` or *Motion: Off* removes it.
 
 ## Earlier directions
@@ -214,6 +218,8 @@ Shown at the bottom of the application rail and in the site footer.
 | `layout/drop-save` | A save dropped on any page opens the import with the file chosen; nothing is imported by itself |
 | `core/side-picker`, `core/mini-core`, `core/beside` | Two saves: choice of a career or a file, a small still Core of each side, reading a file without storing it |
 | `core/deck`, `core/deck-live`, `core/backdrop` | The line at the lower edge of a page with windows over it, and the Core behind the page. Loaded after the page |
+| `core/shape-gallery`, `core/poster`, `core/life-view`, `core/wait` | All formations as small pictures; a poster drawn on a canvas and saved as PNG; the entire career on driver and constructor pages; what is shown while the career is read |
+| `before/*`, `ui/span-links`, `data/save-tip` | How far back a table counts, the switch for the real history, *Career / Since / All time*, the advice to keep one save per season |
 | `core/sheet` | A window as part of a page: tabs, choices, CSV, copy, *In the Core* |
 | `core/seek` | What a line in the console or the search means, told to the picture while it is typed |
 | `core/core-notes` | Up to four findings on driver, constructor, race, season pages and the overview; each opens the Core |
@@ -238,7 +244,7 @@ Shown at the bottom of the application rail and in the site footer.
 | `charts/ChartFrame`, `charts/round-chart` | Frame with the tools, keyboard cursor and zoom; lines and bars over rounds with end labels and gaps for missing rounds |
 | `charts/panel-tools`, `charts/export-menu`, `charts/look-panel` | Look and export, loaded when opened |
 | `car/CarStage`, `car/CarTop`, `car/CarSide`, `car/PartIcon` | The drawing with labels as buttons, the two views, icons of the parts |
-| `dashboard/*` | Calendar strip, title fight, constructors' bars, own car |
+| `dashboard/*` | Seasons as plates and leaders of the career; calendar strip, title fight, constructors' bars, own car with its points by round |
 | `race/SeasonRibbons`, `team/Garage` | Winners of a season as cells in team colours; constructors as cars |
 | `ui/popover` | Small panel under a button, and `Segmented` for one choice out of a few |
 | `app/analysis/workspace` | Analysis workspace: parameter browser (search, groups, provenance badge, definition on demand, max 4), driver bar (chips, add, presets: top 3, top 5, teammates; max 5), one ECharts instance holding a grid per parameter plus an event lane (linked axis pointer, one tooltip readout for every driver and parameter, inside + slider zoom on all panels, ←/→/Home/End move the cursor), readout table (at cursor / range summary), parameter definitions. Selection lives in the URL (`?d=`, `?p=`) |

@@ -73,6 +73,16 @@ Before this build the import did delete it: loading a save of the second season 
 `tests/career-import.test.ts` ("keeps last season's session detail that the game cleared") guards the fix. Careers
 imported earlier can be completed by importing their older saves again.
 
+## One save for each season
+
+The game deletes the detail of a season when it ends: qualifying, practice, stages of pit stops, transactions. The advice given on the import page and wherever such detail is missing is
+therefore: **after the last race of every season make a separate save**, import all of them and choose *Add to its career*. The order does not matter. Results, points and grid places survive in any later save.
+
+## The real results before the career
+
+They are no part of a save and are not stored in the database. `lib/reference/f1db.json` is matched with the people and final tables of a career when it is read (`lib/analytics/real.ts`), so another import
+changes nothing in it and switching it off (cookie `fusion_history`) removes it without a trace. The rules are in [CORE.md](CORE.md#the-entire-career).
+
 ## Snapshots
 
 Every state inside a save becomes a row of `career_snapshots`, with driver and team values in

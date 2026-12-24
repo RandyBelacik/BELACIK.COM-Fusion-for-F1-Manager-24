@@ -10,7 +10,8 @@ maturitná práca *Databázový a analytický systém pre spracovanie dát z mot
 2. Store it in a normalised database that keeps the history the game deletes.
 3. Show drivers, constructors, cars, seasons and races in a professional interface, with charts that can be changed and exported.
 4. Show the whole career as one graph that can be explored and asked, with every table and chart as a window over it ([CORE.md](CORE.md)).
-5. Calculate documented statistics and comparisons, each traceable to its source: drivers, constructors, seasons, saves, and patterns such as duels, streaks and ratings.
+5. Calculate documented statistics and comparisons, each traceable to its source: drivers, constructors, seasons, saves, patterns such as duels, streaks and ratings, and records.
+   The whole save is the usual view, one season a filter; firsts and lifetime figures of real drivers know their real results before the career.
 6. Later: machine learning, predictions and what-if scenarios (thesis chapters 2.6 and 2.7).
 
 ## Thesis chapters and their state

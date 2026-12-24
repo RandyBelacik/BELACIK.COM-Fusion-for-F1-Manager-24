@@ -28,6 +28,9 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 | `core-desk` | The career built in the browser equals the one from the database (also on a real save), the table watch of an import names every table once, commands never hide a question, one year is cut exactly, pins survive a new reading, notes and charts of every single thing without broken figures, the championship on a day equals the standings, scenes of the show, rows of the wall |
 | `core-windows` | Every window of the Core in every tab and at three moments, on the demo, a synthetic and a real save: nothing broken, and the line that names it opens it again. Standings equal the analytics. Layouts without gaps or overlaps for one to twelve windows, sets and links from storage or an address are not trusted, terminal lines, axes, the meaning of city, dial, ridge and space, selections, and a place in the Core for every page. Everyday questions open the window meant, light up while typed and never pretend to be a name; two years compare two seasons |
 | `patterns` | Rating, duels, streaks, order change, points of other eras, rain, form, ages and the comparison of seasons on hand-built results: ties, retirements, too few races, missing grid places |
+| `real-history` | The open reference is whole (letters, wins and races agree) and known totals are right; who and which seasons are matched, namesakes, a season that was played, people listed twice, older names of a constructor; first wins, ages, milestones and runs that begin before the career; nothing in the results changes |
+| `career-windows` | Meaning of the five further shapes, names and focus from close up, both rivals of a title in the show, windows over the entire career, titles and champions on an earlier day, sums that are known in part, posters, posts in which no name can break a table or become a link, the records of a career |
+| `through` | One line of races through several seasons, and charts that follow it |
 | `core-versus` | Two saves: a career against itself is the same in every race, against another one only what both have raced is compared, things that one side lacks stay there, changing sides turns every difference around. Sprint qualifying in the windows and the console: place of the last stage, never mixed with qualifying. What stands beside a point at each distance, and what a line being typed means |
 | `look` | Contrast of every text token and accent on every surface of both looks; colours of charts and of the Core equal the tokens |
 | `preferences` | Anything in browser storage is tolerated, colours only as HEX, sizes inside limits, chart options follow the settings |
@@ -38,14 +41,18 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 
 ## Latest results
 
-23 December 2026, Build 0.1.286, on a production build. Rows marked with a build were last run for that one:
+24 December 2026, Build 0.1.338, on a production build. Rows marked with a build were last run for that one:
 
 | Check | Result |
 |---|---|
-| Tests with a real save | 331 of 331 passed in 29 files; the files that read a save or compare two also with save A and a third save of another user, 64 of 64 each |
+| Tests with a real save | 385 of 385 passed in 32 files; the files that read a save or compare two also with save A, 65 of 65 |
 | Typecheck, ESLint, production build | No errors |
+| Independent review of the update | The changed logic and pages read by a second reviewer (not the style sheets), windows worked out on three real saves and on four dates: 20 findings, among them qualifying of seasons in which two were not teammates, Toro Rosso missing under AlphaTauri, and titles on an earlier day. All corrected, each wrong figure with a test |
+| Real history (0.1.338) | Totals of the leading drivers and constructors compared with F1DB and with the totals the game keeps; *save data only* on 14 pages: nothing real shown |
+| Season in the bar | An address with an unknown season, a remembered season, a season chosen inside a window laid out as a page, back to the entire career, reload: the bar, the address and the page agree |
+| Sideways scrolling (0.1.338) | 38 pages at 390 px: none |
 | Console and Core on the pages | On a real career: everyday questions, two years, a line that nothing knows, a shape typed on a page and carried out in the Core, putting windows away, the menu kept open, the Core behind the page switched off, reduced motion: as described after two corrections (a crash on everyday words, and a picture that stayed invisible under reduced motion) |
-| axe-core on what is new | `/patterns`, `/compare/seasons`, the Collider, overview and settings at 1440 px in both looks and at 390 px: a switch lower than 24 px, corrected with more room around it; nothing else except links that lie half under the bottom line until the page is scrolled |
+| axe-core on what was new in 0.1.286 | `/patterns`, `/compare/seasons`, the Collider, overview and settings at 1440 px in both looks and at 390 px: a switch lower than 24 px, corrected with more room around it; nothing else except links that lie half under the bottom line until the page is scrolled |
 | Import in the browser (0.1.131) | A file that is no save, cancelling, a lost connection, success and a duplicate each end as described |
 | Chart export (0.1.131) | 17 charts on 16 pages saved as PNG and looked at, on dark, light and transparent ground |
 | Interaction script (0.1.131) | Look, accent, chart settings after a reload, full screen, table view, reset, car address, search, print: 16 of 16 |

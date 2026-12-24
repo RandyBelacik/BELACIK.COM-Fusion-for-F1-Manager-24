@@ -19,12 +19,16 @@ browser on this shape alone and is tested without a database.
 `lib/core/build.ts` is the only place that turns rows into nodes and record sets. The server gives it rows of the database;
 during an import the browser gives it the career it has just read (`from-dataset.ts`). A test compares both, also on a real save.
 
-One thing does not come from the save: the globe needs the places and outlines of the circuits and dots for the land
-(`geo.ts`, written by `scripts/build-geo.mjs`, sources in [RESEARCH_SOURCES.md](RESEARCH_SOURCES.md)). The file of a circuit says so beside the outline.
+Two things do not come from the save, and both are open data with their sources in [RESEARCH_SOURCES.md](RESEARCH_SOURCES.md):
+
+- the places and outlines of the circuits and the dots for the land (`geo.ts`, written by `scripts/build-geo.mjs`), for the globe and the tracks;
+- the real results before the career (`lib/reference/f1db.json`, written by `scripts/build-reference.mjs`). They hang beside the graph and never among its records, see
+  *The entire career*.
 
 ## Formations
 
-The same points in twelve arrangements. In each, position has a meaning; it is written under the name of the formation.
+The same points in seventeen arrangements. In each, position has a meaning; it is written under the name of the formation. The bar at the top, the keys `,` and `.` and the
+gallery (`V`, *All*) change between them; the gallery shows each as a small picture of this career with its meaning.
 
 | Formation | Reads |
 |---|---|
@@ -39,12 +43,17 @@ The same points in twelve arrangements. In each, position has a meaning; it is w
 | Ridge | Across: race weekends. Into the depth: drivers, the best at the back. Height: points of the race. In front: the constructors and what is dated |
 | Space | Every race result between three axes of your choice out of twelve: date, round, season, finish, grid, places gained, points of the race, points in the championship, overtakes, driver, constructor, circuit. The lines follow each driver from race to race. A result that lacks one of the three stands outside; the line under the axes says how many have all three |
 | Collider | One disc per season on a common axis, the newest in front. In a disc: the day of the year around it, the finishing place from the middle outwards, winners at the axis. The coil around holds everything else by date, the rod in the axis the present state |
+| Crown | Around the ring: date. Height: the points of the season so far, so the line on top leads the championship. Every season begins at the ring. Inside: the constructors, on a scale of their own |
+| Tree | Upwards: seasons. Each direction is a constructor, and a bough grows outwards from January to December. Leaves: results, the better the higher above the bough. Trunk: the present state. Roots: before the career |
+| Orbits | Every sun is a constructor, the best scorer in the middle. Its drivers circle it, one turn is the whole career. Whoever changes sides flies across. The rim: race weekends |
+| Hourglass | Above: the place on the grid. Below: the place at the flag, winners at the axis. Around: date. Each line is one race of a driver; one that ends nearer to the axis than it began gained places |
+| Tracks | Every circuit as its outline, with a layer for each race held there, the oldest at the bottom. Along it: the order at the flag, a twenty-second part of the lap for each place. Inside: retirements |
 | Archive | One dot for each field of the save, by subject. Pink: read by Fusion. Blue: not read |
 
 The time before the career is a family of its own, with a place outside the shape, because the axis of time begins with the career:
 a tilted orbit around the reactor (clockwise by date, the better place inside), a root under the floor of the vortex (the winner at its tip), clouds outside the
-constructors of the cortex, a coil above the helix, points under the ground of the globe at their circuits, a strip below the wall, and a place
-outside the city, the dial, the ridge and the collider.
+constructors of the cortex, a coil above the helix, points under the ground of the globe at their circuits, a strip below the wall, the roots of the tree, layers under the
+outlines of the tracks, and a place outside the others.
 It is drawn only while it is shown, and never during a replay, the show or a single year.
 
 Light adds up, so where many points share one spot each is dimmed by the number of its neighbours; brightness of a crowded
@@ -60,18 +69,19 @@ and pace, never a position.
 
 ## Windows
 
-A window shows what a page of the application shows, worked out in the browser from the graph (`lib/core/screens`). There are 43 kinds:
+A window shows what a page of the application shows, worked out in the browser from the graph (`lib/core/screens`). There are 54 kinds:
 
 | Group | Windows |
 |---|---|
-| Championship | Career, standings, results grid, calendar, race weekend, driver, constructor, circuits, before the career |
+| Championship | Career, standings, results grid, calendar, race weekend, season log, driver, constructor, entire career of one of them, circuits, before the career, poster |
 | Analysis | Qualifying and sprint qualifying, analysis of any measure by round, teammates, reliability, sponsor targets, comparison of up to four, two seasons, comparison with another save |
 | Patterns | Title race, Elo rating, form, duels, grid value, order changes, points systems, balance of power, rain and safety cars, circuit form, streaks, ages |
-| People | Contracts and market, driver ratings, staff, career states, career records |
+| Records | Record book, perfect weekends, winning margins, rivalries, racecraft, two halves of a season, character of a circuit, nations |
+| People | Contracts and market, driver ratings, staff, career states, lifetime records |
 | Operations | Car values, car development, finances, facilities, board objectives, pit crews |
 | Anything | Two measures against each other, any question as a chart, any records with every field |
 
-- A window the career has no data for is not offered. One with too few races says how many it takes.
+- A window the career has no data for is not offered. One with too few races says how many it takes, and one that is empty for a season says so and names a season that has it.
 - **One line names a window**: its name, then things, a year, a choice or a tab in any order, such as `standings 2026 constructors places`. The same line is
   typed, shared as a link (`/core?open=`), kept in a set and pinned. An unknown word refuses the whole line.
 - Figures come from the functions in `lib/analytics` that the pages use, and a test compares them with the standings.
@@ -82,6 +92,36 @@ A window shows what a page of the application shows, worked out in the browser f
 - Charts have a crosshair with every value, a legend that isolates, zoom by dragging, and the numbers behind them as a table. Tables sort, search and keep the name
   in view. Everything can be saved as CSV or a picture, or copied as text or as a link.
 - During a replay, or with a part of the career, the windows show the career as it stood on that day.
+
+### The entire career
+
+A save is looked at as a whole. Windows about the career (overview, standings, results of a driver or constructor, comparisons, patterns, records) count every season unless one is
+chosen; a window about the running of a season (calendar, title race, qualifying, two halves) shows the newest and offers the others. The switch between them stands in the window, and
+`standings entire career` or `standings 2027` says it in the line. The pages follow the same rule (`lib/context.ts`): *Entire career* in the top bar is the usual choice, a season is a filter that stays until it is let go.
+
+**Entire career of a driver or constructor** (`screens/life.ts`) has a poster, every season, every race, the course of the figures, milestones, teammates or drivers, and circuits.
+
+**What was before the career** (`lib/analytics/real.ts`, `earlier.ts`). A save keeps that time only as totals which the game shortens, so nothing in it says when somebody won for the
+first time. Real people are therefore matched with the real results of [F1DB](https://github.com/f1db/f1db):
+
+- A person is the same when the date of birth and the name are; a season is the real one only when its final table in the save agrees with the real table. A season that was played or changed
+  by a mod keeps the data of the save, and an invented driver has no past but the one in the save.
+- **Firsts, ages, milestones and lifetime totals count it, the figures of the career never do.** Max Verstappen's youngest win is that of Spain 2016 at 18, not his first win in the save.
+- Streaks have both: *Career* and *Whole lives*. A run does not go over a season that nobody knows race by race.
+- A count that is not known in full is a lower limit with a plus and its reason.
+- *Real history* in the settings and on `/before`, or `save only` and `real history` in the console, switches it. In *Save data only* everything rests on the save alone.
+
+### Records
+
+The windows of this group and the page *Patterns and records* hold what a record book holds. A fastest lap is compared with the lap record the game itself stores for the circuit. Ties are
+said, and a board on which more than three are level is left out. The definitions are in [ANALYTICS_METHODOLOGY.md](ANALYTICS_METHODOLOGY.md#records).
+
+### Season log, posts and posters
+
+- **Season log** (`screens/log.ts`, page `/log`): a season or the career of one constructor weekend by weekend, with start and finish of its cars, points and its place in the table afterwards. The page has room for an own note to each weekend; notes stay in the browser.
+- **Post** copies a window as Markdown tables for forums, *Copy* as text for a message.
+- **Poster** (`lib/core/poster.ts`, page `/poster`): a driver, a constructor, a season or the career as one picture, drawn from its races. Each ray is a race, its length the finishing place. Four
+  formats, a dark and a paper version, saved as PNG. The foot names the save and its date.
 
 ### Patterns
 
@@ -129,15 +169,21 @@ The wheel, two fingers, `+` and `-` or the buttons under the picture change the 
 pointer, stepping back leads to the middle again, and `R` brings the usual view back. The number between the buttons says how many times closer than usual
 the camera stands; from ×1.5 the line below the picture says how many records are in view and from when to when.
 
-| Distance | Beside the points nearest to the pointer (`lib/core/captions.ts`) |
+From close up **one thing is in focus** (`lib/core/near.ts`): the driver, constructor, race, season or circuit nearest to where the camera came closer. Its records and threads stay in full light and get
+their values, a few neighbours keep their names, and the rest steps back into the dark. The focus holds until something else is clearly nearer, so words do not jump about.
+
+| Distance | What is written, *Calm* (the usual setting) |
 |---|---|
 | Usual | Names of the constructors or of what is chosen |
-| ×1.5 | Names of the things nearby, each with its most telling line, such as place and wins of the season |
-| ×2.3 | The value of single records in a few characters, such as `P3` or `$1.2M` |
-| ×4 | Cards with up to six fields for the few that are nearest |
+| ×1.5 | The thing in focus with its most telling line, and up to six names around it |
+| ×2.3 | Values of its eight nearest records, such as `P3` or `$1.2M`, and four names |
+| ×4 | Twelve values, three names, and what the record under the pointer holds |
+
+*More* writes about twice as much, *Everything* names all points near the pointer and dims nothing. The choice stands with the look of the picture. What to write where follows research on labels
+([RESEARCH_SOURCES.md](RESEARCH_SOURCES.md)): few at once, no overlap, and none that appears and disappears while the view moves.
 
 Points stand apart as the camera comes closer instead of melting into one light. From nearby a thing is a disc with a ring that is closed as far as
-its value goes.
+its value goes; what lies out of the plane the camera looks at opens into a soft disc, as with a lens.
 
 ## What the Core shows of other places
 
@@ -176,7 +222,8 @@ its value goes.
 - The timeline replays the career; only records up to the chosen date are drawn, and the panel shows the last race and the championship
   as it stood on that day. Files and answers keep covering the whole
   career, and the panel says so while the picture stands at an earlier date.
-- **Guided show** (`lib/core/story.ts`): the career in scenes, each a record or finding with its place in the picture lit.
+- **Guided show** (`lib/core/story.ts`): the career in scenes, each a record or finding with its place in the picture lit. A season shows the first two of its table, in two colours, with their places, points
+  and the course of both through the season. `story of <name>` tells one driver or constructor instead.
 - **Picture and video** are made in the browser from the canvas, with the name of the career, the date and what is open written on
   them. The video needs `MediaRecorder`; the format is the one that the browser offers, MP4 first.
 
@@ -185,7 +232,7 @@ its value goes.
 The import page shows the file before the career. Each dot of the first picture stands for a number of rows of one table (written beside it),
 and a table lights up when the worker has read it. A computer reads faster than the eye follows, so at most 140 tables light up in a
 second: the picture may lag behind the work and never runs ahead of it. Then the same dataset that is sent to the server is made into the Core in the
-browser and grows by date in 14 seconds, with the championship of each day. With reduced motion both stand complete at once.
+browser and grows by date in 14 seconds, with the whole championship of each day, drivers or constructors, as in a replay. With reduced motion both stand complete at once.
 
 ## On other pages
 
@@ -208,7 +255,7 @@ the same content as windows. The global search lists the windows too.
 understood. **A line is answered whole or refused**: when one word has no meaning, or a measure does not know the season,
 circuit or person asked for, the console names that part and offers the line without it. Nothing is dropped silently.
 
-**Everyday words** (`lib/core/meant.ts`) come last: when a line is neither a name nor a query, nineteen rules look for words such as *rain*, *in a row* or *still win the title* and open the window that answers.
+**Everyday words** (`lib/core/meant.ts`) come last: when a line is neither a name nor a query, thirty-three rules look for words such as *rain*, *in a row* or *still win the title* and open the window that answers.
 `who can still win the title` becomes `title race`, and the console says so (*Read as: title race 2028*). Two years of the career in a line, such as `2026 or 2027`, open the two seasons side by side. The search
 of the site and links do the same. A line that no rule knows is refused as before.
 
@@ -260,17 +307,20 @@ behind an API key with running costs; that is a decision of the owner and belong
 ## Drawing
 
 `components/core/gl.ts` draws points and lines with WebGL 2 without a library; Three.js would cost about 135 KB for what
-is two shaders and a blur. `marks.ts` writes the labels on a second canvas and keeps them off the panels.
+is a handful of shaders. `marks.ts` writes the labels on a second canvas and keeps them off the panels.
+
+Every light in the picture belongs to a record. Lines are ribbons with soft edges. The glow is spread in five steps of half the size each, so it is tight and wide at once; the haze in the room and the reflection
+in the floor are made of the light of the points and add none of their own. The Earth of the globe is the one body that is not data. Shapes that are read like a table (wall, dial, ridge, space, tracks, archive) have no blur.
 
 - Every frame is drawn with four samples per pixel, so that a thin line is a line and not a stair. When frames are slow in a row, the picture goes down one level:
-  first the samples, then the pixels, then the glow. Seconds of good frames bring it back up; each try that does not last makes the next wait longer.
+  first the samples, then the pixels, then haze and floor, then the glow. Seconds of good frames bring it back up; each try that does not last makes the next wait longer.
 - A picture at rest is drawn once more at full sharpness.
 - A button holds the picture still; then nothing is drawn until something changes. *Motion: Off* and `prefers-reduced-motion` stop the turning and every transition. A hidden tab draws nothing.
 - Without WebGL 2 the index, the files and the console work and a line says why the picture is missing.
 - The canvas is hidden from screen readers. The index, windows, files, findings and console hold the same content as text and work with
   the keyboard.
 
-Keys: `1` to `0` formation, `` ` `` console and terminal, `Space` replay, `S` show, `D` drift, `C` colour, `H` panels, `P` pin, `B` board, `T` table,
+Keys: `1` to `0`, `,` and `.` formation, `V` all formations, `` ` `` console and terminal, `Space` replay, `S` show, `D` drift, `C` colour, `H` panels, `P` pin, `B` board, `T` table,
 `I` isolate, `E` selection frame, `W` menu of the windows, `A` arrange, `X` windows down or up, `Z` fill, `Q` close, `U` bring back, `[` and `]` next window, `O` what is open as a window, `F` full screen, `Backspace` back, `Esc` clear, arrows turn, `+` and `-` change the distance, `R` brings the view back. Single keys can be switched off in the manual of the Core.
 
 ## The ring on other pages

@@ -4,6 +4,66 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## The entire save first, records true to a whole life, and new light (Build 0.1.338)
+
+Added
+- **Entire career** of a driver or constructor, as the first tab of their page and as a window: every season, every race, the course of the figures, teammates or drivers, and circuits.
+- **Real history**: what real drivers and constructors did before the career, from the open database F1DB. People are matched by birthday and name, seasons only when their final table is the real one.
+- A switch between real history and *save data only*, in the settings, on *Before the career* and in the console.
+- Lifetime totals beside those of the career, with a plus and a reason wherever a count is a lower limit.
+- Milestones: the race of every first and round number of starts, wins, podiums, poles and points, and what the next one is.
+- Streaks over whole lives, from the real races into the career.
+- Every real race before the career in the list of races of a driver or constructor.
+- **Crown**, a shape of the Core: points of the season as height, so the line on top leads the championship.
+- **Tree**: seasons upwards, a bough for each constructor, results as leaves.
+- **Orbits**: constructors as suns with their drivers around them; a transfer is a flight from one to another.
+- **Hourglass**: the grid above, the finish below, and a line for every race of every driver.
+- **Tracks**: every circuit as its outline, with a layer for each race held there.
+- A gallery of all seventeen shapes, each drawn small from the open career; `,` and `.` go from one to the next.
+- **Posters** of a driver, a constructor, a season or the career, drawn from its races, in four formats, dark or on paper.
+- **Season log**: a season or a career weekend by weekend, with room for your own notes.
+- *Post* on every window: its tables as Markdown for a forum.
+- **Record book**: who holds which record of the career, and the best seasons.
+- Lap records: the record the game keeps for each circuit against the fastest race lap of the career.
+- Perfect weekends: hat-tricks, one-twos, front rows and sweeps.
+- Winning margins, the closest and the largest.
+- Rivalries: who keeps finishing next to whom.
+- Racecraft: overtakes and defences that worked, against those tried.
+- Two halves: who got stronger or weaker during a season.
+- Character of a circuit: how much the grid decided there and how much went wrong.
+- Nations: results by country.
+- A guided show about one driver or constructor, `story of <name>`.
+- The overview of a career: its seasons as plates, and who has most of everything.
+- The analysis workspace over a whole career, with the seasons marked.
+- A choice of how much is written from close up: calm, more or everything.
+- A switch to constructors in the standings of a replay, of an import and of the overview.
+- Advice to make a separate save after the last race of every season, where the game would delete detail.
+- Fourteen more everyday questions, such as `closest finish`, `lap records` or `best season`.
+- Points by round of the own constructor on the overview of a season.
+- Attribution of the open data on the page about the project.
+
+Changed
+- **Every page and window about the career shows the entire save.** A season is a filter in the top bar that can be let go. What describes the running of a season starts with the newest.
+- The light of the Core: lines as ribbons, a glow that is tight and wide at once, haze and reflection made of the light of the points, and depth as through a lens.
+- The view from close up is calm: one thing is in focus with its records, a few neighbours keep their names, and the rest steps back.
+- The guided show has both rivals of a title side by side, with their points after every round.
+- The standings of a replay and of an import list everyone, not the first twelve.
+- Chosen lines in charts glow in the dark look and fall off into their colour; bars end like a beam.
+- Loading pages and windows show a light passing over them instead of standing still.
+- *In the Core* opens windows of the same reach as the page.
+- The page of a race lists the championship and the average laps of everyone.
+- Comparisons of drivers and constructors say how many of the races a figure from qualifying rests on.
+- On a phone the top bar keeps the product name and leaves its room to the choice of the season.
+
+Fixed
+- First wins, ages and records began with the save: a champion of many years won "for the first time" in its first season, and at the wrong age.
+- The guided show set a random driver beside the champion, and gave points and places of today to a past season.
+- The number of drivers who can still win the title could rise when somebody started later in the season.
+- A window that has nothing for a season was refused without a word while the terminal was closed.
+- On an earlier day of the timeline the overview already counted the titles of seasons that were not over.
+- The longest streak was given to one driver when several share it.
+- In the link preview the name of the product touched the upper edge.
+
 ## Two seasons side by side, patterns, and one look for pages and Core (Build 0.1.286)
 
 Added
