@@ -328,6 +328,27 @@ in the floor are made of the light of the points and add none of their own. The 
 Keys: `1` to `0`, `,` and `.` formation, `V` all formations, `` ` `` console and terminal, `Space` replay, `S` show, `D` drift, `C` colour, `H` panels, `P` pin, `B` board, `T` table,
 `I` isolate, `E` selection frame, `W` menu of the windows, `A` arrange, `X` windows down or up, `Z` fill, `Q` close, `U` bring back, `[` and `]` next window, `O` what is open as a window, `F` full screen, `Backspace` back, `Esc` clear, arrows turn, `+` and `-` change the distance, `R` brings the view back. Single keys can be switched off in the manual of the Core.
 
+## Share my Core
+
+A picture of the Core with a career written on it, and a link that lets others put theirs beside it. Opened by *Share* in the deck, `share` in the console, the menu of a
+driver or constructor, their pages and the overview, or by the address `/core?share=1` (`share=driver:5` for one of them).
+
+**The studio** (`components/core/share-studio.tsx`, `share-draw.ts`). The Core itself sits for the picture: `pose()` in `gl.ts` gives it the size of the card instead of the
+window, every frame is copied into the card and the words are drawn over it. So it can be turned, brought closer and changed (shape, colours, only what belongs to the one the
+card is about) while the card is looked at. Formats: 4:5, 1:1, 9:16 and 16:9. The line of strokes below the name is the career: one stroke for each main race started, as high as
+the points of the weekend with its sprint, white at the top for a win; a race without points leaves only its mark on the ground. Up to four figures are chosen from those that
+exist; what has not happened is not offered. Saved, a picture has twice the size of its format; sent or copied it has the size of the format.
+
+**The card** (`lib/share/card.ts`) is all that leaves the Core: name of the career or whatever is typed instead, name, kind and colour of the constructor or driver, date of
+the save, number of records, and for each season year, place in the table, rounds and races, for each race the places of the cars (two at most) and the points of the weekend.
+No money, no contracts, no names of the player. Compressed and written in 64 signs it stands behind the `#` of the link, which browsers do not send to a server: Fusion stores
+nothing and could not read it. Ten seasons stay below 1,900 signs, so the link fits in a chat message (a test holds this). The PNG carries the same code in a text chunk
+(`png.ts`); chat apps that make a new picture out of it drop it, the link does not depend on it.
+
+**Reading a card** treats it as written by a stranger: a limit for the text and for what it unpacks to, every value checked, anything else refused as a whole, colours only as
+six hexadecimal digits, names without control and direction signs and at most 60 characters, shown as text only. Nobody can know whether the figures of a card are true, and the
+page says so.
+
 ## The film of the landing page
 
 The landing page runs the Core of the demo career through six scenes as it is scrolled (`components/site/reel.tsx`): the reactor, the career growing by date, the title fight, the globe,

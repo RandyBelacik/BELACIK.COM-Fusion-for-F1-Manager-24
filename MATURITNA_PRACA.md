@@ -623,7 +623,9 @@ s podrobnosťami sa začínajú súhrnom a ďalšie údaje majú na kartách. Na
 
 **Vizuálny štýl.** Vzhľad vychádza z názvu projektu: kariéra je znázornená ako plazma vo fúznom reaktore a ostatné stránky pôsobia
 ako jeho ovládacie pulty. Aplikácia aj verejná stránka sú tmavé, s jednou výraznou ružovou farbou; používateľ môže v aplikácii zvoliť aj
-svetlý vzhľad a iný odtieň. Výrazné prvky sú obmedzené na rám, nadpisy a obrazovku *The Core*. Tabuľky a grafy zostávajú striedme,
+svetlý vzhľad a iný odtieň. Každá stránka sa otvára obrazom na celú šírku, ktorý je nakreslený z jej vlastných údajov: preteky ako súbeh svetelných stôp k cieľu, sezóna ako
+koruna bodov, jazdec ako koleso s lúčom za každé preteky, financie ako svetlá nad vodou. Každá značka v obraze je uložená alebo vypočítaná hodnota, krátka veta pod ním hovorí, ako
+sa číta, a všetky jeho údaje sú na stránke aj ako text. V svetlom vzhľade je ten istý obraz kreslený tušom na papieri. Pod obrazom sú tabuľky a grafy striedme a bez rámov,
 pretože slúžia na dlhé čítanie. Staršie vzhľady a ich hodnotenia sú v `docs/archive/design`. Písmo Archivo sa používa na názvy a
 text, neproporcionálne písmo JetBrains Mono na číslice, hlavičky stĺpcov a identifikátory, takže číslice sú v stĺpcoch zarovnané.
 Kontrast každej farby textu voči každej ploche v tmavom aj svetlom vzhľade počíta automatický test podľa WCAG 2.2 [14] a je najmenej
@@ -658,6 +660,15 @@ Množstvo textu v obraze závisí od vzdialenosti kamery. Zďaleka sú viditeľn
 svietiť a dostanú hodnoty, niekoľko susedov si ponechá názov a zvyšok ustúpi. Voľba sa nemení, kým nie je iná vec zreteľne bližšie, takže popisy pri pohybe neskáču. Postup vychádza z výskumu
 popisov v interaktívnych obrazoch [34], [35]. Otázka alebo meno sa v obraze rozsvieti už počas písania a čiara spojí napísaný
 text s bodom, ktorého sa týka.
+
+Súboj dvoch jazdcov, tímov alebo sezón v obraze prebieha ako jazda dvoch svetiel tými istými pretekmi; kamera ich sleduje a pri každých pretekoch sa zmení stav medzi nimi. Rovnako je
+postavený aj sprievodca kariérou, ktorý ju rozpráva ako krátky film.
+
+**Zdieľanie bez účtov a bez servera.** Používateľ môže svoj *Core* zdieľať ako obrázok v štyroch formátoch: živý obraz kariéry s názvom, najviac štyrmi číslami a čiarou, v ktorej je každé
+preteky jeden ťah vysoký podľa bodov z víkendu. K obrázku patrí odkaz. Nesie len názvy, sezóny a pri každých pretekoch umiestnenia a body, skomprimované v časti adresy za znakom `#`,
+ktorú prehliadač na server neposiela. Kto odkaz otvorí, vidí kartu a môže vedľa nej položiť vlastnú kariéru; dve rôzne dlhé kariéry sa porovnávajú po rovnakom počte pretekov.
+Údaje z odkazu sú cudzí vstup, preto sa kontroluje ich veľkosť, tvar aj každá hodnota a nesprávna karta sa odmietne celá. Obmedzenie, ktoré z toho vyplýva, stránka uvádza:
+pravdivosť čísel na karte overiť nemožno.
 
 Otázku možno napísať aj bežnými slovami, napríklad *who can still win the title*. Ak riadok nie je menom ani presným dotazom, tridsaťtri pravidiel v ňom hľadá
 kľúčové slová a otvorí okno, ktoré na otázku odpovedá; konzola vždy vypíše, ako otázku prečítala. Ani tu nejde o jazykový model.
@@ -1022,6 +1033,8 @@ takže overujú aj obmedzenia a transakcie databázy (tabuľka 12).
 | Vyhľadávanie | index vyhľadávania obsahuje len záznamy aktuálneho pracovného priestoru |
 | Parametre a zistenia | body v kole so šprintom, poradie po kole, odstupy len z časov kôl, medzery pri nedokončených pretekoch, kvartily, štatistiky za úsek (smerodajná odchýlka, zmena, trend), zistenia len nad minimálnou vzorkou |
 | The Core | čítanie otázok a odmietnutie nečitateľných, rozdiel medzi nulou a chýbajúcou hodnotou, zúženie na sezónu, okruh a tím, prstenec z výsledkov, spojenia medzi uzlami, zistenia len z dostatočného počtu záznamov, oddelenie pracovných priestorov, zhoda grafu z prehliadača s grafom z databázy, príkazy, nástenka, sprievodca, každé okno vo všetkých kartách a v troch okamihoch kariéry, rozloženie okien bez medzier a prekrytí, terminál, význam polohy v nových usporiadaniach, výber bodov, otázky bežnými slovami |
+| Zdieľanie | karta sa z odkazu aj z obrázka vráti nezmenená, body súhlasia s poradím šampionátu, dĺžka odkazu pri desiatich sezónach, odmietnutie poškodených a podvrhnutých kariet, porovnanie po rovnakom počte pretekov |
+| Obrazy stránok | hodnoty, z ktorých sa kreslia obrazy jazdca, tímu a dvojice, pri jedných pretekoch, pri dvesto a pri chýbajúcich údajoch |
 | Vzory a sezóny | hodnotenie Elo, súboje, série, zmena poradia, body iných období, dážď, forma, porovnanie sezón: zhody, odstúpenia, malé vzorky, chýbajúce štartové pozície |
 | Celá kariéra a skutočná história | párovanie osôb a sezón s databázou F1DB, prvé víťazstvo a vek, neznáme sezóny, míľniky, rekordy, význam polohy v nových usporiadaniach, súboje v sprievodcovi, plagáty |
 | Farby a najlepšia hodnota | rozlíšiteľnosť farieb tímov aj po simulácii porúch farebného videnia, rôzne farby pre kolegov z tímu, určenie najlepšej hodnoty pri zhode |
