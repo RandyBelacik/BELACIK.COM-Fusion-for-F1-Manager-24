@@ -4,6 +4,7 @@ import { useMemo, useState, type CSSProperties, type PointerEvent } from "react"
 import { fmtMoney } from "@/lib/format";
 import { Light, type Art } from "./canvas";
 import { clamp, halo, mix, plain, shine, smooth, type Pen } from "./light";
+import "./stage-ops.css";
 
 /** One reason why money came or went. */
 export type FlowPart = { name: string; amount: number };
@@ -130,7 +131,7 @@ export function MoneyFlow({ into, out: spent, who }: { into: FlowPart[]; out: Fl
   const [near, setNear] = useState<FlowData["near"]>(null);
   const [under, setUnder] = useState(-1);
   const [a, b] = [into, spent].map((x) => x.reduce((n, y) => n + y.amount, 0));
-  const [made] = useState(() => ({ into: short(into), out: short(spent), unit: unitOf(Math.max(a, b)) }));
+  const made = useMemo(() => ({ into: short(into), out: short(spent), unit: unitOf(Math.max(a, b)) }), [into, spent, a, b]);
   const data = useMemo<FlowData>(() => ({ ...made, near }), [made, near]);
   if (!a && !b) return null;
   const sides = [made.into, made.out];

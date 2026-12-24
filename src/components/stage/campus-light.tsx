@@ -194,7 +194,14 @@ function paint(p: Pen, d: CampusLightData) {
   c.globalAlpha = smooth(grow * 1.6);
   c.drawImage(distance(p, d), to[0] - from[0], to[1] - from[1], p.w, p.h);
   c.globalAlpha = 1;
-  campus(p, v, [0, 0], d.own, { rise: clamp(grow * 1.8), on: clamp(grow * 2 - 0.9), dim: 1, at: p.at, detail: true });
+  // Pointing at another constructor lights its campus and lets the rest step back.
+  const other = p.at >= 1000 && p.at - 1000 < PLACES.length ? d.others[p.at - 1000] : undefined;
+  if (other) {
+    plain(p);
+    c.globalAlpha = 0.72; c.fillStyle = p.ink.bg; c.fillRect(0, 0, p.w, p.h); c.globalAlpha = 1;
+    campus(p, v, PLACES[p.at - 1000], other, { rise: 1, on: 1, dim: 1, at: -1, detail: true });
+  }
+  campus(p, v, [0, 0], d.own, { rise: clamp(grow * 1.8), on: clamp(grow * 2 - 0.9), dim: other ? 0.3 : 1, at: p.at, detail: true });
   const spot: Spot[] = [];
   for (const b of houses(d.own)) for (const y of [0, 0.5, 1]) { const [x, q] = v.eye(b.shape.x, y * b.level * LEVEL, b.shape.z); spot.push([x, q, b.at]); }
   d.others.slice(0, PLACES.length).forEach((_, i) => { for (const dx of [-0.9, 0, 0.9]) { const [x, y] = v.eye(PLACES[i][0] + dx, 0.1, PLACES[i][1]); spot.push([x, y, 1000 + i]); } });
@@ -238,7 +245,7 @@ function words(p: Pen, d: CampusLightData) {
     const half = o.short.length * size * 0.34;
     if (y > p.h * 0.8 || !free(x - half, y - size * 0.6, x + half, y + size * 0.6)) return;
     taken.push([x - half, y - size * 0.6, x + half, y + size * 0.6]);
-    clear(p, o.short, x, y, size, { face: "sans", weight: 700, align: "center", a: a * (p.at === 1000 + i ? 1 : 0.8) });
+    clear(p, o.short, x, y, size, { face: "sans", weight: 700, align: "center", a: a * (p.at === 1000 + i ? 1 : p.at >= 1000 ? 0.3 : 0.8) });
   });
 }
 

@@ -1,4 +1,5 @@
 import { BarRows, FactGrid } from "@/components/charts/rows";
+import { MoneyFlow } from "@/components/stage/flow-light";
 import { StatTable } from "@/components/tables/stat-table";
 import { Panel } from "@/components/ui/panel";
 import { balanceSteps, financeByCategory, SPENDING_GROUPS, unbooked, type BalancePoint } from "@/lib/analytics";
@@ -27,6 +28,12 @@ export function TeamMoney({ budgets, balances, txns, isPlayer }: { budgets: Budg
   spending.sort((a, b) => b.used - a.used);
 
   return (
+    <>
+    <MoneyFlow
+      into={cats.map((c) => ({ name: humanize(c.category), amount: c.income }))}
+      out={cats.map((c) => ({ name: humanize(c.category), amount: c.expense }))}
+      who={from && to ? `Stored transactions, ${fmtDate(from)} to ${fmtDate(to)}.` : "Stored transactions."}
+    />
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] xl:grid-rows-[auto_1fr]">
         <Panel chart="spending"
           level="primary"
@@ -98,6 +105,7 @@ export function TeamMoney({ budgets, balances, txns, isPlayer }: { budgets: Budg
         </div>
         <LedgerTable id="team-ledger" cats={cats} from={from} to={to} />
     </div>
+    </>
   );
 }
 
@@ -109,6 +117,7 @@ export function LedgerTable({ id, cats, from, to, title = "Ledger" }: { id: stri
       title={title}
       subtitle={from && to ? `${fmtDate(from)} to ${fmtDate(to)}` : undefined}
       noun={["category", "categories"]}
+      sort={{ key: "net", dir: "desc" }}
       source="Stored transactions; the game clears its ledger every 1 January. Cost-cap credits for engines are left out, because they never reach the account."
       columns={[
         { key: "category", label: "Category" },
