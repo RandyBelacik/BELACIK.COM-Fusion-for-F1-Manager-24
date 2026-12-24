@@ -57,3 +57,24 @@
     .scope-sheet::backdrop { background: rgb(0 0 0 / 0.2); }
   }
 }
+/* Two seasons, two saves */
+@layer components {
+  .versus-year { width: 6.5rem; height: 2.25rem; font-size: 15px; font-weight: 700; }
+  .stage-copy dd > small { display: block; margin-top: 0.125rem; font-size: 13px; font-stretch: 100%; font-weight: 500; letter-spacing: 0; line-height: 1.125rem; color: var(--color-fg-2); }
+  .pair { display: grid; gap: 1.5rem; margin-bottom: 1.75rem; }
+  .pair > .icon-btn { place-self: center; }
+  .pair > .icon-btn:disabled { opacity: 0.5; cursor: default; }
+  .pair-side { display: flex; gap: 1.25rem; padding-block: 0.25rem; }
+  .pair-side > b { width: 3.25rem; font-size: 4rem; font-stretch: 125%; font-weight: 850; line-height: 3.25rem; color: var(--color-fg); }
+  .pair-side h2 { overflow: hidden; font-size: 1.375rem; font-stretch: 118%; font-weight: 800; line-height: 1.75rem; text-overflow: ellipsis; white-space: nowrap; }
+  .pair-side p { margin-bottom: 0.75rem; font-size: 13px; line-height: 1.25rem; color: var(--color-fg-2); }
+  .pair-side .core-beside { gap: 0.5rem; font-size: 13px; }
+  .pair-side .core-beside :is(select, button) { height: 2.25rem; padding-inline: 0.75rem; font-size: 13px; }
+  .pair-side .core-beside select { max-width: min(20rem, 100%); }
+  .pair-side .core-beside-says button { width: 1.5rem; height: 1.5rem; padding: 0; }
+  .pair-side.is-over { background: linear-gradient(90deg, color-mix(in oklab, var(--color-accent) 16%, transparent), transparent); }
+  .pair-side.is-over > b { color: var(--color-accent); }
+  .pair-says { margin-bottom: 1.5rem; max-width: 56rem; font-size: 1.375rem; font-stretch: 114%; font-weight: 700; line-height: 1.875rem; text-wrap: balance; }
+  @media (width >= 64rem) { .pair { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } }
+  @media (width < 64rem) { .pair > .icon-btn { rotate: 90deg; } }
+}
