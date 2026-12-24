@@ -13,6 +13,7 @@ import { FONT, MONO, type ChartTheme } from "@/components/charts/theme";
 import { SERIES_COLORS, seriesCss } from "@/components/charts/palette";
 import { Panel } from "@/components/ui/panel";
 import { FactGrid, StripRows } from "@/components/charts/rows";
+import { LinesLight, raceAt, type LinesData } from "@/components/stage/lines-light";
 import { buttonClass, TableWrap } from "@/components/ui/misc";
 import {
   EVENT_LABELS,
@@ -153,15 +154,23 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
     return [...new Set(ids.length ? ids : fallback)].slice(0, MAX_PARAMS);
   }, [params, hasData]);
 
+  const [chosen, setLead] = useState<ParameterId | null>(null);
+  /** The measure the picture shows: the one chosen for it, or the first. */
+  const lead = chosen && paramIds.includes(chosen) ? chosen : (paramIds[0] ?? null);
   const update = useCallback(
     (next: { d?: number[]; p?: ParameterId[] }) => {
       const sp = new URLSearchParams(params);
       if (next.d) sp.set("d", next.d.join(","));
-      if (next.p) sp.set("p", next.p.join(","));
+      if (next.p) {
+        sp.set("p", next.p.join(","));
+        // A measure that has just been added is the one to look at.
+        const added = next.p.find((id) => !paramIds.includes(id));
+        if (added) setLead(added);
+      }
       // All data is already here, so the address changes without asking the server again.
       window.history.replaceState(null, "", `${pathname}?${sp.toString()}`);
     },
-    [params, pathname],
+    [params, pathname, paramIds],
   );
 
   const n = data.rounds.length;
@@ -182,7 +191,9 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
 
   const build = useCallback((env: ChartEnv) => buildOption(env, data, drivers, defs, colors), [data, drivers, defs, colors]);
   const entities = useMemo<FrameEntity[]>(() => drivers.map((d, i) => ({ key: `driver-${d.id}`, name: d.lastName, color: colors[i].hex })), [drivers, colors]);
+  const chartRef = useRef<EChartInstance | null>(null);
   const onInit = useCallback((chart: EChartInstance) => {
+    chartRef.current = chart;
     chart.on("updateAxisPointer", (e: unknown) => {
       const info = (e as { axesInfo?: { axisDim: string; value: number }[] }).axesInfo?.find((a) => a.axisDim === "x");
       if (info && Number.isInteger(info.value)) setCursor(info.value);
@@ -231,7 +242,18 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
   const zoomed = range[0] > 0 || range[1] < n - 1;
   const rangeLabel = `${data.ticks[range[0]]}–${data.ticks[range[1]]}`;
 
+  /** The picture and the chart share one cursor. */
+  const point = (i: number) => {
+    setCursor(i);
+    const chart = chartRef.current;
+    if (!chart || chart.isDisposed()) return;
+    const x = chart.convertToPixel({ xAxisIndex: 0 }, i) as unknown as number;
+    if (Number.isFinite(x)) chart.dispatchAction({ type: "showTip", x, y: 90 });
+  };
+
   return (
+    <>
+    <Opening data={data} drivers={drivers} colors={colors} defs={defs} lead={lead} choose={setLead} cursor={cursor} range={range} point={point} leave={() => { const chart = chartRef.current; if (chart && !chart.isDisposed()) chart.dispatchAction({ type: "hideTip" }); }} />
     <div className="space-y-10">
       <dialog ref={sheet} aria-label="Parameters" className="sheet scope-sheet" onClick={(e) => e.target === sheet.current && sheet.current?.close()}>
         <form method="dialog" className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-panel px-4 py-2">
@@ -331,6 +353,72 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
           </Panel>}
         </div>
     </div>
+    </>
+  );
+}
+
+/** The chosen lines themselves, as large as the window, with the figures of the race pointed at. */
+function Opening({ data, drivers, colors, defs, lead, choose, cursor, range, point, leave }: {
+  data: WorkspaceData; drivers: WorkspaceDriver[]; colors: { hex: string; color: string }[]; defs: ParameterDef[]; lead: ParameterId | null; choose: (id: ParameterId) => void;
+  cursor: number; range: [number, number]; point: (i: number) => void; leave: () => void;
+}) {
+  const n = data.rounds.length;
+  const i = Math.min(Math.max(cursor, 0), n - 1);
+  const def = lead ? PARAMETER_BY_ID.get(lead)! : null;
+  const picture = useMemo<LinesData | null>(() => {
+    if (!def || !drivers.length) return null;
+    const of = (id: number) => data.channels[def.id][id] ?? [];
+    const all = drivers.flatMap((d) => of(d.id).filter((v): v is number => v != null));
+    if (!all.length) return null;
+    const pos = def.unit === "pos";
+    const from = pos ? 1 : def.unit === "stage" ? 1 : Math.min(0, ...all);
+    const to = def.unit === "stage" ? 3 : Math.max(...all, from + 1);
+    const rounds = (id: number, ...types: EventType[]) => [...new Set(data.events.filter((e) => e.driverId === id && types.includes(e.type)).map((e) => data.rounds.indexOf(e.round)))];
+    const chosen = new Set(drivers.map((d) => d.id));
+    return {
+      measure: def.id,
+      lines: drivers.map((d, k) => ({ id: d.id, code: d.code, color: colors[k].hex, values: of(d.id), wins: rounds(d.id, "win"), outs: rounds(d.id, "dnf", "dsq") })),
+      rest: data.drivers.filter((d) => !chosen.has(d.id)).map((d) => of(d.id)),
+      races: n, at: i, range, down: pos, lo: from, hi: to,
+      says: { top: fmtParam(def, pos ? from : to), foot: fmtParam(def, pos ? to : from), at: data.ticks[i] },
+    };
+  }, [data, def, drivers, colors, n, i, range]);
+  const reads = def && `A line is a driver, race by race, the newest nearest. ${def.unit === "pos" ? "The better the place, the higher." : "The more, the higher."} Gold is a win, orange not classified, thin lines are the others.`;
+  const says = def ? `${data.roundNames[i]}: ${drivers.map((d) => `${d.lastName} ${fmtParam(def, data.channels[def.id][d.id]?.[i])}`).join(", ")}` : "";
+  return (
+    <header
+      className="stage lines"
+      style={{ "--slab": "var(--color-accent)" } as CSSProperties}
+      onPointerMove={(e) => {
+        if (!(e.target instanceof HTMLCanvasElement) || n < 2) return;
+        const b = e.target.getBoundingClientRect();
+        const k = raceAt(e.clientX - b.left, b.width, n);
+        if (k !== i) point(k);
+      }}
+      onPointerLeave={leave}
+    >
+      {picture && <LinesLight data={picture} label={`${def!.label} of ${drivers.map((d) => d.name).join(", ")}, ${data.span}, as lines from race to race. ${says}`} />}
+      <div className="lines-top">
+        <p className="stage-kicker">{data.span}<span>{n} {n === 1 ? "race" : "races"}</span></p>
+        <h1 className="stage-title"><span>Analysis</span></h1>
+        {defs.length > 0 && <div className="lines-pick" role="group" aria-label="Measure in the picture">
+          {defs.map((d) => <button key={d.id} type="button" aria-pressed={d.id === lead} onClick={() => choose(d.id)}>{d.label}</button>)}
+        </div>}
+      </div>
+      {def && <div className="lines-now">
+        <p><b>{data.roundNames[i]}</b> {def.label.toLowerCase()}</p>
+        <dl style={{ "--many": drivers.length, "--long": Math.max(2, ...drivers.map((d) => fmtParam(def, data.channels[def.id][d.id]?.[i], { unit: false }).length)) } as CSSProperties}>
+          {drivers.map((d, k) => (
+            <div key={d.id} style={{ "--line": colors[k].color } as CSSProperties}>
+              <dt>{d.lastName}</dt>
+              <dd>{fmtParam(def, data.channels[def.id][d.id]?.[i], { unit: false })}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="stage-reads">{reads}</p>
+        {n > 1 && <input className="lines-scrub no-print" type="range" min={0} max={n - 1} value={i} aria-label="Race" aria-valuetext={says} style={{ "--at": `${(i / (n - 1)) * 100}%` } as CSSProperties} onChange={(e) => point(Number(e.target.value))} onBlur={leave} />}
+      </div>}
+    </header>
   );
 }
 

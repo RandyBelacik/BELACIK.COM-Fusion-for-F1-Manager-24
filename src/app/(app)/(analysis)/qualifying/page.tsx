@@ -3,14 +3,16 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { DumbbellRows } from "@/components/charts/rows";
 import { Welcome } from "@/components/layout/welcome";
+import { MarginLight, type Margin } from "@/components/stage/margin-light";
 import { PoleLight, type PoleCar } from "@/components/stage/pole-light";
 import { Stage } from "@/components/stage/stage";
+import "@/components/stage/stage-analysis.css";
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { pickTab, SegmentLinks, Tabs } from "@/components/ui/tabs";
 import { mean, medianGap, orderFromStages, poleGaps, QUALIFYING_MIN, qualifyingTrend, stageGaps, stageRates, stagesOf, teammateGaps, type QualifyingSession } from "@/lib/analytics";
-import { driverName, fmtSigned } from "@/lib/format";
+import { driverCode, driverName, fmtSigned } from "@/lib/format";
 import { SAVE_TIP } from "@/lib/save-tip";
 import { loadFacts, resolveSeason } from "@/services/data";
 import { seasonOverview } from "@/services/views";
@@ -98,6 +100,19 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
     const race = raceList.find((r) => r.race.round === round)?.race;
     return whole && race ? `${race.name.slice(2, 4)} R${raceList.filter((r) => r.race.seasonId === race.seasonId && r.race.round <= round).length}` : `R${round}`;
   };
+  // What stood between first and second, session by session.
+  const who = (id: number, teamId: number) => {
+    const d = driverTable.find((x) => x.key === id);
+    return d ? { code: driverCode(d.driver), name: driverName(d.driver), color: teamTable.find((t) => t.key === teamId)?.team.color ?? d.team?.color ?? null } : null;
+  };
+  const margins = sessions.flatMap((round): Margin[] => {
+    const [a, b] = [1, 2].map((place) => qualifying.find((q) => q.round === round && q.position === place));
+    const [first, second] = [a, b].map((q) => q && who(q.driverId, q.teamId));
+    if (!a?.bestLapMs || !b?.bestLapMs || !first || !second || b.bestLapMs < a.bestLapMs) return [];
+    return [{ tag: tagOf(round), race: nameOf(round), href: `/races/${a.raceId}?tab=${isSprint ? "sprint-qualifying" : "qualifying"}`, first, second, ms: b.bestLapMs - a.bestLapMs }];
+  });
+  const least = margins.reduce((best, m, i) => (m.ms < margins[best].ms ? i : best), 0);
+  const closest = margins[least];
   /** The teammate met most often in qualifying. */
   const mateOf = (id: number) => {
     const count = new Map<number, number>();
@@ -111,6 +126,17 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
       {header}
       <Tabs items={TABS} current={tab} label="Qualifying" href={(t) => at(t, session)} />
       <div className="mt-4">
+        {tab === "summary" && margins.length > 1 && (
+          <section className="margin-band" aria-labelledby="closest">
+            <div>
+              <h2 id="closest">{isSprint ? "The closest first place" : "The closest pole"}</h2>
+              <p className="margin-big">{(closest.ms / 1000).toFixed(3)}<small> s</small></p>
+              <p>{closest.first.name} ahead of {closest.second.name}, {closest.race}. The widest was {(Math.max(...margins.map((m) => m.ms)) / 1000).toFixed(3)} s.</p>
+              <p className="margin-reads">Each light hangs from {isSprint ? "the quickest lap" : "pole"} as far down as the second lap was behind it.</p>
+            </div>
+            <figure><MarginLight data={{ list: margins, least }} label={`What stood between first and second in ${margins.length} sessions, in seconds: ${margins.map((m) => `${m.race} ${(m.ms / 1000).toFixed(3)}, ${m.first.name} ahead of ${m.second.name}`).join("; ")}.`} /></figure>
+          </section>
+        )}
         {tab === "summary" && (
           <StatTable
             id={isSprint ? "sprint-qualifying-drivers" : "qualifying-drivers"}

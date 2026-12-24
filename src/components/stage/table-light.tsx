@@ -18,17 +18,17 @@ function plan(list: FieldBlock[]) {
   const blocks: Block[] = [];
   let [x, z] = [0, 0];
   widths.forEach((w, i) => {
-    if (x && x + w > wide) { x = 0; z += DEEP + 2.4; }
+    if (x && x + w > wide) { x = 0; z += DEEP + 6; }
     blocks.push({ i, x, z, wide: w });
-    x += w + 1.6;
+    x += w + 2.6;
   });
   const made = { blocks, wide, deep: z + DEEP };
   plans.set(list, made);
   return made;
 }
 function eye(p: Pick<Pen, "w" | "h" | "narrow" | "look">, { wide, deep }: { wide: number; deep: number }) {
-  const zoom = (p.narrow ? p.w * 0.92 : Math.min(p.w * 0.6, p.h * 1.2)) / Math.max(wide, deep * 1.5);
-  const see = eyeOf({ yaw: -0.46 + p.look[0] * 0.07, pitch: 0.52 + p.look[1] * 0.04, far: wide * 1.35, zoom, x: p.narrow ? p.w * 0.53 : p.w * 0.7, y: p.narrow ? p.h * 0.52 : p.h * 0.43 });
+  const zoom = (p.narrow ? p.w * 0.92 : Math.min(p.w * 0.62, p.h * 1.3)) / Math.max(wide, deep * 1.3);
+  const see = eyeOf({ yaw: -0.46 + p.look[0] * 0.07, pitch: 0.52 + p.look[1] * 0.04, far: wide * 1.35, zoom, x: p.narrow ? p.w * 0.53 : p.w * 0.715, y: p.narrow ? p.h * 0.52 : p.h * 0.43 });
   return (x: number, y: number, z: number) => see(x - wide / 2, y, deep / 2 - z);
 }
 type See = ReturnType<typeof eye>;
@@ -90,7 +90,7 @@ function paint(p: Pen, d: FieldBlock[]) {
 }
 
 /** The corner of a subject that is nearest to the reader, for its name. */
-const front = (see: See, b: Block) => see(b.x, 0, b.z - 0.5);
+const front = (see: See, b: Block) => see(b.x, 0, b.z - 0.4);
 function words(p: Pen, d: FieldBlock[]) {
   const { c, ink } = p;
   const lay = plan(d);
@@ -135,5 +135,5 @@ const art: Art<FieldBlock[]> = { paint, words, hit, alive: true, takes: 2.6, res
 
 /** Every field of the save as a place on a floor; those that are read stand up as light, the higher the further they go. */
 export function TableLight({ data, label }: { data: FieldBlock[]; label: string }) {
-  return <Light data={data} art={art} label={label} says={(i) => (data[i] ? `${data[i].name}: ${data[i].read.length} of ${data[i].fields} fields read` : "")} href={(i) => data[i]?.href ?? null} />;
+  return <Light className="stage-art floor-art" data={data} art={art} label={label} says={(i) => (data[i] ? `${data[i].name}: ${data[i].read.length} of ${data[i].fields} fields read` : "")} href={(i) => data[i]?.href ?? null} />;
 }

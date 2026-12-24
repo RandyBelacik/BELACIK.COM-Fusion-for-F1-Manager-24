@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { LayersLight, type Layer } from "@/components/stage/layers-light";
 import { Stage } from "@/components/stage/stage";
 import "@/components/stage/stage-analysis.css";
 import { StatTable } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
-import { fmtBytes, fmtDate, fmtDateTime } from "@/lib/format";
+import { fmtBytes, fmtDate, fmtDateTime, fmtNumber } from "@/lib/format";
 import { listImports } from "@/services/data";
 
 export const metadata: Metadata = { title: "Import history" };
@@ -14,20 +15,39 @@ const STATUS = { succeeded: "Imported", failed: "Failed", duplicate: "Nothing ne
 
 export default function HistoryPage() {
   return (
-    <>
-      <Stage title="Import history" description="Every save that was read here, and what it changed." actions={<ButtonLink href="/data/import" variant="primary">Import a save</ButtonLink>} />
-      <Suspense fallback={<PageSkeleton />}>
-        <HistoryTable />
-      </Suspense>
-    </>
+    <Suspense fallback={<PageSkeleton />}>
+      <History />
+    </Suspense>
   );
 }
 
-async function HistoryTable() {
+/** Layers in the picture: more would lie too close to be told apart. */
+const LAYERS = 24;
+
+async function History() {
   await connection();
   const rows = await listImports(200);
-  if (!rows.length) return <EmptyState title="No imports yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />;
+  const recent = rows.filter(({ imp }) => imp.status !== "running").slice(0, LAYERS).reverse();
+  const added = recent.reduce((n, { imp }) => n + (imp.status === "succeeded" ? imp.recordsInserted : 0), 0);
+  const each = Math.max(1, Math.ceil(added / 9000));
+  const layers = recent.map(({ imp }): Layer => {
+    const end = imp.status === "failed" ? "failed" : imp.status === "succeeded" ? "stored" : "nothing";
+    return { id: imp.id, added: imp.recordsInserted, end, date: fmtDate(imp.startedAt.toISOString().slice(0, 10)), says: end === "stored" ? `${fmtNumber(imp.recordsInserted)} added` : STATUS[imp.status as keyof typeof STATUS] };
+  });
+  const head = (
+    <Stage
+      title="Import history"
+      description="Every save that was read here, and what it changed."
+      tall={layers.length > 0}
+      art={layers.length > 0 && <LayersLight data={{ layers, each }} label={`${layers.length} imports as layers above one another, the newest on top: ${layers.map((l) => `${l.date}, ${l.says}`).join("; ")}.`} />}
+      reads={layers.length ? `Every layer is an import, the newest on top. ${each === 1 ? "Each point is a record" : `Each point is ${each} records`} it added.` : undefined}
+      actions={<ButtonLink href="/data/import" variant="primary">Import a save</ButtonLink>}
+    />
+  );
+  if (!rows.length) return <>{head}<EmptyState title="No imports yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} /></>;
   return (
+    <>
+    {head}
     <StatTable
       id="imports"
       level="primary"
@@ -65,5 +85,6 @@ async function HistoryTable() {
         };
       })}
     />
+    </>
   );
 }

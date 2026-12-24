@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { CareersLight, type CareerRing } from "@/components/stage/careers-light";
 import { Stage } from "@/components/stage/stage";
 import "@/components/stage/stage-analysis.css";
 import { Badge } from "@/components/ui/badge";
@@ -21,12 +22,9 @@ export const metadata: Metadata = { title: "Workspace and careers" };
 
 export default function SourcesPage({ searchParams }: PageProps<"/data/sources">) {
   return (
-    <>
-      <Stage title="Workspace and careers" size="Workspace" description="No account: this browser remembers your workspace." />
-      <Suspense fallback={<PageSkeleton />}>
-        <Sources searchParams={searchParams} />
-      </Suspense>
-    </>
+    <Suspense fallback={<PageSkeleton />}>
+      <Sources searchParams={searchParams} />
+    </Suspense>
   );
 }
 
@@ -37,8 +35,20 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
   const enabled = webMutationsEnabled();
   const hasFixture = sources.some((s) => s.kind === "dev_fixture");
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000"}`;
+  // The picture: every career as a ring, a loop for each race of its seasons.
+  const rings = sources
+    .map((s): CareerRing => ({ name: s.name.replace(/^F1 Manager 24 · /, ""), demo: s.kind === "dev_fixture", seasons: seasons.filter((x) => x.sourceId === s.id).map((x) => ({ year: x.year, done: x.completedRaces, total: x.totalRaces })).sort((a, b) => a.year - b.year) }))
+    .filter((r) => r.seasons.some((y) => y.done))
+    .slice(0, 5);
   return (
     <>
+      <Stage
+        title="Workspace and careers"
+        size="Workspace"
+        description="No account: this browser remembers your workspace."
+        art={rings.length > 0 && <CareersLight data={rings} label={`${rings.length === 1 ? "The career" : `${rings.length} careers`} of this workspace as rings: ${rings.map((r) => `${r.name}, ${r.seasons.map((y) => `${y.year} with ${y.done} of ${y.total} races`).join(", ")}`).join("; ")}.`} />}
+        reads={rings.length ? "Every ring is a career, every loop a race, clockwise from the back. Dim loops are still to come." : undefined}
+      />
       {sp.link === "unknown" && (
         <p role="alert" className="note is-bad mb-8 text-neg">
           That private link does not exist (it may have expired after {WORKSPACE_RETENTION_DAYS} days without a visit, or been deleted).
