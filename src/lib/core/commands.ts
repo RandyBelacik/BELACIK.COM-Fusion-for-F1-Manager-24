@@ -23,7 +23,7 @@ export type Command =
   | { do: "show"; of?: number }
   /** Two drivers, constructors or seasons race each other through the Core. */
   | { do: "duel"; match: Match }
-  | { do: "clear" | "drift" | "replay" | "grow" | "pin" | "board" | "table" | "picture" | "record" | "alone" | "full" | "manual" | "tune" | "shapes" | "frame" };
+  | { do: "clear" | "drift" | "replay" | "grow" | "pin" | "board" | "table" | "picture" | "record" | "share" | "alone" | "full" | "manual" | "tune" | "shapes" | "frame" };
 
 /** Ready settings of the picture: glow, size of the points, strength of the lines, turning, lines of a screen. */
 export const STYLES: { id: string; label: string; tune: { glow: number; size: number; lines: number; turn: number; scan: number } }[] = [
@@ -45,6 +45,7 @@ const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "col
   ["table", ["table", "as table"]],
   ["picture", ["picture", "save picture", "screenshot"]],
   ["record", ["video", "record video"]],
+  ["share", ["share", "share my core", "share picture", "card"]],
   ["alone", ["isolate", "only this", "alone"]],
   ["full", ["full screen", "fullscreen"]],
   ["manual", ["help", "manual", "?"]],
@@ -156,5 +157,6 @@ export const COMMANDS: [string, string][] = [
   ["replay", "The career in time, with the championship"],
   ["grow", "Builds the Core again, record by record"],
   ["picture, video", "Saves what is seen"],
+  ["share", "A picture of the Core with the career on it, and a link others can compare with"],
   ["clear", "Lets go of everything"],
 ];

@@ -10,7 +10,7 @@ import { DriverSeason } from "@/components/driver/season-view";
 import { DriverWeekends } from "@/components/driver/weekends-view";
 import { CoreNotes } from "@/components/core/core-notes";
 import { LifeView } from "@/components/core/life-view";
-import { CoreLink } from "@/components/layout/core-link";
+import { CoreLink, ShareLink } from "@/components/layout/core-link";
 import { FormChips } from "@/components/layout/profile-hero";
 import { RecordVisit } from "@/components/layout/record-visit";
 import { SeasonInView } from "@/components/layout/season-in-view";
@@ -126,6 +126,7 @@ async function Driver({ params, searchParams }: Pick<PageProps<"/drivers/[id]">,
             <ButtonLink href={`/compare/drivers?ids=${[id, mate].filter(Boolean).join(",")}&season=${view}`}>Compare</ButtonLink>
             {season && <ButtonLink href={`/analysis?season=${view}&d=${id}`}>Analyse</ButtonLink>}
             <CoreLink node={`driver:${id}`} view={view} />
+            {stats.starts > 0 && <ShareLink node={`driver:${id}`} />}
           </>
         }
       >

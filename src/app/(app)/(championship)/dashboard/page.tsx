@@ -10,7 +10,7 @@ import { TeamCard } from "@/components/dashboard/team-card";
 import { TitleFight } from "@/components/dashboard/title-fight";
 import { Welcome } from "@/components/layout/welcome";
 import { CoreNotes } from "@/components/core/core-notes";
-import { CoreLink } from "@/components/layout/core-link";
+import { CoreLink, ShareLink } from "@/components/layout/core-link";
 import { FieldBars } from "@/components/dashboard/field-bars";
 import { LastRace } from "@/components/dashboard/last-race";
 import { gatesOf } from "@/components/dashboard/gates";
@@ -68,7 +68,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
         color={gates?.gates.at(-1)?.color}
         art={gates && <CorridorLight data={gates} label={sayGates(gates)} />}
         reads={gates && readGates(gates)}
-        actions={<CoreLink view={view} label="Enter the Core" />}
+        actions={<><CoreLink view={view} label="Enter the Core" /><ShareLink /></>}
         meta={[
           { label: "Can still win the title", value: title && title.champion == null && left > 0 ? `${title.alive.size} drivers` : null },
           {
@@ -162,7 +162,7 @@ async function Career({ season, run, view, kind }: { season: SeasonSummary; run:
         color={gates?.gates.at(-1)?.color}
         art={gates && <CorridorLight data={gates} label={sayGates(gates)} />}
         reads={gates && readGates(gates)}
-        actions={<CoreLink view={view} label="Enter the Core" />}
+        actions={<><CoreLink view={view} label="Enter the Core" /><ShareLink /></>}
         meta={[
           { label: "Races", value: races },
           { label: "Different winners", value: new Set(ov.results.filter((r) => r.session === "race" && r.finishPosition === 1).map((r) => r.driverId)).size },

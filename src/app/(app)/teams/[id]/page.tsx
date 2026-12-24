@@ -6,7 +6,7 @@ import { ReachTable } from "@/components/before/reach-table";
 import { PastPlaces, PastSeasons } from "@/components/before/tables";
 import { CoreNotes } from "@/components/core/core-notes";
 import { LifeView } from "@/components/core/life-view";
-import { CoreLink } from "@/components/layout/core-link";
+import { CoreLink, ShareLink } from "@/components/layout/core-link";
 import { RecordVisit } from "@/components/layout/record-visit";
 import { SeasonInView } from "@/components/layout/season-in-view";
 import { Numbers } from "@/components/stage/numbers";
@@ -115,6 +115,7 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
             <ButtonLink href={`/compare/teams?ids=${[id, rival?.key].filter(Boolean).join(",")}&season=${view}`}>Compare</ButtonLink>
             {season && <ButtonLink href={`/analysis?season=${view}&team=${id}`}>Analyse</ButtonLink>}
             <CoreLink node={`team:${id}`} view={view} />
+            {stats.raceWeekends > 0 && <ShareLink node={`team:${id}`} />}
           </>
         }
       >

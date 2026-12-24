@@ -5,6 +5,7 @@ import { createCore } from "@/lib/core/model";
 import { seasonsRun } from "@/lib/core/screens/base";
 import type { CoreGraph } from "@/lib/core/types";
 import { cardOf, codeIn, linkOf, pack, readCard, statsOf, unpack, yearsOf, type ShareCard } from "@/lib/share/card";
+import { chosen, figuresOf, sentence } from "@/lib/share/figures";
 import { cardIn, withCard } from "@/lib/share/png";
 
 const core = createCore(JSON.parse(readFileSync("public/demo/core.json", "utf8")) as CoreGraph);
@@ -76,5 +77,25 @@ describe("the picture", () => {
     expect(cardIn(new Uint8Array(20))).toBeNull();
     // The rest of the file is untouched.
     expect([...with_.slice(0, 33), ...with_.slice(33 + (with_.length - png.length))]).toEqual([...png]);
+  });
+});
+
+describe("what is written on the card", () => {
+  const seasons: ShareCard["seasons"] = [{ year: 2024, place: 3, done: true, rounds: 2, races: 2 }];
+  it("shows the proudest figures first and nothing that has not happened", () => {
+    const ids = (c: ShareCard) => figuresOf(c).map((f) => f.id);
+    expect(ids(made([[[1], 25], [[3], 15]], seasons))).toEqual(["wins", "podiums", "points", "season", "perRace", "streak", "firstWin", "races"]);
+    // No points yet: no win, no podium, no run, and a best finish that is what it is.
+    expect(ids(made([[[0], 0], [[14], 0]], seasons))).toEqual(["points", "best", "season", "perRace", "races"]);
+  });
+  it("keeps the choice where it exists, at most four, and never shows an empty card", () => {
+    const all = figuresOf(made([[[1], 25], [[3], 15]], seasons));
+    expect(chosen(all, ["races", "wins"]).map((f) => f.id)).toEqual(["wins", "races"]);
+    expect(chosen(all, ["titles"])).toHaveLength(4);
+    expect(chosen(all, all.map((f) => f.id))).toHaveLength(4);
+  });
+  it("says it in a sentence for a chat", () => {
+    const c = made([[[2], 18], [[2], 18]], seasons);
+    expect(sentence(c, chosen(figuresOf(c), ["points", "best"]))).toBe("B in F1 Manager 24, 2024: 36 points, best finish, 2 times P2.");
   });
 });

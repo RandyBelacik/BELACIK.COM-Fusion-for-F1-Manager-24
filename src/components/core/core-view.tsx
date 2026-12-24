@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AppWindow, ArrowLeft, BoxSelect, Camera, CirclePause, CirclePlay, Clapperboard, Eye, EyeOff, LayoutGrid, Maximize, Minus, PanelLeft, PanelRight, Pause, Pin as PinIcon, PinOff, Play, Plus, RotateCcw, ScrollText, Shuffle, SlidersHorizontal, SquareTerminal, Table2, Video, X } from "lucide-react";
+import { AppWindow, ArrowLeft, BoxSelect, Camera, CirclePause, CirclePlay, Clapperboard, Eye, EyeOff, LayoutGrid, Maximize, Minus, PanelLeft, PanelRight, Pause, Pin as PinIcon, PinOff, Play, Plus, RotateCcw, Share2, ScrollText, Shuffle, SlidersHorizontal, SquareTerminal, Table2, Video, X } from "lucide-react";
 import clsx from "clsx";
 import { WaitRing } from "./wait";
 import { rememberView } from "@/components/layout/season-in-view";
@@ -35,6 +36,7 @@ import { BoardView } from "./board-view";
 import { canRecord, film, inkOf, picture, save, type Caption, type Recording } from "./capture";
 import { Console, Manual } from "./console";
 import { ShapeGallery } from "./shape-gallery";
+import type { Sitting } from "./share-studio";
 import { builtCore, loadCore, session, type Loaded } from "./load";
 import { createRenderer, drawnWidth, FRONT, HOME, type Renderer, type Tuning } from "./gl";
 import { Live } from "./live";
@@ -50,6 +52,8 @@ import { Show } from "./show";
 import { Terminal } from "./terminal";
 import { useShell, useWindows } from "./use-shell";
 import { copyText, WindowArea, WindowBar } from "./windows";
+
+const ShareStudio = dynamic(() => import("./share-studio").then((m) => m.ShareStudio), { ssr: false });
 
 type Start = { form: FormationId };
 type Load = { step: number; done?: Loaded; failed?: string };
@@ -198,6 +202,9 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   const [alone, setAlone] = useState(false);
   const [told, setTold] = useState<{ at: number; playing: boolean; /** One driver or constructor; the whole career without it. */ of?: number; /** Only this duel. */ match?: Match } | null>(null);
   const [filming, setFilming] = useState(false);
+  /** The Core sits for a picture that is shared. */
+  const [sharing, setSharing] = useState<Sitting | null>(null);
+  const sitting = useRef<((gl: HTMLCanvasElement) => void) | null>(null);
   /** What stands out about the thing in view, lit on its own. It belongs to one view. */
   const [lit, setLit] = useState<{ of: string; n: Note } | null>(null);
   const [notice, setNotice] = useState<{ text: string; id: number } | null>(null);
@@ -496,6 +503,29 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     setFilming(true);
     r!.wake();
   }, [say, fileName]);
+  const share = useCallback((of = -1) => {
+    if (!renderer.current) return say("Without WebGL there is no picture to share.");
+    if (!results(core).some((x) => x.session === "race")) return say("There is a card to share after the first race.");
+    setPlaying(false);
+    setNow(2);
+    setYear(null);
+    setRange(null);
+    setLit(null);
+    setTold(null);
+    setSharing({ node: of, theirs: false });
+  }, [core, say]);
+  const sit = useCallback((take: ((gl: HTMLCanvasElement) => void) | null) => { sitting.current = take; }, []);
+  const endShare = useCallback(() => {
+    setSharing(null);
+    // Everything looks for its place again, as after a change of shape.
+    stood.current = "";
+    zoomed.current = false;
+    const q = new URLSearchParams(window.location.search);
+    if (!q.has("share")) return;
+    q.delete("share");
+    window.history.replaceState(window.history.state, "", q.size ? `/core?${q}` : "/core");
+    desk.here.search = window.location.search;
+  }, []);
   const full = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else stage.current?.requestFullscreen?.().catch(() => say("The browser refused full screen."));
@@ -516,8 +546,8 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     else if (c.do === "manual" || c.do === "board") go([...views, { is: c.do }], "push");
     else if (c.do === "show") tell(c.of);
     else if (c.do === "duel") tell(undefined, c.match);
-    else ({ clear: release, drift, replay: () => setPlaying(true), grow: build, pin: pinThis, table: tabulate, picture: shoot, record: shootFilm, alone: () => setAlone((x) => !x), full, tune: () => setTuning(true), shapes: () => setGallery(true), frame: () => setFraming(true) })[c.do]();
-  }, [release, drift, build, tell, pinThis, tabulate, shoot, shootFilm, full, go, views, showYear, showRange, setBefore, axes, setAxes, setBy, setTune]);
+    else ({ clear: release, drift, replay: () => setPlaying(true), grow: build, pin: pinThis, table: tabulate, picture: shoot, record: shootFilm, share: () => share(selected), alone: () => setAlone((x) => !x), full, tune: () => setTuning(true), shapes: () => setGallery(true), frame: () => setFraming(true) })[c.do]();
+  }, [release, drift, build, tell, pinThis, tabulate, shoot, shootFilm, share, selected, full, go, views, showYear, showRange, setBefore, axes, setAxes, setBy, setTune]);
   const shell = useShell({
     core, desk: wm, until, act, openScreen, openNode: open, say,
     showAnswer: (a, line) => {
@@ -661,11 +691,13 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     }
     const whose = findNode(core, q.get("show"));
     if (whose >= 0 && hasStory(core, whose) && !kept) tell(whose);
+    // The picture itself is there a moment later than the page.
+    if (q.has("share")) setTimeout(() => share(findNode(core, q.get("share"))), 60);
     const match = readMatch(core, q.get("duel"), q.get("in"));
     if (match && matchScene(core, match) && !kept) tell(undefined, match);
     // A link adds to what is open.
     go(same ? open : v ? (old ? [v] : [...open, v]) : EMPTY, "replace");
-  }, [core, read, markSeen, go, setWindows, tell]);
+  }, [core, read, markSeen, go, setWindows, tell, share]);
   const followed = useRef(follow);
   // Before the first paint, so that a page opened by a link never shows an empty desk first.
   useLayoutEffect(() => {
@@ -824,6 +856,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       r = createRenderer(c, layout, formRef.current, { light: false, bg: [0, 0, 0] }, {
         fly: true,
         frame: () => {
+          if (sitting.current) return sitting.current(c);
           const { width, height } = r!.size();
           look(performance.now());
           const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -922,10 +955,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
         cam.target[0] -= Math.cos(cam.yaw) * dx * k * 0.75;
         cam.target[2] += Math.sin(cam.yaw) * dx * k * 0.75;
         cam.target[1] += dy * k * 0.75;
-      } else {
-        cam.yaw += dx * 0.0055;
-        cam.pitch = Math.min(1.5, Math.max(-1.5, cam.pitch + dy * 0.0055));
-      }
+      } else r!.turn(dx * 0.0055, dy * 0.0055);
       // Turned or moved by hand: what stands in the middle now is looked at.
       if (moved > 24) anchor = null;
       r!.wake();
@@ -1020,7 +1050,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     return { title: n.n, sub: KIND_LABEL[n.k][0], items: [
       { label: "Open the file", do: () => open(i) },
       { label: "Open as a window", hint: "Double click", do: () => openScreen(screenFor(core, i)) },
-      ...(hasStory(core, i) ? [{ label: "Its story as a guided show", do: () => tell(i) }, { label: "Its poster", do: () => openScreen({ id: "poster", keys: [nodeKey(core.nodes[i])] }) }] : []),
+      ...(hasStory(core, i) ? [{ label: "Its story as a guided show", do: () => tell(i) }, { label: "Share it as a card", do: () => share(i) }, { label: "Its poster", do: () => openScreen({ id: "poster", keys: [nodeKey(core.nodes[i])] }) }] : []),
       ...(recordsUnder(core, i).length ? [{ label: `Table of ${recordsUnder(core, i).length.toLocaleString("en-GB")} records`, do: () => openScreen({ id: "records", q: `node:${nodeKey(n)}` }) }] : []),
       { label: "Only this", hint: "I", do: () => { if (selected !== i) open(i); setAlone(true); } },
       null, add, pinIt(nodePin(core, i)),
@@ -1108,14 +1138,15 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   useEffect(() => renderer.current?.motion(pace === "live"), [pace, layout, life]);
   useEffect(() => { detailRef.current = detail; seasonNow.current = inSeason; renderer.current?.wake(); }, [detail, inSeason, life]);
   // Behind windows that cover it the picture rests.
-  useEffect(() => renderer.current?.calm(!turning || buried), [turning, buried, life]);
-  useEffect(() => renderer.current?.tune(tune), [tune, life]);
+  useEffect(() => renderer.current?.calm(!turning || (buried && !sharing)), [turning, buried, life, sharing]);
+  // A picture is looked at smaller than the window it was made in, so its light is stronger.
+  useEffect(() => renderer.current?.tune(sharing ? { ...tune, glow: tune.glow * 1.3, lines: tune.lines * 1.6, size: tune.size * 1.15 } : tune), [tune, life, sharing]);
   useEffect(() => renderer.current?.until(span ? Math.min(now, span[1]) : now, span?.[0]), [now, span, life]);
   /** The area of the windows is gone with the last of them, and with it the word on what it covers. */
   const some = wm.state.list.length > 0;
   useEffect(() => {
     const fit = () => {
-      if (!stage.current) return;
+      if (!stage.current || sharing) return;
       const wide = wideWindow() && !wideOpen;
       const b = stage.current.getBoundingClientRect();
       // The widest strip that no panel and no window covers: the shape stands in its middle and shrinks to it.
@@ -1153,7 +1184,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       clearTimeout(later);
       window.removeEventListener("resize", fit);
     };
-  }, [bare, told, wideOpen, tuning, sheet, form, layout, inView, life, cover, some, many, leftOn, rightOn, shell.open, tall]);
+  }, [bare, told, wideOpen, tuning, sheet, form, layout, inView, life, cover, some, many, leftOn, rightOn, shell.open, tall, sharing]);
 
   // On a phone the row of shapes is wider than the window: the chosen one is moved into it.
   useEffect(() => {
@@ -1178,6 +1209,18 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       return f === 4 ? (quiet ? 1 : 0.32) : quiet ? 0.16 : 1;
     };
     for (let i = 0; i < layout.count; i++) state[i] = base(i);
+    if (sharing) {
+      if (sharing.theirs && sharing.node >= 0) {
+        const [points, lines] = [new Set(pointsOf(core, layout, sharing.node)), threadsOf(core, layout, sharing.node)];
+        for (let i = 0; i < layout.count; i++) state[i] = points.has(i) ? 1.8 : state[i] * 0.2;
+        for (let i = 0; i < thread.length; i++) thread[i] = lines(i) ? 2.6 : thread[i] * 0.22;
+      }
+      r.light(state, thread);
+      r.spin(!FRONT.has(form));
+      if (stood.current !== `share ${form}`) Object.assign(r.camera, { target: [...HOME[form].target], dist: HOME[form].dist, pitch: HOME[form].pitch });
+      stood.current = `share ${form}`;
+      return r.wake();
+    }
     const lights = scene ? scene.refs : hint ? hint.refs : shining ? (shining.refs ?? []) : refs;
     const own = scene ? scene.nodes : hint ? hint.nodes : noted ? [...new Set([...(selected >= 0 ? [selected] : []), ...noted.nodes])] : record ? core.sets[record[0]].links.map((_, i) => core.sets[record[0]].rows[record[1]][i] as number).filter((n) => n >= 0) : answer ? answer.a.nodes : signal ? signal.nodes : picked ? [...picked.nodes] : board ? pinNodes : selected >= 0 ? [selected] : (shining?.nodes ?? NO_NODES);
     const near = !scene && !hint && !noted && !record && !answer && !signal && !picked && selected >= 0 ? neighbours(core, selected).map((x) => x.node) : [];
@@ -1247,7 +1290,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     }
     clicked.current = false;
     r.wake();
-  }, [core, layout, form, off, selected, answer, record, signal, picked, noted, board, pinNodes, refs, scene, alone, part, life, shining, hint, inFront, inView, pace, tone]);
+  }, [core, layout, form, off, selected, answer, record, signal, picked, noted, board, pinNodes, refs, scene, alone, part, life, shining, hint, inFront, inView, pace, tone, sharing]);
 
   // The show, and every duel in front: two lights run through the same races, the camera goes with them.
   useEffect(() => { Object.assign(film_.current, { on: !!told, playing: told?.playing ?? true }); }, [told]);
@@ -1526,6 +1569,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
         {sample && !told && <p className="core-reads">{sample[0] === sample[1] ? `All ${sample[1].toLocaleString("en-GB")} results.` : `${sample[0].toLocaleString("en-GB")} of ${sample[1].toLocaleString("en-GB")} results have all three values.`} The lines follow each driver.</p>}
       </div>
 
+      {sharing && renderer.current && <ShareStudio core={core} about={sharing.node} renderer={renderer.current} paper={tone === "light"} form={form} setForm={setForm} by={by} setBy={setBy} frame={sit} light={setSharing} close={endShare} />}
       {gallery && <ShapeGallery core={core} layout={layout} form={form} by={by} light={tone === "light"} pick={setForm} close={() => setGallery(false)} />}
       {wm.state.list.length > 0 && !wideOpen && (
         <>
@@ -1628,6 +1672,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
           <button type="button" className="core-play" aria-label={playing ? "Stop the replay" : "Replay the career"} title="Replay (Space)" onClick={() => setPlaying(!playing)}>{playing ? <Pause className="size-4" /> : <Play className="size-4" />}</button>
           <Timeline core={core} point={point} now={now} span={part == null ? null : span} year={year} setRange={showRange} setYear={(y) => showYear(y === year ? null : y)} setNow={(t) => { setPlaying(false); setNow(t); if (span && (t < span[0] || t > span[1])) { setYear(null); setRange(null); } }} />
           <button type="button" className="core-play core-tell" title="The career as a guided show (S)" onClick={() => tell()}><Clapperboard aria-hidden className="size-4" /><span className="max-sm:sr-only">Show</span></button>
+          <button type="button" className="core-play core-tell" title="A picture of your Core with your career on it, and a link others can compare with" onClick={() => share(selected)}><Share2 aria-hidden className="size-4" /><span className="max-sm:sr-only">Share</span></button>
         </div>
         <div className="flex items-stretch gap-px">
           <button type="button" className="core-play core-tell" aria-expanded={beside ? leftOn : sheet === "index"} title="Windows and things (W)" onClick={showLeft}><PanelLeft aria-hidden className="size-4" /><span className="max-sm:sr-only">Windows</span></button>

@@ -493,14 +493,20 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   ];
   let level = 0;
   let { scale, bloom, fx } = LEVELS[0];
+  /** While the Core sits for a picture it has the size of the picture, not of the window. It keeps its light then, and gives up sharpness alone. */
+  let posed: { width: number; height: number; sharp: number } | null = null;
+  const takeLevel = (l: number) => {
+    ({ scale, bloom, fx } = LEVELS[l]);
+    if (posed) [scale, bloom, fx] = [posed.sharp * (LEVELS[l].scale / LEVELS[0].scale), true, true];
+  };
   const setLevel = (to: number) => {
     level = Math.min(LEVELS.length - 1, Math.max(0, to));
-    ({ scale, bloom, fx } = LEVELS[level]);
+    takeLevel(level);
     fit();
   };
   /** Makes the canvas and everything that is drawn into as large as the window asks for. */
   const fit = () => {
-    const r = canvas.getBoundingClientRect();
+    const r = posed ?? canvas.getBoundingClientRect();
     width = Math.max(1, r.width);
     height = Math.max(1, r.height);
     const w = Math.max(2, Math.round(width * scale));
@@ -619,7 +625,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     if (level > 0 && !held) resting = setTimeout(() => {
       if (!alive || raf || gl!.isContextLost()) return;
       held = true;
-      ({ scale, bloom, fx } = LEVELS[0]);
+      takeLevel(0);
       fit();
       draw();
       hooks.frame();
@@ -1057,6 +1063,18 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       [scale, bloom, held, fx, arrive] = was;
       fit();
       draw();
+    },
+    /** Turns with the hand that drags it, in radians. */
+    turn(yaw: number, pitch: number) {
+      want.yaw += yaw;
+      want.pitch = Math.min(1.5, Math.max(-1.5, want.pitch + pitch));
+      wake();
+    },
+    /** Sits for a picture of this size, `sharp` pixels to a unit, until it is let go with null. */
+    pose(p: { width: number; height: number; sharp: number } | null) {
+      posed = p;
+      setLevel(p ? 0 : level);
+      wake();
     },
     /** Comes closer (below 1) or steps back. Under a pointer the place it points at stays where it is; stepping back leads to the middle again. */
     zoom(f: number, x?: number, y?: number) {
