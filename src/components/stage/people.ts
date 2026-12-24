@@ -32,10 +32,10 @@ export function spectraOf(results: readonly ResultFact[], people: { id: number; 
   return drivers.length ? { races: order.size, last: lastOf(main), colors: teams.map(color), drivers } : null;
 }
 
-export type WheelRay = { race: number; says: string; code: string; place: number | null; /** 1 for a win, 0 for the last place. */ q: number | null; color: Colour };
+export type WheelRay = { race: number; says: string; place: number | null; /** 1 for a win, 0 for the last place. */ q: number | null; color: Colour };
 export type WheelData = { rays: WheelRay[]; arcs: { year: number; from: number; to: number; place: number | null; champion: boolean }[] };
 /** Every main race one driver started, as a ray of the wheel. */
-export function wheelOf(results: readonly ResultFact[], driverId: number, race: (id: number) => { name: string; code: string }, years: ReadonlyMap<number, number>, finals: ReadonlyMap<number, number | null>, color: ColourOf): WheelData | null {
+export function wheelOf(results: readonly ResultFact[], driverId: number, race: NameOf, years: ReadonlyMap<number, number>, finals: ReadonlyMap<number, number | null>, color: ColourOf): WheelData | null {
   const main = mainOf(results);
   const own = main.filter((r) => r.driverId === driverId && r.status !== "dns");
   if (!own.length) return null;
@@ -45,8 +45,7 @@ export function wheelOf(results: readonly ResultFact[], driverId: number, race: 
     arcs,
     rays: own.map((r) => {
       const p = placeOf(r);
-      const n = race(r.raceId);
-      return { race: r.raceId, code: n.code, place: p, q: p == null ? null : 1 - (p - 1) / (last - 1), color: color(r.teamId), says: `${years.get(r.seasonId) ?? ""} ${n.name}: ${p != null ? `P${p}` : r.status === "dsq" ? "disqualified" : "retired"}${r.gridPosition ? ` from P${r.gridPosition}` : ""}` };
+      return { race: r.raceId, place: p, q: p == null ? null : 1 - (p - 1) / (last - 1), color: color(r.teamId), says: `${years.get(r.seasonId) ?? ""} ${race(r.raceId)}: ${p != null ? `P${p}` : r.status === "dsq" ? "disqualified" : "retired"}${r.gridPosition ? ` from P${r.gridPosition}` : ""}` };
     }),
   };
 }

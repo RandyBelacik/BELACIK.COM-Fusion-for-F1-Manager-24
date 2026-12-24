@@ -21,7 +21,7 @@ export function DriverContract({ driverId, contract, market, states, teams, asOf
     return !prev || prev.teamId !== s.state.teamId || prev.salary !== s.state.salary || prev.contractEndSeason !== s.state.contractEndSeason || prev.positionInTeam !== s.state.positionInTeam;
   });
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-2">
       <Panel level="primary" title="Current contract" subtitle={asOf ? `On ${fmtDate(asOf)}` : undefined} source="Stored contract. Bonuses are the amounts agreed, not amounts paid.">
         {contract && c ? (
           <FactGrid

@@ -14,6 +14,13 @@
   .duel-score > span { font-size: 13px; color: var(--color-fg-2); }
   .stage.duel .duel-reads { position: static; max-width: none; margin-top: 0.25rem; text-align: center; }
 
+  /* A name stands in two lines, so that the picture beside it stays free. */
+  @container (width >= 52rem) { .stage:has(.stage-numbers) .stage-title > span { max-width: 50cqi; } }
+  .stage-numbers { display: flex; flex-wrap: wrap; gap: 0.5rem 2.25rem; margin-top: 1.25rem; }
+  .stage-numbers > div { display: flex; flex-direction: column-reverse; }
+  .stage-numbers dt { font-size: 12px; line-height: 1rem; color: var(--color-fg-2); }
+  .stage-numbers dd { font-size: clamp(2rem, 3.6cqi, 3.25rem); font-stretch: 125%; font-weight: 800; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums; color: var(--color-fg); }
+
   /* The seasons before the career in a row, each under the colour of its champion. */
   .years { position: relative; margin-bottom: 3.5rem; overflow-x: auto; }
   .years ol { display: flex; min-width: max-content; gap: 1.5rem; }
@@ -41,3 +48,4 @@
 html:not([data-density="compact"]) .roster { --row: 2.5rem; }
 .roster .table-data:not(.compact) tbody { font-size: 14px; }
 .roster .table-data:not(.compact) .row-main { font-size: 15px; font-weight: 650; }
+.roster .pin-first thead th:first-child { background: var(--color-bg); }

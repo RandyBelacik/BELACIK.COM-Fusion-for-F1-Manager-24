@@ -9,19 +9,21 @@ import { DriverContract } from "@/components/driver/contract-view";
 import { DriverSeason } from "@/components/driver/season-view";
 import { DriverWeekends } from "@/components/driver/weekends-view";
 import { CoreNotes } from "@/components/core/core-notes";
-import { FieldFigure } from "@/components/core/field-figure";
 import { LifeView } from "@/components/core/life-view";
 import { CoreLink } from "@/components/layout/core-link";
-import { FormChips, ProfileHero } from "@/components/layout/profile-hero";
+import { FormChips } from "@/components/layout/profile-hero";
 import { RecordVisit } from "@/components/layout/record-visit";
 import { SeasonInView } from "@/components/layout/season-in-view";
+import { DriverLight } from "@/components/stage/driver-light";
+import { Numbers } from "@/components/stage/numbers";
+import { spanText, wheelOf } from "@/components/stage/people";
+import { Stage } from "@/components/stage/stage";
 import { FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { pickTab, Tabs } from "@/components/ui/tabs";
-import { recentForm } from "@/lib/analytics";
+import { computeDriverStats, driverStandings, recentForm } from "@/lib/analytics";
 import { careerView } from "@/lib/context";
-import { careerLoops } from "@/lib/core/field";
-import { ageAt, driverName } from "@/lib/format";
+import { ageAt, driverName, fmtPoints } from "@/lib/format";
 import { listEarlier } from "@/services/before";
 import { getDriver, getRacesByIds, listSeasons, listTeamsOfSource, loadFacts, resolveSeason } from "@/services/data";
 import { getDriverExtended, getSnapshot, listDriverMarket, listDriverStates } from "@/services/extended";
@@ -80,38 +82,45 @@ async function Driver({ params, searchParams }: Pick<PageProps<"/drivers/[id]">,
   const shared = Map.groupBy(inSeason.filter((r) => r.session === "race" && r.driverId !== id && inSeason.some((m) => m.driverId === id && m.raceId === r.raceId && m.teamId === r.teamId)), (r) => r.driverId);
   const mate = [...shared].sort((a, b) => b[1].length - a[1].length)[0]?.[0];
   const form = recentForm(id, inSeason, 5);
-  const loops = careerLoops(results, (r) => r.driverId === id, new Map(seasons.map((s) => [s.id, s.year])), life ? null : (season?.id ?? null), (t) => teams.get(t)?.color ?? null);
+  // What the opening shows: the whole career, or the season chosen in the header.
+  const shown = life ? raced : season ? [season] : [];
+  const facts = life ? results : inSeason;
+  const stats = computeDriverStats(id, facts, []);
+  const finals = new Map(shown.map((s) => [s.id, s.completedRaces >= s.totalRaces ? (driverStandings(results.filter((r) => r.seasonId === s.id)).find((r) => r.key === id)?.position ?? null) : null]));
+  const span = spanText(shown.map((s) => s.year));
 
   const [ov, market, states, raceRows] = await Promise.all([
     tab === "season" && season ? seasonOverview(season) : null,
     tab === "ability" || tab === "contract" ? listDriverMarket(d.sourceId) : [],
     tab === "ability" || tab === "contract" ? listDriverStates(id) : [],
-    tab === "weekends" ? getRacesByIds([...new Set(mine.map((r) => r.raceId))]) : [],
+    getRacesByIds([...new Set(mine.map((r) => r.raceId))]),
   ]);
+
+  const races = new Map(raceRows.map((r) => [r.id, r]));
+  const wheel = wheelOf(facts, id, (r) => races.get(r)?.name ?? "", new Map(seasons.map((s) => [s.id, s.year])), finals, (t) => teams.get(t)?.color ?? null);
+  const age = ageAt(d.dateOfBirth, snapshot?.asOfDate);
 
   return (
     <>
       <RecordVisit kind="driver" label={driverName(d)} detail={row.sourceName} href={`/drivers/${id}`} />
       {/* A driver without a start still belongs to a career, which the header has to name. */}
       <SeasonInView view={view} />
-      <ProfileHero
+      <Stage
+        tall={tab === (tabs[0]?.id ?? null)}
         title={driverName(d)}
         color={team?.color}
         badge={<FixtureBadge kind={row.sourceKind} />}
-        field={loops.length > 0 && <FieldFigure loops={loops} label={`Races of ${driverName(d)}`} reads={`One loop for each race, clockwise by date: the better the finish, the larger.${life ? "" : ` Bright: ${season?.year}.`} Broken: not classified.`} />}
-        meta={[
-          {
-            label: raceTeam || x.contract ? "Constructor" : "",
-            value: team && (
-              <Link href={`/teams/${team.id}?season=${view}`} className="hover:text-accent">
-                {team.name}
-              </Link>
-            ),
-          },
-          { label: "Number", value: d.racingNumber },
-          { label: "Age", value: ageAt(d.dateOfBirth, snapshot?.asOfDate) },
-          { label: "Nationality", value: d.nationality },
-        ]}
+        kicker={
+          <>
+            {span && <span>{span}</span>}
+            {team && <Link href={`/teams/${team.id}?season=${view}`} className="underline decoration-line-strong underline-offset-4 hover:text-fg">{team.name}</Link>}
+            {d.racingNumber != null && <span>No. {d.racingNumber}</span>}
+            {d.nationality && <span>{d.nationality}</span>}
+            {age != null && <span>{age} years old</span>}
+          </>
+        }
+        art={wheel && <DriverLight data={wheel} label={`${wheel.rays.length} races of ${driverName(d)}, ${span}. The tables below hold every result.`} />}
+        reads={wheel && "One ray for each race, clockwise by date: the longer and higher, the better the finish. Dots mark wins and podiums, a golden arc a championship."}
         actions={
           <>
             <ButtonLink href={`/compare/drivers?ids=${[id, mate].filter(Boolean).join(",")}&season=${view}`}>Compare</ButtonLink>
@@ -120,20 +129,21 @@ async function Driver({ params, searchParams }: Pick<PageProps<"/drivers/[id]">,
           </>
         }
       >
-        <FormChips label="Last races" results={form} />
-      </ProfileHero>
+        {stats.starts > 0 && <Numbers items={[{ label: "Wins", value: stats.wins }, { label: "Podiums", value: stats.podiums }, { label: "Points", value: fmtPoints(stats.points) }]} />}
+        <FormChips label="Last races" results={form} className="mt-5" />
+      </Stage>
       {tab && <Tabs items={tabs} current={tab} label="Driver" href={(t) => `/drivers/${id}?${new URLSearchParams({ season: view, ...(t === tabs[0].id ? {} : { tab: t }) })}`} />}
       {tab === tabs[0]?.id && mine.length > 0 && <CoreNotes career={d.sourceId} view={view} node={`driver:${id}`} />}
-      <div className="mt-4">
+      <div className="mt-8">
         {!tab && <EmptyState title="Nothing stored for this driver beyond the name" />}
         {ov && season && <DriverSeason driverId={id} ov={ov} year={season.year} seasonId={season.id} />}
-        {tab === "career" && mine.some((r) => r.session === "race") && <LifeView career={d.sourceId} of={`driver:${id}`} />}
         {tab === "career" && (
           <DriverCareer driverId={id} seasons={seasons} results={results} qualifying={qualifying} teams={teams} records={x.records} earlier={(await listEarlier(row.driver.sourceId)).drivers.get(id)} />
         )}
+        {tab === "career" && mine.some((r) => r.session === "race") && <div className="people-room mt-14"><LifeView career={d.sourceId} of={`driver:${id}`} /></div>}
         {tab === "ability" && <DriverAbility driverId={id} market={market} states={states} asOf={snapshot?.asOfDate ?? null} />}
         {tab === "contract" && <DriverContract driverId={id} contract={x.contract} market={market} states={states} teams={teams} asOf={snapshot?.asOfDate ?? null} />}
-        {tab === "weekends" && <DriverWeekends driverId={id} seasons={seasons} results={results} qualifying={qualifying} stages={stages} races={new Map(raceRows.map((r) => [r.id, r]))} teams={teams} practice={x.practice} />}
+        {tab === "weekends" && <DriverWeekends driverId={id} seasons={seasons} results={results} qualifying={qualifying} stages={stages} races={races} teams={teams} practice={x.practice} />}
       </div>
     </>
   );

@@ -75,7 +75,7 @@ export function DriverCareer({ driverId, seasons, results, qualifying, teams, re
   const career: Counts | null = main.starts ? { starts: main.starts, wins: main.wins, podiums: main.podiums, poles: poles.every((p) => typeof p === "number") ? poles.reduce<number>((a, p) => a + (p as number), 0) : null, fastestLaps: main.fastestLaps, points: main.points, titles: champion } : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-14">
       <StatTable
         id="driver-seasons"
         level="primary"

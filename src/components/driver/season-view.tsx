@@ -39,7 +39,7 @@ export function DriverSeason({ driverId, ov, year, seasonId }: { driverId: numbe
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-14">
       <Panel
         chart={{ id: "grid-to-finish", marks: false }}
         level="primary"
@@ -65,9 +65,9 @@ export function DriverSeason({ driverId, ov, year, seasonId }: { driverId: numbe
       >
         <GridToFinish results={rounds} cars={cars} color={color} />
       </Panel>
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Field driverId={driverId} ov={ov} />
-        <div className="space-y-6">
+        <div className="space-y-14">
           <Teammates driverId={driverId} ov={ov} seasonId={seasonId} />
           <Conversions conv={startConversion(driverId, results)} />
         </div>
