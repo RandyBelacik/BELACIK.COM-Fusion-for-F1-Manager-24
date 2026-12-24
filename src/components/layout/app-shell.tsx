@@ -188,7 +188,7 @@ function InTheCore({ pathname, seasons, to }: { pathname: string; seasons: Conte
   }, [link, router]);
   if (!link) return null;
   return (
-    <Link href={link} prefetch={false} title="This page as windows in the Core (.)" className="flex h-7 shrink-0 items-center gap-1.5 border border-line-strong px-2 text-[13px] text-fg-2 transition-colors hover:border-accent hover:text-fg">
+    <Link href={link} prefetch={false} title="This page as windows in the Core (.)" className="bar-item flex h-7 shrink-0 items-center gap-1.5 px-2 text-[13px] text-fg-2">
       <Atom aria-hidden className="size-4 text-accent" strokeWidth={1.75} /><span className="max-lg:sr-only">In the Core</span>
     </Link>
   );

@@ -246,11 +246,11 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
       <button
         type="button"
         onClick={openSearch}
-        className="flex h-7 items-center gap-2 sm:w-56 rounded border border-line-strong bg-panel px-2.5 text-[13px] text-fg-3 transition-colors hover:border-control hover:text-fg-2"
+        className="bar-item flex h-7 items-center gap-2 px-2 text-[13px] text-fg-2 max-sm:w-9 max-sm:justify-center"
       >
-        <Search className="size-3.5" aria-hidden />
-        <span className="flex-1 text-left max-sm:sr-only">Search or ask</span>
-        <kbd aria-hidden className="hidden rounded border border-line-strong px-1 font-sans text-[11px] text-fg-3 sm:inline">Ctrl K</kbd>
+        <Search className="size-4 text-fg-3" strokeWidth={1.75} aria-hidden />
+        <span className="max-sm:sr-only">Search or ask</span>
+        <kbd aria-hidden className="hidden font-mono text-[11px] text-fg-3 lg:inline">Ctrl K</kbd>
       </button>
 
       <dialog

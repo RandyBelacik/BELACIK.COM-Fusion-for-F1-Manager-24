@@ -56,13 +56,22 @@
     .stage:not(.is-bare)::before { background: linear-gradient(0deg, var(--color-bg) 45%, transparent 75%); }
     .stage-reads { position: static; margin-top: 1rem; max-width: none; text-align: left; }
   }
-  @media print { .stage { min-height: 0; margin: 0 0 0.75rem; padding: 0; } .stage-art, .stage-reads, .stage::before { display: none; } }
+  @media print { .stage, .stage.is-tall, .stage:not(.is-bare) { min-height: 0; margin: 0 0 0.75rem; padding: 0; background: none; } .stage-art, .stage-reads, .stage::before { display: none; } }
 }
 /* Where a page opens with its own picture, the Core behind it steps back. */
 html:has(.stage:not(.is-bare)) .behind-says { display: none; }
 
 /* The bar lies over the picture of a page and takes a ground once the page has moved under it. */
 .app-bar { background: var(--color-band); box-shadow: inset 0 -1px var(--color-line); }
+/* Bright lines of a picture stay under the words of the bar. */
+html:has(.stage:not(.is-bare)) .app-bar::before { content: ""; position: absolute; inset: 0 0 -1.25rem; z-index: -1; background: linear-gradient(color-mix(in oklab, var(--color-bg) 82%, transparent) 40%, transparent); pointer-events: none; }
+/* What stands in the bar is words, not boxes; a line comes under the one that is pointed at. */
+.app-bar select.field { border-color: transparent; background-color: transparent; padding-left: 0.5rem; font-size: 0.8125rem; font-weight: 600; field-sizing: content; }
+.app-bar .bar-item > span { translate: 0 1px; }
+.app-bar select.field option { background: var(--color-panel); color: var(--color-fg); }
+.app-bar :is(.bar-item, select.field) { box-shadow: inset 0 0 var(--color-accent); transition: color 0.15s, box-shadow 0.15s; }
+.app-bar :is(.bar-item, select.field):hover { border-color: transparent; color: var(--color-fg); box-shadow: inset 0 -2px var(--color-accent); }
+.app-bar select.field:focus-visible { border-color: transparent; box-shadow: 0 0 0 2px var(--color-accent); }
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
     html:not([data-motion="off"]):has(.stage:not(.is-bare)) .app-bar:not([data-open]) { animation: bar-ground 1ms linear both; animation-timeline: scroll(root); animation-range: 0 9rem; }

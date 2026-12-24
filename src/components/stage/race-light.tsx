@@ -4,7 +4,8 @@ import { Light, type Art } from "./canvas";
 import { alpha, eyeOf, halo, out, outline, plain, shine, smooth, TAU, tint, turn, word, type Pen } from "./light";
 
 export type FlagCar = { id: number; name: string; short: string; color: string | null; place: number; /** Shares of a lap behind the winner at the flag, and whole laps. */ behind: number; laps: number; gap: string };
-export type RaceLightData = { path: string; cars: FlagCar[] };
+/** Without cars the circuit stands alone, in the colour of the winner or, before the race, in the accent. */
+export type RaceLightData = { path: string; cars: FlagCar[]; color?: string | null };
 
 const lines = new Map<string, ReturnType<typeof outline>>();
 const line = (path: string) => lines.get(path) ?? (lines.set(path, outline(path)), lines.get(path)!);
@@ -32,7 +33,8 @@ function paint(p: Pen, d: RaceLightData) {
   const { c, ink, grow } = p;
   const { o, at, eye, head } = scene(p, d.path);
   const n = o.p.length;
-  const first = tint(d.cars[0]?.color, ink, ink.accent);
+  const alone = !d.cars.length;
+  const first = tint(d.cars[0]?.color ?? d.color, ink, ink.accent);
   const mid = eye(0, 0, 0);
   shine(p);
   halo(p, mid[0], mid[1], p.h * 0.95, first, 0.1 * smooth(grow * 2));
@@ -47,8 +49,13 @@ function paint(p: Pen, d: RaceLightData) {
   // The road, brighter and wider where it is nearer.
   const lit = Math.ceil(out(grow * 1.3) * (n - 1));
   const pts = o.p.map((q) => at(q));
-  const road = ink.paper ? "#54475a" : "#8d7ab0";
-  for (const [wide, a] of ink.paper ? [[5, 0.18], [1.6, 0.9]] : [[17, 0.05], [7, 0.09], [2.1, 0.75]]) {
+  const road = alone ? first : ink.paper ? "#54475a" : "#8d7ab0";
+  // Alone it shines like a tube: one skirt for the whole of it, so that no joint shows.
+  if (alone && !ink.paper) for (const [wide, a] of [[44, 0.045], [26, 0.07], [13, 0.13]]) {
+    c.strokeStyle = road; c.lineWidth = wide * mid[2]; c.globalAlpha = a;
+    c.beginPath(); pts.slice(0, lit + 1).forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke();
+  }
+  for (const [wide, a] of ink.paper ? [[5, 0.18], [alone ? 2.6 : 1.6, 0.9]] : alone ? [[5, 0.9]] : [[17, 0.05], [7, 0.09], [2.1, 0.75]]) {
     for (let i = 0; i < lit; i++) {
       const [p0, p1] = [pts[i], pts[i + 1]];
       const near = (p0[2] + p1[2]) / 2;
@@ -56,7 +63,7 @@ function paint(p: Pen, d: RaceLightData) {
       c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.stroke();
     }
   }
-  if (!ink.paper) for (let i = 0; i < lit; i++) { const [p0, p1] = [pts[i], pts[i + 1]]; c.strokeStyle = "#ffffff"; c.lineWidth = 0.9 * p0[2]; c.globalAlpha = 0.5 * p0[2] ** 2; c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.stroke(); }
+  if (!ink.paper) for (let i = 0; i < lit; i++) { const [p0, p1] = [pts[i], pts[i + 1]]; c.strokeStyle = "#ffffff"; c.lineWidth = (alone ? 1.9 : 0.9) * p0[2]; c.globalAlpha = Math.min(1, (alone ? 0.95 : 0.5) * p0[2] ** 2); c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.stroke(); }
   // The line, as a gate of light.
   const [a, b] = [o.p[0], o.p[1]];
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;

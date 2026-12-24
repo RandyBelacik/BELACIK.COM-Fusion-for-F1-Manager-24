@@ -7,7 +7,6 @@ import { EmptyState } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { driverStandings, mean } from "@/lib/analytics";
 import { teamColor } from "@/lib/color";
-import { CIRCUITS } from "@/lib/core/geo";
 import { driverName, fmtDate, fmtLapTime, fmtNumber, humanize } from "@/lib/format";
 import { getDriversByIds, getTeamsByIds, listCircuitRaces, loadFacts } from "@/services/data";
 import type { getRace } from "@/services/data";
@@ -41,11 +40,9 @@ export async function RaceBrief({ race, circuit, season, sourceId }: { race: Fou
         ...(circuit.raceLaps && circuit.lengthKm ? [["Distance", fmtNumber(circuit.raceLaps * circuit.lengthKm, 0), "km"] as [string, string, string]] : []),
       ]
     : [];
-  const way = circuit && CIRCUITS[circuit.name]?.path;
   return (
     <>
     <section aria-label={`${race.name}, what is known`} className="brief">
-      {way && <svg aria-hidden viewBox="-10 -10 220 220" className="brief-way"><path d={way} /><path d={way} /><path d={way} /></svg>}
       {figures.length > 0 && (
         <dl className="facts">
           {figures.map(([k, v, unit]) => (

@@ -56,7 +56,8 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
     ...(x.stops.length ? [{ id: "stops", label: "Pit stops", count: x.stops.length }] : []),
   ];
   const tab = pickTab(tabs, (await searchParams).tab);
-  const laps = main.find((r) => r.result.finishPosition === 1)?.result.lapsCompleted;
+  const winner = main.find((r) => r.result.finishPosition === 1);
+  const laps = winner?.result.lapsCompleted;
   const stopsOf = new Map<number, number>();
   for (const s of x.stops) stopsOf.set(s.driver.id, (stopsOf.get(s.driver.id) ?? 0) + 1);
   const name = `${season.year}-r${race.round}`;
@@ -64,7 +65,7 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
   const known = new Map(main.map((r) => [r.driver.id, r]));
   const flag = main.length ? atTheFlag((await loadFacts({ seasonId: season.id })).results.filter((r) => r.raceId === id)).map((x) => {
     const r = known.get(x.driverId)!;
-    const ms = r.result.totalTimeMs! - main.find((q) => q.result.finishPosition === 1)!.result.totalTimeMs!;
+    const ms = r.result.totalTimeMs! - winner!.result.totalTimeMs!;
     return { id: x.driverId, name: driverName(r.driver), short: r.driver.lastName, color: r.team.color, place: r.result.finishPosition!, behind: x.behind, laps: x.laps, gap: x.laps ? `+${x.laps} ${x.laps === 1 ? "lap" : "laps"}` : ms ? `+${(ms / 1000).toFixed(3)}` : "Winner" };
   }) : [];
 
@@ -76,9 +77,9 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
         title={race.name}
         kicker={<>Round {race.round} of {season.year}, {fmtDate(race.raceDate)}</>}
         badge={<>{race.hasSprint && <Badge>Sprint weekend</Badge>} <FixtureBadge kind={found.sourceKind} /></>}
-        color={main.find((r) => r.result.finishPosition === 1)?.team.color}
-        art={flag.length > 0 && path && <RaceLight data={{ path, cars: flag }} label={`${circuit?.name}, with the first cars where they were when the winner finished: ${flag.slice(0, 3).map((x) => `${x.name} ${x.gap}`).join(", ")}.`} />}
-        reads={flag.length > 0 && path ? "Every car where it was on the circuit as the winner took the flag, worked out from the stored times and average laps." : undefined}
+        color={winner?.team.color}
+        art={path && <RaceLight data={{ path, cars: flag, color: winner?.team.color }} label={flag.length ? `${circuit?.name}, with the first cars where they were when the winner finished: ${flag.slice(0, 3).map((x) => `${x.name} ${x.gap}`).join(", ")}.` : `The outline of ${circuit?.name}.`} />}
+        reads={!path ? undefined : flag.length ? "Every car where it was on the circuit as the winner took the flag, worked out from the stored times and average laps." : main.length ? "The circuit, in the colour of the car that won." : "The circuit of a race that has not been run yet."}
         description={[circuit?.name, laps ? `${laps} laps` : null].filter(Boolean).join(", ")}
         actions={
           <>

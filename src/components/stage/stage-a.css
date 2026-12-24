@@ -176,13 +176,6 @@
 
   /* A round that is still to come: its circuit in the accent beside what is known. */
   .brief { position: relative; margin-bottom: 2rem; }
-  .brief-way { fill: none; stroke-linejoin: round; overflow: visible; pointer-events: none; }
-  .brief-way > path { stroke: var(--color-accent); stroke-width: 2.4; }
-  .brief-way > path:first-child { stroke-width: 18; opacity: 0.07; }
-  .brief-way > path:nth-child(2) { stroke-width: 8; opacity: 0.16; }
-  .brief-way > path:last-child { stroke: color-mix(in oklab, var(--color-accent) 45%, var(--color-fg)); }
-  @media (width >= 64rem) { .brief:has(> .brief-way) { padding-right: 30rem; min-height: 21rem; } .brief-way { position: absolute; right: 2rem; top: -8rem; width: 26rem; height: 26rem; } }
-  @media (width < 64rem) { .brief-way { display: block; width: min(70vw, 18rem); margin: 0 auto 2rem; } }
   .visits-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 2rem 2.5rem; margin-top: 2.5rem; }
   .visits-row a { display: block; }
   .visit-year { display: block; margin-left: -0.05em; font-size: 5.5rem; font-stretch: 125%; font-weight: 850; line-height: 0.95; letter-spacing: -0.05em; color: transparent; -webkit-text-stroke: 1.5px color-mix(in oklab, var(--slab) 68%, var(--color-fg)); transition: color 0.35s; }
