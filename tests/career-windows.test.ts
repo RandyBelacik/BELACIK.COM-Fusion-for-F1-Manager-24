@@ -32,8 +32,8 @@ describe("the five further shapes", () => {
   const pointOf = (r: (typeof main)[number]) => l.first[set] + r.ref[1];
 
   it("stand in the list with the others, each with its meaning and a word for the console", () => {
-    expect(FORMATIONS).toHaveLength(17);
-    expect(new Set(FORMATIONS.map((f) => f.id)).size).toBe(17);
+    expect(FORMATIONS).toHaveLength(24);
+    expect(new Set(FORMATIONS.map((f) => f.id)).size).toBe(24);
     for (const f of FORMATIONS) { expect(f.reads.length, f.id).toBeGreaterThan(20); expect(command(core, f.label.toLowerCase()), f.label).toBeTruthy(); }
   });
   it("give every record a finite place, the same one each time", () => {

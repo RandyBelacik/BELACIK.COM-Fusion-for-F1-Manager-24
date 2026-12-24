@@ -52,7 +52,7 @@ export function outline(name: string): (s: number) => [number, number] {
 }
 
 /** What a driver, and what a constructor, had scored in the season once a weekend was over, the sprint included. */
-const sums = (c: Core) => once(c, "sums after a weekend", () => {
+export const sums = (c: Core) => once(c, "sums after a weekend", () => {
   const [who, team] = [new Map<string, number>(), new Map<string, number>()];
   const [ofWho, ofTeam] = [new Map<string, number>(), new Map<string, number>()];
   const weekends = [...Map.groupBy(results(c), (r) => r.raceId)].sort((a, b) => a[1][0].day - b[1][0].day);

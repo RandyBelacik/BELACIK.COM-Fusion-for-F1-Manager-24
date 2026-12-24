@@ -171,6 +171,11 @@ export function spaceGuide(core: Core, f: SpaceFrame, axes: Axes): Guide {
   ];
   return { lines, labels };
 }
+/** Each guide is worked out when its shape is first shown, and kept. */
+function kept(g: Record<FormationId, Guide>): Record<FormationId, Guide> {
+  for (const [id, d] of Object.entries(Object.getOwnPropertyDescriptors(g))) if (d.get) Object.defineProperty(g, id, { configurable: true, enumerable: true, get() { const value = d.get!.call(g) as Guide; Object.defineProperty(g, id, { enumerable: true, value }); return value; } });
+  return g;
+}
 /** What the shape is read against: years around the ring, places up the funnel, years down the helix. */
 export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
   const [lo, hi] = core.span;
@@ -184,7 +189,7 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
   const pasts = core.nodes.flatMap((n, i) => (n.k === "past" ? [i] : []));
   const old = (id: FormationId, lines: P3[][] = []): Guide["old"] => (pasts.length ? { lines, labels: pasts.map((i) => ({ p: [...layout.positions[id].subarray(i * 3, i * 3 + 3)] as P3, text: core.nodes[i].a![0] })) } : undefined);
   const arc = (r: number): P3[] => Array.from({ length: 97 }, (_, i) => orbit(TAU * (0.02 + (0.96 * i) / 96), r));
-  return withOld({
+  return withOld(kept({
     reactor: {
       lines: [circle(1.92, 0, 0.02, 0.98), ...years.map(({ t }): [number, number, number][] => [[Math.cos(turn(t)) * 1.84, 0, Math.sin(turn(t)) * 1.84], [Math.cos(turn(t)) * 2.0, 0, Math.sin(turn(t)) * 2.0]])],
       labels: years.map(({ y, t }) => ({ p: [Math.cos(turn(t)) * 2.1, 0, Math.sin(turn(t)) * 2.1], text: String(y) })),
@@ -201,15 +206,15 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
       labels: layout.wall.years.map(({ x, year }) => ({ p: [x + 0.12, layout.wall.height + 0.13, 0], text: String(year) })),
       rows: layout.wall.rows.map(({ node, y }) => ({ p: [-layout.wall.width / 2 - 0.09, y, 0], text: short(core, node) })),
     },
-    city: { lines: layout.shapes.city.map((p) => square(p.x, p.z, p.half, GROUND)).concat([circle(2.02, GROUND)]), labels: years.map(({ y, t }) => ({ p: [Math.sin(TAU * t) * 2.14, GROUND, -Math.cos(TAU * t) * 2.14], text: String(y) })) },
-    dial: {
+    get city(): Guide { return { lines: layout.shapes.city.map((p) => square(p.x, p.z, p.half, GROUND)).concat([circle(2.02, GROUND)]), labels: years.map(({ y, t }) => ({ p: [Math.sin(TAU * t) * 2.14, GROUND, -Math.cos(TAU * t) * 2.14], text: String(y) })) }; },
+    get dial(): Guide { return {
       lines: [
         ...layout.shapes.dial.map((r) => circle(r.r0 + (r.r1 - r.r0) * 0.97, 0)),
         ...MONTHS.map((_, m): P3[] => [[Math.sin((TAU * m) / 12) * 0.72, 0, -Math.cos((TAU * m) / 12) * 0.72], [Math.sin((TAU * m) / 12) * 2.0, 0, -Math.cos((TAU * m) / 12) * 2.0]]),
       ],
       labels: [...MONTHS.map((text, m) => ({ p: [Math.sin((TAU * (m + 0.5)) / 12) * 2.13, 0, -Math.cos((TAU * (m + 0.5)) / 12) * 2.13] as P3, text })), ...layout.shapes.dial.map((r) => ({ p: [0, 0.01, -(r.r0 + r.r1) / 2] as P3, text: String(r.year), head: true }))],
-    },
-    ridge: (() => {
+    }; },
+    get ridge(): Guide {
       const { rows, years: from, width: w, depth: d, unit } = layout.shapes.ridge;
       const [x0, x1, z0, z1] = [-w / 2, w / 2, -d / 2, d / 2];
       return {
@@ -217,8 +222,8 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
         labels: [...from.map(({ x, year }) => ({ p: [x + 0.1, RIDGE_FLOOR, z1 + 0.06] as P3, text: String(year) })), ...[10, 25].map((p) => ({ p: [x1 + 0.12, RIDGE_FLOOR + p * unit, z0] as P3, text: `${p} pts` }))],
         rows: rows.map(({ node, z }) => ({ p: [x0 - 0.06, RIDGE_FLOOR, z] as P3, text: short(core, node) })),
       };
-    })(),
-    collider: (() => {
+    },
+    get collider(): Guide {
       const { discs, radius } = layout.shapes.collider;
       const hoop = (x: number, r: number): P3[] => Array.from({ length: 73 }, (_, i) => [x, Math.cos((TAU * i) / 72) * r, Math.sin((TAU * i) / 72) * r]);
       const x = discs.at(-1)?.x ?? 0;
@@ -230,9 +235,9 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
           ...[3, 6, 9].map((m) => ({ p: [x, Math.cos((TAU * m) / 12) * 1.2, -Math.sin((TAU * m) / 12) * 1.2] as P3, text: MONTHS[m] })),
         ],
       };
-    })(),
-    space: spaceGuide(core, layout.space, PLAIN_AXES),
-    crown: (() => {
+    },
+    get space(): Guide { return spaceGuide(core, layout.space, PLAIN_AXES); },
+    get crown(): Guide {
       const { floor, most, at } = layout.forms.crown;
       const step = [500, 200, 100, 50, 25, 10].find((s) => most / s >= 2.4) ?? 5;
       const heights = Array.from({ length: Math.floor(most / step) }, (_, i) => (i + 1) * step);
@@ -240,16 +245,16 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
         lines: [Array.from({ length: 97 }, (_, i) => at(i / 96, 0)), ...heights.map((h) => Array.from({ length: 97 }, (_, i) => at(i / 96, h))), ...years.map(({ t }): P3[] => [at(t, 0), [at(t, 0)[0] * 1.1, floor, at(t, 0)[2] * 1.1]])],
         labels: [...years.map(({ y, t }) => ({ p: [at(t, 0)[0] * 1.2, floor, at(t, 0)[2] * 1.2] as P3, text: String(y), head: true })), ...heights.map((h) => ({ p: at(1.02, h), text: `${h} pts` }))],
       };
-    })(),
-    tree: {
+    },
+    get tree(): Guide { return {
       lines: [circle(1.3, layout.forms.tree.ground), [[0, layout.forms.tree.ground, 0], [0, layout.forms.tree.top, 0]]],
       labels: [...layout.forms.tree.seasons.map(({ y, year }) => ({ p: [0.13, y + 0.02, 0] as P3, text: String(year), head: true }))],
-    },
-    orbits: {
+    }; },
+    get orbits(): Guide { return {
       lines: [circle(layout.forms.orbits.rim, 0, 0.02, 0.98), ...years.map(({ t }): P3[] => [[Math.cos(turn(t)) * (layout.forms.orbits.rim - 0.06), 0, Math.sin(turn(t)) * (layout.forms.orbits.rim - 0.06)], [Math.cos(turn(t)) * (layout.forms.orbits.rim + 0.08), 0, Math.sin(turn(t)) * (layout.forms.orbits.rim + 0.08)]])],
       labels: [...years.map(({ y, t }) => ({ p: [Math.cos(turn(t)) * (layout.forms.orbits.rim + 0.17), 0, Math.sin(turn(t)) * (layout.forms.orbits.rim + 0.17)] as P3, text: String(y) }))],
-    },
-    hourglass: (() => {
+    }; },
+    get hourglass(): Guide {
       const { half, radius } = layout.forms.hourglass;
       return {
         lines: [half, -half].flatMap((y) => [1, 10, 22].map((p) => circle(radius(p), y))).concat([circle(0.95, 0, 0.02, 0.98)]),
@@ -259,10 +264,17 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
           ...years.map(({ y, t }) => ({ p: [Math.cos(turn(t)) * 1.08, 0, Math.sin(turn(t)) * 1.08] as P3, text: String(y) })),
         ],
       };
-    })(),
-    tracks: { lines: layout.forms.tracks.spots.map((s) => s.line), labels: layout.forms.tracks.spots.map((s) => ({ p: [s.x, s.y, s.z + s.size * 0.62] as P3, text: circuitName(core, s.node) })) },
+    },
+    get tracks(): Guide { return { lines: layout.forms.tracks.spots.map((s) => s.line), labels: layout.forms.tracks.spots.map((s) => ({ p: [s.x, s.y, s.z + s.size * 0.62] as P3, text: circuitName(core, s.node) })) }; },
+    get galaxy(): Guide { return layout.figures.galaxy; },
+    get tunnel(): Guide { return layout.figures.tunnel; },
+    get bloom(): Guide { return layout.figures.bloom; },
+    get aurora(): Guide { return layout.figures.aurora; },
+    get nova(): Guide { return layout.figures.nova; },
+    get knot(): Guide { return layout.figures.knot; },
+    get fountain(): Guide { return layout.figures.fountain; },
     archive: { lines: [circle(1.3, 0)], labels: [] },
-  });
+  }));
 
   function withOld(g: Record<FormationId, Guide>): Record<FormationId, Guide> {
     for (const id of ["reactor", "vortex", "helix", "wall"] as const) g[id].old = old(id, id === "reactor" ? [arc(1.98), arc(2.18)] : []);

@@ -1,3 +1,4 @@
+import { FILM_PARTS, LENSES, LIGHTS, type FilmPart } from "./film";
 import { plain, takeNames } from "./ask";
 import { FORMATIONS, type FormationId } from "./layout";
 import { isoDay, ofKind, type Core } from "./model";
@@ -17,13 +18,15 @@ export type Command =
   /** The three axes of the space; what is not named stays. */
   | { do: "axes"; words: string[] }
   | { do: "style"; style: string }
+  /** Light or lens of the picture. */
+  | { do: "film"; part: FilmPart; id: string }
   /** The time before the career from the real results, or from the save alone. */
   | { do: "real"; on: boolean }
   /** `of`: a driver or a constructor; without it the whole career is told. */
   | { do: "show"; of?: number }
   /** Two drivers, constructors or seasons race each other through the Core. */
   | { do: "duel"; match: Match }
-  | { do: "clear" | "drift" | "replay" | "grow" | "pin" | "board" | "table" | "picture" | "record" | "share" | "alone" | "full" | "manual" | "tune" | "shapes" | "frame" };
+  | { do: "clear" | "drift" | "replay" | "grow" | "pin" | "board" | "table" | "picture" | "record" | "share" | "alone" | "full" | "manual" | "tune" | "shapes" | "reelshapes" | "frame" };
 
 /** Ready settings of the picture: glow, size of the points, strength of the lines, turning, lines of a screen. */
 export const STYLES: { id: string; label: string; tune: { glow: number; size: number; lines: number; turn: number; scan: number } }[] = [
@@ -34,7 +37,7 @@ export const STYLES: { id: string; label: string; tune: { glow: number; size: nu
   { id: "blaze", label: "Blaze", tune: { glow: 2.2, size: 1.35, lines: 1.7, turn: 1.6, scan: 0 } },
 ];
 
-const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "colour" | "axes" | "style" | "real" | "duel">, string[]][] = [
+const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "colour" | "axes" | "style" | "real" | "duel" | "film">, string[]][] = [
   ["clear", ["clear", "deselect", "nothing"]],
   ["drift", ["drift", "surprise me", "random"]],
   ["replay", ["replay", "play"]],
@@ -51,6 +54,7 @@ const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "col
   ["manual", ["help", "manual", "?"]],
   ["tune", ["tune"]],
   ["shapes", ["shapes", "all shapes", "formations", "gallery"]],
+  ["reelshapes", ["film of the shapes", "show shapes", "show all shapes", "cinema"]],
   ["frame", ["select", "frame", "lasso"]],
 ];
 const FAMILIES: Record<string, Family> = { track: "track", "on track": "track", people: "people", money: "money", factory: "factory", archive: "archive", fields: "archive", before: "before", past: "before", history: "before", "before the career": "before" };
@@ -107,6 +111,9 @@ export function command(c: Core, line: string): Command | null {
   if (/^colou?r (?:by )?(?:years?|seasons?)$/.test(q)) return { do: "colour", by: "season" };
   const style = /^style (\w+)$/.exec(q);
   if (style && STYLES.some((x) => x.id === style[1])) return { do: "style", style: style[1] };
+  const lit = /^(light|lens) (\w+)$/.exec(q);
+  const part = lit && FILM_PARTS.find((x) => x.id === lit[1]);
+  if (part && part.list.some((x) => x.id === lit[2])) return { do: "film", part: part.id, id: lit[2] };
   const axes = /^(?:axes|axis|space) (.+)$/.exec(q);
   if (axes) {
     const words = axes[1].split(/[ ,]+/).filter((w) => !["by", "and", "x", "vs"].includes(w));
@@ -147,6 +154,9 @@ export const COMMANDS: [string, string][] = [
   ["save only", "Firsts, ages and lifetime totals from the save alone; \"real history\" brings the real results back"],
   ["colour by result", "Or by constructor, by year, by family"],
   [`style ${STYLES[1].id}`, `Another picture: ${STYLES.map((x) => x.id).join(", ")}`],
+  ["light noir", `The light of the picture: ${LIGHTS.map((x) => x.id).join(", ")}`],
+  ["lens wide", `The lens: ${LENSES.map((x) => x.id).join(", ")}`],
+  ["film of the shapes", "All shapes one after the other, as a show"],
   ["select", "Draw a frame around points to see what they are"],
   ["isolate", "Only what is chosen"],
   ["pin", "Puts what is open on the board"],

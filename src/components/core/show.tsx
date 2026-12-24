@@ -1,9 +1,10 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clapperboard, Pause, Play, Repeat, X } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { nPoints } from "@/lib/format";
 import { runAt } from "@/lib/core/run";
+import { FILM_PARTS, takesOf, type Film } from "@/lib/core/film";
 import type { Duel, Scene } from "@/lib/core/story";
 import { Course, useReel } from "./arena-view";
 import { secondsOf, type Reel } from "./reel";
@@ -66,22 +67,43 @@ function Chapters({ scenes, at, go, reel, run }: { scenes: Scene[]; at: number; 
   );
 }
 
+/** Light and lens of the picture; in the show also its camera, pace, frame and words. */
+export function FilmLook({ look, set, show }: { look: Film; set: (f: Film) => void; show?: boolean }) {
+  return FILM_PARTS.filter((p) => show || !p.show).map((p) => (
+    <div key={p.id} className="film-part">
+      <span id={`film-${p.id}`}>{p.label}</span>
+      <span role="group" aria-labelledby={`film-${p.id}`} className="core-styles">
+        {p.list.map((x) => <button key={x.id} type="button" title={x.says} data-light={p.id === "light" ? x.id : undefined} aria-pressed={look[p.id] === x.id} onClick={() => set({ ...look, [p.id]: x.id })}>{x.label}</button>)}
+      </span>
+    </div>
+  ));
+}
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
 /**
  * The guided show: the career as a film. Each scene has a move of the camera, words over the picture and figures that are counted up
  * in step with its lights. It waits while paused, and under reduced motion it is a row of still pictures. The controls go while nobody
  * touches anything, and come back with the pointer, a finger or the keyboard.
  */
-export function Show({ reel, scenes, name, at, go, close, playing, setPlaying, still, seek, who }: { reel: Reel; /** Whom the scene is about. */ who: { name: string; color: string }[]; /** Goes to a step of the run of this scene. */ seek: (u: number) => void; scenes: Scene[]; name: (node: number) => string; at: number; go: (i: number) => void; close: () => void; playing: boolean; setPlaying: (on: boolean) => void; still: boolean }) {
+export function Show({ reel, scenes, name, at, go, close, playing, setPlaying, still, seek, who, look, setLook }: { look: Film; setLook: (f: Film) => void; reel: Reel; /** Whom the scene is about. */ who: { name: string; color: string }[]; /** Goes to a step of the run of this scene. */ seek: (u: number) => void; scenes: Scene[]; name: (node: number) => string; at: number; go: (i: number) => void; close: () => void; playing: boolean; setPlaying: (on: boolean) => void; still: boolean }) {
   const s = scenes[at];
   const root = useRef<HTMLElement>(null);
   const [idle, setIdle] = useState(false);
+  const [open, setOpen] = useState(false);
+  /** After the last scene the first one follows. */
+  const [again, setAgain] = useState(false);
+  const left_ = useRef<HTMLSpanElement>(null);
+  const lengths = scenes.map((x) => secondsOf(x) * takesOf(look));
+  const after = lengths.slice(at + 1).reduce((a, x) => a + x, 0);
+  const all = lengths[at] ?? 0;
   const run = playing && !still;
   // The keys work at once, and the first step of the Tab key leads to the controls.
   useEffect(() => root.current?.focus({ preventScroll: true }), []);
   // One scene leads to the next once: the reel tells of its end until the next one has begun.
   const left = useRef(-1);
   useEffect(() => { left.current = -1; }, [at]);
-  useReel(reel, () => { if (run && reel.share >= 1 && at < scenes.length - 1 && left.current !== at) { left.current = at; go(at + 1); } });
+  useReel(reel, () => { if (left_.current) put(left_.current, clock(after + all * (1 - reel.share)));
+    if (run && !open && reel.share >= 1 && (again || at < scenes.length - 1) && left.current !== at) { left.current = at; go((at + 1) % scenes.length); } });
   useEffect(() => {
     if (!run) return;
     let t = setTimeout(() => setIdle(true), 3200);
@@ -95,16 +117,16 @@ export function Show({ reel, scenes, name, at, go, close, playing, setPlaying, s
       if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]") || (e.target as Element | null)?.closest?.("input, textarea, select")) return;
       if (e.key === "ArrowRight" || e.key === "PageDown") go(Math.min(scenes.length - 1, at + 1));
       else if (e.key === "ArrowLeft" || e.key === "PageUp") go(Math.max(0, at - 1));
-      else if (e.key === "Escape") close();
+      else if (e.key === "Escape") { if (open) setOpen(false); else close(); }
       else return;
       e.preventDefault();
       e.stopPropagation();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [at, go, close, scenes.length]);
+  }, [at, go, close, open, scenes.length]);
   return (
-    <section ref={root} tabIndex={-1} data-film className="core-show" aria-label="Guided show" data-idle={idle || undefined} data-over={still ? "true" : undefined}>
+    <section ref={root} tabIndex={-1} data-film className="core-show" aria-label="Guided show" data-idle={(idle && !open) || undefined} data-frame={look.frame} data-words={look.words} data-over={still ? "true" : undefined}>
       <div key={s.id} className="core-scene" data-duel={s.duel ? "" : undefined} style={who[0] && ({ "--hue": who[0].color } as CSSProperties)} aria-live="polite">
         <p className="film-kind">{s.head}</p>
         <div className="film-title">
@@ -115,12 +137,16 @@ export function Show({ reel, scenes, name, at, go, close, playing, setPlaying, s
         {who.length > 0 && !who.some((x) => s.title.includes(x.name)) && <p className="film-who">{who.map((x) => <span key={x.name} style={{ "--hue": x.color } as CSSProperties}>{x.name}</span>)}</p>}
         <p className="film-text">{s.text}</p>
       </div>
+      {open && <section className="film-look" aria-label="Look of the film"><FilmLook look={look} set={setLook} show /></section>}
       <div className="core-show-bar">
         <button type="button" className="core-play" aria-label="Scene before" disabled={at === 0} onClick={() => go(at - 1)}><ChevronLeft className="size-4" /></button>
         {!still && <button type="button" className="core-play" aria-label={playing ? "Pause the show" : "Let the show run"} onClick={() => setPlaying(!playing)}>{playing ? <Pause className="size-4" /> : <Play className="size-4" />}</button>}
         <button type="button" className="core-play" aria-label="Next scene" disabled={at === scenes.length - 1} onClick={() => go(at + 1)}><ChevronRight className="size-4" /></button>
         <span className="core-val" aria-label={`Scene ${at + 1} of ${scenes.length}`}>{at + 1} / {scenes.length}</span>
+        {!still && <span className="core-val max-sm:hidden" title="Time that is left"><span aria-hidden ref={left_} /></span>}
         <Chapters scenes={scenes} at={at} go={go} reel={reel} run={run} />
+        {!still && scenes.length > 1 && <button type="button" className="core-play max-sm:hidden" aria-pressed={again} aria-label="Begin again after the last scene" title="Begin again after the last scene" onClick={() => setAgain(!again)}><Repeat className="size-4" /></button>}
+        <button type="button" className="core-play" aria-expanded={open} aria-label="Light, lens, camera and pace" title="Light, lens, camera and pace" onClick={() => setOpen(!open)}><Clapperboard className="size-4" /></button>
         <button type="button" className="core-play" aria-label="End the show" onClick={close}><X className="size-4" /></button>
       </div>
     </section>

@@ -6,7 +6,7 @@ import { classified, runs } from "@/lib/analytics/patterns";
 import { driverStandings, type StandingRow } from "@/lib/analytics/standings";
 import { yearWindow } from "./commands";
 import { careerCounts, earlier, prior, sourceOf, timeText } from "./earlier";
-import type { FormationId } from "./layout";
+import { FORMATIONS, type FormationId } from "./layout";
 import { findNode, fmtCell, nodeKey, ofKind, ptsText, type Core, type RecordRef } from "./model";
 import { runOf, runOfSeasons, type Run } from "./run";
 import { titleOf } from "./screens/patterns";
@@ -30,7 +30,7 @@ const count = (n: number) => n.toLocaleString("en-GB");
 const nameIn = (c: Core) => (i: number) => c.nodes[i].n;
 const times = (n: number, one: string) => `${count(n)} ${n === 1 ? one : `${one}s`}`;
 /** Shapes in which one driver or two can be followed race by race, in turn. */
-const TURN: FormationId[] = ["crown", "vortex", "ridge"];
+const TURN: FormationId[] = ["crown", "galaxy", "tunnel", "fountain"];
 
 /** Two entrants of one season side by side: places, points and wins as the table has them, and the points after every round. */
 function duelOf(c: Core, s: number, kind: "driver" | "team", a: StandingRow, b: StandingRow): Duel {
@@ -127,7 +127,7 @@ export function story(c: Core): Scene[] {
   const races = new Set(all.map((r) => r.raceId)).size;
   const out: Scene[] = [];
   const own = c.career.playerTeam ?? -1;
-  out.push({ id: "start", form: "reactor", head: c.career.demo ? "Demo career, fictional" : "Career", title: c.career.name, figure: count(c.total), text: `records in one Core. ${count(races)} race weekends, ${count(ofKind(c, "driver").length)} drivers and ${count(ofKind(c, "team").length)} constructors.`, nodes: [], refs: [] });
+  out.push({ id: "start", form: "galaxy", head: c.career.demo ? "Demo career, fictional" : "Career", title: c.career.name, figure: count(c.total), text: `records in one Core. ${count(races)} race weekends, ${count(ofKind(c, "driver").length)} drivers and ${count(ofKind(c, "team").length)} constructors.`, nodes: [], refs: [] });
 
   for (const [i, s] of ofKind(c, "season").entries()) {
     const table = standings(c, s);
@@ -159,7 +159,7 @@ export function story(c: Core): Scene[] {
   const raced = ofKind(c, "season").filter((s) => all.some((r) => r.seasonId === s));
   if (raced.length > 1) out.push({ id: "side", form: "collider", head: "Season against season", title: "The same day, the same angle", figure: `${raced.length} seasons`, text: "One disc for each on a common axis, winners in the middle. Write two years, such as " + `${c.nodes[raced.at(-2)!].a?.[0]} vs ${c.nodes[raced.at(-1)!].a?.[0]}, to set them against each other.`, nodes: [], refs: [] });
   // Findings that make a picture, each in the shape that shows it best.
-  const FORM: Record<string, FormationId> = { row: "ridge", streak: "dial", climb: "hourglass", back: "hourglass", wet: "globe", home: "tracks", close: "globe", mates: "city", moves: "orbits", attrition: "wall", passes: "wall", title: "wall", stop: "reactor", money: "cortex", cost: "cortex", unread: "archive", elo: "city", early: "ridge", shuffled: "wall", share: "collider", now: "dial" };
+  const FORM: Record<string, FormationId> = { row: "fountain", streak: "tunnel", climb: "hourglass", back: "hourglass", wet: "globe", home: "tracks", close: "nova", mates: "city", moves: "orbits", attrition: "knot", passes: "hourglass", title: "crown", stop: "reactor", money: "cortex", cost: "cortex", unread: "archive", elo: "galaxy", early: "crown", shuffled: "vortex", share: "aurora", now: "bloom" };
   const found = signals(c);
   for (const id of ["row", "streak", "climb", "back", "close", "wet", "home", "mates", "title", "early", "share", "elo", "shuffled", "now", "passes", "attrition", "stop", "moves", "cost", "money", "unread"]) {
     const x = found.find((f) => f.id === id);
@@ -167,6 +167,11 @@ export function story(c: Core): Scene[] {
   }
   out.push({ id: "end", form: "reactor", head: "The Core", title: "Now ask it", text: "Click any point, or close the show and type a question in the line at the lower edge.", nodes: [], refs: [] });
   return out;
+}
+
+/** Every shape of the Core, one after the other: what the career looks like in it, and how it is read. */
+export function shapeStory(): Scene[] {
+  return FORMATIONS.map((f, i) => ({ id: `shape-${f.id}`, form: f.id, head: `Shape ${i + 1} of ${FORMATIONS.length}`, title: f.label, text: f.reads, nodes: [], refs: [] }));
 }
 
 /** Whether there is a story to tell about a thing: a driver or a constructor with a race behind it. */
@@ -191,7 +196,7 @@ export function storyOf(c: Core, who: number): Scene[] {
   const refs = (l: CoreResult[]) => l.map((r) => r.ref);
   const at = (r: CoreResult) => `${name(r.raceId)}${kind === "team" ? `, ${brief(c, r.driverId)}` : ""}`;
   const out: Scene[] = [{
-    id: "start", form: "reactor", head: kind === "team" ? "Constructor" : "Driver", title: name(who), figure: n.titles ? times(n.titles, "title") : n.wins ? times(n.wins, "win") : n.points ? `${fmtCell(n.points, "points")} ${n.points === 1 ? "point" : "points"}` : times(n.starts ?? 0, kind === "team" ? "race" : "start"),
+    id: "start", form: kind === "team" ? "aurora" : "bloom", head: kind === "team" ? "Constructor" : "Driver", title: name(who), figure: n.titles ? times(n.titles, "title") : n.wins ? times(n.wins, "win") : n.points ? `${fmtCell(n.points, "points")} ${n.points === 1 ? "point" : "points"}` : times(n.starts ?? 0, kind === "team" ? "race" : "start"),
     text: `${seasons.length > 1 ? `${yearOf(c, seasons[0])} to ${yearOf(c, seasons.at(-1)!)}` : yearOf(c, seasons[0])}: ${times(n.starts ?? 0, kind === "team" ? "race" : "start")}, ${times(n.wins ?? 0, "win")}, ${times(n.podiums ?? 0, "podium")}, ${ptsText(n.points)}.`,
     nodes: [who], refs: refs(own),
   }];
@@ -244,7 +249,7 @@ export function storyOf(c: Core, who: number): Scene[] {
   }
   const byRace = kind === "driver" ? main : [...Map.groupBy(main, (r) => r.raceId).values()].map((l) => [...l].sort((a, b) => (classified(a) ? a.finishPosition! : 99) - (classified(b) ? b.finishPosition! : 99))[0]);
   const row = ([["wins", "Wins in a row", (r) => classified(r) && r.finishPosition === 1], ["podiums", "Podiums in a row", (r) => classified(r) && r.finishPosition! <= 3], ["points", "Races in a row in the points", (r) => r.points > 0]] as [string, string, (r: CoreResult) => boolean][]).map(([id, label, ok]) => ({ id, label, run: runs(byRace, ok).longest })).find((x) => x.run.length > 2);
-  if (row) add("row", "ridge", "The longest run", row.label, String(row.run.length), `From the ${name(row.run[0].raceId)} to the ${name(row.run.at(-1)!.raceId)}.`, [], row.run);
+  if (row) add("row", "fountain", "The longest run", row.label, String(row.run.length), `From the ${name(row.run[0].raceId)} to the ${name(row.run.at(-1)!.raceId)}.`, [], row.run);
   const climb = main.filter((r) => classified(r) && r.gridPosition != null && r.gridPosition > r.finishPosition!).sort((a, b) => b.gridPosition! - b.finishPosition! - (a.gridPosition! - a.finishPosition!))[0];
   if (climb) add("climb", "hourglass", "The biggest climb", at(climb), `+${climb.gridPosition! - climb.finishPosition!}`, `From P${climb.gridPosition} on the grid to P${climb.finishPosition} at the flag.`, [climb.raceId], [climb]);
   const home = [...Map.groupBy(main, (r) => circuitOf(c, r.raceId))].filter(([k, l]) => k >= 0 && new Set(l.map((r) => r.raceId)).size > 1).map(([k, l]) => ({ k, l, points: l.reduce((a, r) => a + r.points, 0) / new Set(l.map((r) => r.raceId)).size })).sort((a, b) => b.points - a.points)[0];
@@ -254,13 +259,13 @@ export function storyOf(c: Core, who: number): Scene[] {
     if (rival && rival.next > 2) {
       const other = rival.a === who ? rival.b : rival.a;
       const ahead = rival.a === who ? rival.ahead : rival.next - rival.ahead;
-      add("rival", "city", "The closest rival", name(other), times(rival.next, "race"), `in which they finished right behind one another, ${ahead} of them with ${name(who)} ahead.`, [other], results(c).filter((r) => r.session === "race" && rival.raceIds.includes(r.raceId) && (r.driverId === who || r.driverId === other)));
+      add("rival", "nova", "The closest rival", name(other), times(rival.next, "race"), `in which they finished right behind one another, ${ahead} of them with ${name(who)} ahead.`, [other], results(c).filter((r) => r.session === "race" && rival.raceIds.includes(r.raceId) && (r.driverId === who || r.driverId === other)));
     }
   } else {
     const best = [...Map.groupBy(own, (r) => r.driverId)].map(([d, l]) => ({ d, l, p: tidy(l.reduce((a, r) => a + r.points, 0)) })).sort((a, b) => b.p - a.p)[0];
-    if (best?.p) add("best", "city", "Most points for the constructor", name(best.d), fmtCell(best.p, "points"), `of ${fmtCell(n.points, "points")}, in ${times(best.l.filter((r) => r.session === "race").length, "start")}.`, [best.d], best.l);
+    if (best?.p) add("best", "galaxy", "Most points for the constructor", name(best.d), fmtCell(best.p, "points"), `of ${fmtCell(n.points, "points")}, in ${times(best.l.filter((r) => r.session === "race").length, "start")}.`, [best.d], best.l);
   }
-  if (won.length > 1) add("wins", "wall", "Every win", times(won.length, "win"), `${Math.round((won.length / new Set(main.map((r) => r.raceId)).size) * 100)}%`, `of the races of this career, at ${times(new Set(won.map((r) => circuitOf(c, r.raceId))).size, "circuit")}.`, won.map((r) => r.raceId), won);
+  if (won.length > 1) add("wins", "tunnel", "Every win", times(won.length, "win"), `${Math.round((won.length / new Set(main.map((r) => r.raceId)).size) * 100)}%`, `of the races of this career, at ${times(new Set(won.map((r) => circuitOf(c, r.raceId))).size, "circuit")}.`, won.map((r) => r.raceId), won);
   out.push({ id: "end", form: "reactor", head: name(who), title: "The whole picture", text: `Lit: ${count(own.length)} results. Close the show and write "entire career ${name(who)}" for every table, or "poster ${name(who)}" for a picture to keep.`, nodes: [who], refs: refs(own) });
   return out;
 }

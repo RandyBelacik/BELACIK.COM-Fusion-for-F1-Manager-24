@@ -56,7 +56,7 @@ function draw(canvas: HTMLCanvasElement, layout: Layout, id: FormationId, colour
 }
 
 /** All shapes side by side, each drawn from the open career, with the words that say how it is read. */
-export function ShapeGallery({ core, layout, form, by, light, pick, close }: { core: Core; layout: Layout; form: FormationId; by: ColorBy; light: boolean; pick: (id: FormationId) => void; close: () => void }) {
+export function ShapeGallery({ core, layout, form, by, light, pick, play, close }: { core: Core; layout: Layout; form: FormationId; by: ColorBy; light: boolean; pick: (id: FormationId) => void; /** All of them one after the other, as a show. */ play: () => void; close: () => void }) {
   const box = useRef<HTMLDialogElement>(null);
   const cells = useRef(new Map<string, HTMLCanvasElement>());
   const colour = useMemo(() => paint(core, layout, by, light), [core, layout, by, light]);
@@ -83,6 +83,7 @@ export function ShapeGallery({ core, layout, form, by, light, pick, close }: { c
       <header>
         <h2>Shapes</h2>
         <p>The same records, each time asked something else. Keys 1 to 0, comma and full stop for the one before and after.</p>
+        <button type="button" className="core-ask" onClick={play}>Play them all</button>
         <button type="button" onClick={() => box.current?.close()} aria-label="Close"><X aria-hidden className="size-4" /></button>
       </header>
       <ul>

@@ -24,8 +24,9 @@ import { signals, type Signal } from "@/lib/core/signals";
 import { besideOf, DETAILS, holdFocus, holdNames, mainThings, pointsOf, ROOM, stepAt, threadsOf, weightOf, type Detail } from "@/lib/core/near";
 import { captionOf, factsOf, recordLines, seasonAt, type Line } from "@/lib/core/captions";
 import { sense, type Sense } from "@/lib/core/sense";
-import { lengthOf, runAt, runOf, type Run } from "@/lib/core/run";
-import { hasStory, matchScene, readMatch, story, storyOf, type Match, type Scene } from "@/lib/core/story";
+import { FILM, FILM_KEY, forceOf, gradeOf, lensOf, parseFilm, takesOf } from "@/lib/core/film";
+import { runAt, runOf, type Run } from "@/lib/core/run";
+import { hasStory, shapeStory, matchScene, readMatch, story, storyOf, type Match, type Scene } from "@/lib/core/story";
 import { FAMILY_LABEL, KIND_LABEL, type Family } from "@/lib/core/types";
 import { arrange, closeAll, closeWindow, cycle, fill, front, lowerAll, openWindow, raiseAll, reopen, shown, WAYS, type Rect } from "@/lib/core/windows";
 import { BEFORE_KEY, parseBefore } from "@/lib/appearance";
@@ -49,8 +50,8 @@ import { ScreenMenu } from "./screen-menu";
 import { listen, TAKEN } from "./seek";
 import { tonesOf } from "./arena";
 import { Arena, ArenaBar, sayRun, type Room } from "./arena-view";
-import { backAt, counted, createReel, drawRun, headsAt, middleOf, secondAt, secondsOf, shoot as aimAt, stepsAt, type RunNow } from "./reel";
-import { Show } from "./show";
+import { backAt, counted, createReel, drawRun, headsAt, middleOf, QUICK, secondAt, secondsOf, shoot as aimAt, sinceEnd, stepsAt, type RunNow } from "./reel";
+import { FilmLook, Show } from "./show";
 import { Terminal } from "./terminal";
 import { useShell, useWindows } from "./use-shell";
 import { copyText, WindowArea, WindowBar } from "./windows";
@@ -165,7 +166,7 @@ const onWide = (told: () => void) => { const m = matchMedia("(width >= 64rem)");
 
 const FAMILY_AT = FAMILY_ORDER;
 /** Longest film, in seconds. It is kept in the memory of the page until it ends. */
-const FILM = 180;
+const LONGEST = 180;
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || (t.matches("input, textarea, select") && !t.matches("input[type=range], input[type=checkbox]")));
 
 function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view: string; start: Start }) {
@@ -202,7 +203,9 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   const [range, setRange] = useState<[number, number] | null>(null);
   /** Only what is chosen is drawn. */
   const [alone, setAlone] = useState(false);
-  const [told, setTold] = useState<{ at: number; playing: boolean; /** One driver or constructor; the whole career without it. */ of?: number; /** Only this duel. */ match?: Match } | null>(null);
+  const [told, setTold] = useState<{ at: number; playing: boolean; /** One driver or constructor; the whole career without it. */ of?: number; /** Only this duel. */ match?: Match; /** The shapes instead of the career. */ shapes?: boolean } | null>(null);
+  /** How the picture is lit and filmed. */
+  const [style, setStyle] = useStored(FILM_KEY, FILM, parseFilm);
   const [filming, setFilming] = useState(false);
   /** The Core sits for a picture that is shared. */
   const [sharing, setSharing] = useState<Sitting | null>(null);
@@ -239,7 +242,8 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   const showing = !!told;
   const toldOf = told?.of;
   const match = told?.match;
-  const scenes = useMemo(() => (!showing ? [] : match ? [matchScene(core, match)].filter((s) => s != null) : (toldOf == null ? story(core) : storyOf(core, toldOf)).filter((s) => before || !s.past)), [core, showing, toldOf, match, before]);
+  const ofShapes = !!told?.shapes;
+  const scenes = useMemo(() => (!showing ? [] : ofShapes ? shapeStory() : match ? [matchScene(core, match)].filter((s) => s != null) : (toldOf == null ? story(core) : storyOf(core, toldOf)).filter((s) => before || !s.past)), [core, showing, ofShapes, toldOf, match, before]);
   const scene: Scene | null = told ? (scenes[told.at] ?? null) : null;
   const wideOpen = bare || !!told;
   const many = shown(wm.state).length > 0 && !wideOpen;
@@ -303,6 +307,8 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   const frameOn = useRef(framing);
   const boxed = useRef<HTMLDivElement>(null);
   const spaceRef = useRef<Guide | null>(null);
+  /** The axes the space was placed for last. */
+  const placedFor = useRef<Axes | null>(null);
   /** What was lit last, and what the camera last went to. */
   const litNow = useRef("");
   const stood = useRef("");
@@ -322,7 +328,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   const grab = useRef<(() => void) | null>(null);
   useEffect(() => { grab.current = inArena && !scene ? () => setInCore(true) : null; }, [inArena, scene]);
   /** Whether the show runs on, and whether the camera was taken by hand in this scene. */
-  const film_ = useRef({ on: false, playing: true, hand: false });
+  const film_ = useRef({ on: false, playing: true, hand: false, takes: 1, force: 1 });
   /** Draws names and lines without regard to the panels, for a saved picture. */
   const clean = useRef<(ctx: CanvasRenderingContext2D) => void>(() => {});
   const caption = useRef<Caption>({ head: "", title: "", foot: "" });
@@ -495,7 +501,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     // The deck is hidden during the show; the focus goes back to the button that began it.
     setTimeout(() => stage.current?.querySelector<HTMLElement>(".core-tell")?.focus({ preventScroll: true }), 60);
   }, []);
-  const tell = useCallback((of?: number, match?: Match) => {
+  const tell = useCallback((of?: number, match?: Match, shapes = false) => {
     setPlaying(false);
     setNow(2);
     setYear(null);
@@ -505,8 +511,8 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     setTuning(false);
     setSheet(null);
     setOff((s) => (s.size ? new Set() : s));
-    setForm((match && matchScene(core, match)?.form) ?? "reactor");
-    setTold({ at: 0, playing: true, of, match });
+    setForm((match ? matchScene(core, match) : shapes ? shapeStory()[0] : of == null ? story(core)[0] : storyOf(core, of)[0])?.form ?? "reactor");
+    setTold({ at: 0, playing: true, of, match, shapes });
   }, [core]);
   const build = useCallback(() => {
     setNow(2);
@@ -582,9 +588,11 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     else if (c.do === "style") setTune(STYLES.find((x) => x.id === c.style)!.tune);
     else if (c.do === "manual" || c.do === "board") go([...views, { is: c.do }], "push");
     else if (c.do === "show") tell(c.of);
+    else if (c.do === "reelshapes") tell(undefined, undefined, true);
+    else if (c.do === "film") setStyle({ ...style, [c.part]: c.id });
     else if (c.do === "duel") tell(undefined, c.match);
     else ({ clear: release, drift, replay: () => setPlaying(true), grow: build, pin: pinThis, table: tabulate, picture: shoot, record: shootFilm, share: () => share(selected), alone: () => setAlone((x) => !x), full, tune: () => setTuning(true), shapes: () => setGallery(true), frame: () => setFraming(true) })[c.do]();
-  }, [release, drift, build, tell, pinThis, tabulate, shoot, shootFilm, share, selected, full, go, views, showYear, showRange, setBefore, axes, setAxes, setBy, setTune]);
+  }, [release, drift, build, tell, pinThis, tabulate, shoot, shootFilm, share, selected, full, go, views, showYear, showRange, setBefore, axes, setAxes, setBy, setTune, style, setStyle]);
   const shell = useShell({
     core, desk: wm, until, act, openScreen, openNode: open, say,
     showAnswer: (a, line) => {
@@ -728,6 +736,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     }
     const whose = findNode(core, q.get("show"));
     if (whose >= 0 && hasStory(core, whose) && !kept) tell(whose);
+    if (["career", "shapes"].includes(q.get("show") ?? "") && !kept) tell(undefined, undefined, q.get("show") === "shapes");
     // The picture itself is there a moment later than the page.
     if (q.has("share")) setTimeout(() => share(findNode(core, q.get("share"))), 60);
     const match = readMatch(core, q.get("duel"), q.get("in"));
@@ -1156,9 +1165,11 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   const sample = useMemo(() => (form === "space" ? spaceSample(core, axes) : null), [form, core, axes]);
   // The space is placed again for other axes. The points glide from where they are.
   useEffect(() => {
+    if (form !== "space" || placedFor.current === axes) return;
+    placedFor.current = axes;
     spaceRef.current = spaceGuide(core, placeSpace(core, layout, axes), axes);
     renderer.current?.formation("space", true);
-  }, [core, layout, axes]);
+  }, [core, layout, axes, form]);
 
   useEffect(() => {
     formRef.current = form;
@@ -1273,8 +1284,8 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     const near = !scene && !hint && !noted && !record && !answer && !signal && !picked && selected >= 0 ? neighbours(core, selected).map((x) => x.node) : [];
     const focused = lights.length + own.length + near.length > 0;
     if (focused) {
-      for (let i = 0; i < layout.count; i++) state[i] = alone && !scene ? 0 : Math.min(state[i], scene?.duel ? 0.3 : i < layout.nodeCount ? 0.16 : 0.2);
-      for (let i = 0; i < thread.length; i++) thread[i] *= alone && !scene ? 0 : scene?.duel ? 0.55 : 0.2;
+      for (let i = 0; i < layout.count; i++) state[i] = alone && !scene ? 0 : Math.min(state[i], scene ? 0.3 : i < layout.nodeCount ? 0.16 : 0.2);
+      for (let i = 0; i < thread.length; i++) thread[i] *= alone && !scene ? 0 : scene?.duel ? 0.55 : scene ? 0.34 : 0.2;
       const glow = lights.length > 1500 ? 1.1 : lights.length > 300 ? 1.5 : 2.2;
       for (const [s, i] of lights) state[layout.first[s] + i] = glow;
       for (const n of near) state[n] = 0.9;
@@ -1345,10 +1356,18 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   }, [core, layout, form, off, selected, answer, record, signal, picked, noted, board, pinNodes, refs, scene, alone, part, life, shining, hint, inFront, inView, pace, tone, sharing, duel]);
 
   // The show, and every duel in front: two lights run through the same races, the camera goes with them.
-  useEffect(() => { Object.assign(film_.current, { on: !!told, playing: told ? told.playing : !held }); }, [told, held]);
+  useEffect(() => { Object.assign(film_.current, { on: !!told, playing: told ? told.playing : !held, takes: takesOf(style), force: forceOf(style) }); }, [told, held, style]);
+  useEffect(() => { renderer.current?.grade(gradeOf(style)); renderer.current?.lens(lensOf(style)); }, [style, life]);
+  /** Behind a scene the room is lit in the colour of whoever it is about. */
+  const wallOf = scene ? (scene.duel ? tones?.[tone][0] : whose[0]?.color) ?? FAMILY_COLOR[tone].track : null;
+  useEffect(() => {
+    const [r, m] = [renderer.current, /^#([0-9a-f]{6})/i.exec(wallOf ?? "")];
+    r?.room(m ? ([0, 2, 4].map((i) => (parseInt(m[1].slice(i, i + 2), 16) / 255) * (tone === "light" ? 0.24 : 0.17)) as [number, number, number]) : [0, 0, 0]);
+    r?.pace(scene ? 2.6 : 1.5);
+  }, [wallOf, scene, tone, life]);
   const sceneAt = told?.at ?? -1;
   /** Seconds before the first race: a scene says first what it is about. */
-  const lead = scene ? undefined : 0.8;
+  const lead = scene ? undefined : QUICK;
   const seek = useCallback((u: number) => {
     if (!duel) return;
     const over = u >= duel.steps.length;
@@ -1388,9 +1407,9 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       const dt = last ? Math.min(0.1, (at - last) / 1000) : 0;
       last = at;
       const goes = film_.current.playing;
-      if (goes) reel.s += dt;
+      if (goes) reel.s += scene ? dt / film_.current.takes : dt;
       if (scene) reel.share = Math.min(1, reel.s / whole);
-      else if (duel && !inArena && reel.s > lengthOf(duel) + 6) [reel.s, done] = [0, 0];
+      else if (duel && !inArena && sinceEnd(duel, reel.s, lead) > 5) [reel.s, done] = [0, 0];
       if (duel) {
         const u = stepsAt(duel, reel.s, lead);
         const x = runAt(duel, u);
@@ -1405,7 +1424,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
             if (done === duel.decided && heads[0]) rings.push({ side: 0, at: heads[0], since: performance.now(), big: true });
           }
           while (rings.length && performance.now() - rings[0].since > 1800) rings.shift();
-          const gone = Math.max(0, (reel.s - lengthOf(duel) - 5.2) / 0.8);
+          const gone = Math.max(0, (sinceEnd(duel, reel.s, lead) - 4.4) / 0.8);
           runNow.current = { run: duel, u, rings, a: Math.min(1, Math.max(0, (reel.s - 0.2) / 0.6)) * (1 - Math.min(1, gone)) };
           // Two seasons run on days of their own, so no light can run through both at once.
           r.comet(duel.kind === "season" ? -1 : x.t[0], tail);
@@ -1413,10 +1432,10 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
         if (scene) {
           // The career up to that day stands behind them; what comes later is still dark.
           r?.until(Math.min(1, x.t[0] + 1e-4), 0);
-          if (r && goes) aimAt(r, form, sceneAt, reel.share, dt, null);
+          if (r && goes) aimAt(r, form, sceneAt, reel.share, dt, null, film_.current.force);
           caption.current = { ...caption.current, figure: x.done ? counted(x).points.join(" : ") : undefined };
         }
-      } else if (scene && r && !film_.current.hand && goes) aimAt(r, form, scene.id === "start" ? -1 : sceneAt, reel.share, dt, about);
+      } else if (scene && r && !film_.current.hand && goes) aimAt(r, form, scene.id === "start" ? -1 : sceneAt, reel.share, dt, about, film_.current.force);
       reel.tell();
       r?.wake();
     };
@@ -1452,7 +1471,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
 
   useEffect(() => {
     if (!filming) return;
-    const t = setTimeout(() => recording.current?.stop(), FILM * 1000);
+    const t = setTimeout(() => recording.current?.stop(), LONGEST * 1000);
     return () => clearTimeout(t);
   }, [filming]);
   useEffect(() => {
@@ -1634,7 +1653,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       </div>
 
       {sharing && renderer.current && <ShareStudio core={core} about={sharing.node} renderer={renderer.current} paper={tone === "light"} form={form} setForm={setForm} by={by} setBy={setBy} frame={sit} light={setSharing} close={endShare} />}
-      {gallery && <ShapeGallery core={core} layout={layout} form={form} by={by} light={tone === "light"} pick={setForm} close={() => setGallery(false)} />}
+      {gallery && <ShapeGallery core={core} layout={layout} form={form} by={by} light={tone === "light"} pick={setForm} play={() => { setGallery(false); tell(undefined, undefined, true); }} close={() => setGallery(false)} />}
       {wm.state.list.length > 0 && !wideOpen && (
         <>
           <WindowBar core={core} state={wm.state} set={setWindows} until={until} arrange={(w) => setWindows((d) => arrange(d, w))} closeAll={() => { setWindows(closeAll); setLamp(false); }} clear={() => setWindows(lowerAll)} more={() => showMenu(true)}>
@@ -1696,11 +1715,12 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
         </>
       )}
       {live && !told && <div className="core-float"><Live core={core} at={today} light={tone === "light"} brief /></div>}
-      {told && <Show reel={reel} scenes={scenes} at={told.at} playing={told.playing} still={pace !== "live"} name={(i) => core.nodes[i].n} who={whose} go={(at) => { setForm(scenes[at].form); setTold({ ...told, at }); }} setPlaying={(playing) => setTold({ ...told, playing })} close={endShow} seek={seek} />}
+      {told && <Show reel={reel} scenes={scenes} at={told.at} playing={told.playing} still={pace !== "live"} look={style} setLook={setStyle} name={(i) => core.nodes[i].n} who={whose} go={(at) => { setForm(scenes[at].form); setTold({ ...told, at }); }} setPlaying={(playing) => setTold({ ...told, playing })} close={endShow} seek={seek} />}
       {tuning && (
         <section className="core-tune" aria-label="Tune the picture">
           <span role="group" aria-label="Styles" className="core-styles">{STYLES.map((x) => <button key={x.id} type="button" aria-pressed={TUNES.every(([k]) => tune[k] === x.tune[k])} onClick={() => setTune(x.tune)}>{x.label}</button>)}</span>
           <span role="group" aria-label="From close up" className="core-styles">{DETAILS.map((x) => <button key={x.id} type="button" title={x.says} aria-pressed={detail === x.id} onClick={() => setDetail(x.id)}>{x.label}</button>)}</span>
+          <FilmLook look={style} set={setStyle} />
           {TUNES.map(([k, label, max]) => (
             <label key={k}><span>{label}</span><input type="range" min={0} max={max} step={0.05} value={tune[k]} onChange={(e) => setTune({ ...tune, [k]: Number(e.target.value) })} /><span className="core-val">{Math.round(tune[k] * 100)}%</span></label>
           ))}

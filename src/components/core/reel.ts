@@ -5,11 +5,17 @@ import { FRONT, HOME, type Renderer } from "./gl";
 
 type P3 = [number, number, number];
 
-/** Seconds before the first race of a duel, and after its last one. */
-const BEFORE = 1.7;
-const AFTER = 6.5;
-/** How long a scene of the guided show stands. */
-export const secondsOf = (s: Scene) => (s.duel?.run ? BEFORE + lengthOf(s.duel.run) + AFTER : s.id === "start" ? 9 : 7.5);
+/** How a run is told: seconds before its first race, how much slower than elsewhere it goes, and seconds after its last race. */
+export type Beat = { before: number; slow: number };
+/** Where a duel stands on its own, everything is known from the page around it. */
+export const QUICK: Beat = { before: 0.8, slow: 1 };
+/** In the show each round stands for about a second, so that its name can be read. */
+export const TOLD: Beat = { before: 2.8, slow: 1.75 };
+/** People read about four words a second from a screen; here they also look at the picture, so three. */
+const reading = (s: Scene) => [s.head, s.title, s.figure ?? "", s.text].join(" ").split(/\s+/).filter(Boolean).length / 3;
+const runs = (run: Run, beat: Beat) => lengthOf(run) * beat.slow;
+/** How long a scene of the guided show stands: until the picture has come together, everything is read, and a moment to look. */
+export const secondsOf = (s: Scene) => (s.duel?.run ? TOLD.before + runs(s.duel.run, TOLD) + 4.5 + reading(s) : Math.min(22, Math.max(s.id === "start" ? 12 : 9.5, 5 + reading(s))));
 
 /** What is on, moment by moment. The words of the show follow it without a new render for every frame. */
 export type Reel = {
@@ -30,11 +36,13 @@ export function createReel(): Reel {
   return reel;
 }
 /** Steps of a run after so many seconds of its scene, and the second at which so many steps have passed. */
-export const stepsAt = (run: Run, s: number, before = BEFORE) => stepsBy(run, (s - before) / lengthOf(run));
-export const secondAt = (run: Run, u: number, before = BEFORE) => before + shareAt(run, u) * lengthOf(run);
+export const stepsAt = (run: Run, s: number, beat = TOLD) => stepsBy(run, (s - beat.before) / runs(run, beat));
+export const secondAt = (run: Run, u: number, beat = TOLD) => beat.before + shareAt(run, u) * runs(run, beat);
 
 /** A breath after the last race the camera steps back. */
-export const backAt = (run: Run, s: number, before = BEFORE) => Math.min(1, Math.max(0, (s - before - lengthOf(run) - 0.7) / 2.4));
+export const backAt = (run: Run, s: number, beat = TOLD) => Math.min(1, Math.max(0, (s - beat.before - runs(run, beat) - 0.7) / 2.4));
+/** Seconds since the run came to its end. */
+export const sinceEnd = (run: Run, s: number, beat = TOLD) => s - beat.before - runs(run, beat);
 
 /** The way of one side through a shape, by the dates of its records. */
 type Track = { t: number[]; p: P3[] };
@@ -172,27 +180,51 @@ const TURN = 2 * Math.PI;
 /** Turns the camera the short way round. */
 const face = (yaw: number, now: number) => yaw + Math.round((now - yaw) / TURN) * TURN;
 
-/** Moves of the camera for scenes without a run, one after the other: closer from below, a sweep, down from above. */
-const MOVES: { dist: [number, number]; pitch: [number, number]; yaw: number }[] = [
-  { dist: [1.02, 0.7], pitch: [0.16, 0], yaw: 0.05 },
-  { dist: [0.92, 0.78], pitch: [-0.06, -0.12], yaw: 0.16 },
-  { dist: [0.72, 0.95], pitch: [-0.34, -0.04], yaw: -0.07 },
+/** A move of the camera: distance as a share of the usual one and tilt, from the first to the last moment; the turn in radians a second; `deep`: a way along the axis the shape has into the depth. */
+type Move = { dist: [number, number]; pitch: [number, number]; yaw: number; deep?: [number, number]; up?: [number, number] };
+const MOVES: Move[] = [
+  // Closer from below; a sweep; down from above; round the shape; up out of it.
+  { dist: [1.08, 0.72], pitch: [0.16, 0], yaw: 0.05 },
+  { dist: [0.94, 0.78], pitch: [-0.06, -0.12], yaw: 0.14 },
+  { dist: [0.74, 0.98], pitch: [-0.36, -0.04], yaw: -0.07 },
+  { dist: [0.86, 0.8], pitch: [0.1, -0.14], yaw: -0.13 },
+  { dist: [0.62, 0.96], pitch: [0.2, -0.06], yaw: 0.06, up: [0.2, 0] },
 ];
+/** Shapes that ask for a way of their own. */
+const OWN: Partial<Record<FormationId, Move>> = {
+  // Through the career, from its first race towards the light at its end.
+  tunnel: { dist: [1.12, 0.86], pitch: [0.05, 0], yaw: 0.06, deep: [0.5, -3.1] },
+  // From the edge of the disc up over its middle.
+  galaxy: { dist: [0.62, 0.98], pitch: [0.4, -0.22], yaw: 0.07 },
+  bloom: { dist: [0.7, 0.98], pitch: [0.3, -0.18], yaw: 0.1 },
+  // Along the curtains, close to the ground.
+  aurora: { dist: [0.74, 0.92], pitch: [0.12, 0.02], yaw: 0.12 },
+  nova: { dist: [0.42, 0.98], pitch: [0.14, 0], yaw: 0.09 },
+  fountain: { dist: [0.66, 0.96], pitch: [0.32, -0.02], yaw: 0.08, up: [0.25, 0] },
+  knot: { dist: [0.62, 0.95], pitch: [0.3, 0], yaw: 0.11 },
+  wall: { dist: [0.66, 0.94], pitch: [0, 0], yaw: 0.05 },
+  tracks: { dist: [0.7, 0.92], pitch: [0.36, 0.08], yaw: 0.05 },
+};
 /** The first scene: from far outside, while the career comes in. */
-const OPENING: (typeof MOVES)[number] = { dist: [1.65, 0.9], pitch: [-0.3, 0.05], yaw: 0.22 };
-/** Points the camera at a scene: `share` of it has passed, `dt` seconds since the last call. `about` is the middle of what is lit. */
-export function shoot(r: NonNullable<Renderer>, form: FormationId, at: number, share: number, dt: number, about: P3 | null) {
+const OPENING: Move = { dist: [1.7, 0.94], pitch: [-0.42, 0.08], yaw: 0.16 };
+/** Points the camera at a scene: `share` of it has passed, `dt` seconds since the last call. `about` is the middle of what is lit; `force` how far the camera dares to go. */
+export function shoot(r: NonNullable<Renderer>, form: FormationId, at: number, share: number, dt: number, about: P3 | null, force = 1) {
   const home = HOME[form];
   const flat = FRONT.has(form);
-  const m = at < 0 ? OPENING : MOVES[at % MOVES.length];
-  const e = ease(share);
-  const k = flat ? 0.45 : 1;
-  r.camera.dist = home.dist * (1 + (m.dist[0] + (m.dist[1] - m.dist[0]) * e - 1) * k);
-  r.camera.pitch = home.pitch + (m.pitch[0] + (m.pitch[1] - m.pitch[0]) * e) * k;
-  if (flat) r.camera.yaw = face(home.yaw + m.yaw * (share - 0.5) * 2.4, r.camera.yaw);
-  else r.camera.yaw += m.yaw * dt;
+  const m = at < 0 ? OPENING : (OWN[form] ?? MOVES[at % MOVES.length]);
+  // Slow at both ends, and never quite still in between.
+  const e = 0.82 * ease(share) + 0.18 * Math.min(1, share);
+  const k = (flat && !m.deep ? 0.7 : 1) * force;
+  const to = ([a, b]: [number, number]) => a + (b - a) * e;
+  r.camera.dist = home.dist * Math.max(0.3, 1 + (to(m.dist) - 1) * k);
+  r.camera.pitch = home.pitch + to(m.pitch) * k;
+  if (flat) r.camera.yaw = face(home.yaw + m.yaw * (share - 0.5) * 4 * force, r.camera.yaw);
+  else r.camera.yaw += m.yaw * dt * force;
   const near = about ? 0.5 * e : 0;
-  r.camera.target = home.target.map((v, i) => v + ((about?.[i] ?? 0) - v) * near) as P3;
+  const target = home.target.map((v, i) => v + ((about?.[i] ?? 0) - v) * near) as P3;
+  if (m.deep) target[2] += to(m.deep) * Math.min(1.15, force);
+  if (m.up) target[1] += to(m.up) * k;
+  r.camera.target = target;
 }
 /** The middle of what a scene lights, in a shape: null when it is spread over all of it. */
 export function middleOf(l: Layout, form: FormationId, points: readonly number[]): P3 | null {
