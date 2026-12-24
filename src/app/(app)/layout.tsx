@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AppRail, AppRailView, AppTopBar, AppTopBarView } from "@/components/layout/app-shell";
 import { Deck } from "@/components/core/deck";
+import { FollowMarks } from "@/components/layout/follow";
 import { DropSave } from "@/components/layout/drop-save";
 import { FixtureBanner } from "@/components/layout/fixture-banner";
 import type { ContextSeason } from "@/components/layout/context-bar";
@@ -60,7 +61,7 @@ async function TopBar() {
 async function Foot() {
   await connection();
   const context = await seasonContext().catch(() => null);
-  return context && <><Deck {...context} /><FixtureBanner {...context} /></>;
+  return context && <><FollowMarks /><Deck {...context} /><FixtureBanner {...context} /></>;
 }
 
 async function seasonContext(): Promise<{ seasons: ContextSeason[]; current: string }> {

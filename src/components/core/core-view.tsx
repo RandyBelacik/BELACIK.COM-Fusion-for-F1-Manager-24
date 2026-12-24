@@ -22,6 +22,8 @@ import { DESKS, readScreen, sameScreen, sayScreen, screenFor, screenOf, type Spe
 import { AXES, axis, PLAIN_AXES, readAxes, spaceSample, type Axes, type AxisId } from "@/lib/core/shapes";
 import { signals, type Signal } from "@/lib/core/signals";
 import { besideOf, DETAILS, holdFocus, holdNames, mainThings, pointsOf, ROOM, stepAt, threadsOf, weightOf, type Detail } from "@/lib/core/near";
+import { FollowButton, useFollowed } from "@/components/layout/follow";
+import { whoOf, withFollowed } from "@/lib/follow";
 import { captionOf, factsOf, recordLines, seasonAt, type Line } from "@/lib/core/captions";
 import { sense, type Sense } from "@/lib/core/sense";
 import { FILM, FILM_KEY, forceOf, gradeOf, lensOf, LIGHTS, parseFilm, takesOf } from "@/lib/core/film";
@@ -190,6 +192,8 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   const [sheet, setSheet] = useState<"index" | "file" | null>(null);
   const [drawn, setDrawn] = useState(true);
   const [stored, setStored] = useStored<string[]>(`core:seen:${core.career.id}`, NONE, parseSeen);
+  const [starred, setStarred] = useFollowed();
+  const stars = useMemo(() => starred.flatMap((f) => { const i = ofKind(core, f.k).find((n) => core.nodes[n].n === f.n); return i == null ? [] : [i]; }), [starred, core]);
   const [turning, setTurning] = useStored("core:turning", true, parseFlag);
   const [keys, setKeys] = useStored("core:keys", true, parseFlag);
   const [pins, setPins] = useStored<Pin[]>(`core:board:${core.career.id}`, NO_PINS, parsePins);
@@ -597,10 +601,11 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     else if (c.do === "reelshapes") tell(undefined, undefined, true);
     else if (c.do === "ambient") tell(undefined, undefined, true, true);
     else if (c.do === "sound") setHeard(c.on);
+    else if (c.do === "follow") { setStarred(withFollowed(starred, whoOf(core, c.of), c.on)); say(c.on ? `You follow ${core.nodes[c.of].n}.` : `${core.nodes[c.of].n} is no longer followed.`); }
     else if (c.do === "film") setStyle({ ...style, [c.part]: c.id });
     else if (c.do === "duel") tell(undefined, c.match);
     else ({ clear: release, drift, replay: () => setPlaying(true), grow: build, pin: pinThis, table: tabulate, picture: shoot, record: shootFilm, share: () => share(selected), alone: () => setAlone((x) => !x), full, tune: () => setTuning(true), shapes: () => setGallery(true), frame: () => setFraming(true) })[c.do]();
-  }, [release, drift, build, tell, pinThis, tabulate, shoot, shootFilm, share, selected, full, go, views, showYear, showRange, setBefore, axes, setAxes, setBy, setTune, style, setStyle, setHeard]);
+  }, [release, drift, build, tell, pinThis, tabulate, shoot, shootFilm, share, selected, full, go, views, showYear, showRange, setBefore, axes, setAxes, setBy, setTune, style, setStyle, setHeard, starred, setStarred, core, say]);
   const shell = useShell({
     core, desk: wm, until, act, openScreen, openNode: open, say,
     showAnswer: (a, line) => {
@@ -1331,7 +1336,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     const racing = !!duel;
     // Of two seasons only the seasons are named: the names of their races would hide them.
     const named = shining?.second && own === shining.nodes ? [...new Set([shining.nodes[0], shining.second[0]].flatMap((r) => core.nodes[r]?.up?.filter((u) => core.nodes[u].k === "season") ?? []))] : own;
-    marked.current = { ...marked.current, hovered: -1, beam: from && hint!.best >= 0 && pace === "live" ? { ...from, to: hint!.best, since: marked.current.beam?.to === hint!.best ? marked.current.beam.since : performance.now() } : null, selected: scene || hint ? -1 : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected, lit: racing ? [] : named.slice(0, 12), labels: focused ? near.filter((n) => core.nodes[n].k !== "table").slice(0, 9) : quiet ? subjects : form === "wall" || form === "dial" || form === "ridge" || form === "collider" || form === "tracks" ? [] : form === "globe" ? heavy("circuit", 24) : [...heavy("team", 11), ...(form === "reactor" ? [] : heavy("driver", 6))], brief: !focused && !quiet, tones: scene?.duel ? new Map(scene.duel.sides.map((x, k) => [x.node, k ? SECOND_COLOR[tone] : FAMILY_COLOR[tone].track])) : undefined, old: !off.has("before") && !scene && part == null, links: record ? own : near.slice(0, 60) };
+    marked.current = { ...marked.current, hovered: -1, beam: from && hint!.best >= 0 && pace === "live" ? { ...from, to: hint!.best, since: marked.current.beam?.to === hint!.best ? marked.current.beam.since : performance.now() } : null, selected: scene || hint ? -1 : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected, lit: racing ? [] : named.slice(0, 12), labels: focused ? near.filter((n) => core.nodes[n].k !== "table").slice(0, 9) : quiet ? subjects : form === "wall" || form === "dial" || form === "ridge" || form === "collider" || form === "tracks" ? [] : form === "globe" ? heavy("circuit", 24) : [...stars, ...heavy("team", 11), ...(form === "reactor" ? [] : heavy("driver", 6))], brief: !focused && !quiet, tones: scene?.duel ? new Map(scene.duel.sides.map((x, k) => [x.node, k ? SECOND_COLOR[tone] : FAMILY_COLOR[tone].track])) : undefined, old: !off.has("before") && !scene && part == null, links: record ? own : near.slice(0, 60) };
     // The camera moves when something else is in view, and stays where it was put otherwise.
     const at = scene ? -1 : hint ? hint.best : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected;
     const place = `${form} ${scene?.title ?? ""} ${hint?.best ?? ""} ${inView} ${life}`;
@@ -1361,7 +1366,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     }
     clicked.current = false;
     r.wake();
-  }, [core, layout, form, off, selected, answer, record, signal, picked, noted, board, pinNodes, refs, scene, alone, part, life, shining, hint, inFront, inView, pace, tone, sharing, duel]);
+  }, [core, layout, form, off, selected, answer, record, signal, picked, noted, board, pinNodes, refs, scene, alone, part, life, shining, hint, inFront, inView, pace, tone, sharing, duel, stars]);
 
   // The show, and every duel in front: two lights run through the same races, the camera goes with them.
   useEffect(() => { Object.assign(film_.current, { on: !!told, playing: told ? told.playing : !held, takes: takesOf(style), force: forceOf(style) }); }, [told, held, style]);
@@ -1708,6 +1713,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
             <span>{live ? "Championship" : "Findings"}</span>
           )}
           {pinKey && <button type="button" className="core-tool ml-auto" aria-pressed={pinned} title={pinned ? "Take off the board (P)" : "Pin to the board (P)"} onClick={pinThis}>{pinned ? <PinOff aria-hidden className="size-3.5" /> : <PinIcon aria-hidden className="size-3.5" />}{pinned ? "Unpin" : "Pin"}</button>}
+          {(core.nodes[selected]?.k === "driver" || core.nodes[selected]?.k === "team") && <FollowButton tool who={whoOf(core, selected)} />}
           {(selected >= 0 || signal?.line || (answer && answer.a.kind !== "miss")) && <button type="button" className="core-tool" title="As a window over the Core, with charts and tables (O)" onClick={frame}><AppWindow aria-hidden className="size-3.5" /> Window</button>}
           {refs.length > 0 && <button type="button" className={clsx("core-tool", !pinKey && "ml-auto")} title="Every record behind it, with every field (T)" onClick={tabulate}><Table2 aria-hidden className="size-3.5" /> Table</button>}
           {(file || signal || chips.length > 0) && <button type="button" className={clsx("core-tool", !pinKey && !refs.length && "ml-auto")} title="Let go of everything (Esc)" onClick={release}><X aria-hidden className="size-3.5" /> Clear</button>}

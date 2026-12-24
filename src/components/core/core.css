@@ -379,6 +379,27 @@
   }
 
   /* Findings on the other pages */
+  /* News of those who are followed: a name, a place as large as it matters, the last races, the next round number. */
+  .fol { margin-block: 1rem 2.5rem; }
+  .fol > h2 { margin-bottom: 0.875rem; font-size: 1.25rem; font-weight: 750; font-stretch: 118%; letter-spacing: -0.03em; }
+  .fol > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1.75rem 2rem; }
+  .fol > ul > li { position: relative; min-height: 11.5rem; padding: 0.875rem 0 0 1rem; background: radial-gradient(12rem 7rem at 0 0, color-mix(in oklab, var(--c, transparent) 26%, transparent), transparent); }
+  .fol > ul > li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 2px; background: linear-gradient(var(--c, var(--color-line-strong)), transparent); }
+  .fol b { display: block; font-size: 15px; line-height: 1.25rem; font-weight: 750; }
+  .fol a:hover b { color: var(--color-accent); }
+  .fol li > a > span { font-size: 12px; line-height: 1rem; color: var(--color-fg-3); }
+  .fol-place { display: flex; align-items: end; gap: 0.75rem; margin-top: 0.5rem; }
+  .fol-place strong { font-size: 3.25rem; font-weight: 850; font-stretch: 125%; letter-spacing: -0.06em; line-height: 0.95; font-variant-numeric: tabular-nums; }
+  .fol-place span { padding-bottom: 0.125rem; font-size: 13px; line-height: 1.125rem; font-variant-numeric: tabular-nums; color: var(--color-fg-2); }
+  .fol-place em { display: block; font-style: normal; color: var(--color-pos); }
+  .fol ol { display: flex; gap: 0.25rem; margin-top: 0.75rem; }
+  .fol ol a { display: block; min-width: 1.75rem; padding: 0.125rem 0.25rem; text-align: center; font-size: 12px; line-height: 1.125rem; font-variant-numeric: tabular-nums; color: var(--color-fg-2); border-bottom: 2px solid var(--color-line-strong); }
+  .fol ol a:hover { color: var(--color-fg); border-color: var(--color-accent); }
+  .fol ol a[data-p] { font-weight: 800; color: var(--color-fg); border-color: var(--color-gold); }
+  .fol ol a[data-p="2"] { border-color: var(--color-silver, var(--color-fg-2)); }
+  .fol ol a[data-p="3"] { border-color: var(--color-bronze, var(--color-fg-3)); }
+  .fol ol a[data-out] { color: var(--color-neg); }
+  .fol-next { margin-top: 0.625rem; font-size: 12px; line-height: 1rem; color: var(--color-fg-2); }
   .core-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem 2rem; margin-top: 1.5rem; }
   .core-strip-item { position: relative; display: flex; flex-direction: column; min-height: 7rem; padding-left: 1rem; font-size: 12px; line-height: 1.125rem; color: var(--color-fg-2); }
   .core-strip-item::before { content: ""; position: absolute; inset: 0.125rem auto 0.125rem 0; width: 1px; background: var(--color-line-strong); transition: background-color 0.3s, width 0.3s; }

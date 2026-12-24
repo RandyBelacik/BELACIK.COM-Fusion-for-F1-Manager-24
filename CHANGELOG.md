@@ -4,6 +4,30 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Following, milestones and a faster Core (Build 0.1.512)
+
+Added
+- **Follow** a driver or a constructor, on their page or in the Core. The choice stays in the browser and finds the name again after a new import.
+- A star at the names of those who are followed, in every table of the pages.
+- *You follow* on the overview: place, points, last weekend, last five races and the next round number.
+- Followed drivers and constructors are named in the Core while nothing is chosen.
+- Console commands `follow` and `unfollow`, on every page.
+- Window **Within reach**: the next round number of every driver or constructor and what is missing to it.
+- The same window with the round numbers reached last.
+- Window **On this day**: the races around the same date in every season, their winners and who led after them.
+
+Changed
+- The Core no longer smooths edges a second time: points and lines already do it themselves, and the picture stayed the same.
+- The Core draws fine lines in larger pieces while the full detail would be too slow.
+- The Core finds the quality that suits the computer in about a second and remembers it.
+- The glow of the Core takes half the memory.
+- The Core draws no more than about 80 pictures a second while it only turns.
+- The pictures of the pages rest while the page is scrolled.
+- The pictures of the pages read the colours of the look once instead of for every picture.
+
+Fixed
+- The seasons of a constructor were drawn as one narrow column of figures: the page and the one of the facilities used the same name for a style.
+
 ## Title fight, logic shapes and sound (Build 0.1.496)
 
 Added

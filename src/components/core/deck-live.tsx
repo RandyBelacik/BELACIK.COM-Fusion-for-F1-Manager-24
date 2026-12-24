@@ -8,6 +8,8 @@ import { type Core, type RecordRef } from "@/lib/core/model";
 import { placeOf } from "@/lib/core/place";
 import { readScreen, sayScreen, screenFor, screenOf, type Spec } from "@/lib/core/screens";
 import { arrange, closeAll, focus as toFront, front, openWindow, raiseAll, shown } from "@/lib/core/windows";
+import { useFollowed } from "@/components/layout/follow";
+import { whoOf, withFollowed } from "@/lib/follow";
 import { useStored } from "@/lib/use-stored";
 import { Backdrop, type Glow } from "./backdrop";
 import { Console } from "./console";
@@ -32,6 +34,7 @@ export default function DeckLive({ core, year, every, pathname, start, focus, be
   const [menuAt, setMenuAt] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; id: number } | null>(null);
   const [tall, setTall] = useStored("core:terminal", 38, parseTall);
+  const [starred, setStarred] = useFollowed();
   const input = useRef<HTMLInputElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const line = useRef("");
@@ -49,7 +52,7 @@ export default function DeckLive({ core, year, every, pathname, start, focus, be
   const take = () => { try { sessionStorage.setItem(TAKEN, line.current); } catch { /* without storage the Core only opens */ } router.push(to("/core")); };
   const shell = useShell({
     core, desk: wm, until: Infinity, openScreen, openNode: open, say,
-    act: (c) => { if (c.do === "clear") setUpAt(null); else take(); },
+    act: (c) => { if (c.do === "clear") setUpAt(null); else if (c.do === "follow") { setStarred(withFollowed(starred, whoOf(core, c.of), c.on)); say(c.on ? `You follow ${core.nodes[c.of].n}.` : `${core.nodes[c.of].n} is no longer followed.`); } else take(); },
     showAnswer: (a, l) => { if (a.kind === "miss") { say(a.read || a.title); shell.setOpen(true); } else openScreen({ id: "answer", q: l }); },
     pin: () => take(), isolate: () => take(),
     menu: () => setMenuAt(pathname),

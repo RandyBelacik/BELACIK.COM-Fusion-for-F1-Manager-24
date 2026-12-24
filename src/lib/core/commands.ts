@@ -28,6 +28,8 @@ export type Command =
   | { do: "duel"; match: Match }
   /** The Core can be heard, or is silent. */
   | { do: "sound"; on: boolean }
+  /** A driver or a constructor is followed, or no longer. */
+  | { do: "follow"; of: number; on: boolean }
   | { do: "clear" | "ambient" | "drift" | "replay" | "grow" | "pin" | "board" | "table" | "picture" | "record" | "share" | "alone" | "full" | "manual" | "tune" | "shapes" | "reelshapes" | "frame" };
 
 /** Ready settings of the picture: glow, size of the points, strength of the lines, turning, lines of a screen. */
@@ -41,7 +43,7 @@ export const STYLES: { id: string; label: string; tune: { glow: number; size: nu
   { id: "blaze", label: "Blaze", tune: { glow: 2.2, size: 1.35, lines: 1.7, turn: 1.6, scan: 0 } },
 ];
 
-const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "colour" | "axes" | "style" | "real" | "duel" | "film" | "sound">, string[]][] = [
+const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "colour" | "axes" | "style" | "real" | "duel" | "film" | "sound" | "follow">, string[]][] = [
   ["clear", ["clear", "deselect", "nothing"]],
   ["drift", ["drift", "surprise me", "random"]],
   ["replay", ["replay", "play"]],
@@ -102,6 +104,12 @@ export function command(c: Core, line: string): Command | null {
   if (duel) {
     const match = readDuel(c, duel[1]);
     if (match) return { do: "duel", match };
+  }
+  const star = /^(follow|unfollow|stop following) (.+)$/.exec(q);
+  if (star) {
+    const { found, rest } = takeNames(c, star[2]);
+    const of = found.length === 1 && !rest ? found[0].filter((n) => c.nodes[n].k === "driver" || c.nodes[n].k === "team") : [];
+    if (of.length) return { do: "follow", of: of[0], on: star[1] === "follow" };
   }
   const told = /^(?:(?:guided )?show|story|tour)(?: of| about)? (.+)$/.exec(q);
   if (told) {
@@ -168,6 +176,7 @@ export const COMMANDS: [string, string][] = [
   ["film of the shapes", "All shapes one after the other, as a show"],
   ["select", "Draw a frame around points to see what they are"],
   ["isolate", "Only what is chosen"],
+  ["follow Hamilton", "Marks a driver or a constructor in every table and names them in the Core; unfollow lets go"],
   ["pin", "Puts what is open on the board"],
   ["table", "What is open, as a table with every field"],
   ["show", "The career as a guided show"],

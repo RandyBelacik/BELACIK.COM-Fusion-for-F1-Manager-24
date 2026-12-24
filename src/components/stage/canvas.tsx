@@ -31,8 +31,20 @@ const LEAST = 500_000;
 const SLOW = 11;
 let room = MOST;
 
+/** Reading styles makes the browser work the whole page out again, so what was read counts for every picture until the look changes. */
+const inks = new Map<string, Ink>();
 /** The colours of the look the page has now. */
 export const inkNow = (el: Element): Ink => {
+  const root = document.documentElement;
+  const key = `${root.dataset.look} ${root.dataset.accent} ${root.getAttribute("style") ?? ""} ${!!el.closest("[data-theme=dark]")}`;
+  const known = inks.get(key);
+  if (known) return known;
+  if (inks.size > 12) inks.clear();
+  const ink = readInk(el);
+  inks.set(key, ink);
+  return ink;
+};
+const readInk = (el: Element): Ink => {
   const s = getComputedStyle(el);
   const v = (k: string, d: string) => s.getPropertyValue(k).trim() || d;
   const hex = (k: string, d: string) => { const x = v(k, d); return /^#[0-9a-f]{6}$/i.test(x) ? x : d; };
@@ -113,6 +125,7 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
     let [w, h, raf, began, last, seen, gone] = [0, 0, 0, 0, 0, false, false];
     let ink = inkNow(el);
     let heard = performance.now();
+    let scrolled = -1e9;
     let look: [number, number] = [0, 0];
     let eye: [number, number] = [0, 0];
     const quiet = matchMedia("(prefers-reduced-motion: reduce)");
@@ -153,6 +166,8 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
       if (gone || !seen || document.hidden) return;
       began ||= t;
       const growing = t - began < takes && !still();
+      // While the page is scrolled all of the time belongs to the scrolling; the picture goes on where it was a moment later.
+      if (!growing && t - scrolled < 140) { raf = requestAnimationFrame(step); return; }
       const drifting = Math.hypot(look[0] - eye[0], look[1] - eye[1]) > 0.002;
       // While it comes out every frame counts; afterwards half of them are enough.
       const goes = !still() && (growing || drifting || (!!art.alive && t - heard < AWAKE));
@@ -182,7 +197,7 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
       again.current();
     });
     const near = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) again.current(); });
-    const sign = () => { heard = performance.now(); if (art.alive) wake(); };
+    const sign = (e: Event) => { heard = performance.now(); if (e.type === "scroll") scrolled = heard; if (art.alive) wake(); };
     const looks = new MutationObserver(() => { ink = inkNow(el); again.current(); });
     const move = (e: PointerEvent) => {
       const b = el.getBoundingClientRect();

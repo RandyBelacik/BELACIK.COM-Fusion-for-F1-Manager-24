@@ -132,17 +132,17 @@ function Skyline({ towers, own }: { towers: Campus[]; own: number | null }) {
   const most = Math.max(0, ...towers.map((t) => t.total));
   if (!most) return null;
   return (
-    <section className="sky" aria-labelledby="sky-title" style={{ "--most": most, "--of": towers.length } as CSSProperties}>
-      <h2 id="sky-title">What every constructor has built</h2>
+    <section className="built" aria-labelledby="built-title" style={{ "--most": most, "--of": towers.length } as CSSProperties}>
+      <h2 id="built-title">What every constructor has built</h2>
       <ol>
         {towers.map((t) => (
           <li key={t.id} data-row className={t.id === own ? "is-own" : undefined} style={{ "--tone": teamColor(t.color) } as CSSProperties}>
             <Link href={`/teams/${t.id}?tab=organisation`}>
-              <span className="sky-sum">
+              <span className="built-sum">
                 {t.total}
                 <span className="sr-only"> levels, </span>
               </span>
-              <span aria-hidden className="sky-tower">
+              <span aria-hidden className="built-tower">
                 {t.buildings
                   .filter((b) => b[1] > 0)
                   .sort((a, b) => b[1] - a[1] || (b[2] ?? 0) - (a[2] ?? 0))
@@ -150,7 +150,7 @@ function Skyline({ towers, own }: { towers: Campus[]; own: number | null }) {
                     <i key={name} className={condition == null ? "is-unknown" : undefined} title={`${name}: level ${level}, condition ${fmtPercent(condition, 0)}`} style={{ "--n": level, "--lit": condition ?? 0 } as CSSProperties} />
                   ))}
               </span>
-              <span className="sky-name">{t.short}</span>
+              <span className="built-name">{t.short}</span>
             </Link>
           </li>
         ))}

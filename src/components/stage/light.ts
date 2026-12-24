@@ -72,7 +72,8 @@ export function word({ c, ink }: Pen, text: string, x: number, y: number, { size
   c.save();
   c.globalCompositeOperation = "source-over";
   c.globalAlpha = a;
-  c.font = `${weight} ${size}px ${face === "mono" ? ink.mono : ink.sans}`;
+  // Half steps: a size that changes by a hair in every frame would have each letter drawn anew.
+  c.font = `${weight} ${Math.round(size * 2) / 2}px ${face === "mono" ? ink.mono : ink.sans}`;
   if (face === "sans" && "fontStretch" in c) (c as unknown as { fontStretch: string }).fontStretch = "expanded";
   c.textAlign = align;
   c.textBaseline = base;

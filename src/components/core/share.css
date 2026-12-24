@@ -51,8 +51,8 @@
 .share-do > button.is-main:hover:not(:disabled) { background: var(--color-plate); filter: brightness(1.1); }
 .share-do b { font-weight: inherit; }
 .share-do > button:disabled { opacity: 0.55; }
-.share-said { margin-top: -0.75rem; font-size: 13px; font-weight: 600; color: var(--color-fg); }
-.share-said:empty { display: none; }
+.studio-said { margin-top: -0.75rem; font-size: 13px; font-weight: 600; color: var(--color-fg); }
+.studio-said:empty { display: none; }
 .share-side > .share-do + p + footer { margin-top: -0.75rem; }
 .share-side > footer a { display: inline-flex; align-items: center; gap: 0.25rem; margin-right: 1rem; color: var(--color-fg); text-decoration: underline; text-decoration-color: var(--color-line-strong); text-underline-offset: 3px; }
 .share-side > footer a:hover { color: var(--color-accent); }
@@ -78,7 +78,7 @@
   .share-do > button:not(.is-main) span { display: none; }
   .share-side > footer { order: 1; padding-bottom: 1rem; }
   .share-do { order: 2; }
-  .share-said { order: 3; position: fixed; inset: auto 0 calc(4.5rem + env(safe-area-inset-bottom)); z-index: 2; margin: 0; padding: 0.5rem 1.125rem; background: var(--color-plate); color: var(--color-plate-ink); }
+  .studio-said { order: 3; position: fixed; inset: auto 0 calc(4.5rem + env(safe-area-inset-bottom)); z-index: 2; margin: 0; padding: 0.5rem 1.125rem; background: var(--color-plate); color: var(--color-plate-ink); }
   .share-side .field { font-size: 16px; }
   .share-chips > button { min-height: 2.25rem; }
 }

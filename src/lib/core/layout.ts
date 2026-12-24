@@ -552,7 +552,8 @@ export function layoutCore(c: Core): Layout {
         };
         for (let strand = 0; strand < LINES; strand++)
           for (let i = 0; i < list.length - 1; i++) {
-            const steps = Math.max(5, Math.ceil((list[i + 1][0] - list[i][0]) * 260));
+            // A multiple of four, so that two or four pieces can be drawn as one.
+            const steps = Math.max(1, Math.round((list[i + 1][0] - list[i][0]) * 65)) * 4;
             for (let k = 0; k < steps; k++)
               for (const u of [k / steps, (k + 1) / steps]) {
                 const x = at(i, u);

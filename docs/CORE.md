@@ -87,14 +87,14 @@ and pace, never a position.
 
 ## Windows
 
-A window shows what a page of the application shows, worked out in the browser from the graph (`lib/core/screens`). There are 54 kinds:
+A window shows what a page of the application shows, worked out in the browser from the graph (`lib/core/screens`). There are 56 kinds:
 
 | Group | Windows |
 |---|---|
 | Championship | Career, standings, results grid, calendar, race weekend, season log, driver, constructor, entire career of one of them, circuits, before the career, poster |
 | Analysis | Qualifying and sprint qualifying, analysis of any measure by round, teammates, reliability, sponsor targets, comparison of up to four, two seasons, comparison with another save |
 | Patterns | Title race, Elo rating, form, duels, grid value, order changes, points systems, balance of power, rain and safety cars, circuit form, streaks, ages |
-| Records | Record book, perfect weekends, winning margins, rivalries, racecraft, two halves of a season, character of a circuit, nations |
+| Records | Record book, within reach, on this day, perfect weekends, winning margins, rivalries, racecraft, two halves of a season, character of a circuit, nations |
 | People | Contracts and market, driver ratings, staff, career states, lifetime records |
 | Operations | Car values, car development, finances, facilities, board objectives, pit crews |
 | Anything | Two measures against each other, any question as a chart, any records with every field |
@@ -128,6 +128,12 @@ first time. Real people are therefore matched with the real results of [F1DB](ht
 - Streaks have both: *Career* and *Whole lives*. A run does not go over a season that nobody knows race by race.
 - A count that is not known in full is a lower limit with a plus and its reason.
 - *Real history* in the settings and on `/before`, or `save only` and `real history` in the console, switches it. In *Save data only* everything rests on the save alone.
+
+### Following
+
+A driver or a constructor can be followed: on their page, in their file in the Core or with `follow Hamilton` (`unfollow` lets go). The list stays in the browser (`lib/follow.ts`, twelve at
+most) and is matched by name after a new import. Those who are followed carry a star in every table, are named in the Core while nothing is chosen, and stand on the overview with their place,
+the last weekend, the last five races and the nearest round number (`lib/core/news.ts`). The nearest is the one with the smallest part still missing; nothing says when it will be reached.
 
 ### Records
 
@@ -374,8 +380,11 @@ is a handful of shaders. `marks.ts` writes the labels on a second canvas and kee
 Every light in the picture belongs to a record. Lines are ribbons with soft edges. The glow is spread in five steps of half the size each, so it is tight and wide at once; the haze in the room and the reflection
 in the floor are made of the light of the points and add none of their own. The Earth of the globe is the one body that is not data. Shapes that are read like a table (wall, dial, ridge, space, tracks, archive) have no blur.
 
-- Every frame is drawn with four samples per pixel, so that a thin line is a line and not a stair. When frames are slow in a row, the picture goes down one level:
-  first the samples, then the pixels, then haze and floor, then the glow. Seconds of good frames bring it back up; each try that does not last makes the next wait longer.
+- Points and lines are smoothed in the shader, so nothing is drawn with several samples per pixel. The glow is kept in a format without transparency, with half the memory.
+- Levels of quality lower the sharpness, the effects, the pieces a line is made of and, last, the glow. The time of the pictures decides, about twice a second, one to three levels at once,
+  and the level is remembered in the browser. A held picture keeps every piece of a line. While the Core only turns, it draws about 80 pictures a second at most.
+- Measured without a graphics card, in software: 14 to 17 pictures a second from about the first second on, before that change 2 to 4 for 19 seconds and then 6 to 10. A real graphics card was
+  not measured.
 - A picture at rest is drawn once more at full sharpness.
 - A button holds the picture still; then nothing is drawn until something changes. *Motion: Off* and `prefers-reduced-motion` stop the turning and every transition. A hidden tab draws nothing.
 - Without WebGL 2 the index, the files and the console work and a line says why the picture is missing.

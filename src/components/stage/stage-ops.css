@@ -94,37 +94,37 @@
   @keyframes quick-run { from { clip-path: inset(-2rem 100% -4rem 0); } to { clip-path: inset(-2rem -2rem -4rem 0); } }
 
   /* Facilities: a tower for each constructor, as high as it has built. */
-  .sky { container-type: inline-size; margin-block: 1.25rem 3.5rem; }
-  .sky h2 { font-size: clamp(1.75rem, 4.2cqi, 3.5rem); font-stretch: 118%; font-weight: 800; letter-spacing: -0.045em; line-height: 1; text-wrap: balance; }
-  .sky > p { margin-top: 0.875rem; font-size: 11px; line-height: 1rem; color: var(--color-fg-3); }
-  .sky ol { display: grid; margin-top: 1.5rem; }
-  .sky-sum { font-stretch: 122%; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.055em; line-height: 1; color: color-mix(in oklab, var(--tone) 48%, var(--color-fg)); }
-  .sky-name { overflow: hidden; font-size: 12px; font-weight: 600; line-height: 1rem; text-overflow: ellipsis; white-space: nowrap; color: var(--color-fg-2); }
-  .sky .is-own .sky-name { font-weight: 800; color: var(--color-fg); }
-  .sky-tower { display: flex; }
-  .sky-tower > i { --hue: color-mix(in oklab, var(--tone) calc(14% + var(--lit) * 86%), var(--color-bg)); display: block; transition: filter 0.2s; }
-  .sky .is-unknown { --lit: 0.4; opacity: 0.5; }
-  .sky a:is(:hover, :focus-visible) .sky-tower > i, .sky li[data-lit] .sky-tower > i { filter: brightness(1.35); }
+  .built { container-type: inline-size; margin-block: 1.25rem 3.5rem; }
+  .built h2 { font-size: clamp(1.75rem, 4.2cqi, 3.5rem); font-stretch: 118%; font-weight: 800; letter-spacing: -0.045em; line-height: 1; text-wrap: balance; }
+  .built > p { margin-top: 0.875rem; font-size: 11px; line-height: 1rem; color: var(--color-fg-3); }
+  .built ol { display: grid; margin-top: 1.5rem; }
+  .built-sum { font-stretch: 122%; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.055em; line-height: 1; color: color-mix(in oklab, var(--tone) 48%, var(--color-fg)); }
+  .built-name { overflow: hidden; font-size: 12px; font-weight: 600; line-height: 1rem; text-overflow: ellipsis; white-space: nowrap; color: var(--color-fg-2); }
+  .built .is-own .built-name { font-weight: 800; color: var(--color-fg); }
+  .built-tower { display: flex; }
+  .built-tower > i { --hue: color-mix(in oklab, var(--tone) calc(14% + var(--lit) * 86%), var(--color-bg)); display: block; transition: filter 0.2s; }
+  .built .is-unknown { --lit: 0.4; opacity: 0.5; }
+  .built a:is(:hover, :focus-visible) .built-tower > i, .built li[data-lit] .built-tower > i { filter: brightness(1.35); }
   @container (width >= 52rem) {
-    .sky ol { grid-template-columns: repeat(var(--of), minmax(0, 1fr)); align-items: end; gap: 0 clamp(0.5rem, 1.4cqi, 1.5rem); border-bottom: 1px solid var(--color-line-strong); }
-    .sky a { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
-    .sky-sum { font-size: clamp(1.75rem, 3.6cqi, 3.25rem); }
-    .sky-tower { --storey: calc(clamp(18rem, 30cqi, 26rem) / var(--most)); width: 100%; flex-direction: column-reverse; align-items: center; }
+    .built ol { grid-template-columns: repeat(var(--of), minmax(0, 1fr)); align-items: end; gap: 0 clamp(0.5rem, 1.4cqi, 1.5rem); border-bottom: 1px solid var(--color-line-strong); }
+    .built a { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
+    .built-sum { font-size: clamp(1.75rem, 3.6cqi, 3.25rem); }
+    .built-tower { --storey: calc(clamp(18rem, 30cqi, 26rem) / var(--most)); width: 100%; flex-direction: column-reverse; align-items: center; }
     /* The lines between the storeys are cut out of the block. */
-    .sky-tower > i { height: calc(var(--n) * var(--storey)); width: calc(38% + var(--n) * 12%); border-top: 1px solid var(--color-bg); background: linear-gradient(90deg, color-mix(in oklab, var(--hue) 62%, var(--color-bg)), var(--hue) 45%, color-mix(in oklab, var(--hue) 78%, var(--color-bg))); mask: repeating-linear-gradient(0deg, #000 0 calc(var(--storey) - 1px), transparent calc(var(--storey) - 1px) var(--storey)); }
-    .sky-name { order: 3; width: 100%; padding-block: 0.5rem; text-align: center; border-top: 2px solid var(--tone); }
-    .sky-tower { margin-bottom: -0.75rem; }
-    .sky a:hover .sky-name { color: var(--color-fg); }
+    .built-tower > i { height: calc(var(--n) * var(--storey)); width: calc(38% + var(--n) * 12%); border-top: 1px solid var(--color-bg); background: linear-gradient(90deg, color-mix(in oklab, var(--hue) 62%, var(--color-bg)), var(--hue) 45%, color-mix(in oklab, var(--hue) 78%, var(--color-bg))); mask: repeating-linear-gradient(0deg, #000 0 calc(var(--storey) - 1px), transparent calc(var(--storey) - 1px) var(--storey)); }
+    .built-name { order: 3; width: 100%; padding-block: 0.5rem; text-align: center; border-top: 2px solid var(--tone); }
+    .built-tower { margin-bottom: -0.75rem; }
+    .built a:hover .built-name { color: var(--color-fg); }
   }
   /* Too narrow for towers: they lie down. */
   @container (width < 52rem) {
-    .sky li { border-bottom: 1px solid var(--color-line); }
-    .sky a { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); align-items: center; gap: 0.25rem 0.5rem; padding-block: 0.5rem; }
-    .sky-sum { grid-row: span 2; font-size: 1.625rem; }
-    .sky-name { order: -1; grid-column: 2; }
-    .sky-sum { order: -2; }
-    .sky-tower { gap: 1px; align-items: end; height: 1.125rem; }
-    .sky-tower > i { height: calc(28% + var(--n) * 14%); width: calc(var(--n) / var(--most) * 100%); background: var(--hue); }
+    .built li { border-bottom: 1px solid var(--color-line); }
+    .built a { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); align-items: center; gap: 0.25rem 0.5rem; padding-block: 0.5rem; }
+    .built-sum { grid-row: span 2; font-size: 1.625rem; }
+    .built-name { order: -1; grid-column: 2; }
+    .built-sum { order: -2; }
+    .built-tower { gap: 1px; align-items: end; height: 1.125rem; }
+    .built-tower > i { height: calc(28% + var(--n) * 14%); width: calc(var(--n) / var(--most) * 100%); background: var(--hue); }
   }
 
   /* Development: one band for each part, a new colour from the day its next design was finished. */

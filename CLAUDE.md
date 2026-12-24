@@ -148,6 +148,7 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
   runs cars at their average pace, along the outline in driving direction (`scripts/build-geo.mjs`), and says so.
 - Posters: data in `lib/core/poster.ts` (`DESIGNS`, `readsOf`), drawing in `core/poster-designs.ts` and `poster-wheel.ts` with `poster-kit.ts`, the studio in `core/poster.tsx`. A new design needs an entry in `DESIGNS`, a case in
   `poster-draw.ts` and a sentence in `readsOf` (designs since 0.1.446 stand in `poster-more.ts`; styles of the shared card in `share-styles.ts`); `tests/poster.test.ts` draws all of them in every size.
+- Following (`lib/follow.ts`, `layout/follow.tsx`, `lib/core/news.ts`): kept in the browser, matched by name; the star in tables is one rule of style (`FollowMarks`). A class name begins rules in one style sheet only (`tests/css-names.test.ts`).
 - Two saves (`lib/core/versus.ts`, `screens/versus.ts`, `/compare/saves`): matched by name and date, never by id; a race is the same when the finishing order is. A file opened to compare
   stays in the browser: no request may carry it.
 - Sprint qualifying: the save has stages only, so the place is that of the last stage taken part in (`orderFromStages(stages, "sprint")`). Never mix it with qualifying (`stagesOf`), and

@@ -209,7 +209,7 @@ export function ShareStudio({ core, about, renderer, paper, form, setForm, by, s
           <button type="button" disabled={busy || !code} onClick={copyLink}><Link2 aria-hidden className="size-4" />Copy link</button>
           <button type="button" disabled={busy || !code} onClick={copy}><Copy aria-hidden className="size-4" /><b>Copy<span> picture</span></b></button>
         </div>
-        <p role="status" className="share-said">{said}</p>
+        <p role="status" className="studio-said">{said}</p>
         <footer>
           <p>The link carries this card itself: the names on it, the seasons, and place and points of each race. Nothing is uploaded, and nothing else of the save goes with it.</p>
           <p><Link href={`/share#${code}`}>See it as others will<ArrowUpRight aria-hidden className="size-3.5" /></Link><Link href="/share">Open a link from somebody<ArrowUpRight aria-hidden className="size-3.5" /></Link></p>

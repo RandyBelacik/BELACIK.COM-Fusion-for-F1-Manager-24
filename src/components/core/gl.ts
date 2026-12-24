@@ -10,6 +10,10 @@ import type { FormationId, Layout } from "@/lib/core/layout";
  */
 export type CoreTheme = { light: boolean; bg: [number, number, number] };
 export type Quality = "full" | "reduced";
+const LEVEL_KEY = "core:level";
+/** How far the picture had to be taken down on this device the last time. */
+const lastLevel = () => { try { const n = Number(localStorage.getItem(LEVEL_KEY)); return Number.isInteger(n) && n > 0 && n < 9 ? n : 0; } catch { return 0; } };
+const keepLevel = (n: number) => { try { localStorage.setItem(LEVEL_KEY, String(n)); } catch { /* It is found out again. */ } };
 
 /** The light that runs through what is chosen: where it stands on the axis of time, how short its tail is and how bright it burns. */
 const COMET = "uniform vec3 uComet; uniform float uLens;";
@@ -377,7 +381,9 @@ export type Renderer = ReturnType<typeof createRenderer>;
 export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start: FormationId, theme: CoreTheme, hooks: { frame: () => void; quality?: (q: Quality) => void; /** The camera flies in. Without it only the light comes up. */ fly?: boolean }) {
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
   if (!gl) return null;
-  const floats = !!gl.getExtension("EXT_color_buffer_float") || !!gl.getExtension("EXT_color_buffer_half_float");
+  /** What is only glow needs half of the memory. */
+  const small = !!gl.getExtension("EXT_color_buffer_float");
+  const floats = small || !!gl.getExtension("EXT_color_buffer_half_float");
   const program = (vs: string, fs: string) => {
     const p = gl.createProgram()!;
     for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
@@ -459,26 +465,30 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   let lineTo = threads.positions[start];
   const lb = { from: buffer(lineFrom), to: buffer(lineTo), color: buffer(lineColors), info: buffer(lineInfo) };
   const pointVao = vao([[b.from, 3], [b.to, 3], [b.color, 3], [b.info, 4], [b.share, 3]]);
-  /** Two neighbouring ends of the same buffer are one ribbon. */
-  const lineVao = gl.createVertexArray()!;
-  gl.bindVertexArray(lineVao);
-  ([[lb.from, 3], [lb.to, 3], [lb.color, 3], [lb.info, 2]] as const).forEach(([data, size], i) => {
-    gl.bindBuffer(gl.ARRAY_BUFFER, data);
-    for (const end of [0, 1]) {
-      const at = i * 2 + end;
-      gl.enableVertexAttribArray(at);
-      gl.vertexAttribPointer(at, size, gl.FLOAT, false, size * 8, end * size * 4);
-      gl.vertexAttribDivisor(at, 1);
-    }
-  });
+  /** Two neighbouring ends of the same buffer are one ribbon; from further away two or four pieces that follow one another are one. */
+  const lineVaos = new Map(([1, 2, 4] as const).map((every) => {
+    const lineVao = gl.createVertexArray()!;
+    gl.bindVertexArray(lineVao);
+    ([[lb.from, 3], [lb.to, 3], [lb.color, 3], [lb.info, 2]] as const).forEach(([data, size], i) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, data);
+      for (const end of [0, 1]) {
+        const at = i * 2 + end;
+        gl.enableVertexAttribArray(at);
+        gl.vertexAttribPointer(at, size, gl.FLOAT, false, size * 8 * every, end * size * 4 * (every * 2 - 1));
+        gl.vertexAttribDivisor(at, 1);
+      }
+    });
+    return [every, lineVao] as const;
+  }));
   const quadVao = gl.createVertexArray()!;
 
   type Target = { tex: WebGLTexture; fb: WebGLFramebuffer; w: number; h: number };
   let targets: Target[] = [];
-  const target = (w: number, h: number): Target => {
+  const target = (w: number, h: number, kind: "light" | "glow" = "light"): Target => {
     const tex = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, floats ? gl.RGBA16F : gl.RGBA8, w, h, 0, gl.RGBA, floats ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+    const [inside, parts, type] = !floats ? [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE] : kind === "glow" && small ? [gl.R11F_G11F_B10F, gl.RGB, gl.HALF_FLOAT] : [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT];
+    gl.texImage2D(gl.TEXTURE_2D, 0, inside, w, h, 0, parts, type, null);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     const fb = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
@@ -486,49 +496,30 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     return { tex, fb, w, h };
   };
 
-  /** The points are drawn with several samples per pixel; the ribbons have soft edges of their own. */
-  const samples = floats ? Math.min(4, Math.max(0, ...(gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) as Int32Array | null ?? []))) : 0;
-  type Smooth = { rb: WebGLRenderbuffer; fb: WebGLFramebuffer };
-  let smooth: Smooth | null = null;
-  const smoothTarget = (w: number, h: number): Smooth | null => {
-    if (samples < 2) return null;
-    const rb = gl.createRenderbuffer()!;
-    gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
-    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA16F, w, h);
-    const fb = gl.createFramebuffer()!;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb);
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) return { rb, fb };
-    gl.deleteRenderbuffer(rb);
-    gl.deleteFramebuffer(fb);
-    return null;
-  };
   const drop = () => {
     for (const t of targets) {
       gl.deleteTexture(t.tex);
       gl.deleteFramebuffer(t.fb);
     }
-    if (smooth) {
-      gl.deleteRenderbuffer(smooth.rb);
-      gl.deleteFramebuffer(smooth.fb);
-    }
-    [targets, smooth] = [[], null];
+    targets = [];
   };
 
   let width = 1;
   let height = 1;
   const sharpest = Math.min(2, window.devicePixelRatio || 1);
-  /** From the best picture to the cheapest: smooth edges go first, then pixels beyond one per point of the window, then smoke and floor, then the glow. */
-  const LEVELS: { scale: number; smooth: boolean; bloom: boolean; fx: boolean }[] = [
-    { scale: sharpest, smooth: true, bloom: true, fx: true },
-    { scale: sharpest, smooth: false, bloom: true, fx: true },
-    ...(sharpest > 1 ? [{ scale: Math.max(1, sharpest * 0.7), smooth: false, bloom: true, fx: true }, { scale: 1, smooth: false, bloom: true, fx: true }] : []),
-    { scale: Math.min(1, sharpest), smooth: false, bloom: true, fx: false },
-    { scale: Math.min(1, sharpest), smooth: false, bloom: false, fx: false },
-    { scale: Math.min(1, sharpest) * 0.7, smooth: false, bloom: false, fx: false },
+  /**
+   * From the best picture to the cheapest: pixels beyond one per point of the window go first, then smoke and floor, then sharpness,
+   * then the glow. `every`: how many pieces of a line are drawn as one; `every` is 1, 2 or 4, as each line is cut into fours.
+   */
+  const LEVELS: { scale: number; bloom: boolean; fx: boolean; every: 1 | 2 | 4 }[] = [
+    { scale: sharpest, bloom: true, fx: true, every: 1 },
+    ...(sharpest > 1 ? ([{ scale: Math.max(1, sharpest * 0.7), bloom: true, fx: true, every: 1 }, { scale: 1, bloom: true, fx: true, every: 2 }] as const) : []),
+    { scale: Math.min(1, sharpest), bloom: true, fx: false, every: 2 },
+    { scale: Math.min(1, sharpest) * 0.75, bloom: true, fx: false, every: 4 },
+    { scale: Math.min(1, sharpest) * 0.6, bloom: false, fx: false, every: 4 },
   ];
-  let level = 0;
-  let { scale, bloom, fx } = LEVELS[0];
+  let level = Math.min(LEVELS.length - 1, lastLevel());
+  let { scale, bloom, fx } = LEVELS[level];
   /** While the Core sits for a picture it has the size of the picture, not of the window. It keeps its light then, and gives up sharpness alone. */
   let posed: { width: number; height: number; sharp: number } | null = null;
   const takeLevel = (l: number) => {
@@ -550,10 +541,9 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     canvas.width = w;
     canvas.height = h;
     drop();
-    const part = (n: number) => target(Math.max(2, Math.round(w / n)), Math.max(2, Math.round(h / n)));
+    const part = (n: number) => target(Math.max(2, Math.round(w / n)), Math.max(2, Math.round(h / n)), "glow");
     // The scene; five steps down; four back up; smoke, floor (twice, for its blur) and streaks.
-    targets = [target(w, h), ...[2, 4, 8, 16, 32].map(part), ...[16, 8, 4, 2].map(part), part(4), part(2), part(2), part(8), part(8)];
-    if (LEVELS[level].smooth || held) smooth = smoothTarget(w, h);
+    targets = [target(w, h), ...[2, 4, 8, 16, 32].map(part), ...[16, 8, 4, 2].map(part), part(8), part(2), part(2), part(8), part(8)];
   };
 
   // --- camera -----------------------------------------------------------------------------------------------
@@ -637,7 +627,12 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   let since = 0;
   let slow = 0;
   let quick = 0;
+  /** Frames and milliseconds since they were last weighed. */
   let frames = 0;
+  let weighed = 0;
+  let settled = false;
+  /** Something was drawn. */
+  let begun = false;
   /** Seconds of good frames before a better picture is tried again; longer each time it did not last. */
   let patience = 5;
   let raised = -1e9;
@@ -685,25 +680,43 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   function tick(at: number) {
     raf = 0;
     if (!alive || gl!.isContextLost()) return;
+    // A picture that only turns by itself needs no more than about eighty pictures a second, however fast the screen is.
+    if (last && at - last < 9.5 && mix >= 1 && Math.abs(want.yaw - cam.yaw) < 0.03 && Math.abs(want.dist - cam.dist) < 0.02 && Math.abs(want.pitch - cam.pitch) < 0.02) {
+      raf = requestAnimationFrame(tick);
+      return;
+    }
     const dt = last ? Math.min(0.1, (at - last) / 1000) : 0.016;
     if (last) {
-      // Slow frames in a row take the picture down a level; seconds of good ones bring it back up.
-      const long = at - last > 34;
-      slow = long ? slow + 1 : Math.max(0, slow - 1);
-      quick = long ? 0 : quick + (at - last) / 1000;
-      if (at < unseen && ++frames > 20 && slow > 24 && level < LEVELS.length - 1) {
-        if (at - raised < 8000) patience = Math.min(240, patience * 3);
-        slow = quick = 0;
-        setLevel(level + 1);
-        hooks.quality?.("reduced");
-      } else if (level > 0 && quick > patience) {
+      // The time of the frames is weighed about twice a second. The slower they are, the more levels the picture goes down at once;
+      // seconds of good ones bring it back up, one level at a time. Where it ends is where the next visit begins.
+      const took = at - last;
+      quick = took > 34 ? 0 : quick + took / 1000;
+      if (at < unseen && took < 1500) { weighed += took; frames++; }
+      if (weighed > 450 && frames > 3) {
+        const each = weighed / frames;
+        weighed = frames = 0;
+        slow = each > 34 ? slow + 1 : 0;
+        const down = !settled ? 0 : each > 140 ? 3 : each > 70 ? 2 : slow > 1 ? 1 : 0;
+        // The first half second belongs to the page that is being built.
+        settled = true;
+        if (down && level < LEVELS.length - 1 && !posed) {
+          if (at - raised < 8000) patience = Math.min(240, patience * 3);
+          slow = quick = 0;
+          setLevel(level + down);
+          keepLevel(level);
+          hooks.quality?.("reduced");
+        }
+      }
+      if (level > 0 && quick > patience) {
         slow = quick = 0;
         raised = at;
         setLevel(level - 1);
+        keepLevel(level);
         if (!level) hooks.quality?.("full");
       }
     }
     last = at;
+    begun = true;
     clock += live && !calm ? dt : 0;
     // Close to something the turning would carry it out of view.
     if (live && spin && !calm) want.yaw += dt * 0.045 * tuning.turn * Math.min(1, Math.max(0, want.dist / HOME[current].dist - 0.69) / 0.2);
@@ -847,8 +860,10 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       gl.uniform2f(lines.u("uMirror"), floor, mirror);
       gl.uniform2f(lines.u("uWindow"), w / 2, h / 2);
       gl.uniform1f(lines.u("uPitchV"), scale * share);
-      gl.bindVertexArray(lineVao);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, threads.count >> 1);
+      // In the floor nobody sees the difference.
+      const every = held ? 1 : mirror ? Math.max(2, LEVELS[level].every) : LEVELS[level].every;
+      gl.bindVertexArray(lineVaos.get(every as 1 | 2 | 4)!);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.floor(threads.count / 2 / every));
     }
     common(points);
     gl.uniform1f(points.u("uPitch"), scale);
@@ -867,16 +882,11 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     if (!targets.length) return;
     matrices();
     const [scene, d1, d2, d3, d4, d5, u4, u3, u2, u1, smoke, pool, pool2, long, long2] = targets;
-    gl!.bindFramebuffer(gl!.FRAMEBUFFER, smooth?.fb ?? scene.fb);
+    gl!.bindFramebuffer(gl!.FRAMEBUFFER, scene.fb);
     gl!.viewport(0, 0, scene.w, scene.h);
     gl!.clearColor(0, 0, 0, 1);
     gl!.clear(gl!.COLOR_BUFFER_BIT);
     everything(0, scene.w, scene.h, 1);
-    if (smooth) {
-      gl!.bindFramebuffer(gl!.READ_FRAMEBUFFER, smooth.fb);
-      gl!.bindFramebuffer(gl!.DRAW_FRAMEBUFFER, scene.fb);
-      gl!.blitFramebuffer(0, 0, scene.w, scene.h, 0, 0, scene.w, scene.h, gl!.COLOR_BUFFER_BIT, gl!.NEAREST);
-    }
     const n = nearness();
     const rich = fx && !look.light;
     // The floor is seen from above only, and close by there is something else to look at.
@@ -1247,7 +1257,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     /** Where the middle of the picture stands and how much of the window it may use. Later changes glide. */
     shift(x: number, y: number, scale = 1) {
       Object.assign(stand, { x, y, room: scale });
-      if (!frames) [shift, room] = [[x, y], scale];
+      if (!begun) [shift, room] = [[x, y], scale];
       wake();
     },
     visible: (i: number) => told[i] > 0.05 && inTime(i),
@@ -1292,7 +1302,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       drop();
       for (const x of [...Object.values(b), ...Object.values(lb)]) gl.deleteBuffer(x);
       gl.deleteBuffer(landPoints);
-      for (const v of [pointVao, lineVao, quadVao, landVao]) gl.deleteVertexArray(v);
+      for (const v of [pointVao, ...lineVaos.values(), quadVao, landVao]) gl.deleteVertexArray(v);
       for (const p of [points, lines, down, up, haze, streak, ground, air, final]) gl.deleteProgram(p.p);
     },
   };

@@ -11,6 +11,7 @@ import { POSTER } from "./poster";
 import { PATTERNS } from "./patterns";
 import { PEOPLE } from "./people";
 import { SEASONS } from "./seasons";
+import { SOON } from "./soon";
 import { TRACK } from "./track";
 import { sideOf } from "../versus";
 import { VERSUS } from "./versus";
@@ -20,7 +21,7 @@ export type { Block, Column, Control, MatrixCell, Row, Screen, ScreenDef, Series
 export { recordsOf } from "./free";
 
 /** Every screen, in the order of the menu. */
-export const SCREENS: ScreenDef[] = [MAIN.career, ...TRACK.slice(0, 4), LOG, PEOPLE[0], TEAM, ...LIFE, TRACK[4], MAIN.before, ...TRACK.slice(5, 10), POSTER, MAIN.compare, SEASONS, VERSUS, ...PATTERNS, ...BOOK, ...PEOPLE.slice(1), ...FACTORY, TRACK[10], ...FREE];
+export const SCREENS: ScreenDef[] = [MAIN.career, ...TRACK.slice(0, 4), LOG, PEOPLE[0], TEAM, ...LIFE, TRACK[4], MAIN.before, ...TRACK.slice(5, 10), POSTER, MAIN.compare, SEASONS, VERSUS, ...PATTERNS, ...BOOK, ...SOON, ...PEOPLE.slice(1), ...FACTORY, TRACK[10], ...FREE];
 export const SCREEN_GROUPS = ["Championship", "Analysis", "Patterns", "Records", "People", "Operations", "Anything"] as const;
 const byId = new Map(SCREENS.map((s) => [s.id, s]));
 export const screenDef = (id: string) => byId.get(id);

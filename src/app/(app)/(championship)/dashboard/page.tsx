@@ -10,6 +10,7 @@ import { TitleFight } from "@/components/dashboard/title-fight";
 import { Winners } from "@/components/dashboard/winners";
 import { Welcome } from "@/components/layout/welcome";
 import { CoreNotes } from "@/components/core/core-notes";
+import { FollowedNews } from "@/components/core/followed";
 import { CoreLink, ShareLink } from "@/components/layout/core-link";
 import { FieldBars } from "@/components/dashboard/field-bars";
 import { LastRace } from "@/components/dashboard/last-race";
@@ -82,6 +83,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
         ]}
       />
       <Winners ov={ov} seasons={[season]} />
+      <FollowedNews career={season.sourceId} view={view} />
       {over && (
         <p role="note" className="mb-6 border border-line-strong border-l-accent border-l-4 bg-panel px-3 py-2 text-[13px] text-fg-2">
           <b className="font-semibold text-fg">The season is over.</b> Make a separate save in the game now, before the next season begins: the game then deletes qualifying, practice and pit stops of {season.year}. <Link href="/data/import" className="link">Why, and how to add it</Link>
@@ -177,6 +179,7 @@ async function Career({ season, run, view, kind }: { season: SeasonSummary; run:
         ]}
       />
       <Winners ov={ov} seasons={run} />
+      <FollowedNews career={season.sourceId} view={view} />
       {fight.length > 1 && (
         <Panel
           className="mb-8"
