@@ -12,7 +12,6 @@ import { RecordVisit } from "@/components/layout/record-visit";
 import { SeasonInView } from "@/components/layout/season-in-view";
 import { RaceLight } from "@/components/stage/race-light";
 import { RaceReplay } from "@/components/stage/race-replay";
-import type { Run } from "@/components/stage/race-run";
 import { Stage } from "@/components/stage/stage";
 import { Classification } from "@/components/race/classification";
 import { RaceBrief } from "@/components/race/race-brief";
@@ -23,7 +22,7 @@ import { Badge, FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { pickTab, Tabs, type TabItem } from "@/components/ui/tabs";
-import { driverStandings, orderFromStages, raceGaps, standingsMovement } from "@/lib/analytics";
+import { driverStandings, orderFromStages, raceGaps, standingsMovement, type RaceRun } from "@/lib/analytics";
 import { CIRCUITS } from "@/lib/core/geo";
 import { driverName, fmtDate, fmtGap, fmtSigned } from "@/lib/format";
 import { getDriversByIds, getRace, getRaceNeighbours, getRaceResults, getTeamsByIds, loadFacts } from "@/services/data";
@@ -129,7 +128,7 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
 }
 
 /** The race as a film: what the save holds of every car that started, first the classified ones in their order. */
-function runOf(path: string, lengthKm: number | null, laps: number, ms: number, rows: RaceRow[], stops: Awaited<ReturnType<typeof getRaceExtended>>["stops"]): Run {
+function runOf(path: string, lengthKm: number | null, laps: number, ms: number, rows: RaceRow[], stops: Awaited<ReturnType<typeof getRaceExtended>>["stops"]): RaceRun {
   return {
     path, laps, ms,
     // The boxes of a grid are eight metres apart; without a stored length the circuit counts as five kilometres.

@@ -1,13 +1,16 @@
 "use client";
 
+import { raceMoment, type RaceRun } from "@/lib/analytics";
 import "./stage-a.css";
 import { Light, type Art } from "./canvas";
 import { alpha, eyeOf, halo, mix, out, outline, plain, shine, smooth, TAU, tint, turn, type Pen } from "./light";
-import { momentOf, turnsOf, type Run } from "./race-run";
 import { clear } from "./words";
 
 /** A race at one moment of it. Without a run the circuit stands alone, in the colour of the winner or, before the race, in the accent. */
-export type RaceLightData = { path: string; run: Run | null; /** Share of the winner's time that has gone. */ now: number; color?: string | null };
+export type RaceLightData = { path: string; run: RaceRun | null; /** Share of the winner's time that has gone. */ now: number; color?: string | null };
+
+/** How often the field goes round in the film. */
+export const turnsOf = (r: RaceRun) => Math.max(1, Math.min(5, r.laps));
 
 const lines = new Map<string, ReturnType<typeof outline>>();
 const line = (path: string) => lines.get(path) ?? (lines.set(path, outline(path)), lines.get(path)!);
@@ -42,7 +45,7 @@ type Dot = { i: number; place: number; x: number; y: number; k: number; where: n
 function field(p: Pen, d: RaceLightData, s: ReturnType<typeof scene>): Dot[] {
   const run = d.run;
   if (!run) return [];
-  const m = momentOf(run, d.now);
+  const m = raceMoment(run, d.now);
   const head = (m.lead * turnsOf(run)) / run.laps;
   return m.order.flatMap((i, n) => {
     const x = m.cars[i];

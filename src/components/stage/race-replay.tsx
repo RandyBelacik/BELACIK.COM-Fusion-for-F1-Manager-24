@@ -3,10 +3,17 @@
 import { Pause, Play, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { raceMarks, raceMoment, type RaceRun } from "@/lib/analytics";
 import { teamColor } from "@/lib/color";
 import { fmtRaceTime } from "@/lib/format";
-import { RaceLight } from "./race-light";
-import { marksOf, momentOf, onward, turnsOf, type Run } from "./race-run";
+import { RaceLight, turnsOf } from "./race-light";
+
+/** Seconds of the film from the lights to the flag. */
+const FILM = 17;
+/** How fast the film runs at each moment: it gathers way after the lights and slows down to the line. */
+const rush = (u: number) => Math.min(1, 0.16 + u * 12) * Math.min(1, 0.12 + (1 - u) * 6);
+const whole = Array.from({ length: 400 }, (_, i) => 1 / 400 / rush((i + 0.5) / 400)).reduce((a, b) => a + b, 0);
+const onward = (u: number, seconds: number) => Math.min(1, u + (rush(u) * whole * seconds) / FILM);
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
 
@@ -14,7 +21,7 @@ const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || do
  * A race from the lights to the flag in seconds. Stored are the grid, the finish, every car's own time and laps and the laps of its
  * stops; between them each car keeps its average pace, and the order says so. It rests at the finish.
  */
-export function RaceReplay({ run, label }: { run: Run; label: string }) {
+export function RaceReplay({ run, label }: { run: RaceRun; label: string }) {
   const [now, setNow] = useState(1);
   const [plays, setPlays] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -43,8 +50,8 @@ export function RaceReplay({ run, label }: { run: Run; label: string }) {
     return () => cancelAnimationFrame(raf);
   }, [plays]);
   const runs = plays && now < 1;
-  const m = momentOf(run, now);
-  const marks = useMemo(() => marksOf(run), [run]);
+  const m = raceMoment(run, now);
+  const marks = useMemo(() => raceMarks(run), [run]);
   const data = useMemo(() => ({ path: run.path, run, now }), [run, now]);
   const lap = Math.min(run.laps, Math.floor(m.lead) + 1);
   const press = () => { if (runs) setPlays(false); else { if (now >= 1) setNow(0); setPlays(true); } };

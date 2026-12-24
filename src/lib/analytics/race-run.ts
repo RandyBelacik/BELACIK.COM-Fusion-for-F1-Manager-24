@@ -1,20 +1,17 @@
-import { clamp } from "./light";
+/** Between nothing and all of it. */
+const clamp = (x: number) => Math.max(0, Math.min(1, x));
 
 /** One car of a race as stored: where it started and finished, its own time over its own laps, and its stops. */
 export type RunCar = { id: number; name: string; short: string; color: string | null; grid: number | null; place: number | null; laps: number; /** Own time over the laps driven. */ ms: number | null; /** Gap at the flag in words. */ gap: string; /** Why there is no place. */ out: string | null; stops: [lap: number, ms: number][] };
-export type Run = { path: string; laps: number; /** Time of the winner. */ ms: number; /** One place on the grid as a share of a lap. */ slot: number; cars: RunCar[] };
-
-/** Seconds of the film from the lights to the flag, and how often the field goes round in it. */
-export const FILM = 17;
-export const turnsOf = (r: Run) => Math.max(1, Math.min(5, r.laps));
+export type RaceRun = { path: string; laps: number; /** Time of the winner. */ ms: number; /** One place on the grid as a share of a lap. */ slot: number; cars: RunCar[] };
 
 type Way = { from: number; pace: number; stops: [at: number, ms: number, lap: number][] };
-const ways = new WeakMap<Run, (Way | null)[]>();
+const ways = new WeakMap<RaceRun, (Way | null)[]>();
 /**
  * How a car gets from its box on the grid to its last line: at one pace all the way, standing still for the stops whose lap is stored.
  * The pace is what makes its own time come out right, so that nothing between the lights and the flag is guessed but the evenness of it.
  */
-function waysOf(r: Run) {
+function waysOf(r: RaceRun) {
   const had = ways.get(r);
   if (had) return had;
   const all = r.cars.map((car): Way | null => {
@@ -30,12 +27,12 @@ function waysOf(r: Run) {
   return all;
 }
 
-export type Now = { /** Laps driven, or null when no time is stored. */ d: number | null; out: boolean; /** Stands, or stood a moment ago: how long. */ stop: number | null };
-export type Moment = { cars: Now[]; /** Cars from first to last, those out at the end. */ order: number[]; lead: number; /** Seconds behind the first, or whole laps. */ gaps: ({ s: number } | { laps: number } | null)[] };
+type Now = { /** Laps driven, or null when no time is stored. */ d: number | null; out: boolean; /** Stands, or stood a moment ago: how long. */ stop: number | null };
+export type RaceMoment = { cars: Now[]; /** Cars from first to last, those out at the end. */ order: number[]; lead: number; /** Seconds behind the first, or whole laps. */ gaps: ({ s: number } | { laps: number } | null)[] };
 
-let last: { r: Run; u: number; m: Moment } | null = null;
+let last: { r: RaceRun; u: number; m: RaceMoment } | null = null;
 /** The field when a share `u` of the winner's time has gone. */
-export function momentOf(r: Run, u: number): Moment {
+export function raceMoment(r: RaceRun, u: number): RaceMoment {
   if (last?.r === r && last.u === u) return last.m;
   const t = clamp(u) * r.ms;
   const lap = r.ms / r.laps;
@@ -72,14 +69,9 @@ export function momentOf(r: Run, u: number): Moment {
 }
 
 /** What happened when, as shares of the winner's time: every stop with a stored lap, and every car that went out. */
-export function marksOf(r: Run) {
+export function raceMarks(r: RaceRun) {
   const all = waysOf(r);
   const stops = r.cars.flatMap((car, i) => (all[i]?.stops ?? []).filter(([at]) => at <= r.ms).map(([at, ms, lap]) => ({ key: `${car.id}-${lap}`, at: at / r.ms, color: car.color, says: `${car.short}, stop on lap ${lap}, ${(ms / 1000).toFixed(1)} s` })));
   const outs = r.cars.flatMap((car) => (car.out ? [{ key: `${car.id}`, at: clamp((car.ms ?? Math.max(0.3, car.laps) * (r.ms / r.laps)) / r.ms), says: `${car.short}, ${car.out}` }] : []));
   return { stops, outs };
 }
-
-/** How fast the film runs at each moment: it gathers way after the lights and slows down to the line. */
-const rush = (u: number) => Math.min(1, 0.16 + u * 12) * Math.min(1, 0.12 + (1 - u) * 6);
-const whole = Array.from({ length: 400 }, (_, i) => 1 / 400 / rush((i + 0.5) / 400)).reduce((a, b) => a + b, 0);
-export const onward = (u: number, seconds: number) => Math.min(1, u + (rush(u) * whole * seconds) / FILM);

@@ -72,3 +72,10 @@ export function standingsMovement(
   }
   return out;
 }
+
+/** After every round: the points of one driver minus those of the best of the others. Below zero while someone else leads. */
+export const leadByRound = (key: number, results: ResultFact[]): number[] =>
+  [...new Set(results.map((r) => r.round))].sort((a, b) => a - b).map((round) => {
+    const table = driverStandings(results.filter((r) => r.round <= round));
+    return (table.find((x) => x.key === key)?.points ?? 0) - Math.max(0, ...table.filter((x) => x.key !== key).map((x) => x.points));
+  });

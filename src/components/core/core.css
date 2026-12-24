@@ -223,7 +223,7 @@
   .core-split > i { display: block; height: 100%; border-right: 2px solid var(--color-bg); background: var(--side-a, var(--color-accent)); }
   .core-duel tbody tr:not(:has(.core-split)) > * { border-bottom: 1px solid var(--color-line); }
   /* As a window: the figures as large as headlines, what loses steps back. */
-  .core-plot.is-against { container-type: inline-size; padding: 0.75rem 0.75rem 0; }
+  .core-plot.is-against { container-type: inline-size; }
   .core-duel.is-wide { margin-top: 0; }
   .core-duel.is-wide thead th { width: 38%; font-size: clamp(0.9375rem, 5cqi, 2.25rem); font-weight: 850; font-stretch: 125%; letter-spacing: -0.045em; line-height: 0.95; }
   .core-duel.is-wide thead th:nth-child(2) { width: 24%; }
