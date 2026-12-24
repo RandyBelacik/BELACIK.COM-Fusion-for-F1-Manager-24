@@ -3,39 +3,59 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { FormChips } from "@/components/layout/profile-hero";
 import type { LinkedRow } from "@/components/analysis/linked-standings";
-import { teamColor } from "@/lib/color";
+import { SERIES_COLORS } from "@/components/charts/palette";
+import { DuelLight, type DuelData } from "@/components/stage/duel-light";
+import { meet } from "@/components/stage/meet";
+import { colorsClash, onDark, resolveSeriesColors, teamColor } from "@/lib/color";
 import { fmtPoints } from "@/lib/format";
+import type { SeasonOverview } from "@/services/views";
 
-/** The two who lead the championship and the distance between them: the question a season asks. */
-export function TitleFight({ leader, second, available, remaining, swing, decided }: { leader: LinkedRow; second: LinkedRow; available: number | null; remaining: number; swing: number | null; decided: boolean }) {
+/** The two who lead the championship and the distance between them, round by round: the question a season asks. */
+export function TitleFight({ ov, rows: [leader, second], available, remaining, swing, decided }: { ov: SeasonOverview; rows: LinkedRow[]; available: number | null; remaining: number; swing: number | null; decided: boolean }) {
+  if (!leader || !second) return null;
   const gap = leader.points - second.points;
+  // Two drivers of one team, or two teams that look alike, need two colours to be a fight.
+  const same = colorsClash(onDark(leader.color), onDark(second.color));
+  const colors: DuelData["colors"] = same ? [leader.color, resolveSeriesColors([{ color: leader.color }, { color: second.color }], SERIES_COLORS).colors[1]] : [leader.color, second.color];
+  const leads = ov.rounds.map((_, i) => Math.round(((leader.cumulative[i] ?? 0) - (second.cumulative[i] ?? 0)) * 10) / 10);
+  const data: DuelData = {
+    names: [leader.shortName, second.shortName], colors, leads,
+    rounds: ov.rounds.map((round) => { const race = ov.raceList.find((r) => r.race.round === round)?.race; return { id: race?.id ?? 0, round, name: race?.name ?? "" }; }),
+  };
+  const seam = meet(gap, leads);
+  const most = leads.reduce((a, x) => (Math.abs(x) > Math.abs(a) ? x : a), 0);
   return (
-    <section aria-label="Title fight" className="fight">
-      <Side row={leader} place={decided ? "Champion" : "Leader"} />
-      <div className="flex flex-col items-center justify-center px-5 py-4 text-center max-sm:order-last max-sm:border-t max-sm:border-line">
-        <span className="num display text-[64px] font-extrabold leading-[60px]">{gap === 0 ? "0" : fmtPoints(gap)}</span>
-        <span className="text-xs text-fg-2">{gap === 0 ? "level on points" : "points apart"}</span>
-        <span className="mt-2 max-w-52 text-[11px] leading-4 text-fg-3">
-          {decided ? "The title is decided" : available != null ? `${fmtPoints(available)} still to win in ${remaining} ${remaining === 1 ? "round" : "rounds"}` : `${remaining} rounds left`}
-          {!decided && swing != null && swing > 0 && `. ${second.shortName} needs to gain ${swing.toFixed(1)} per round`}
-        </span>
+    <section aria-label="Title fight" className="duel">
+      <div className="duel-field">
+        <DuelLight data={data} label={`${leader.shortName} against ${second.shortName} after each round. Largest lead: ${fmtPoints(Math.abs(most))} for ${most < 0 ? second.shortName : leader.shortName}. Now ${gap === 0 ? "level" : `${fmtPoints(gap)} for ${leader.shortName}`}.`} />
       </div>
-      <Side row={second} place="Second" second />
+      <div className="duel-words" style={{ "--l": `${seam}fr`, "--r": `${1 - seam}fr` } as CSSProperties}>
+        <Side row={leader} color={colors[0]} room={seam} place={decided ? "Champion" : "Leader"} />
+        <p className="duel-gap">
+          <b className="num">{fmtPoints(gap)}</b>
+          <span>{gap === 0 ? "level on points" : "points apart"}</span>
+        </p>
+        <Side row={second} color={colors[1]} room={1 - seam} place="Second" second />
+      </div>
+      <p className="duel-reads">
+        {decided ? "The title is decided. " : available != null ? `${fmtPoints(available)} points are still to win in ${remaining} ${remaining === 1 ? "round" : "rounds"}${swing != null && swing > 0 ? `; ${second.shortName} needs to gain ${swing.toFixed(1)} per round` : ""}. ` : ""}
+        {leads.length > 1 && "Every bar is a round, the newest at the bottom, and the two meet where the lead was."}
+      </p>
     </section>
   );
 }
 
-function Side({ row, place, second }: { row: LinkedRow; place: string; second?: boolean }) {
+function Side({ row, color, room, place, second }: { row: LinkedRow; color: string | null; /** Its share of the width. */ room: number; place: string; second?: boolean }) {
   return (
-    <div className={clsx("fight-side", second && "is-second")} style={{ "--slab": teamColor(row.color) } as CSSProperties}>
-      <p className="truncate text-xs text-fg-3">
+    <div className={clsx("duel-side", second && "is-second")} style={{ "--slab": teamColor(color), "--n": Math.max(7, row.shortName.length), "--room": room } as CSSProperties}>
+      <p className="truncate text-xs text-fg-2">
         {place}, {row.teamName}
       </p>
-      <Link href={row.href} className="display block truncate text-[28px] font-extrabold leading-9 hover:text-accent">
+      <Link href={row.href} className="duel-name">
         {row.shortName}
       </Link>
-      <p className="mt-0.5 text-[13px] text-fg-2">
-        <b className="num display text-[19px] font-bold text-fg">{fmtPoints(row.points)}</b> pts, {row.wins} {row.wins === 1 ? "win" : "wins"}, {row.podiums} podiums
+      <p className="text-[13px] text-fg-2">
+        <b className="num display text-[19px] font-bold text-fg">{fmtPoints(row.points)}</b> pts, {row.wins} {row.wins === 1 ? "win" : "wins"}, {row.podiums} {row.podiums === 1 ? "podium" : "podiums"}
       </p>
       {row.form && <FormChips results={row.form} className={clsx("mt-2", second && "sm:justify-end")} />}
     </div>

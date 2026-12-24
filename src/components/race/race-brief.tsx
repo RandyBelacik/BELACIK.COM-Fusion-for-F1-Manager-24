@@ -1,3 +1,4 @@
+import "@/components/stage/stage-a.css";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { FactGrid } from "@/components/charts/rows";
@@ -6,6 +7,7 @@ import { EmptyState } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { driverStandings, mean } from "@/lib/analytics";
 import { teamColor } from "@/lib/color";
+import { CIRCUITS } from "@/lib/core/geo";
 import { driverName, fmtDate, fmtLapTime, fmtNumber, humanize } from "@/lib/format";
 import { getDriversByIds, getTeamsByIds, listCircuitRaces, loadFacts } from "@/services/data";
 import type { getRace } from "@/services/data";
@@ -39,44 +41,46 @@ export async function RaceBrief({ race, circuit, season, sourceId }: { race: Fou
         ...(circuit.raceLaps && circuit.lengthKm ? [["Distance", fmtNumber(circuit.raceLaps * circuit.lengthKm, 0), "km"] as [string, string, string]] : []),
       ]
     : [];
+  const way = circuit && CIRCUITS[circuit.name]?.path;
   return (
     <>
-    <section aria-label={`${race.name}, what is known`} className="visits mb-6">
+    <section aria-label={`${race.name}, what is known`} className="brief">
+      {way && <svg aria-hidden viewBox="-10 -10 220 220" className="brief-way"><path d={way} /><path d={way} /><path d={way} /></svg>}
       {figures.length > 0 && (
-        <dl className="visit num">
+        <dl className="facts">
           {figures.map(([k, v, unit]) => (
-            <div key={k} className="flex items-baseline justify-between gap-3 border-b border-line py-1 last:border-0">
-              <dt className="text-xs text-fg-3">{k}</dt>
-              <dd className="display text-[24px] font-extrabold leading-8">
-                {v} <span className="text-[13px] font-semibold text-fg-2">{unit}</span>
-              </dd>
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v} <small>{unit}</small></dd>
             </div>
           ))}
         </dl>
       )}
-      {past.slice(0, 4).map((v) => {
-        const podium = here.filter((r) => r.raceId === v.race.id && r.finishPosition != null && r.finishPosition <= 3).sort((a, b) => a.finishPosition! - b.finishPosition!);
-        const won = podium[0] && team.get(podium[0].teamId);
-        return (
-          <Link key={v.race.id} href={`/races/${v.race.id}`} className="visit is-race" style={{ "--slab": teamColor(won?.color) } as CSSProperties}>
-            <span className="num block text-xs text-fg-3">
-              {v.year}
-              {podium[0]?.gridPosition != null && `, won from P${podium[0].gridPosition}`}
-            </span>
-            {podium.map((p) => (
-              <span key={p.driverId} className={p.finishPosition === 1 ? "display block truncate text-[22px] font-extrabold leading-8" : "flex items-baseline gap-2 text-[13px] leading-6"}>
-                {p.finishPosition !== 1 && <span className="num w-5 text-xs text-fg-3">P{p.finishPosition}</span>}
-                <span className="truncate">{driver.get(p.driverId)?.lastName}</span>
-              </span>
-            ))}
-            <span className="num mt-1 block text-xs text-fg-3">
-              {here.filter((r) => r.raceId === v.race.id && r.status === "dnf").length} retired
-              {v.race.safetyCars != null && `, ${v.race.safetyCars} ${v.race.safetyCars === 1 ? "safety car" : "safety cars"}`}
-            </span>
-          </Link>
-        );
-      })}
-      {!past.length && <p className="visit flex items-center text-[13px] text-fg-2">No race has been run here in this career yet, so there is nothing to compare.</p>}
+      {past.length ? (
+        <ol aria-label="Earlier races here" className="visits-row">
+          {past.slice(0, 4).map((v) => {
+            const podium = here.filter((r) => r.raceId === v.race.id && r.finishPosition != null && r.finishPosition <= 3).sort((a, b) => a.finishPosition! - b.finishPosition!);
+            const won = podium[0] && team.get(podium[0].teamId);
+            const out = here.filter((r) => r.raceId === v.race.id && r.status === "dnf").length;
+            return (
+              <li key={v.race.id} style={{ "--slab": teamColor(won?.color) } as CSSProperties}>
+                <Link href={`/races/${v.race.id}`}>
+                  <span className="visit-year">{v.year}</span>
+                  <span className="visit-won">{podium[0] ? driver.get(podium[0].driverId)?.lastName : "—"}</span>
+                  <span className="block text-[13px] leading-5 text-fg-2">
+                    {podium[0]?.gridPosition != null && `won from P${podium[0].gridPosition}`}
+                    {podium.length > 1 && `, ahead of ${podium.slice(1).map((p) => driver.get(p.driverId)?.lastName).join(" and ")}`}
+                  </span>
+                  <span className="num block text-xs leading-5 text-fg-3">
+                    {out} retired
+                    {v.race.safetyCars != null && `, ${v.race.safetyCars} ${v.race.safetyCars === 1 ? "safety car" : "safety cars"}`}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      ) : <p className="text-[13px] text-fg-2">No race has been run here in this career yet, so there is nothing to compare.</p>}
     </section>
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <StatTable
