@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/layout/page-header";
+import "@/components/stage/stage-analysis.css";
+import { Stage } from "@/components/stage/stage";
+import { TableLight, type FieldBlock } from "@/components/stage/table-light";
 import { StatTable, type StatCell, type StatColumn } from "@/components/tables/stat-table";
 import { ButtonLink, PageSkeleton } from "@/components/ui/misc";
 import { pickTab, Tabs } from "@/components/ui/tabs";
@@ -51,15 +53,29 @@ async function Coverage({ searchParams }: { searchParams: PageProps<"/data/cover
   const fields = tables.reduce((n, t) => n + t.fields, 0);
   const rowsColumn: StatColumn[] = stored ? [{ key: "rows", label: "Rows", format: "int" }] : [];
 
+  // How far each field that is read goes: read, stored, shown on a page, calculated with.
+  const ways = Map.groupBy(LINEAGE, (l) => l.raw.split(".")[0]);
+  const blocks = domains
+    .filter((d) => d.fields)
+    .map((d): FieldBlock => ({
+      name: domainName(d.domain),
+      href: `${base}tab=tables&domain=${d.domain}`,
+      fields: d.fields,
+      read: tables.filter((t) => t.domain === d.domain).flatMap((t) => (ways.get(t.table) ?? []).slice(0, t.fields).map((l) => 1 + Number(l.stored.length > 0) + Number(l.pages.length > 0) + Number(l.metrics.length > 0))).sort((a, b) => b - a),
+    }))
+    .sort((a, b) => b.read.length - a.read.length || b.fields - a.fields);
+  const read = blocks.reduce((n, b) => n + b.read.length, 0);
+
   return (
     <>
-      <PageHeader
+      <Stage
         title="Field coverage"
-        description={
-          stored
-            ? `${stored.filename}, imported ${fmtDateTime(stored.at)}: ${fields.toLocaleString("en-GB")} fields in ${tables.length} tables with rows, ${empty.length} more tables are empty in this save`
-            : `${fields.toLocaleString("en-GB")} fields in ${tables.length} tables found in the examined saves. Import a save to count your own.`
-        }
+        kicker={stored ? <><span className="min-w-0 break-all">{stored.filename}</span><span className="text-fg-3">imported {fmtDateTime(stored.at)}</span></> : "Every save examined so far"}
+        description={stored ? undefined : "Import a save to count your own."}
+        tall
+        art={<TableLight data={blocks} label={`Every field of the save as a place on a floor, by subject. ${read} of ${fields} are read and stand up as light: ${blocks.filter((b) => b.read.length).map((b) => `${b.name} ${b.read.length} of ${b.fields}`).join(", ")}.`} />}
+        reads="Every place is a field of the save, grouped by subject. One that is read stands up as light, and one step higher each when it is also stored, shown on a page or calculated with."
+        meta={[{ label: "Fields", value: fields.toLocaleString("en-GB") }, { label: "Read", value: read.toLocaleString("en-GB") }, { label: "Tables with rows", value: <>{tables.length}{stored && <small>{empty.length} more are empty in this save</small>}</> }]}
         actions={<ButtonLink href="/data/explorer">Open a save in the explorer</ButtonLink>}
       />
       <Tabs items={items} current={tab} label="Coverage" href={(t) => `${base}tab=${t}`} />
