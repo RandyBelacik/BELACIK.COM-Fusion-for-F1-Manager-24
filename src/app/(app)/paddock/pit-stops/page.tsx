@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { StripRows } from "@/components/charts/rows";
-import { PageHeader } from "@/components/layout/page-header";
+import { PitLight } from "@/components/stage/pit-light";
+import { Stage } from "@/components/stage/stage";
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
 import { FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
@@ -10,12 +11,12 @@ import { Panel } from "@/components/ui/panel";
 import { PIT_STOP_STAGES } from "@/ingestion/canonical";
 import { pitStopSummary, quantile } from "@/lib/analytics";
 import { heatOf, teamColor } from "@/lib/color";
-import { fmtDate, fmtSeconds, humanize } from "@/lib/format";
+import { columnName, fmtDate, fmtSeconds, humanize } from "@/lib/format";
 import { SAVE_TIP } from "@/lib/save-tip";
 import { listDriversOfSource, listTeamsOfSource } from "@/services/data";
 import { listPitCrewAttributes, listSeasonPitStops, listStageAverages, seasonsWithStops } from "@/services/extended";
 import { shortNames } from "@/services/views";
-import { loadPaddock } from "../shared";
+import { loadPaddock, StageFigures } from "../shared";
 
 export const metadata: Metadata = { title: "Pit crews" };
 
@@ -62,15 +63,24 @@ async function PitStops({ searchParams }: { searchParams: PageProps<"/paddock/pi
   const summary = pitStopSummary(stops);
   const races = new Set(stops.map((s) => s.raceId)).size;
   const incidents = summary.reduce((a, x) => a + x.incidents, 0);
+  const lanes = summary.flatMap((x) => {
+    const t = teamById.get(x.teamId);
+    return t && x.medianCleanMs != null ? [{ id: t.id, name: t.name, short: columnName(t.name), color: t.color, own: t.id === snapshot.playerTeamId, median: x.medianCleanMs, best: x.fastestMs, stops: x.clean }] : [];
+  });
+  const ownAt = lanes.findIndex((l) => l.own);
   const header = (
-    <PageHeader
-      title={
-        <>
-          {whole ? "Pit crews of the career" : `${season.year} pit crews`} <FixtureBadge kind={season.sourceKind} />
-        </>
-      }
-      description={stops.length ? `${stops.length} pit stops in ${races} races, ${incidents} with an incident${whole ? `, ${stored.length} seasons` : ""}` : undefined}
-    />
+    <Stage
+      title="Pit crews"
+      kicker={<>{whole ? `${stored.length} seasons` : season.year}{stops.length > 0 && `, ${stops.length} pit stops in ${races} ${races === 1 ? "race" : "races"}, ${incidents} with an incident`}</>}
+      badge={<FixtureBadge kind={season.sourceKind} />}
+      color={lanes[0]?.color}
+      art={lanes.length > 1 && <PitLight data={{ lanes }} label={`The usual stop of ${lanes.length} crews run at the same time, the fastest first: ${lanes.map((l) => `${l.name} ${fmtSeconds(l.median, 2)}`).join(", ")}.`} />}
+      reads={lanes.length > 1 ? "The usual stop of every crew in real time. As the fastest one finishes, the others are still this far away. Median seconds of stops without an incident or wing change." : undefined}
+    >
+      {lanes.length > 0 && (
+        <StageFigures items={[{ label: `${lanes[0].name}, the fastest usual stop`, value: fmtSeconds(lanes[0].median, 2) }, ...(ownAt > 0 ? [{ label: `${lanes[ownAt].name}, ${ownAt + 1} of ${lanes.length}`, value: fmtSeconds(lanes[ownAt].median, 2) }] : [])]} />
+      )}
+    </Stage>
   );
   if (!stops.length) {
     return (
