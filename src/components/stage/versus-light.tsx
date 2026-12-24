@@ -20,10 +20,10 @@ function shapeOf(d: DuelData) {
 function scene(p: Pen, d: DuelData) {
   const n = d.rows.length;
   const { sum, most } = shapeOf(d);
-  const [top, foot] = p.narrow ? [0.2 * p.h, 0.93 * p.h] : [0.13 * p.h, 0.9 * p.h];
+  const [top, foot] = p.narrow ? [0.2 * p.h, 0.82 * p.h] : [0.285 * p.h, 0.735 * p.h];
   const deep = 2.2;
   // A few races stand where the words leave them free.
-  const last = mix(p.h * (p.narrow ? 0.6 : 0.4), foot, clamp((n - 1) / 12));
+  const last = mix(p.h * (p.narrow ? 0.6 : 0.5), foot, clamp((n - 1) / 12));
   const cx = p.w * (0.5 + p.look[0] * 0.01);
   const row = (i: number, share?: number): Row => {
     const u = n > 1 ? i / (n - 1) : 1;
@@ -33,13 +33,13 @@ function scene(p: Pen, d: DuelData) {
     const y = mix(top, last, (k - near) / (1 - near));
     const j = Math.min(n - 1, Math.floor(i));
     const s = share ?? mix(sum[j], sum[Math.min(n - 1, j + 1)], i - j);
-    return { y, k, x: cx + (s / most) * p.w * (p.narrow ? 0.27 : 0.25) * mix(0.4, 1, k) };
+    return { y, k, x: cx + (s / most) * p.w * (p.narrow ? 0.27 : 0.3) * mix(0.4, 1, k) };
   };
   return { row, cx };
 }
 
 /** Where the light of each side comes from, just outside the picture. */
-const sources = (p: Pen): [[number, number], [number, number]] => { const y = p.h * (p.narrow ? 0.4 : 0.36); return [[-0.05 * p.w, y], [1.05 * p.w, y]]; };
+const sources = (p: Pen): [[number, number], [number, number]] => { const y = p.h * (p.narrow ? 0.4 : 0.47); return [[-0.05 * p.w, y], [1.05 * p.w, y]]; };
 
 function paint(p: Pen, d: DuelData) {
   const { c, ink, grow, w, h } = p;
@@ -55,6 +55,18 @@ function paint(p: Pen, d: DuelData) {
   c.lineJoin = "round";
   // The middle, where neither would be ahead.
   c.globalAlpha = 0.8; c.strokeStyle = ink.line; c.lineWidth = 1; c.setLineDash([2, 6]); c.beginPath(); c.moveTo(cx, row(0).y - 12); c.lineTo(cx, row(n - 1).y); c.stroke(); c.setLineDash([]);
+  // The ground taken beyond the middle carries the colour of whoever is ahead there.
+  const taken = (i: number) => clamp((lit - i) / 5);
+  for (let i = 1; i < Math.min(n, lit); i++) {
+    const [r, l] = [row(i), row(i - 1)];
+    const lead = r.x + l.x - 2 * cx;
+    if (Math.abs(lead) < 2) continue;
+    const col = lead > 0 ? a : b;
+    const g = c.createLinearGradient(cx, 0, (r.x + l.x) / 2, 0);
+    g.addColorStop(0, alpha(col, 0)); g.addColorStop(1, alpha(col, ink.paper ? 0.34 : 0.4));
+    c.globalAlpha = taken(i) * (p.at < 0 ? 1 : 0.4); c.fillStyle = g;
+    c.beginPath(); c.moveTo(cx, l.y); c.lineTo(l.x, l.y); c.lineTo(r.x, r.y); c.lineTo(cx, r.y); c.fill();
+  }
   // One beam from each side for every race. They meet at the front, and the one that was ahead burns.
   const rows = d.rows.map((_, i) => row(i));
   const beat = grow < 1 || p.at >= 0 ? -9 : (((p.t - 3) * 7) % (n + 40)) - 2;
@@ -111,13 +123,23 @@ function words(p: Pen, d: DuelData) {
   let low = -Infinity;
   for (const s of d.seasons) {
     const r = row(s.at);
-    if (r.y > p.h * (p.narrow ? 0.8 : 0.5) || r.y - low < 16) continue;
+    if (r.y > p.h * 0.8 || r.y - low < 16) continue;
     low = r.y;
     const right = d.rows[s.at].push > 0 || !s.at;
     const a = smooth(p.grow * 3 - (s.at / d.rows.length) * 2);
     const x = r.x + (right ? 1 : -1) * (p.narrow ? 14 : 22);
     word(p, String(s.year), x, r.y - (s.at ? 0 : 6), { face: "sans", weight: 850, size: p.narrow ? 11 : 15, align: right ? "left" : "right", a });
   }
+  // How far the front stands from the middle now, at the end of it.
+  const { sum } = shapeOf(d);
+  const n = sum.length;
+  const lead = sum[n - 1];
+  const i = p.at >= 0 ? p.at : n - 1;
+  if (!sum[i] || (p.at < 0 && !lead)) return;
+  const r = row(i);
+  const right = sum[i] > 0;
+  const size = p.narrow ? 17 : 34;
+  word(p, `+${Math.round(Math.abs(sum[i]) * 10) / 10}`, r.x + (right ? 1 : -1) * (p.narrow ? 12 : 26), r.y - size * 0.3, { face: "sans", weight: 850, size, align: right ? "left" : "right", a: smooth(p.grow * 4 - 3) });
 }
 const hit = (x: number, y: number, _w: number, _h: number, d: DuelData) => {
   let [best, near] = [-1, 10];

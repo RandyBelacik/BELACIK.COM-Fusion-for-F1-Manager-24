@@ -6,7 +6,7 @@ import { RoundChart } from "@/components/charts/round-chart";
 import { StripRows, VersusBar } from "@/components/charts/rows";
 import { SERIES_COLORS, seriesCss } from "@/components/charts/palette";
 import { Welcome } from "@/components/layout/welcome";
-import { Duel } from "@/components/stage/versus";
+import { Duel, Places, Pushes } from "@/components/stage/versus";
 import { VersusLight } from "@/components/stage/versus-light";
 import { driverDuel, spanText } from "@/components/stage/people";
 import { Stage } from "@/components/stage/stage";
@@ -122,18 +122,21 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
   const races = new Map(first ? (await getRacesByIds([...new Set(results.filter((r) => r.driverId === first.a).map((r) => r.raceId))])).map((r) => [r.id, r.name]) : []);
   const side = (i: number) => ({ id: ids[i], name: short.get(ids[i])!, color: colors[i] });
   const duel = first && driverDuel(results, side(0), side(1), (r) => races.get(r) ?? "", new Map(seasons.map((s) => [s.id, s.year])));
+  // What stands above in large type is not repeated in the table of two.
+  const figures = duel && ids.length === 2 ? metrics.filter((m) => !["Points", "Wins", "Podiums"].includes(m.label)).map((m, i) => (i ? m : { ...m, group: "Results" })) : metrics;
+  const finishes = (id: number) => results.flatMap((r) => (r.driverId === id && r.session === "race" && r.finishPosition != null ? [r.finishPosition] : []));
   const duelHref = (a: number, b: number) => `/compare/drivers?season=${view}&ids=${[a, b, ...ids.filter((id) => id !== a && id !== b)].join(",")}`;
 
   return (
     <>
       {duel ? (
         <Duel
-          a={{ first: selected[0].firstName, name: selected[0].lastName, color: colors[0], score: String(first.h.raceAhead[0]) }}
-          b={{ first: selected[1].firstName, name: selected[1].lastName, color: colors[1], score: String(first.h.raceAhead[1]) }}
-          unit="races ahead"
+          a={{ first: selected[0].firstName, name: selected[0].lastName, color: colors[0] }}
+          b={{ first: selected[1].firstName, name: selected[1].lastName, color: colors[1] }}
+          score={{ label: "races ahead", a: first.h.raceAhead[0], b: first.h.raceAhead[1] }}
           kicker={`Compare drivers, ${span}`}
-          art={<VersusLight data={duel} label={`${driverName(selected[0])} against ${driverName(selected[1])} in ${duel.rows.length} races both started, ${span}. The tables below hold the figures.`} />}
-          reads="Every race both started pushes the front towards the one who finished behind. The first race is far away, the last one nearest."
+          art={<VersusLight data={duel} label={`${driverName(selected[0])} against ${driverName(selected[1])} in ${duel.rows.length} races both started, ${span}. The figures below hold the same.`} />}
+          reads="Every race pushes the front towards the one who finished behind; the last race is nearest."
         />
       ) : (
         <Stage title="Compare drivers" kicker={span} description={selected.length > 1 ? "The first two chosen have no race together here." : "Two of them meet in every race both started."} />
@@ -144,6 +147,38 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
           <EmptyState title="Choose drivers to compare">Up to five drivers of this career.</EmptyState>
         ) : (
           <>
+            {duel && (
+              <Pushes
+                a={side(0)}
+                b={side(1)}
+                rows={[
+                  { label: "Points", a: stats[0].points, b: stats[1].points, text: fmtPoints },
+                  { label: "Wins", a: stats[0].wins, b: stats[1].wins },
+                  { label: "Podiums", a: stats[0].podiums, b: stats[1].podiums },
+                  { label: "Poles", a: stats[0].poles, b: stats[1].poles },
+                  { label: "Ahead in qualifying", a: first.h.sharedQualifying ? first.h.qualifyingAhead[0] : null, b: first.h.sharedQualifying ? first.h.qualifyingAhead[1] : null, note: first.h.sharedQualifying < first.h.sharedRaces ? `stored for ${first.h.sharedQualifying} of ${first.h.sharedRaces} races` : undefined },
+                ]}
+              />
+            )}
+            {duel && (
+              <Panel title="Where they finish" subtitle="Classified finishes at every place">
+                <Places a={{ ...side(0), places: finishes(ids[0]) }} b={{ ...side(1), places: finishes(ids[1]) }} last={cars} />
+              </Panel>
+            )}
+            {prog.rounds.length > 1 && (
+              <Panel title={whole ? "Points over the career" : "Points, round by round"} source="Race and sprint points. Grey lines are the other drivers." flush>
+                <RoundChart
+                  id="compare-drivers"
+                  title={`Points after each round, ${entrants.map((e) => e.name).join(", ")}`}
+                  mode="points"
+                  height={340}
+                  rounds={prog.rounds}
+                  stops={through?.stops}
+                  ariaLabel={`Points of ${entrants.map((e) => e.name).join(", ")} after each round`}
+                  series={prog.series.map((s) => ({ id: `driver-${s.key}`, name: short.get(s.key)!, values: s.cumulative, color: colors[ids.indexOf(s.key)] }))}
+                />
+              </Panel>
+            )}
             <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <Panel
                 level="primary"
@@ -151,10 +186,10 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
                 flush
                 source={`Calculated from stored results. Purple marks the best value of a row. ${fallback ? "The colours tell the drivers apart and are not team colours. " : ""}Drivers in different cars are compared with their cars.`}
               >
-                <MetricMatrix entrants={entrants} metrics={metrics} />
+                <MetricMatrix entrants={entrants} metrics={figures} />
               </Panel>
               <div className="space-y-14">
-                {pairs.length > 0 && (
+                {(pairs.length > 1 || pairs.some((x) => x.h.asTeammates.races > 0)) && (
                   <Panel title="Head to head" source="Main races both started. A classified finish beats a retirement; a race neither finished counts for nobody.">
                     <div className="space-y-4">
                       {pairs.map(({ a, b, h, gap }) => {
@@ -182,7 +217,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
                     </div>
                   </Panel>
                 )}
-                {spread.some(Boolean) && (
+                {!(duel && ids.length === 2) && spread.some(Boolean) && (
                   <Panel chart={{ id: "finish-spread", marks: false }} title="Where they finish" source="One dot per classified finish, the line is the median. From five finishes on.">
                     <StripRows
                       invert
@@ -218,20 +253,6 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
                 )}
               </div>
             </div>
-            {prog.rounds.length > 1 && (
-              <Panel title={whole ? "Points over the career" : "Points, round by round"} source="Race and sprint points. Grey lines are the other drivers." flush>
-                <RoundChart
-                  id="compare-drivers"
-                  title={`Points after each round, ${entrants.map((e) => e.name).join(", ")}`}
-                  mode="points"
-                  height={340}
-                  rounds={prog.rounds}
-                  stops={through?.stops}
-                  ariaLabel={`Points of ${entrants.map((e) => e.name).join(", ")} after each round`}
-                  series={prog.series.map((s) => ({ id: `driver-${s.key}`, name: short.get(s.key)!, values: s.cumulative, color: colors[ids.indexOf(s.key)] }))}
-                />
-              </Panel>
-            )}
           </>
         )}
       </div>
