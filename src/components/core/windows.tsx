@@ -49,7 +49,7 @@ async function exportPng(el: HTMLElement, sc: Screen, view: string, name: string
   const { composeSheet, toPng } = await import("@/components/charts/export");
   const { CHART_THEMES } = await import("@/components/charts/theme");
   const light = document.documentElement.dataset.look === "light";
-  const all = [...el.querySelectorAll<SVGSVGElement>(".core-plot-area > svg")];
+  const all = [...el.querySelectorAll<SVGSVGElement>(".core-plot-area > svg, .core-small svg")];
   if (!all.length) return say("This view is a table. Save it as CSV or copy it as text.");
   let y = 0;
   const parts = all.map((svg) => {
@@ -57,9 +57,12 @@ async function exportPng(el: HTMLElement, sc: Screen, view: string, name: string
     const [from, to] = [svg.querySelectorAll("*"), copy.querySelectorAll("*")];
     from.forEach((n, i) => { const c = getComputedStyle(n); const t = to[i] as SVGElement; t.removeAttribute("class"); t.setAttribute("style", KEEP.map((k) => `${k}:${c.getPropertyValue(k)}`).join(";")); });
     const [w, h] = [svg.width.baseVal.value, svg.height.baseVal.value];
+    // A small chart has its name beside it on the page, so it takes it along.
+    const named = svg.closest(".core-small") ? svg.previousElementSibling : null;
+    if (named) y += 18;
     const at = y;
     y += h + 16;
-    return { w, s: `<g transform="translate(0 ${at})">${copy.innerHTML}</g>` };
+    return { w, s: `<g transform="translate(0 ${at})">${named ? `<text y="-6" font-family="Archivo, sans-serif" font-size="12" font-weight="600" fill="${getComputedStyle(named).color}">${[...named.children].map((x) => x.textContent!.replace(/[&<>]/g, (k) => `&#${k.charCodeAt(0)};`)).join("  ")}</text>` : ""}${copy.innerHTML}</g>` };
   });
   const width = Math.max(...parts.map((p) => p.w));
   const theme = CHART_THEMES[light ? "light" : "dark"];

@@ -154,7 +154,7 @@ const gridvalue: ScreenDef = {
     const cell = (slot: number, p: number): MatrixCell | null => {
       const l = to.get(slot)?.get(p) as CoreResult[] | undefined;
       if (!l) return null;
-      return { t: String(l.length), tone: p ? heat(l.length, 0, most) : "ret", tip: `P${slot} to ${p ? `P${p}` : "a retirement"}: ${l.length} ${l.length === 1 ? "time" : "times"}, last ${name(c, l.at(-1)!.driverId)}, ${name(c, l.at(-1)!.raceId)}`, node: l.at(-1)!.raceId };
+      return { t: String(l.length), n: l.length, tone: p ? heat(l.length, 0, most) : "ret", tip: `P${slot} to ${p ? `P${p}` : "a retirement"}: ${l.length} ${l.length === 1 ? "time" : "times"}, last ${name(c, l.at(-1)!.driverId)}, ${name(c, l.at(-1)!.raceId)}`, node: l.at(-1)!.raceId };
     };
     return {
       title: `Grid value${r.title}`, sub: r.sub, controls: r.controls,

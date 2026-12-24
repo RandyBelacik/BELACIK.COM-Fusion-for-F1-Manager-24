@@ -46,7 +46,7 @@ export type Column = {
 export type Row = { v: Cell[]; /** Cells, by column, that are a lower limit, with the reason. */ least?: Record<number, string>; /** What the row is about. */ node?: number; color?: string | null; ref?: RecordRef; /** Lit when pointed at, besides the thing itself. */ mark?: boolean };
 /** Cells of a matrix are coloured by outcome or by a step from 1 (lowest) to 5. */
 export type Tone = "p1" | "p2" | "p3" | "pts" | "ret" | "none" | 1 | 2 | 3 | 4 | 5;
-export type MatrixCell = { t: string; tone?: Tone; tip: string; node?: number; strong?: boolean };
+export type MatrixCell = { t: string; /** How many went from the row to the column, where the matrix counts a way from one to the other. */ n?: number; tone?: Tone; tip: string; node?: number; strong?: boolean };
 
 export type Block =
   | { is: "figures"; items: { label: string; value: string; sub?: string; node?: number }[] }

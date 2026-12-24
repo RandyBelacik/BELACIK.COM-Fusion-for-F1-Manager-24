@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { resolveSeriesColors, teamColor } from "@/lib/color";
 import { median } from "@/lib/analytics/statistics";
 import type { Core } from "@/lib/core/model";
+import { DRAWINGS, drawingsOf, type Drawing } from "@/lib/core/drawn";
 import { brief } from "@/lib/core/screens/base";
 import type { Axis, Block, Column, Row } from "@/lib/core/screens/types";
 import { blockTable, cellText, valueText } from "@/lib/core/screens/text";
@@ -17,6 +18,8 @@ import type { Actions } from "./parts";
 /** Tables and charts of the windows. What is pointed at in one of them stands out in all of them, and in the Core. */
 /** Drawing a poster is only loaded with the first one. */
 const Poster = dynamic(() => import("./poster").then((m) => m.Poster), { ssr: false, loading: () => <p className="core-note" role="status">Drawing…</p> });
+
+const Drawn = dynamic(() => import("./drawings").then((m) => m.Drawn), { ssr: false, loading: () => <p className="core-note" role="status">Drawing…</p> });
 
 type Props = Pick<Actions, "open" | "record" | "point"> & { core: Core };
 type Of<K extends Block["is"]> = Props & { b: Extract<Block, { is: K }> };
@@ -33,7 +36,7 @@ export function brush(node: number | null) {
   sheet.replaceSync(node == null || node < 0 ? "" : `.core-plot:not(.core-rows):has([data-n="${node}"]) [data-n]:not([data-n="${node}"]){opacity:.14}.core-rows [data-n="${node}"]{--lit:color-mix(in oklab,var(--color-accent) 16%,transparent);background:var(--lit)}`);
 }
 
-function useSize() {
+export function useSize() {
   const ref = useRef<HTMLDivElement>(null);
   const [size, set] = useState({ w: 0, h: 0 });
   useEffect(() => {
@@ -55,8 +58,8 @@ export function ticks(lo: number, hi: number, n: number): number[] {
 }
 const PLACES = [1, 5, 10, 15, 20, 25, 30];
 /** `second`: the other side of a comparison. Without a colour the line is drawn in the accent. */
-const stroke = (c: string | null | undefined) => (c === "second" ? "var(--color-second)" : c ? teamColor(c) : "var(--color-accent)");
-const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+export const stroke = (c: string | null | undefined) => (c === "second" ? "var(--color-second)" : c ? teamColor(c) : "var(--color-accent)");
+export const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const axisText = (v: number, a: Axis) => valueText(v, { ...a, unit: a.unit === "%" ? "%" : undefined, signed: false });
 /** Labels one above the other, moved apart until none covers another. */
 export function spreadOut(ys: number[], gap: number, lo: number, hi: number): number[] {
@@ -69,8 +72,8 @@ export function spreadOut(ys: number[], gap: number, lo: number, hi: number): nu
   return out;
 }
 
-const Head = ({ title, right }: { title?: string; right?: ReactNode }) => (title || right ? <figcaption>{title && <span>{title}</span>}{right}</figcaption> : null);
-const Tip = ({ x, y, w, children }: { x: number; y: number; w: number; children: ReactNode }) => <div className="core-tip" style={{ top: Math.max(0, y), ...(x > w / 2 ? { right: w - x + 14 } : { left: x + 14 }) }}>{children}</div>;
+export const Head = ({ title, right }: { title?: string; right?: ReactNode }) => (title || right ? <figcaption>{title && <span>{title}</span>}{right}</figcaption> : null);
+export const Tip = ({ x, y, w, children }: { x: number; y: number; w: number; children: ReactNode }) => <div className="core-tip" style={{ top: Math.max(0, y), ...(x > w / 2 ? { right: w - x + 14 } : { left: x + 14 }) }}>{children}</div>;
 
 function Lines({ b, open, point }: Of<"lines">) {
   const id = useId();
@@ -204,7 +207,7 @@ function Lines({ b, open, point }: Of<"lines">) {
   );
 }
 
-const KEYS = ["var(--color-accent)", "var(--fam-people)", "var(--fam-money)", "var(--fam-before)", "var(--fam-archive)", "var(--color-context)", "var(--color-warn)", "var(--color-data)"];
+export const KEYS = ["var(--color-accent)", "var(--fam-people)", "var(--fam-money)", "var(--fam-before)", "var(--fam-archive)", "var(--color-context)", "var(--color-warn)", "var(--color-data)"];
 function Bars({ b, open, point }: Of<"bars">) {
   const total = (v: number[]) => v.reduce((a, x) => a + (b.signed ? x : Math.max(0, x)), 0);
   const most = Math.max(1e-9, ...b.items.map((i) => Math.abs(total(i.v))));
@@ -507,8 +510,13 @@ const Figures = ({ b, open }: Of<"figures">) => (
 );
 
 export function Plot({ b, find, numbers, ...p }: Props & { b: Block; find: string; numbers: boolean }) {
+  const [asked, setAs] = useState<Drawing | null>(null);
+  const kinds = useMemo(() => drawingsOf(b), [b]);
+  // What was chosen stays while the window shows something that can be drawn so.
+  const as = asked && kinds.includes(asked) ? asked : kinds[0];
   const body = (() => {
     if (numbers && !["table", "figures", "poster"].includes(b.is)) return <Numbers core={p.core} b={b} />;
+    if (as && as !== kinds[0]) return <Drawn b={b} as={as} open={p.open} point={p.point} />;
     switch (b.is) {
       case "figures": return <Figures b={b} {...p} />;
       case "table": return b.against && !find ? <Against b={b} {...p} /> : <Grid b={b} find={find} {...p} />;
@@ -521,5 +529,5 @@ export function Plot({ b, find, numbers, ...p }: Props & { b: Block; find: strin
       case "poster": return <Poster core={p.core} node={b.node} until={b.until} asked={b.design} open={p.open} />;
     }
   })();
-  return <>{body}{"note" in b && b.note && <p className="core-plot-note">{b.note}</p>}</>;
+  return <>{!numbers && kinds.length > 1 && <div role="group" aria-label={`Drawing${"title" in b && b.title ? ` of ${b.title}` : ""}`} className="core-drawings" data-print-skip>{kinds.map((k) => <button key={k} type="button" title={DRAWINGS[k].says} aria-pressed={as === k} onClick={() => setAs(k)}>{DRAWINGS[k].label}</button>)}</div>}{body}{"note" in b && b.note && <p className="core-plot-note">{b.note}</p>}</>;
 }
