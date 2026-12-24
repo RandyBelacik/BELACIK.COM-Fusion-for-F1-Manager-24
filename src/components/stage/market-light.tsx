@@ -32,10 +32,10 @@ function room(d: MarketLightData): Room {
     run += sizes[r];
     return { year, from, to: run / all, places };
   });
-  // Named are the best rated and the best paid, in turn.
+  // Named are the three best rated, then the best rated and the best paid in turn.
   const by = (f: (l: Lamp) => number) => d.lamps.map((_, i) => i).sort((a, b) => f(d.lamps[b]) - f(d.lamps[a]));
   const [rated, paid] = [by((l) => l.mean), by((l) => l.salary ?? 0)];
-  const order = [...new Set(rated.flatMap((i, n) => [i, paid[n]]))].slice(0, 40);
+  const order = [...new Set([...rated.slice(0, 3), ...rated.flatMap((i, n) => [i, paid[n]])])].slice(0, 40);
   const made = { bands, lo, hi: Math.max(hi, lo + 5), order };
   rooms.set(d, made);
   return made;
@@ -43,7 +43,7 @@ function room(d: MarketLightData): Room {
 
 /** Where a band, a place in it and a mean stand. Height means the same everywhere in the picture. */
 function scene(p: Pen, r: Room) {
-  const [left, right] = p.narrow ? [0.09 * p.w, 0.97 * p.w] : [0.44 * p.w, 0.985 * p.w];
+  const [left, right] = p.narrow ? [0.09 * p.w, 0.97 * p.w] : [0.455 * p.w, 0.985 * p.w];
   const [top, foot] = p.narrow ? [0.24 * p.h, 0.86 * p.h] : [Math.max(112, 0.23 * p.h), 0.8 * p.h];
   const x = (b: Room["bands"][number], at: number) => { const [a, z] = [mix(left, right, b.from), mix(left, right, b.to)]; return mix(a, z, 0.5 + at * 0.33) + p.look[0] * 3; };
   const y = (mean: number) => mix(foot, top, (mean - r.lo) / (r.hi - r.lo));
@@ -110,7 +110,11 @@ function words(p: Pen, d: MarketLightData) {
     // Over its light, or beside it on the side where the lights are lower.
     const over: [number, number] = [clamp(q.x, wide / 2 + 4, p.w - wide / 2 - 4) - wide / 2, q.y - gap - size - 20];
     const side = q.at < 0 ? -1 : 1;
-    const spots: [number, number, CanvasTextAlign][] = [[...over, "center"], [side < 0 ? q.x - gap - wide : q.x + gap, q.y - size - 3, side < 0 ? "right" : "left"]];
+    // Where neither is free, beyond the lights of the band that stand as high, with a line to its own.
+    const high = r.bands.find((b) => b.places.some((o) => o.i === i))!.places.map((o) => where.get(o.i)!).filter((o) => o.y < q.y + size + 22).map((o) => o.x);
+    const [first, last] = [Math.min(...high), Math.max(...high)];
+    const beside = (left: boolean): [number, number, CanvasTextAlign] => [left ? first - gap - 12 - wide : last + gap + 12, q.y - size - 3, left ? "right" : "left"];
+    const spots: [number, number, CanvasTextAlign][] = [[...over, "center"], [side < 0 ? q.x - gap - wide : q.x + gap, q.y - size - 3, side < 0 ? "right" : "left"], ...(high.length < 5 ? [beside(true), beside(false)] : [])];
     const fit = spots.find(([x, y]) => {
       const box: [number, number, number, number] = [x, y, x + wide, y + size + 18];
       return p.at >= 0 || (free(box) && x > (p.narrow ? 4 : p.w * (y > p.h * 0.3 ? 0.47 : 0.36)) && x + wide < p.w - 4 && y > 54 && !heads.some(([k, o]) => k !== i && o.x > x - 4 && o.x < x + wide + 4 && o.y < y + size + 20));
@@ -118,6 +122,7 @@ function words(p: Pen, d: MarketLightData) {
     if (!fit) continue;
     const [x, y, align] = fit;
     boxes.push([x, y, x + wide, y + size + 18]);
+    if (spots.indexOf(fit) > 1) { const from = align === "right" ? x + wide + 3 : x - 3; c.globalAlpha = a * 0.8; c.strokeStyle = ink.fg; c.lineWidth = 1; c.beginPath(); c.moveTo(from, q.y); c.lineTo(q.x, q.y); c.stroke(); c.globalAlpha = 1; }
     const at = align === "center" ? x + wide / 2 : align === "right" ? x + wide : x;
     hush(p, x + wide / 2, y + size / 2 + 9, wide * 1.35, size * 3.4, a * 0.9);
     word(p, l.short, at, y + size / 2 + 1, { face: "sans", weight: 800, size, align, a });
@@ -127,7 +132,7 @@ function words(p: Pen, d: MarketLightData) {
     const big = clamp((s.x(b, 1) - s.x(b, -1)) * 0.34, 12, p.narrow ? 15 : 30);
     word(p, String(b.year), s.x(b, 0), s.foot + big * 0.5 + 9, { face: "sans", weight: 850, size: big, align: "center", a });
   }
-  for (let v = Math.ceil(r.lo / 10) * 10; v <= r.hi; v += 10) word(p, String(v), s.left - 14, s.y(v), { align: "right", color: ink.mute, a: a * 0.9 });
+  for (let v = Math.ceil(r.lo / 10) * 10; v <= r.hi; v += 10) word(p, String(v), p.w - 4, s.y(v) - 8, { align: "right", color: ink.mute, a });
 }
 
 const art: Art<MarketLightData> = { paint, words, hit: (x, y, _w, _h, d) => nearest(d, x, y, 26), takes: 2.2, bloom: 0.5 };
