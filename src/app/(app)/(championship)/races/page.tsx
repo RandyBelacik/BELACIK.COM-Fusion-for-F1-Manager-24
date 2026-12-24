@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
+import { CalendarLight, type CalendarData } from "@/components/stage/calendar-light";
+import { Stage } from "@/components/stage/stage";
 import { StatTable, type StatColumn } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { CIRCUITS } from "@/lib/core/geo";
 import { orderFromStages, placesChanged, type ResultFact } from "@/lib/analytics";
 import { driverName, fmtDate, humanize } from "@/lib/format";
 import { getDriversByIds, getTeamsByIds, listRaces, loadFacts, resolveSeason } from "@/services/data";
@@ -81,11 +84,23 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
         ]
       : []),
   ];
+  const stops = lists.map((l) => l.map(({ race, circuitName }) => {
+    const win = at(race.id, 1);
+    return { id: race.id, round: race.round, name: race.name, short: race.name.replace(/ Grand Prix$/, ""), path: (circuitName && CIRCUITS[circuitName]?.path) || null, winner: win ? (driversById.get(win.driverId)?.lastName ?? null) : null, color: win ? (teamsById.get(win.teamId)?.color ?? null) : null, run: race.completed };
+  }));
+  // The next round stands in front; with none left, the last one that was run.
+  const front = stops.flat().find((s) => s.id === next) ?? stops.flat().at(-1);
+  const calendar: CalendarData = { turns: stops.map((l, i) => ({ year: lists[i][0]?.year ?? 0, stops: l })).filter((t) => t.stops.length), front: front?.id ?? 0 };
   return (
     <>
-      <PageHeader
-        title={whole ? "Every race of the career" : `${season.year} calendar and results`}
+      <Stage
+        tall
+        title={whole ? "Calendar and results" : `Calendar ${season.year}`}
+        kicker={whole ? `The entire career, ${career[0].year} to ${career.at(-1)!.year}` : "Calendar and results"}
         description={`${done.length} of ${races.length} rounds run`}
+        color={front?.run ? front.color : null}
+        art={front && <CalendarLight data={calendar} label={`${whole ? "Every race of the career" : `The calendar of ${season.year}`} as one wire of light with the outline of every circuit. ${front.run ? `The last race, ${front.name}, was won by ${front.winner ?? "an unknown driver"}` : `${front.name} is next`}.`} />}
+        reads={front && `Every circuit on one wire, in the order of the rounds${whole ? ", each ring a season, the newest nearest" : ""}: run ones in the colour of the car that won${front.run ? "" : `, ${front.short} next`}.`}
         meta={[
           { label: "Race winners", value: new Set(done.map((r) => at(r.race.id, 1)?.driverId).filter(Boolean)).size || null },
           { label: "Pole sitters", value: new Set([...poles.values()].map((p) => p.driverId)).size || null },

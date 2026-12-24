@@ -46,8 +46,8 @@ function drawn(d: YearsData, ink: Ink): Sheet[] {
         const col = tint(wins[i], ink, ink.mute);
         const g = b.createLinearGradient(0, y, 0, y + each);
         // A hot upper edge, the colour under it, and the dark between two blades.
-        if (!ink.paper) { g.addColorStop(0, "#ffffff"); g.addColorStop(0.09, "#ffffff"); }
-        g.addColorStop(ink.paper ? 0 : 0.17, col); g.addColorStop(0.8, alpha(col, ink.paper ? 0.75 : 0.5)); g.addColorStop(0.81, alpha(col, 0)); g.addColorStop(1, alpha(col, 0));
+        if (!ink.paper) { g.addColorStop(0, "#ffffff"); g.addColorStop(0.06, "#ffffff"); }
+        g.addColorStop(ink.paper ? 0 : 0.13, col); g.addColorStop(0.8, alpha(col, ink.paper ? 0.75 : 0.5)); g.addColorStop(0.81, alpha(col, 0)); g.addColorStop(1, alpha(col, 0));
         b.fillStyle = g;
         b.fillRect(0, y, blades.width, each);
       } else { b.fillStyle = alpha(ink.mute, ink.paper ? 0.4 : 0.3); b.fillRect(0, y, blades.width, 1.5); }
@@ -163,7 +163,7 @@ function hit(x: number, _y: number, w: number, h: number, d: YearsData) {
   return all.findIndex((s, i) => x >= read(v.s, v.x, v.from[i]) && x <= read(v.s, v.x, v.from[i] + s.w));
 }
 
-const art: Art<YearsData> = { paint, hit, alive: true, takes: 2.6, rest: 0, bloom: 0.42 };
+const art: Art<YearsData> = { paint, hit, alive: true, takes: 2.6, rest: 0, bloom: 0.36 };
 
 /** The years of a career written along one wall, each filled from the ground up with its rounds in the colours of their winners. */
 export function YearsLight({ data, label }: { data: YearsData; label: string }) {
