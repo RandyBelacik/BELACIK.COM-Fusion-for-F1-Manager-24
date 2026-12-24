@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/layout/page-header";
+import { Stage } from "@/components/stage/stage";
+import "@/components/stage/stage-analysis.css";
 import { Explorer } from "@/components/explorer/explorer";
 import { Skeleton } from "@/components/ui/misc";
 import { loadRegistry } from "@/ingestion/registry";
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: "Data explorer" };
 export default function ExplorerPage() {
   return (
     <>
-      <PageHeader title="Data explorer" description="Every table, field and record of a save, as the game stored it, with what is known about each." />
+      <Stage title="Data explorer" description="Every table, field and record of a save, as the game stored it, with what is known about each." />
       <Suspense fallback={<Skeleton className="h-[calc(100dvh-9.5rem)] min-h-[560px] w-full" />}>
         <OpenExplorer />
       </Suspense>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/layout/page-header";
+import { Stage } from "@/components/stage/stage";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { buildChannels, joinChannels } from "@/lib/analytics";
 import { careerView } from "@/lib/context";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Analysis" };
 
 export default function AnalysisPage(props: PageProps<"/analysis">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton bare />}>
       <Analysis searchParams={props.searchParams} />
     </Suspense>
   );
@@ -28,7 +28,7 @@ async function Analysis({ searchParams }: { searchParams: PageProps<"/analysis">
   if (!season) {
     return (
       <>
-        <PageHeader title="Analysis" />
+        <Stage title="Analysis" />
         <EmptyState title="Nothing to analyse yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
       </>
     );
@@ -63,7 +63,11 @@ async function Analysis({ searchParams }: { searchParams: PageProps<"/analysis">
 
   return (
     <>
-      <PageHeader title={whole ? "Analysis of the career" : `${season.year} analysis`} description={`Up to five drivers and four measures over ${whole ? "every season, each with its own table" : "the season"}, on one cursor and one range.`} />
+      <Stage
+        title="Analysis"
+        kicker={<>{whole ? span : `Season ${span}`}<span>{set.rounds.length} {set.rounds.length === 1 ? "race" : "races"}</span></>}
+        description={`Up to five drivers and four measures over ${whole ? "every season, each with its own table" : "the season"}, on one cursor and one range.`}
+      />
       {set.rounds.length ? (
         <AnalysisWorkspace key={data.view} data={data} />
       ) : (

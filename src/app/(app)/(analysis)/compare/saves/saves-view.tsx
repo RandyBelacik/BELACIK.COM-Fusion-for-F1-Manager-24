@@ -1,11 +1,14 @@
 "use client";
 
+import "@/components/stage/stage-analysis.css";
 import { ArrowLeftRight } from "lucide-react";
 import { useEffect, useMemo, useState, type DragEvent } from "react";
 import clsx from "clsx";
-import { MiniCore } from "@/components/core/mini-core";
 import { SidePicker } from "@/components/core/side-picker";
 import { Sheet } from "@/components/core/sheet";
+import { Stage } from "@/components/stage/stage";
+import { saveSuns } from "@/components/stage/sun-data";
+import { SunLight } from "@/components/stage/sun-light";
 import { DROPPED, isSave, takeDropped } from "@/lib/dropped";
 import { fmtDate, fmtNumber } from "@/lib/format";
 import { nodeKey } from "@/lib/core/model";
@@ -38,13 +41,8 @@ export function SavesView({ a, b, inView }: { a?: string; b?: string; inView: st
     const next = `${location.pathname}${q.size ? `?${q}` : ""}`;
     if (next !== location.pathname + location.search) history.replaceState(null, "", next);
   }, [keys, inView]);
-  // What lights up in each of the two: races the other does not have, and races that ended differently.
-  const apart = useMemo(() => {
-    if (!A || !B) return null;
-    const t = trunk(A.core, B.core);
-    const other = t.common.filter((r) => !r.same);
-    return { a: new Set([...t.onlyA, ...other.map((r) => r.a)]), b: new Set([...t.onlyB, ...other.map((r) => r.b)]) };
-  }, [A, B]);
+  const suns = useMemo(() => saveSuns(A, B), [A, B]);
+  const apart = suns.links.filter((l) => l.hot).length;
   useEffect(() => {
     // A save that was put aside on another page, such as the import page, is the second side here.
     const take = () => { const f = takeDropped()[0]; if (f) setDropped({ b: f }); };
@@ -81,32 +79,40 @@ export function SavesView({ a, b, inView }: { a?: string; b?: string; inView: st
     const f = [...e.dataTransfer.files].find(isSave);
     if (f) setDropped({ [k]: f }); else say("That is not a save. Fusion reads .sav files of F1 Manager 24.");
   };
-  const plate = (k: "a" | "b", s: Side | undefined) => (
-    <section className={clsx("versus-side", `is-${k}`, over === k && "is-over")} aria-label={k === "a" ? "First save" : "Second save"} onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(k); } }} onDragLeave={() => setOver(null)} onDrop={land(k)}>
+  const side = (k: "a" | "b", s: Side | undefined) => (
+    <section className={clsx("pair-side", over === k && "is-over")} aria-label={k === "a" ? "First save" : "Second save"} onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(k); } }} onDragLeave={() => setOver(null)} onDrop={land(k)}>
       <b aria-hidden>{k.toUpperCase()}</b>
       <div className="min-w-0 flex-1">
         <h2>{s?.label ?? (k === "a" ? "First save" : "Second save")}</h2>
         <p>{s ? [s.core.career.asOf ? fmtDate(s.core.career.asOf.slice(0, 10)) : null, `${fmtNumber(new Set(results(s.core).map((r) => r.raceId)).size)} races`, `${fmtNumber(s.core.total)} records`, s.career == null ? "only open in this browser" : null].filter(Boolean).join(", ") : "Choose a career, or open or drop a save file."}</p>
         <SidePicker auto={k === "b"} label={k === "a" ? "First save" : "Second save"} value={keys[k]} side={s} not={k === "a" ? keys.b : keys.a} pick={pick(k)} file={dropped[k] ?? null} />
       </div>
-      {s && <MiniCore core={s.core} lit={apart?.[k] ?? null} />}
     </section>
   );
   const link = A?.key === inView && B?.career != null ? `/core?open=${encodeURIComponent(`compare saves with=${B.key}`)}` : null;
+  const told = suns.suns.map((x, i) => (x ? `${x.label}, ${x.note}, ${x.under}` : `${i ? "B" : "A"}, not chosen yet`)).join("; ");
   return (
-    <div className="versus">
-      <div className="versus-sides">
-        {plate("a", A)}
-        <button type="button" className="versus-swap" disabled={!keys.a || !keys.b} aria-label="Swap the two" title="Swap the two" onClick={swap}><ArrowLeftRight aria-hidden className="size-4" /></button>
-        {plate("b", B)}
+    <div className="laid" data-pair>
+      <Stage
+        title="Compare saves"
+        kicker="Matched by name and date"
+        description="A save opened here stays in this browser."
+        tall={!!A}
+        art={A || B ? <SunLight data={suns} label={`Two saves side by side: ${told}.${A && B ? ` ${suns.links.length} races are in both, ${apart} of them ended differently.` : ""}`} /> : undefined}
+        reads={A && B ? `Every ray is what a driver brought home from a weekend, race after race from the top, in the colour of the constructor. A thread joins a race that is in both; it takes colour where it ended differently, ${apart} of ${suns.links.length}.` : A || B ? "Every ray is what a driver brought home from a weekend, race after race from the top, in the colour of the constructor. The other side is still empty." : undefined}
+      />
+      <div className="pair">
+        {side("a", A)}
+        <button type="button" className="icon-btn" disabled={!keys.a || !keys.b} aria-label="Swap the two" title="Swap the two" onClick={swap}><ArrowLeftRight aria-hidden className="size-4" /></button>
+        {side("b", B)}
       </div>
       {sc ? (
         <>
-          <p className="versus-says">{kinship(A!.core, B!.core)}{apart && apart.a.size + apart.b.size > 0 && <small>Strongest in the two pictures: races only one of them has, and races that ended differently.</small>}</p>
+          <p className="pair-says">{kinship(A!.core, B!.core)}</p>
           <Sheet core={A!.core} sc={sc} spec={full} set={(n) => setSpec({ ...n, opt: Object.fromEntries(Object.entries(n.opt ?? {}).filter(([k]) => k !== "with")) })} open={open} say={say} label="Comparison" link={link} />
         </>
       ) : (
-        <p className="versus-says">{keys.a && keys.b ? "Reading both…" : "Two saves are needed: careers of this workspace, or save files that are read here and stored nowhere."}</p>
+        <p className="pair-says">{keys.a && keys.b ? "Reading both…" : "Two saves are needed: careers of this workspace, or save files that are read here and stored nowhere."}</p>
       )}
       <p role="status" className="versus-note">{said}</p>
     </div>

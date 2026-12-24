@@ -23,21 +23,19 @@ export function StageList({ run }: { run: RunState }) {
       <p className="sr-only" role="status">
         {at.label}: {WORD[stageStatus(run, run.stage)]}
       </p>
-      <ol className="border-t border-line text-[13px]">
+      <ol className="fire-steps">
         {STAGES.map((s) => {
           const status = stageStatus(run, s.id);
           const ms = run.ms[s.id];
           return (
-            <li key={s.id} aria-current={status === "running" ? "step" : undefined} className={clsx("grid min-h-9 grid-cols-[1.25rem_minmax(0,1fr)_auto_4rem] items-center gap-3 border-b border-line px-1", status === "waiting" && "text-fg-3", (status === "running" || status === "failed") && "font-semibold")}>
-              <span className="grid place-items-center" aria-hidden>
-                {ICON[status]}
-              </span>
-              <span className={status === "failed" ? "text-neg" : undefined}>
+            <li key={s.id} data-status={status} aria-current={status === "running" ? "step" : undefined}>
+              <span className="fire-mark" aria-hidden>{ICON[status]}</span>
+              <span className={clsx("font-semibold", status === "failed" && "text-neg")}>
                 {s.label}
                 <span className="sr-only">, {WORD[status]}</span>
               </span>
-              <span className="num text-xs font-normal text-fg-2">{run.counts[s.id]}</span>
-              <span className="num text-right text-xs font-normal text-fg-3">{status === "failed" ? "stopped" : status === "cancelled" ? "cancelled" : ms != null ? fmtDuration(ms) : ""}</span>
+              <span className="num text-xs text-fg-2">{run.counts[s.id]}</span>
+              <span className="num text-xs text-fg-3">{status === "failed" ? "stopped" : status === "cancelled" ? "cancelled" : ms != null ? fmtDuration(ms) : ""}</span>
             </li>
           );
         })}

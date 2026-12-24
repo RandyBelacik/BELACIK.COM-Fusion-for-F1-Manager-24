@@ -3,7 +3,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import { FactGrid } from "@/components/charts/rows";
+import clsx from "clsx";
+import "@/components/stage/stage-analysis.css";
 import { Wordmark } from "@/components/layout/wordmark";
 import { PrintButton } from "@/components/report/print-button";
 import { ResultsMatrix } from "@/components/tables/results-matrix";
@@ -44,53 +45,59 @@ async function Report({ params }: Pick<PageProps<"/report/[id]">, "params">) {
   const seasons = all.filter((s) => s.sourceId === season.sourceId && s.completedRaces && s.year <= season.year).sort((a, b) => a.year - b.year);
 
   return (
-    <article className="text-[13px]">
-      <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+    <article className="paper">
+      <div className="no-print mb-10 flex flex-wrap items-center justify-between gap-3 text-[13px]">
         <Link href={`/seasons/${id}`} className="link">
           Back to the season
         </Link>
         <PrintButton />
       </div>
-      <header className="mb-6 flex flex-wrap items-end print:mb-3 justify-between gap-4 border-b-2 border-fg pb-3">
-        <div>
-          <h1 className="display text-[28px] font-extrabold leading-8">
-            {season.year} season report <FixtureBadge kind={season.sourceKind} />
-          </h1>
-          <p className="mt-1 text-fg-2">
-            {[season.sourceName.replace(/^F1 Manager 24 · /, ""), `after ${completed.length} of ${season.totalRaces} rounds`, snapshot?.asOfDate && `career on ${fmtDate(snapshot.asOfDate)}`].filter(Boolean).join(", ")}
-          </p>
-        </div>
-        <Wordmark />
+      <header className="paper-head">
+        <p>
+          <span>Season report <FixtureBadge kind={season.sourceKind} /></span>
+          <Wordmark />
+        </p>
+        <h1><span className="sr-only">Season report </span>{season.year}</h1>
+        <p>{[season.sourceName.replace(/^F1 Manager 24 · /, ""), `after ${completed.length} of ${season.totalRaces} rounds`, snapshot?.asOfDate && `career on ${fmtDate(snapshot.asOfDate)}`].filter(Boolean).join(", ")}</p>
       </header>
       {!completed.length ? (
         <p>No round of this season has results yet.</p>
       ) : (
         <>
-          <Section title="Season in brief">
-            <FactGrid
+          <section aria-label="Season in brief" className="keep">
+            <dl className="paper-first">
+              <div>
+                <dt>{title?.champion != null ? "Champion" : "Championship leader"}</dt>
+                <dd>{short.get(title?.champion ?? driverTable[0].key)}<small>{nPoints(driverTable[0].points)}</small></dd>
+              </div>
+              <div>
+                <dt>Leading constructor</dt>
+                <dd>{teamTable[0].team.name}<small>{nPoints(teamTable[0].points)}</small></dd>
+              </div>
+            </dl>
+            <Facts
               items={[
-                { label: title?.champion != null ? "Champion" : "Championship leader", value: short.get(title?.champion ?? driverTable[0].key), note: `${nPoints(driverTable[0].points)}` },
-                { label: "Leading constructor", value: teamTable[0].team.name, note: `${nPoints(teamTable[0].points)}` },
                 { label: "Different winners", value: driverTable.filter((d) => d.wins).length, note: `in ${completed.length} races` },
                 { label: "Won from P1", value: `${p1.converted} of ${p1.races}` },
                 { label: "Retirements", value: out ? `${out.k} of ${out.n}` : "—", note: "starts" },
                 ...(title && title.champion == null ? [{ label: "Points still available", value: fmtPoints(title.available), note: `${title.alive.size} drivers can still win` }] : []),
               ]}
             />
-          </Section>
-          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] print:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          </section>
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-10 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] print:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <Section title="Drivers">
               <Table
                 head={["Pos", "Driver", "Constructor", "Wins", "Points", "Gap"]}
+                lead
                 text={[1, 2]}
                 rows={driverTable.map((d) => [d.position, driverName(d.driver), d.team?.name, d.wins, <b key="p">{fmtPoints(d.points)}</b>, d.position === 1 ? "—" : plain(d.points - driverTable[0].points)])}
               />
             </Section>
             <Section title="Constructors">
-              <Table head={["Pos", "Constructor", "Points", "Gap"]} text={[1]} rows={teamTable.map((t) => [t.position, t.team.name, <b key="p">{fmtPoints(t.points)}</b>, t.position === 1 ? "—" : plain(t.points - teamTable[0].points)])} />
+              <Table lead head={["Pos", "Constructor", "Points", "Gap"]} text={[1]} rows={teamTable.map((t) => [t.position, t.team.name, <b key="p">{fmtPoints(t.points)}</b>, t.position === 1 ? "—" : plain(t.points - teamTable[0].points)])} />
             </Section>
           </div>
-          <Section title="Races">
+          <Section keep title="Races">
             <Table
               head={["Rd", "Grand Prix", "Date", "Pole", "Winner", "Won from", "Margin", "Fastest lap", "Retired"]}
               text={[1, 3, 4, 7]}
@@ -124,7 +131,7 @@ async function Report({ params }: Pick<PageProps<"/report/[id]">, "params">) {
           </Section>
           {own && (await Own())}
           {seasons.length > 1 && (await Career())}
-          <footer className="keep mt-8 border-t border-line pt-3 print:mt-3 print:pt-1.5 text-xs leading-5 text-fg-3">
+          <footer className="keep paper-foot">
             <p>
               Results, times and money are values stored by the game. Standings, shares, gaps and rates are calculated from them; ties are broken by countback. A dash means the save does not hold the value. The formulas are in the methodology of the
               application, under Documentation.
@@ -149,7 +156,7 @@ async function Report({ params }: Pick<PageProps<"/report/[id]">, "params">) {
     const steps = current ? balanceSteps(balances.filter((b) => b.teamId === team.key)) : [];
     return (
       <Section keep title={`Your constructor: ${team.team.name}`}>
-        <FactGrid
+        <Facts
           items={[
             { label: "Championship", value: `P${team.position}`, note: `${nPoints(team.points)}` },
             { label: "Share of all points awarded", value: fmtPercent(share.awarded, 1) },
@@ -202,20 +209,34 @@ async function Report({ params }: Pick<PageProps<"/report/[id]">, "params">) {
   }
 }
 
+/** Figures with their names above them, four in a line. */
+function Facts({ items }: { items: { label: string; value: ReactNode; note?: ReactNode }[] }) {
+  return (
+    <dl className="paper-facts">
+      {items.map((i) => (
+        <div key={i.label}>
+          <dt>{i.label}</dt>
+          <dd>{i.value ?? "—"}{i.note && <small>{i.note}</small>}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function Section({ title, wide, keep, children }: { title: string; wide?: boolean; /** Not split over two printed pages. */ keep?: boolean; children: ReactNode }) {
   return (
-    <section className={keep ? "keep mt-6 print:mt-3" : "mt-6 print:mt-3"}>
-      <h2 className="mb-1.5 text-[15px] font-semibold break-after-avoid">{title}</h2>
-      {wide ? <div className="border border-line">{children}</div> : children}
+    <section className={clsx("paper-part", keep && "keep")}>
+      <h2>{title}</h2>
+      {wide ? <div className="paper-matrix">{children}</div> : children}
     </section>
   );
 }
 
 /** Plain printed table. `text` lists the columns that hold words; the rest are right-aligned figures. */
-function Table({ head, rows, text }: { head: string[]; rows: ReactNode[][]; text: number[] }) {
+function Table({ head, rows, text, lead }: { head: string[]; rows: ReactNode[][]; text: number[]; /** The first row leads the others. */ lead?: boolean }) {
   return (
     <div data-scroll className="overflow-x-auto" tabIndex={0} role="region" aria-label={head.slice(0, 3).join(", ")}>
-      <table className="table-data compact report-table">
+      <table className={clsx("table-data compact report-table", lead && "is-led")}>
         <thead>
           <tr>
             {head.map((h, i) => (

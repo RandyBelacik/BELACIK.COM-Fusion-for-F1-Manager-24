@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/layout/page-header";
 import { Welcome } from "@/components/layout/welcome";
 import { PageSkeleton } from "@/components/ui/misc";
 import { resolveSeason } from "@/services/data";
@@ -25,9 +24,6 @@ async function Seasons({ searchParams }: { searchParams: PageProps<"/compare/sea
   const { season } = await resolveSeason(sp.season);
   if (!season) return <Welcome />;
   return (
-    <>
-      <PageHeader title="Compare seasons" description="Two seasons of the career side by side: title, form, line-up and circuits." />
-      <SeasonsView key={season.sourceId} career={season.sourceId} a={year(sp.a)} b={year(sp.b)} view={typeof sp.view === "string" ? sp.view : undefined} />
-    </>
+    <SeasonsView key={season.sourceId} career={season.sourceId} a={year(sp.a)} b={year(sp.b)} view={typeof sp.view === "string" ? sp.view : undefined} />
   );
 }

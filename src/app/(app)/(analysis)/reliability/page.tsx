@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PART_ORDER } from "@/components/extended/labels";
-import { PageHeader } from "@/components/layout/page-header";
+import { Stage } from "@/components/stage/stage";
+import { ThreadLight, type ThreadData } from "@/components/stage/thread-light";
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { pickTab, Tabs } from "@/components/ui/tabs";
@@ -33,11 +34,11 @@ export default function ReliabilityPage(props: PageProps<"/reliability">) {
 async function Reliability({ searchParams }: { searchParams: PageProps<"/reliability">["searchParams"] }) {
   await connection();
   const sp = await searchParams;
-  const { season, whole: every, view } = await resolveSeason(sp.season, "/reliability");
+  const { season, whole: every, view, run } = await resolveSeason(sp.season, "/reliability");
   if (!season) {
     return (
       <>
-        <PageHeader title="Reliability" />
+        <Stage title="Reliability" />
         <EmptyState title="Nothing to show yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
       </>
     );
@@ -47,10 +48,21 @@ async function Reliability({ searchParams }: { searchParams: PageProps<"/reliabi
   const whole = every && tab === "retirements";
   const [ov, parts, usage] = await Promise.all([seasonOverview(season, whole), listCarParts(season.sourceId), listPowertrain(season.id)]);
   const asOf = ov.snapshot?.asOfDate;
+  const threads = threadsOf(ov);
+  const rate = retirementRate(ov.results);
+  const unknown = (rate?.k ?? 0) - threads.cuts.length;
+  const [first, last] = [run[0]?.year, run.at(-1)?.year];
 
   return (
     <>
-      <PageHeader title={whole ? "Reliability over the career" : `${season.year} reliability`} description={tab === "parts" ? (asOf ? `Cars as of ${fmtDate(asOf)}` : undefined) : `${ov.completed.length} races run`} />
+      <Stage
+        title="Reliability"
+        kicker={<>{whole ? `${first} to ${last}` : `Season ${season.year}`}<span>{tab === "parts" && asOf ? `Cars as of ${fmtDate(asOf)}` : `${ov.completed.length} ${ov.completed.length === 1 ? "race" : "races"} run`}</span></>}
+        tall
+        art={rate && threads.whole.length + threads.cuts.length > 0 && <ThreadLight data={threads} label={`${rate.n} starts, ${rate.k} of them ended before the flag. The newest: ${threads.cuts.slice(-3).reverse().map((c) => `${c.name}, ${threads.races[c.race].name}, lap ${c.laps}`).join("; ") || "none"}.`} />}
+        reads={rate ? `Every start is a thread, from the start of the race down to the flag. Where a car stopped, it is cut and glows. The newest race hangs in front.${unknown > 0 ? ` ${unknown} without a stored lap are left out.` : ""}` : undefined}
+        meta={rate ? [{ label: "Retired", value: `${rate.k} of ${rate.n.toLocaleString("en-GB")} starts` }, { label: "Rate", value: fmtPercent(rate.rate, 1) }] : undefined}
+      />
       <Tabs items={TABS} current={tab} label="Reliability" href={(t) => `/reliability?season=${view}${t === "retirements" ? "" : `&tab=${t}`}`} />
       <div className="mt-4">
         {tab === "retirements" && <Retirements ov={ov} seasonId={view} />}
@@ -62,6 +74,32 @@ async function Reliability({ searchParams }: { searchParams: PageProps<"/reliabi
 }
 
 type Overview = Awaited<ReturnType<typeof seasonOverview>>;
+
+/** The picture: two lanes for each constructor in the order of the table, one row for each race. */
+function threadsOf(ov: Overview): ThreadData {
+  const main = ov.results.filter((r) => r.session === "race" && r.status !== "dns");
+  const run = ov.raceList.filter((r) => main.some((x) => x.raceId === r.race.id));
+  const teams = ov.teamTable.map((t) => t.key);
+  const data: ThreadData = { races: [], lanes: ov.teamTable.flatMap((t) => [t.team.color, t.team.color]), whole: [], cuts: [] };
+  run.forEach(({ race }, i) => {
+    data.races.push({ id: race.id, name: race.name });
+    const rows = main.filter((r) => r.raceId === race.id);
+    const laps = Math.max(0, ...rows.map((r) => r.lapsCompleted ?? 0));
+    const seen = new Map<number, number>();
+    for (const r of rows) {
+      const nth = seen.get(r.teamId) ?? 0;
+      seen.set(r.teamId, nth + 1);
+      if (nth > 1) continue;
+      const lane = teams.indexOf(r.teamId) * 2 + nth;
+      if (r.status !== "dnf") data.whole.push(i * 100 + lane);
+      else if (r.lapsCompleted != null && laps) {
+        const driver = ov.driversById.get(r.driverId);
+        data.cuts.push({ race: i, lane, share: +Math.min(1, r.lapsCompleted / laps).toFixed(3), laps: r.lapsCompleted, name: driver ? driverName(driver) : "Unknown", short: ov.short.get(r.driverId) ?? "" });
+      }
+    }
+  });
+  return data;
+}
 
 const RATE = [
   { key: "out", label: "Retired", format: "int" as const, better: "low" as const },

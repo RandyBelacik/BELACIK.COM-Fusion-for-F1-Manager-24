@@ -3,7 +3,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { StatePicker } from "@/components/analysis/state-picker";
 import { DumbbellRows, FactGrid } from "@/components/charts/rows";
-import { PageHeader } from "@/components/layout/page-header";
+import { BlinkLight, type BlinkData } from "@/components/stage/blink-light";
+import { Stage } from "@/components/stage/stage";
 import { StatTable } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
@@ -32,7 +33,7 @@ async function Career({ searchParams }: { searchParams: PageProps<"/career">["se
   if (!season || states.length < 2) {
     return (
       <>
-        <PageHeader title="Career states" />
+        <Stage title="Career states" />
         <EmptyState title={season ? "This career has fewer than two dated states" : "No career imported yet"} action={<ButtonLink href="/data/import">Import a save</ButtonLink>}>
           Every import adds the state of the save at its in-game date, and the backups the game keeps inside the file. Import a save from another date of the same career to see what changed in between.
         </EmptyState>
@@ -48,7 +49,7 @@ async function Career({ searchParams }: { searchParams: PageProps<"/career">["se
   if (!before || !after) return <EmptyState title="These states are no longer stored" action={<ButtonLink href="/career">Show the newest two</ButtonLink>} />;
 
   const { drivers, teams } = compareStates(before, after);
-  const [driverRows, teamRows] = await Promise.all([getDriversByIds(drivers.map((d) => d.driverId)), getTeamsByIds([...new Set([...teams.map((t) => t.teamId), ...drivers.flatMap((d) => [d.team?.before, d.team?.after].filter((x) => x != null))])])]);
+  const [driverRows, teamRows] = await Promise.all([getDriversByIds(drivers.map((d) => d.driverId)), getTeamsByIds([...new Set([...teams.map((t) => t.teamId), ...after.drivers.flatMap((d) => (d.teamId == null ? [] : [d.teamId])), ...drivers.flatMap((d) => [d.team?.before, d.team?.after].filter((x) => x != null))])])]);
   const people = new Map(driverRows.map((d) => [d.id, d]));
   const short = shortNames(driverRows);
   const clubs = new Map(teamRows.map((t) => [t.id, t]));
@@ -79,14 +80,39 @@ async function Career({ searchParams }: { searchParams: PageProps<"/career">["se
   const now = (s: typeof from) => constructorStandings(facts.results.filter((r) => yearOf.get(r.seasonId) === to.season && done(r, s)));
   const [tableBefore, tableAfter] = [now(from), now(to)];
   const own = after.teams.length ? (snapshot?.playerTeamId ?? null) : null;
+  // The picture: every ability both states hold, side by side.
+  const share = ([v, max]: [number, number | null]) => +(max ? (v / max) * 100 : v).toFixed(1);
+  const was = new Map(before.drivers.map((d) => [d.driverId, d]));
+  const plates: BlinkData = {
+    dates: [fmtDate(from.asOfDate), fmtDate(to.asOfDate)],
+    drivers: drivers
+      .filter((d) => d.presence === "both" && d.rating.after != null)
+      .sort((a, b) => b.rating.after! - a.rating.after!)
+      .map((d) => {
+        const [x, y] = [was.get(d.driverId)!.attributes, after.drivers.find((z) => z.driverId === d.driverId)!.attributes];
+        const keys = Object.keys(y).filter((k) => x[k] && x[k][1] !== 0);
+        const by = d.rating.delta != null && Math.abs(d.rating.delta) >= 0.05 ? fmtSigned(d.rating.delta, 1) : null;
+        return { id: d.driverId, name: driverName(people.get(d.driverId)!), short: short.get(d.driverId) ?? "", color: clubs.get(after.drivers.find((z) => z.driverId === d.driverId)!.teamId ?? -1)?.color ?? null, was: keys.map((k) => share(x[k])), now: keys.map((k) => share(y[k])), by, seat: seated.has(d.driverId) };
+      }),
+  };
+  const touched = drivers.reduce((n, d) => n + d.attributes.length, 0);
+  const values = plates.drivers.reduce((n, d) => n + d.now.length, 0);
   const heads = [`On ${fmtDate(from.asOfDate)}`, `On ${fmtDate(to.asOfDate)}`];
   const arrow = (a: string, b: string) => `${a} → ${b}`;
 
   return (
     <>
-      <PageHeader
+      <Stage
         title="Career states"
-        description={`${states.length} dated states of this career, ${fmtDate(states[0].asOfDate)} to ${fmtDate(states.at(-1)!.asOfDate)}`}
+        kicker={<>{states.length} dated states<span>{fmtDate(states[0].asOfDate)} to {fmtDate(states.at(-1)!.asOfDate)}</span></>}
+        tall
+        art={plates.drivers.length > 1 && <BlinkLight key={`${from.id} ${to.id}`} data={plates} season={season.id} label={`The abilities of ${plates.drivers.length} drivers on ${plates.dates[0]} and on ${plates.dates[1]}. Changed: ${touched} of ${values}.`} />}
+        reads={plates.drivers.length > 1 ? "Every point is a stored ability of a driver, the higher the nearer to the middle. Only what changed between the two dates is lit." : undefined}
+        meta={[
+          { label: "Races in between", value: races },
+          { label: "Abilities changed", value: `${fmtNumber(touched)} of ${fmtNumber(values)}` },
+          { label: "Contracts changed", value: moved.filter((d) => d.team || d.contractEnd).length },
+        ]}
         actions={<StatePicker states={states.map((s) => ({ id: s.id, date: s.asOfDate, rounds: s.completedRounds }))} from={from.id} to={to.id} />}
       />
       <Tabs items={items} current={tab} label="What changed" href={(t) => `${base}&tab=${t}`} />

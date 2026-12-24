@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { FactGrid } from "@/components/charts/rows";
 import { ImportReportView } from "@/components/data/import-report";
-import { PageHeader } from "@/components/layout/page-header";
+import { Stage } from "@/components/stage/stage";
+import "@/components/stage/stage-analysis.css";
 import { StatusBadge } from "@/components/ui/badge";
 import { ButtonLink, PageSkeleton } from "@/components/ui/misc";
 import { fmtBytes, fmtDateTime, fmtNumber } from "@/lib/format";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Import" };
 
 export default function ImportDetailPage(props: PageProps<"/data/history/[id]">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton bare />}>
       <Detail params={props.params} />
     </Suspense>
   );
@@ -29,37 +29,32 @@ async function Detail({ params }: { params: PageProps<"/data/history/[id]">["par
   const seconds = imp.finishedAt ? (imp.finishedAt.getTime() - imp.startedAt.getTime()) / 1000 : null;
   return (
     <>
-      <PageHeader
-        title={
-          <>
-            {imp.filename} <StatusBadge status={imp.status} />
-          </>
-        }
-        description={[sourceName?.replace(/^F1 Manager 24 · /, ""), fmtDateTime(imp.startedAt)].filter(Boolean).join(", ")}
+      <Stage
+        title={imp.filename}
+        kicker={<>{sourceName && <span>{sourceName.replace(/^F1 Manager 24 · /, "")}</span>}<span className="text-fg-3">{fmtDateTime(imp.startedAt)}</span><StatusBadge status={imp.status} /></>}
+        meta={imp.status === "succeeded" ? [{ label: "Records read", value: fmtNumber(imp.recordsExtracted) }, { label: "Added", value: fmtNumber(imp.recordsInserted) }, { label: "Updated", value: fmtNumber(imp.recordsUpdated) }] : undefined}
         actions={imp.status === "succeeded" && <ButtonLink href="/core">Open the career</ButtonLink>}
       />
-      <div className="space-y-6">
+      <div className="space-y-8">
         {imp.error && (
-          <p role="alert" className={`max-w-4xl whitespace-pre-wrap rounded-sm border px-3 py-2 text-[13px] ${imp.status === "failed" ? "border-neg/40 text-neg" : "border-line-strong text-fg-2"}`}>
+          <p role="alert" className={`note max-w-4xl whitespace-pre-wrap ${imp.status === "failed" ? "is-bad text-neg" : "text-fg-2"}`}>
             {imp.error}
           </p>
         )}
         {imp.summary && <ImportReportView summary={imp.summary} importId={imp.id} />}
-        <details className="panel-secondary px-3 py-2 text-[13px]">
-          <summary className="cursor-pointer font-semibold">Technical details</summary>
-          <div className="mt-2">
-            <FactGrid
-              items={[
-                { label: "Import number", value: imp.id },
-                { label: "Reader", value: `${imp.adapter}, version ${imp.adapterVersion}` },
-                { label: "File size", value: fmtBytes(imp.fileBytes) },
-                { label: "Saved in", value: seconds == null ? "—" : `${fmtNumber(seconds, 1)} s` },
-              ]}
-            />
-            <p className="mt-2 break-all text-xs text-fg-3">
-              SHA-256 <span className="font-mono">{imp.fileSha256}</span>
-            </p>
-          </div>
+        <details className="text-[13px]">
+          <summary className="leaf-title cursor-pointer">Technical details</summary>
+          <dl className="leaf-facts">
+            {[["Import number", imp.id], ["Reader", `${imp.adapter}, version ${imp.adapterVersion}`], ["File size", fmtBytes(imp.fileBytes)], ["Saved in", seconds == null ? "—" : `${fmtNumber(seconds, 1)} s`]].map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd className="num">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 break-all text-xs text-fg-3">
+            SHA-256 <span className="font-mono">{imp.fileSha256}</span>
+          </p>
         </details>
       </div>
     </>
