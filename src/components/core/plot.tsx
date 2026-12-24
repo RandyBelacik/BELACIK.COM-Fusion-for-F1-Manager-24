@@ -2,14 +2,16 @@
 
 import dynamic from "next/dynamic";
 import { ArrowDown, ArrowUp, ChevronRight } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as Pointer, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as Pointer, type ReactNode } from "react";
 import clsx from "clsx";
-import { teamColor } from "@/lib/color";
+import { resolveSeriesColors, teamColor } from "@/lib/color";
 import { median } from "@/lib/analytics/statistics";
 import type { Core } from "@/lib/core/model";
+import { brief } from "@/lib/core/screens/base";
 import type { Axis, Block, Column, Row } from "@/lib/core/screens/types";
 import { blockTable, cellText, valueText } from "@/lib/core/screens/text";
 import type { Cell } from "@/lib/core/types";
+import { SERIES_COLORS } from "../charts/palette";
 import type { Actions } from "./parts";
 
 /** Tables and charts of the windows. What is pointed at in one of them stands out in all of them, and in the Core. */
@@ -383,6 +385,38 @@ function Spread({ b, open, point }: Of<"spread">) {
 
 const PAGE = 80;
 const isNum = (k: Column) => k.f !== "node" && k.f !== "text" && k.f !== "bool";
+/** Two rows against each other: one line for each measure, the seam where the two meet. */
+function Against({ core, b, open }: Of<"table">) {
+  const [x, y] = b.rows;
+  const [one, two] = resolveSeriesColors([x, y].map((r, i) => ({ team: i, color: r.color ?? null })), SERIES_COLORS).colors.map(stroke);
+  const key = b.cols.findIndex((k) => k.f === "node");
+  const lines = b.cols.flatMap((k, i) => (i === key || (x.v[i] == null && y.v[i] == null) ? [] : [{ k, a: x.v[i] ?? null, z: y.v[i] ?? null }]));
+  return (
+    <figure className="core-plot core-rows is-table is-against">
+      <Head title={b.title} />
+      <table className="core-duel is-wide" style={{ "--side-a": one, "--side-b": two } as CSSProperties}>
+        <thead>
+          <tr>{[x, null, y].map((r, i) => <th key={i} scope="col">{r ? <button type="button" onClick={() => r.node != null && open(r.node)} title={cellText(core, r.v[key] ?? null, b.cols[key])}>{r.node != null ? brief(core, r.node) : cellText(core, r.v[key] ?? null, b.cols[key])}</button> : <span className="sr-only">Measure</span>}</th>)}</tr>
+        </thead>
+        <tbody>
+          {lines.map(({ k, a, z }) => {
+            const [p, q] = typeof a === "number" && typeof z === "number" && k.best && a >= 0 && z >= 0 && a + z > 0 ? (k.best === "low" ? [z, a] : [a, z]) : [0, 0];
+            const say = (v: Cell, less: boolean) => <td className={clsx(less && "is-less")}>{cellText(core, v, k) || <span className="text-fg-3">—</span>}</td>;
+            return (
+              <tr key={k.label} title={k.tip}>
+                {say(a, p < q)}
+                <th scope="row">{k.label}{p + q > 0 && <span aria-hidden className="core-split"><i style={{ width: `${(p / (p + q)) * 100}%` }} /></span>}</th>
+                {say(z, q < p)}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="core-plot-note">The longer side of a line is the better one.</p>
+    </figure>
+  );
+}
+
 function Grid({ core, b, find, open, record, point }: Of<"table"> & { find: string }) {
   const [sort, setSort] = useState<{ c: number; down: boolean } | null>(null);
   const [n, setN] = useState(PAGE);
@@ -477,7 +511,7 @@ export function Plot({ b, find, numbers, ...p }: Props & { b: Block; find: strin
     if (numbers && !["table", "figures", "poster"].includes(b.is)) return <Numbers core={p.core} b={b} />;
     switch (b.is) {
       case "figures": return <Figures b={b} {...p} />;
-      case "table": return <Grid b={b} find={find} {...p} />;
+      case "table": return b.against && !find ? <Against b={b} {...p} /> : <Grid b={b} find={find} {...p} />;
       case "lines": return <Lines b={b} {...p} />;
       case "bars": return <Bars b={b} {...p} />;
       case "scatter": return <Scatter b={b} {...p} />;

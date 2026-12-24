@@ -50,7 +50,7 @@ export type MatrixCell = { t: string; tone?: Tone; tip: string; node?: number; s
 
 export type Block =
   | { is: "figures"; items: { label: string; value: string; sub?: string; node?: number }[] }
-  | { is: "table"; title?: string; cols: Column[]; rows: Row[]; note?: string }
+  | { is: "table"; title?: string; cols: Column[]; rows: Row[]; note?: string; /** Two rows that stand against each other: the columns become lines between them. */ against?: boolean }
   | { is: "lines"; title?: string; x: { label: string; short: string; node?: number; /** Something new begins here, a season for one: a line and this word. */ stop?: string }[]; y: Axis; series: Series[]; note?: string; /** A value holds until the next one. */ steps?: boolean }
   | { is: "bars"; title?: string; f: Format; signed?: boolean; unit?: string; keys?: { name: string; color?: string | null }[]; items: { label: string; node?: number; color?: string | null; v: number[]; text?: string }[]; note?: string }
   | { is: "scatter"; title?: string; x: Axis; y: Axis; points: { label: string; node: number; color?: string | null; x: number; y: number }[]; note?: string }

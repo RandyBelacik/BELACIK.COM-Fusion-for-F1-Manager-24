@@ -38,6 +38,7 @@
   .core-stage > .core-canvas { transition: opacity 0.7s; }
   .core-stage[data-arena] > .core-canvas { opacity: 0.3; }
   .core-stage[data-arena] > .core-canvas + .core-canvas { opacity: 0; }
+  .core-stage[data-low] .arena-bar { display: none; }
   .arena-bar { position: absolute; left: var(--room, 0); bottom: calc(var(--room-b, 9rem) + 0.75rem); z-index: 2; display: flex; width: var(--room-w, 100%); align-items: center; justify-content: center; gap: 0.75rem; padding-inline: 1.25rem; }
   .arena-bar > .core-tool { background: var(--glass); }
   .arena-course { --way: 1; display: flex; flex: 1; align-items: center; gap: 0.75rem; min-width: 0; pointer-events: auto; }

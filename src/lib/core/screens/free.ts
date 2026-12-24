@@ -68,7 +68,7 @@ const compare: ScreenDef = {
       title: chosen.map((n) => brief(c, n)).join(", "), sub: all ? sub : x.year, href: `/compare/${kind === "team" ? "teams" : "drivers"}`, nodes: chosen, refs: list.filter((r) => chosen.includes(r[key])).map((r) => r.ref), run: chosen.length === 2 ? runOf(c, kind, [chosen[0], chosen[1]], list, null, all ? undefined : season) : null,
       controls: [...controls, { id: "of", label: "Compare", value: kind === "team" ? "teams" : "drivers", options: [["drivers", "Drivers"], ["teams", "Constructors"]] }, pickControl(c, "node", kind === "team" ? "Constructors" : "Drivers", raced(c, kind), chosen, 4)],
       views: [
-        { id: "table", label: "Table", blocks: [rows] },
+        { id: "table", label: "Table", blocks: [chosen.length === 2 && rows.is === "table" ? { ...rows, against: true } : rows] },
         ...(races.length > 1 ? [{ id: "points", label: "Points", blocks: [{ is: "lines" as const, x: axis, y: { label: "Points", f: "points" as const }, series: chosen.map((n, i) => ({ ...thing(c, n, season), dash: dash[i], v: pts(n) })) }] }, { id: "places", label: "Places", blocks: [{ is: "lines" as const, x: axis, y: { label: kind === "team" ? "Best finish" : "Finish", f: "int" as const, places: true }, series: chosen.map((n, i) => ({ ...thing(c, n, season), dash: dash[i], v: best(n) })) }] }] : []),
         ...(radar ? [{ id: "radar", label: "Radar", blocks: [radar] }] : []),
       ],

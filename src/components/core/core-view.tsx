@@ -1194,7 +1194,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       const strip = (l: [number, number][]) => { let [at, best] = [0, [0, 0] as [number, number]]; for (const [p, q] of [...l, [b.width, b.width] as [number, number]].sort((x, y) => x[0] - y[0])) { if (p - at > best[1] - best[0]) best = [at, p]; at = Math.max(at, q); } return best; };
       const gap = strip(taken);
       const seenAt = gap[1] - gap[0] >= 220 ? gap : strip(panels);
-      setBuried(wide && many && gap[1] - gap[0] < 220);
+      setBuried(many && (!wide || gap[1] - gap[0] < 220));
       const across = seenAt[1] - seenAt[0];
       // Between the panels there is less room than in the window: the shape shrinks to it, down to about three quarters.
       // The wall is read from edge to edge, so it is fitted to the free width, with a margin for the names on its left.
@@ -1209,7 +1209,10 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       const up = below - above > 40 ? 1 - (above + below) / b.height : 0.18;
       renderer.current?.shift(told && b.width >= 900 ? 0.34 : wide ? (seenAt[0] - (b.width - seenAt[1])) / b.width : 0, told ? (b.width >= 900 ? 0.02 : 0.24) : wide || bare ? 76 / b.height : up, fill);
       const foot = Math.min(b.height, ...edge(".core-deck", "top"));
-      room.current = told ? (b.width >= 760 ? [b.width * 0.02, b.height * 0.07, b.width * 0.96, b.height * 0.68] : [0, b.height * 0.08, b.width, b.height * 0.56]) : [seenAt[0] + 8, above + 4, across - 16, Math.max(120, (wide ? foot - 56 : below - 48) - above)];
+      // In a low strip over a file the two need all of it: the controls come back with the room.
+      const low = !wide && below - above < 220;
+      stage.current.toggleAttribute("data-low", low);
+      room.current = told ? (b.width >= 760 ? [b.width * 0.02, b.height * 0.07, b.width * 0.96, b.height * 0.68] : [0, b.height * 0.08, b.width, b.height * 0.56]) : [seenAt[0] + 8, above + 4, across - 16, Math.max(120, (wide ? foot - 56 : low ? below - 4 : below - 48) - above)];
       stage.current.style.setProperty("--room", `${seenAt[0]}px`);
       stage.current.style.setProperty("--room-w", `${across}px`);
       stage.current.style.setProperty("--room-b", `${b.height - (wide ? foot : below)}px`);

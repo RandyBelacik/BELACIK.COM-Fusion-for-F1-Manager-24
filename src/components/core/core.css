@@ -222,6 +222,18 @@
   .core-split { position: absolute; inset: auto 0 0; display: block; height: 3px; background: var(--side-b, var(--color-line-strong)); }
   .core-split > i { display: block; height: 100%; border-right: 2px solid var(--color-bg); background: var(--side-a, var(--color-accent)); }
   .core-duel tbody tr:not(:has(.core-split)) > * { border-bottom: 1px solid var(--color-line); }
+  /* As a window: the figures as large as headlines, what loses steps back. */
+  .core-plot.is-against { container-type: inline-size; padding: 0.75rem 0.75rem 0; }
+  .core-duel.is-wide { margin-top: 0; }
+  .core-duel.is-wide thead th { width: 38%; font-size: clamp(0.9375rem, 5cqi, 2.25rem); font-weight: 850; font-stretch: 125%; letter-spacing: -0.045em; line-height: 0.95; }
+  .core-duel.is-wide thead th:nth-child(2) { width: 24%; }
+  .core-duel.is-wide thead button { font: inherit; text-align: inherit; letter-spacing: inherit; }
+  .core-duel.is-wide thead button:hover { color: var(--color-fg); }
+  .core-duel.is-wide td { padding-block: 0.75rem 0.4375rem; font-size: clamp(1.25rem, 4.4cqi, 2rem); line-height: 1; font-weight: 850; font-stretch: 120%; letter-spacing: -0.045em; }
+  .core-duel.is-wide td.is-less { color: var(--color-fg-3); }
+  .core-duel.is-wide tbody th { padding-block: 0.75rem 0.5rem; font-size: 12px; }
+  .core-duel.is-wide .core-split { height: 4px; background: linear-gradient(90deg, var(--side-b), color-mix(in oklab, var(--side-b) 45%, transparent)); }
+  .core-duel.is-wide .core-split > i { background: linear-gradient(90deg, color-mix(in oklab, var(--side-a) 45%, transparent), var(--side-a)); }
   .core-signal { display: block; width: 100%; border-left: 2px solid var(--color-line-strong); padding: 0.4375rem 0 0.4375rem 0.625rem; text-align: left; transition: border-color 0.12s, background-color 0.12s; }
   .core-signal:hover, .core-signal[aria-pressed="true"] { border-color: var(--color-accent); background: color-mix(in oklab, var(--color-accent) 9%, transparent); }
   .core-signal b { font-family: var(--font-mono); font-size: 12px; color: var(--color-accent); white-space: nowrap; }
