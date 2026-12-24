@@ -15,9 +15,9 @@ export function SavePicker({ x, onClose }: { x: Explorer; onClose?: () => void }
     await x.open(f, f.name, false);
   };
   return (
-    <div className="w-full max-w-3xl px-4 py-5">
-      <h2 className="text-[15px] font-semibold">{x.save ? "Open another save" : "Open a save to explore"}</h2>
-      <p className="mt-1 text-[13px] leading-5 text-fg-2">
+    <div className="max-w-3xl">
+      <h2 className="leaf-title">{x.save ? "Open another save" : "Open a save to explore"}</h2>
+      <p className="text-[15px] leading-6 text-fg-2">
         The explorer shows every table and field of an F1 Manager 24 save as the game stored it. The file is read in this browser and is not uploaded.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -54,8 +54,8 @@ export function SavePicker({ x, onClose }: { x: Explorer; onClose?: () => void }
       )}
       {!!x.local?.length && (
         <section className="mt-8">
-          <h3 className="text-xs font-medium text-fg-3">Kept in this browser</h3>
-          <ul className="mt-1 border-t border-line">
+          <h3 className="text-[13px] font-semibold">Kept in this browser</h3>
+          <ul className="mt-1">
             {x.local.map((s) => (
               <li key={s.sha256} className="flex items-center gap-3 border-b border-line py-1.5 text-[13px]">
                 <button type="button" onClick={() => void x.openLocal(s).then(onClose)} className="min-w-0 flex-1 truncate text-left text-accent hover:underline">

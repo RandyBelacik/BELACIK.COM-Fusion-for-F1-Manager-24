@@ -8,8 +8,8 @@ import { buttonClass } from "@/components/ui/misc";
 export function CopyLink({ href }: { href: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <code className="min-w-0 flex-1 truncate rounded border border-line-strong bg-bg-2 px-2.5 py-1.5 font-mono text-xs text-fg-2">{href}</code>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <code className="min-w-0 truncate border-b border-line-strong py-1.5 font-mono text-[15px] text-fg">{href}</code>
       <button
         type="button"
         className={buttonClass("secondary")}

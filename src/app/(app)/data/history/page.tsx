@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/layout/page-header";
+import { Stage } from "@/components/stage/stage";
+import "@/components/stage/stage-analysis.css";
 import { StatTable } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { fmtBytes, fmtDate, fmtDateTime } from "@/lib/format";
@@ -14,7 +15,7 @@ const STATUS = { succeeded: "Imported", failed: "Failed", duplicate: "Nothing ne
 export default function HistoryPage() {
   return (
     <>
-      <PageHeader title="Import history" actions={<ButtonLink href="/data/import" variant="primary">Import a save</ButtonLink>} />
+      <Stage title="Import history" description="Every save that was read here, and what it changed." actions={<ButtonLink href="/data/import" variant="primary">Import a save</ButtonLink>} />
       <Suspense fallback={<PageSkeleton />}>
         <HistoryTable />
       </Suspense>

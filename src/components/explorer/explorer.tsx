@@ -66,10 +66,8 @@ export function Explorer({ imported, outline }: { imported: Record<string, numbe
 
   if (!save || picking) {
     return (
-      <div className="space-y-6">
-        <div className="panel">
-          <SavePicker x={x} onClose={() => setPicking(false)} />
-        </div>
+      <div>
+        <SavePicker x={x} onClose={() => setPicking(false)} />
         <SaveOutline items={outline} />
       </div>
     );
@@ -88,8 +86,8 @@ export function Explorer({ imported, outline }: { imported: Record<string, numbe
   };
   const inspecting = table && (loc.field && table.columns.some((c) => c.name === loc.field) ? "field" : selected ? "record" : null);
   return (
-    <div className="flex h-[calc(100dvh-9.5rem)] min-h-[560px] flex-col overflow-hidden rounded border border-line bg-panel">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-bg-2 px-3 py-2">
+    <div className="bench">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-3 py-2 lg:px-6">
         <button type="button" className="icon-btn" aria-label="List of tables" title="Show or hide the list of tables" aria-expanded={tree ?? undefined} onClick={() => setTree((v) => !(v ?? window.matchMedia("(min-width: 64rem)").matches))}>
           <PanelLeft className="size-4" />
         </button>
@@ -126,7 +124,7 @@ export function Explorer({ imported, outline }: { imported: Record<string, numbe
         </label>
       </div>
       <div className="relative flex min-h-0 flex-1">
-        <div className={clsx("w-72 shrink-0 border-r border-line bg-panel", tree === false ? "hidden" : tree ? "max-lg:absolute max-lg:inset-y-0 max-lg:left-0 max-lg:z-20 max-lg:shadow-[var(--shadow-raised)]" : "max-lg:hidden")}>
+        <div className={clsx("w-72 shrink-0 border-r border-line bg-bg", tree === false ? "hidden" : tree ? "max-lg:absolute max-lg:inset-y-0 max-lg:left-0 max-lg:z-20 max-lg:shadow-[var(--shadow-raised)]" : "max-lg:hidden")}>
           <TableTree tables={tables} registry={registry} selected={loc.table} onSelect={select} />
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -134,7 +132,7 @@ export function Explorer({ imported, outline }: { imported: Record<string, numbe
             <>
               <div className="border-b border-line px-3 pt-2.5">
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                  <h2 className="font-mono text-[15px] font-medium">{table.name}</h2>
+                  <h2 className="font-mono text-lg font-semibold">{table.name}</h2>
                   <StatusMark status={reg?.status ?? "not_investigated"} />
                   <span className="text-xs text-fg-3">
                     {reg ? `${DOMAINS[reg.domain]}, ${SCOPE_LABEL[reg.scope].toLowerCase()}, ${reg.grain}` : "Not described yet"}
@@ -170,7 +168,7 @@ export function Explorer({ imported, outline }: { imported: Record<string, numbe
           )}
         </div>
         {inspecting && table && (
-          <div className="w-80 shrink-0 border-l border-line bg-panel max-xl:absolute max-xl:inset-y-0 max-xl:right-0 max-xl:z-20 max-xl:shadow-[var(--shadow-raised)]">
+          <div className="w-80 shrink-0 border-l border-line bg-bg max-xl:absolute max-xl:inset-y-0 max-xl:right-0 max-xl:z-20 max-xl:shadow-[var(--shadow-raised)]">
             {inspecting === "field" ? (
               <FieldInspector x={x} table={table} labels={labels} field={loc.field!} onClose={() => go({ field: null })} />
             ) : (
@@ -232,9 +230,9 @@ function Start({ x, onSelect }: { x: Explorer; onSelect: (table: string) => void
     return [...m].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
   }, [tables, registry]);
   return (
-    <div className="h-full overflow-auto p-4">
-      <h2 className="text-[15px] font-semibold">What this save holds</h2>
-      <p className="mt-1 max-w-2xl text-[13px] leading-5 text-fg-2">
+    <div className="h-full overflow-auto p-4 lg:px-6">
+      <h2 className="leaf-title !mb-1">What this save holds</h2>
+      <p className="mt-1 max-w-3xl text-[13px] leading-5 text-fg-2">
         {tables.length} tables with {tables.reduce((n, t) => n + t.columns.length, 0).toLocaleString("en-GB")} fields and {tables.reduce((n, t) => n + t.rows, 0).toLocaleString("en-GB")} rows in this state.
         {save && save.states.length > 1 && ` The file contains ${save.states.length} dated states of the career; switch between them above, or compare them under Changes.`}
       </p>
