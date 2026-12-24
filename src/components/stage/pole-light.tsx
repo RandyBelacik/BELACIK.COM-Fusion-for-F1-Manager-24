@@ -45,7 +45,7 @@ function names(p: Pen, d: PoleLightData): Name[] {
   d.cars.forEach((car, i) => {
     const [x, y, k] = at(i, car.gap);
     const size = clamp(20 * k, 11, 46);
-    if (p.at !== i && y - last < Math.max(p.narrow ? 16 : 13, size * 0.85)) return;
+    if (p.at !== i && y - last < Math.max(17, size * 1.02)) return;
     last = y;
     p.c.font = `800 ${size}px ${p.ink.sans}`;
     if ("fontStretch" in p.c) (p.c as unknown as { fontStretch: string }).fontStretch = "expanded";

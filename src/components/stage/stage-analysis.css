@@ -77,6 +77,22 @@
   }
   @media print { .stage.lines { min-height: 0; } }
 }
+/* What stood between first and second in every session: one wire, one light for each. */
+@layer components {
+  .margin-band { display: grid; margin-block: 2rem 3.5rem; gap: 1.5rem 3rem; align-items: end; }
+  .margin-band h2 { font-size: 15px; font-stretch: 112%; font-weight: 700; color: var(--color-fg-2); }
+  .margin-big { margin: 0.25rem 0 0.75rem -0.05em; font-stretch: 125%; font-weight: 850; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; }
+  .margin-big small { font-size: 0.4em; letter-spacing: -0.02em; color: var(--color-fg-2); }
+  .margin-band p { max-width: 24rem; font-size: 14px; line-height: 1.375rem; color: var(--color-fg-2); }
+  .margin-band p.margin-big { max-width: none; font-size: clamp(4rem, 7.5vw, 7.5rem); line-height: 0.95; color: var(--color-fg); }
+  .margin-band p.margin-reads { margin-top: 0.75rem; font-size: 11px; line-height: 0.9375rem; color: var(--color-fg-3); }
+  .margin-band figure { position: relative; isolation: isolate; height: 21rem; min-width: 0; }
+  .margin-art { mask: linear-gradient(transparent, #000 5%, #000 86%, transparent), linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-composite: intersect; }
+  .margin-band .stage-says { top: auto; bottom: 0; right: 0; }
+  @media (width >= 64rem) { .margin-band { grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); } .margin-band figure { margin-right: -1.5rem; } }
+  @media (width < 45rem) { .margin-band { margin-top: 1.25rem; } .margin-band figure { height: 16rem; margin-inline: -1rem; } .margin-art { height: 100%; } }
+  @media print { .margin-band figure { display: none; } }
+}
 /* The analysis: a scope from edge to edge, with its controls in one line of words. */
 @layer components {
   .scope { margin-inline: -1rem; padding: 0.75rem 1rem 0.875rem; border-block: 1px solid var(--color-line); background: color-mix(in oklab, var(--color-bg), #000 45%); }
