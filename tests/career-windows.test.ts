@@ -192,6 +192,8 @@ describe("posters and posts", () => {
     expect(all.foot).toContain("fictional demo data");
     expect(posterText(all)).not.toMatch(/undefined|NaN/);
     expect(posterOf(core, d, 0)).toBeNull();
+    // Poles of some seasons only are a lower limit, on the picture too.
+    for (const i of new Set(main.map((r) => r.driverId))) { const [n, says] = [careerCounts(core, i), posterOf(core, i)!.figures.find(([k]) => k === "Poles")![1]]; expect(says.endsWith("+")).toBe(!!n.part); }
   });
   it("write tables as Markdown in which no name can break a row", () => {
     const text = screenMarkdown(core, screenOf(core, readScreen(core, "standings")!)!);

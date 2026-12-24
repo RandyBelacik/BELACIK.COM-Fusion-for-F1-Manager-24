@@ -100,7 +100,7 @@ export function posterOf(c: Core, node: number, until = Infinity): PosterData | 
     kind, node, title: name(c, node), foot: footOf(c),
     sub: [years.length > 1 ? `${years[0]} to ${years.at(-1)}` : years[0], teams.join(", ")].join(". "),
     centre: { value: fmtCell(value, "points"), label: value === 1 ? one : many },
-    figures: [[kind === "team" ? "Races" : "Starts", n.starts], ["Wins", n.wins], ["Podiums", n.podiums], ["Poles", n.poles], ["Points", n.points], ["Titles", n.titles]].map(([k, v]): [string, string] => [k as string, fmtCell(v as number | null, "points")]),
+    figures: [[kind === "team" ? "Races" : "Starts", n.starts], ["Wins", n.wins], ["Podiums", n.podiums], ["Poles", n.poles], ["Points", n.points], ["Titles", n.titles]].map(([k, v]): [string, string] => [k as string, `${fmtCell(v as number | null, "points")}${k === "Poles" && n.part?.includes("poles") ? "+" : ""}`]),
     slots,
     arcs: seasons.map((s, i) => { const l = slots.flatMap((x, k) => (x.season === s ? [k] : [])); return { label: years[i], from: l[0], to: l.at(-1)!, place: over(s) ? (place.get(s) ?? null) : null, champion: over(s) && place.get(s) === 1 }; }),
     rays: own.map((r) => ({ slot: races.indexOf(r.raceId), q: share(r), place: classified(r) ? r.finishPosition : null, color: c.nodes[r.teamId]?.c ?? null, says: kind === "team" ? `${name(c, r.driverId)}, ${said(c, r)}` : said(c, r) })),
