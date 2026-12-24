@@ -109,7 +109,7 @@
 }
 /* A race as a film: the lap, the order beside the circuit, and the race as a line to move along. */
 @layer components {
-  .stage:has(> .replay-bar) { min-height: max(78svh, 44rem); padding-bottom: 7.75rem; }
+  .stage:has(> .replay-bar) { min-height: clamp(44rem, 78svh, 52rem); padding-bottom: 7.75rem; }
   .stage:has(> .replay-bar) .stage-title { font-size: clamp(2.5rem, 4.6cqi, 4.75rem); max-width: 7em; }
   .stage:has(> .replay-bar) .stage-says { right: 20rem; }
   .stage:has(> .replay-bar) .stage-copy { max-width: 34rem; }
