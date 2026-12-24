@@ -1,4 +1,4 @@
-import { alpha, type Pen } from "./light";
+import { alpha, clamp, mix, type Pen } from "./light";
 
 /** What the pictures of the operations pages share: finding the thing under the pointer, and a dark place for words. */
 export type Spot = [x: number, y: number, item: number];
@@ -23,3 +23,15 @@ export function hush({ c, ink }: Pen, x: number, y: number, w: number, h: number
   c.fillRect(-1, -1, 2, 2);
   c.restore();
 }
+
+/** The age of a design as heat: violet for the first of the season, gold for the newest. */
+const HEAT = [[104, 78, 232], [214, 52, 176], [255, 106, 92], [255, 206, 104]] as const;
+const PRESS = [[82, 60, 178], [168, 32, 110], [186, 66, 30], [150, 106, 0]] as const;
+export function heat(at: number, paper: boolean): string {
+  const steps = paper ? PRESS : HEAT;
+  const t = clamp(at) * (steps.length - 1);
+  const i = Math.min(steps.length - 2, Math.floor(t));
+  return `#${[0, 1, 2].map((k) => Math.round(mix(steps[i][k], steps[i + 1][k], t - i)).toString(16).padStart(2, "0")).join("")}`;
+}
+/** The same for a style sheet, in the look the page has. */
+export const heatOfAge = (at: number) => `light-dark(${heat(at, true)}, ${heat(at, false)})`;

@@ -260,7 +260,7 @@ export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits, 
 function LensLegend({ lens, info }: { lens: string; info?: StatInfo }) {
   const same = "The same drawing for every constructor, to the 2022 to 2025 rules: the save holds no shapes.";
   if (lens === "livery") return <>Press a part to see its values. {same}</>;
-  if (lens === "ranks") return <>Every band of a part is one of its values, by its rank among the constructors: pink and bright is first, blue and dark is last. {same}</>;
+  if (lens === "ranks") return <>Each band is one value of the part, by its rank among the constructors: pink is first, blue is last. The shape of the car is drawn by Fusion, not stored.</>;
   const ranked = lens === "condition" || (info && canRank(info));
   const steps = Array.from({ length: 9 }, (_, i) => (lens === "condition" ? conditionColor(i / 8) : ranked ? rampColor(i / 8) : plainColor(i / 8)));
   return (

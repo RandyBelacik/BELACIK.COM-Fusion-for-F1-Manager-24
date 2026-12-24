@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import Link from "next/link";
+import { Suspense, type CSSProperties } from "react";
 import { CampusLight, type Campus } from "@/components/stage/campus-light";
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
 import { PageSkeleton } from "@/components/ui/misc";
 import { mean } from "@/lib/analytics";
+import { teamColor } from "@/lib/color";
 import { columnName, fmtPercent } from "@/lib/format";
 import { listFacilities, listFacilityHistory } from "@/services/extended";
 import { loadPaddock, StageFigures, StateStage } from "../shared";
@@ -60,6 +62,7 @@ async function Facilities({ searchParams }: { searchParams: PageProps<"/paddock/
           />
         )}
       </StateStage>
+      <Skyline towers={campuses} own={own?.id ?? null} />
       <StatTable
         id="facility-matrix"
         level="primary"
@@ -121,5 +124,38 @@ async function Facilities({ searchParams }: { searchParams: PageProps<"/paddock/
         )}
       </div>
     </>
+  );
+}
+
+/** One tower for each constructor: a block for each building, a storey for each level, the tallest building at the ground. */
+function Skyline({ towers, own }: { towers: Campus[]; own: number | null }) {
+  const most = Math.max(0, ...towers.map((t) => t.total));
+  if (!most) return null;
+  return (
+    <section className="sky" aria-labelledby="sky-title" style={{ "--most": most, "--of": towers.length } as CSSProperties}>
+      <h2 id="sky-title">What every constructor has built</h2>
+      <ol>
+        {towers.map((t) => (
+          <li key={t.id} data-row className={t.id === own ? "is-own" : undefined} style={{ "--tone": teamColor(t.color) } as CSSProperties}>
+            <Link href={`/teams/${t.id}?tab=organisation`}>
+              <span className="sky-sum">
+                {t.total}
+                <span className="sr-only"> levels, </span>
+              </span>
+              <span aria-hidden className="sky-tower">
+                {t.buildings
+                  .filter((b) => b[1] > 0)
+                  .sort((a, b) => b[1] - a[1] || (b[2] ?? 0) - (a[2] ?? 0))
+                  .map(([name, level, condition]) => (
+                    <i key={name} className={condition == null ? "is-unknown" : undefined} title={`${name}: level ${level}, condition ${fmtPercent(condition, 0)}`} style={{ "--n": level, "--lit": condition ?? 0 } as CSSProperties} />
+                  ))}
+              </span>
+              <span className="sky-name">{t.short}</span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+      <p>A block for each building and a storey for each of its levels, the stronger its colour, the better its condition. The figure is the sum of the levels.</p>
+    </section>
   );
 }

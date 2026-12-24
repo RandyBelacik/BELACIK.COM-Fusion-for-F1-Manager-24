@@ -4,21 +4,11 @@ import type { CarArea } from "@/components/car/car-drawing";
 import { carPick, carShot, inScene, NO_PICTURE, type CarItem } from "@/components/car/car-gl";
 import { Light, type Art } from "./canvas";
 import { clamp, eyeOf, halo, mix, out, plain, shine, smooth, turn, word, type Eye, type Pen } from "./light";
-import { hush } from "./ops";
+import { heat, hush } from "./ops";
 
 /** A part, when each of its designs of this season was finished (0 the first day a design was finished, 1 the newest), and how much of the work on each one in progress is done (null: not stored). */
 export type Sheets = { area: CarArea; name: string; done: number[]; open: (number | null)[]; href: string };
 export type DevelopmentLightData = { color: string | null; on: CarArea | null; parts: Sheets[] };
-
-/** The age of a design as heat: violet for the first of the season, gold for the newest. */
-const HEAT = [[104, 78, 232], [214, 52, 176], [255, 106, 92], [255, 206, 104]] as const;
-const PRESS = [[82, 60, 178], [168, 32, 110], [186, 66, 30], [150, 106, 0]] as const;
-function heat(at: number, paper: boolean): string {
-  const steps = paper ? PRESS : HEAT;
-  const t = clamp(at) * (steps.length - 1);
-  const i = Math.min(steps.length - 2, Math.floor(t));
-  return `#${[0, 1, 2].map((k) => Math.round(mix(steps[i][k], steps[i + 1][k], t - i)).toString(16).padStart(2, "0")).join("")}`;
-}
 
 type V = [number, number, number];
 type Tip = { at: V; side: -1 | 0 | 1 };
@@ -37,7 +27,7 @@ const STILL = { move: [0, 0, 0] as V, way: [0, 0, 0] as V, apart: 0, wide: 0, st
 
 const viewOf = (p: Pen): Eye => ({
   yaw: -0.68 + p.look[0] * 0.18 + Math.sin(p.t * 0.13) * 0.05, pitch: 0.24 + p.look[1] * 0.07, far: 7.5,
-  zoom: p.narrow ? p.w * 0.145 : Math.min(p.w * 0.103, p.h * 0.188), x: p.w * (p.narrow ? 0.47 : 0.605), y: p.h * (p.narrow ? 0.6 : 0.5),
+  zoom: p.narrow ? p.w * 0.145 : Math.min(p.w * 0.103, p.h * 0.188), x: p.w * (p.narrow ? 0.47 : 0.59), y: p.h * (p.narrow ? 0.6 : 0.5),
 });
 
 const last = new WeakMap<DevelopmentLightData, { eye: Eye; items: CarItem[] }>();
@@ -60,7 +50,7 @@ function scene(p: Pen, d: DevelopmentLightData): { items: CarItem[]; tips: Map<C
     const side = (k: number) => (w.apart ?? 0) * open + (w.wide ? k * open : 0);
     // The part itself has the colour of its newest design; what was not developed stays dark.
     const worked = id === "cockpit" ? undefined : part?.done.at(-1);
-    items.push({ area: id, color: worked == null ? (ink.paper ? "#8d8290" : "#4a4354") : heat(worked, ink.paper), tinted: true, move: at(0), apart: side(0), gain: smooth(p.grow * 3) * (far ? 0.3 : 1) * (worked == null ? 0.6 : 0.85), glow: hot && id !== "cockpit" ? (d.on === id ? 0.85 : 0.6) : 0 });
+    items.push({ area: id, color: worked == null ? (ink.paper ? "#8d8290" : "#4a4354") : heat(worked, ink.paper), tinted: true, move: at(0), apart: side(0), gain: smooth(p.grow * 3) * (far ? 0.3 : 1) * (ink.paper ? 1.1 : worked == null ? 0.6 : 0.85), glow: hot && id !== "cockpit" ? (d.on === id ? 0.85 : 0.6) : 0 });
     if (!part) continue;
     const all = part.done.length + part.open.length;
     const step = Math.min(0.24, 0.8 / Math.max(1, all)) * w.step;
@@ -70,7 +60,7 @@ function scene(p: Pen, d: DevelopmentLightData): { items: CarItem[]; tips: Map<C
       const share = i < part.done.length ? 1 : part.open[i - part.done.length];
       // Work in progress without a stored share has no length to draw.
       if (share == null || come <= 0) continue;
-      items.push({ area: id, color: i < part.done.length ? heat(part.done[i], ink.paper) : ink.paper ? ink.fg : "#ffffff", tinted: true, move: at(k), apart: side(k), shell: true, upto: share, gain: w.gain * Math.min(1, 4 / all) ** 0.7 * come * mix(1, 0.6, i / Math.max(1, all - 1)) * (far ? 0.25 : hot ? 1.5 : 1) });
+      items.push({ area: id, color: i < part.done.length ? heat(part.done[i], ink.paper) : ink.paper ? ink.fg : "#ffffff", tinted: true, move: at(k), apart: side(k), shell: true, upto: share, gain: w.gain * (ink.paper ? 1.7 : 1) * Math.min(1, 4 / all) ** 0.7 * come * mix(1, 0.6, i / Math.max(1, all - 1)) * (far ? 0.25 : hot ? 1.5 : 1) });
     }
     if (!w.tag) continue;
     // Beside the middle of its stack, or behind the last sheet where the sheets go to the front or the back.

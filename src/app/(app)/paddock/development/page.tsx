@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import Link from "next/link";
+import { Suspense, type CSSProperties } from "react";
 import { GAME_PARTS } from "@/components/car/car-drawing";
 import { PART_ORDER } from "@/components/extended/labels";
 import { DevelopmentLight, type Sheets } from "@/components/stage/development-light";
+import { heatOfAge } from "@/components/stage/ops";
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
 import { StripRows } from "@/components/charts/rows";
 import { ButtonLink, PageSkeleton } from "@/components/ui/misc";
@@ -11,7 +13,7 @@ import { Panel } from "@/components/ui/panel";
 import { pickTab, Tabs } from "@/components/ui/tabs";
 import { PART_INFO } from "@/lib/car-knowledge";
 import { heatOf, teamColor } from "@/lib/color";
-import { humanize } from "@/lib/format";
+import { fmtDate, fmtPercent, humanize } from "@/lib/format";
 import { listTeamsOfSource } from "@/services/data";
 import { listDesigns, listExpertise } from "@/services/extended";
 import { loadPaddock, StageFigures, StateStage } from "../shared";
@@ -73,14 +75,14 @@ async function Development({ searchParams }: { searchParams: PageProps<"/paddock
         tall
         color={shown?.color}
         art={work.length > 0 && <DevelopmentLight data={{ color: shown.color, on: GAME_PARTS.find((p) => p === tab) ?? null, parts: sheets }} label={`The car of ${shown.name} taken apart, with a sheet of light for every design of the season: ${sheets.filter((x) => x.done.length + x.open.length > 0).map((x) => `${x.name}, ${x.done.length} finished${x.open.length ? ` and ${x.open.length} in progress` : ""}`).join("; ")}.`} />}
-        reads={work.length > 0 && "One sheet of light for each design of the season, from violet, the first, to gold, the newest; each part has the colour of its newest one. White is in progress, drawn as far as the work is done."}
+        reads={work.length > 0 && "A sheet for each design, from violet, the first of the season, to gold, the newest, which also colours the part. Work in progress has no colour and ends where it stands."}
       >
         {shown && <div className="ops-lit"><StageFigures items={[{ label: `Designs finished by ${shown.name}`, value: String(finished) }, { label: "In progress", value: String(work.length - finished) }]} /></div>}
       </StateStage>
       <Tabs items={tabs} current={tab} label="Car development" href={href} />
       <div className="mt-4 space-y-6">
+        {tab === "programme" && shown && days.length > 0 && <Weave name={shown.name} work={work} age={when} until={snapshot.asOfDate} href={href} />}
         {tab === "programme" && <Completions designs={designs} teams={teams} />}
-        {tab === "programme" && shown && work.length > 0 && <OwnDesigns designs={work} name={shown.name} href={href} />}
         {tab === "programme" ? (
           <StatTable
             id="development"
@@ -123,8 +125,65 @@ async function Development({ searchParams }: { searchParams: PageProps<"/paddock
         ) : (
           <PartTable part={tab} designs={designs.filter((d) => d.partType === tab)} teams={teams} />
         )}
+        {tab === "programme" && shown && work.length > 0 && <OwnDesigns designs={work} name={shown.name} href={href} />}
       </div>
     </>
+  );
+}
+
+/** The season of one constructor: a band for each part, which changes its colour on the day its next design was finished. */
+function Weave({ name, work, age, until, href }: { name: string; work: Design[]; /** When in the season a design was finished, 0 the first and 1 the newest. */ age: (iso: string) => number; until: string | null; href: (part: string) => string }) {
+  const done = work.filter((d) => d.completedDate).sort((a, b) => a.completedDate!.localeCompare(b.completedDate!));
+  const first = done[0].completedDate!;
+  const last = done[done.length - 1].completedDate!;
+  const from = Date.parse(`${first.slice(0, 7)}-01T00:00:00Z`);
+  const to = Math.max(Date.parse(until && until > last ? until : last), from + 86_400_000);
+  const at = (iso: string) => (Date.parse(iso) - from) / (to - from);
+  const months: { at: number; label: string }[] = [];
+  for (const m = new Date(from); m.getTime() < to; m.setUTCMonth(m.getUTCMonth() + 1)) months.push({ at: (m.getTime() - from) / (to - from), label: m.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }) });
+  const rows = GAME_PARTS.map((part) => ({ part, done: done.filter((d) => d.partType === part), open: work.filter((d) => d.partType === part && !d.completedDate) }))
+    .filter((r) => r.done.length + r.open.length > 0)
+    .sort((a, b) => b.done.length - a.done.length || b.open.length - a.open.length);
+  // A month that begins at the very end has no room for its name.
+  const named = months.filter((m) => m.at < 0.95);
+  return (
+    <section className="weave" aria-labelledby="weave-title">
+      <h2 id="weave-title">The season of {name}, part by part</h2>
+      <ol>
+        {rows.map((r) => (
+          <li key={r.part} data-row>
+            <Link href={href(r.part)}>
+              <span className="weave-part">{PART_INFO[r.part].short}</span>
+              <span className="weave-band">
+                {r.done.map((d, i) => {
+                  const [start, end] = [at(d.completedDate!), i + 1 < r.done.length ? at(r.done[i + 1].completedDate!) : 1];
+                  // The words of a short band stand before it when what is there is long enough for two.
+                  const before = end - start < 0.075 && start - (i ? at(r.done[i - 1].completedDate!) : 0) > 0.17;
+                  return (
+                    <span key={d.id} className={before ? "is-before" : undefined} title={`Design ${d.designNumber}, finished ${fmtDate(d.completedDate)}`} style={{ "--from": start, "--to": end, "--heat": heatOfAge(age(d.completedDate!)) } as CSSProperties}>
+                      <span className="weave-says">
+                        <b>No. {d.designNumber}</b> {fmtDate(d.completedDate).replace(/ \d{4}$/, "")}
+                      </span>
+                    </span>
+                  );
+                })}
+              </span>
+              <span className="weave-sum">
+                {r.done.length}
+                <span className="sr-only"> finished</span>
+                {r.open.length > 0 && <small>{r.open.length} open{r.open[0].progress != null && `, ${fmtPercent(r.open[0].progress, 0)}`}</small>}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+      <div aria-hidden className="weave-axis">
+        {named.map((m) => (
+          <span key={m.label} style={{ "--from": m.at } as CSSProperties}>{m.label}</span>
+        ))}
+      </div>
+      <p>A band begins on the day a design was finished and runs until the next one, in the colours of the picture above. The figure counts the finished designs; an open one says how much of its work is done.</p>
+    </section>
   );
 }
 
