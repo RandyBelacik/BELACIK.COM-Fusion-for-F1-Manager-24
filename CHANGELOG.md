@@ -4,6 +4,58 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Light on every page, and a Core to share (Build 0.1.380)
+
+Added
+- **Stages**: every page opens with a picture from edge to edge, painted from its own data, with a sentence that says how it is read; as ink on paper in the light look, as its last frame under reduced motion.
+- Overview: a corridor with a gate for every race in the colour of its winner, and the line of the own team through them.
+- Seasons: the years written along a wall of light, a blade for each round.
+- A season: the championship as a crown, gold from the round that decided it.
+- Calendar: every circuit standing on one wire, the next round in front.
+- A race: where every car was on the circuit as the winner took the flag, from the stored times; the new figure is defined and tested.
+- Drivers: a wall of spectra, a line for every finish.
+- A driver: a wheel with a ray for every race and the seasons round its rim.
+- Constructors: a thread for every race, as long as the points after it.
+- A constructor: two strands, one for each car, through all of its races.
+- Two drivers or constructors: a front of light that every race pushes to one side, their score between them.
+- Compare seasons and saves: two dark suns made of every weekend, joined where the calendars meet.
+- Patterns: the Elo ratings as strands of light.
+- Qualifying: pole as a wire of light, every driver as far off it as the median gap.
+- Reliability: a hall of threads, one for each start, cut and glowing where a car stopped.
+- Before the career: every real season as a layer of light, 1950 far away.
+- Season log: the weekends as a film on a coil.
+- Career states: two dated plates on which only what changed is lit.
+- Contracts and market: a lamp for every contract, as low as the attributes are high.
+- Finances: the ledger as lights over dark water.
+- Facilities: every headquarters from the air at night.
+- Pit crews: every usual stop, run in real time.
+- Car development: the car apart, with a sheet of light for every design.
+- **A solid car** in WebGL on *Car engineering*: body, cutaway and exploded view that can be turned, and parts that are chosen on it.
+- Import: a reactor of seven rings that light with the steps of the import; a save can be dropped on the picture.
+- Field coverage: every field of the save on a floor of light.
+- **Share my Core**: the live Core as a picture in four formats with up to four figures of the career; turned by hand, any shape, everything lit or only one driver or constructor.
+- Send, save or copy the picture, and a **link that carries the card itself**. Nothing is uploaded.
+- **Beside each other**: a page where a card somebody sent stands beside your own career, after the same number of races or over whole careers.
+- **Duels in the Core**: two rivals run through the same races as two lights, with the camera, the gap and the score of every round. `duel Hamilton Leclerc` starts one, and every title fight and comparison has it.
+
+Changed
+- The guided show is told as a film: moves of the camera, large words, figures that are counted, and the title fight run race by race.
+- The landing page is a film on the Core of the demo career, moved by scrolling: a city that grows, a title fight, the globe, questions with their answers.
+- The car of the landing page comes apart while it is scrolled through.
+- The Core runs from edge to edge without boxes; windows are dark glass, the search is large.
+- Panels stand without boxes: hairlines, larger titles, white figures.
+- The bar on top is set in words without boxes.
+- The menu of a phone is set in large words over the page.
+- An empty workspace shows the Core unlit on every page, with one way to begin.
+- Tables of drivers, contracts and accounts have larger lines, heat in one neutral tone.
+- Settings, data pages and the printed report have large names and open sections.
+
+Fixed
+- The globe stayed away under reduced motion until something moved.
+
+Removed
+- Rings and drawings of the pages before, which the stages replace.
+
 ## The entire save first, records true to a whole life, and new light (Build 0.1.338)
 
 Added
