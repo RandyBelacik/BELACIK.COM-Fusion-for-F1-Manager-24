@@ -24,8 +24,12 @@ export type Art<T> = {
 
 /** How long a picture goes on moving after the last sign of the person at the page. */
 const AWAKE = 20_000;
-/** More pixels than this are not worth their time. */
-const MOST = 2_600_000;
+/** More pixels than this are not worth their time, and a device that is slow gets fewer. */
+const MOST = 2_200_000;
+const LEAST = 500_000;
+/** Milliseconds a moving frame may take before the picture is painted smaller. One value for the visit, so that the next page begins with what suits the device. */
+const SLOW = 11;
+let room = MOST;
 
 /** The colours of the look the page has now. */
 export const inkNow = (el: Element): Ink => {
@@ -72,10 +76,11 @@ function mark(path: string | null): () => void {
 }
 
 /** The picture of a stage. `says` names what is pointed at and `href` opens it; both are also in the page below. */
-export function Light<T>({ data, art, label, says, href, className = "stage-art" }: { data: T; art: Art<T>; /** What the picture shows, for those who do not see it. */ label: string; says?: (i: number) => string; href?: (i: number) => string | null; className?: string }) {
+export function Light<T>({ data, art, label, says, href, pick, chosen = -1, className = "stage-art" }: { data: T; /** Pressing a thing chooses it on the page instead of opening another. */ pick?: (i: number) => void; /** The thing chosen, lit while nothing is pointed at. */ chosen?: number; art: Art<T>; /** What the picture shows, for those who do not see it. */ label: string; says?: (i: number) => string; href?: (i: number) => string | null; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [at, setAt] = useState(-1);
-  const now = useRef({ data, at });
+  const lit = at >= 0 ? at : chosen;
+  const now = useRef({ data, at: lit });
   const again = useRef<() => void>(() => {});
   const router = useRouter();
   // The picture and the page are one instrument: a row pointed at lights its thing, a thing pointed at marks its rows.
@@ -100,7 +105,7 @@ export function Light<T>({ data, art, label, says, href, className = "stage-art"
     document.addEventListener("focusin", over);
     return () => { document.removeEventListener("pointerover", over); document.removeEventListener("focusin", over); };
   }, [art, data]);
-  useEffect(() => { now.current = { data, at }; again.current(); }, [data, at]);
+  useEffect(() => { now.current = { data, at: lit }; again.current(); }, [data, lit]);
   useEffect(() => {
     const el = canvas.current!;
     const c = el.getContext("2d", { alpha: false });
@@ -134,6 +139,15 @@ export function Light<T>({ data, art, label, says, href, className = "stage-art"
       art.words?.(pen, now.current.data);
       c.restore();
     };
+    /** What a frame costs, smoothed. A resting picture is painted once more at full size. */
+    let cost = 0;
+    let sharp = false;
+    const fit = (most: number) => {
+      const k = Math.min(devicePixelRatio || 1, 2, Math.sqrt(most / Math.max(1, w * h)));
+      const [cw, ch] = [Math.round(w * k), Math.round(h * k)];
+      if (el.width !== cw || el.height !== ch) [el.width, el.height] = [cw, ch];
+    };
+    let resting: ReturnType<typeof setTimeout> | undefined;
     const step = (t: number) => {
       raf = 0;
       if (gone || !seen || document.hidden) return;
@@ -141,21 +155,30 @@ export function Light<T>({ data, art, label, says, href, className = "stage-art"
       const growing = t - began < takes && !still();
       const drifting = Math.hypot(look[0] - eye[0], look[1] - eye[1]) > 0.002;
       // While it comes out every frame counts; afterwards half of them are enough.
-      if (growing || t - last > 30) {
+      const goes = !still() && (growing || drifting || (!!art.alive && t - heard < AWAKE));
+      // The page comes first: a picture never takes more than a third of the time.
+      if (t - last > Math.max(growing ? 0 : 30, cost * 3)) {
+        if (goes && sharp) { sharp = false; fit(room); }
         const dt = Math.min(0.1, (t - last) / 1000);
         eye = [eye[0] + (look[0] - eye[0]) * Math.min(1, dt * 5), eye[1] + (look[1] - eye[1]) * Math.min(1, dt * 5)];
         last = t;
+        const from = performance.now();
         draw(t);
+        cost += (performance.now() - from - cost) * 0.25;
+        if (goes && cost > SLOW && room > LEAST) { room = Math.max(LEAST, room * 0.65); cost *= 0.65; fit(room); draw(t); }
       }
-      if (!still() && (growing || drifting || (art.alive && t - heard < AWAKE))) raf = requestAnimationFrame(step);
+      if (goes) raf = requestAnimationFrame(step);
+      else if (room < MOST && !sharp) {
+        clearTimeout(resting);
+        resting = setTimeout(() => { if (gone || raf || !seen) return; sharp = true; fit(MOST); draw(performance.now()); }, 240);
+      }
     };
     const wake = () => { raf ||= requestAnimationFrame(step); };
     again.current = () => { last = 0; wake(); };
     const size = new ResizeObserver(([e]) => {
       [w, h] = [e.contentRect.width, e.contentRect.height];
-      const k = Math.min(devicePixelRatio || 1, 2, Math.sqrt(MOST / Math.max(1, w * h)));
-      const [cw, ch] = [Math.round(w * k), Math.round(h * k)];
-      if (el.width !== cw || el.height !== ch) [el.width, el.height] = [cw, ch];
+      sharp = false;
+      fit(room);
       again.current();
     });
     const near = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) again.current(); });
@@ -185,6 +208,7 @@ export function Light<T>({ data, art, label, says, href, className = "stage-art"
     quiet.addEventListener("change", back);
     return () => {
       gone = true;
+      clearTimeout(resting);
       cancelAnimationFrame(raf);
       size.disconnect();
       near.disconnect();
@@ -204,9 +228,9 @@ export function Light<T>({ data, art, label, says, href, className = "stage-art"
   return (
     <>
       <canvas
-        ref={canvas} className={className} role="img" aria-label={label} style={to ? { cursor: "pointer" } : undefined}
+        ref={canvas} className={className} role="img" aria-label={label} style={to || (pick && at >= 0) ? { cursor: "pointer" } : undefined}
         onPointerMove={(e) => { const i = over(e); if (!own) setOwn(true); if (i !== at) setAt(i); }} onPointerLeave={() => setAt(-1)}
-        onClick={(e) => { const i = over(e); const go = i >= 0 ? href?.(i) : null; if (go) router.push(go); }}
+        onClick={(e) => { const i = over(e); if (pick) { if (i >= 0) pick(i); return; } const go = i >= 0 ? href?.(i) : null; if (go) router.push(go); }}
       />
       {says && at >= 0 && <p aria-hidden className="stage-says">{says(at)}</p>}
     </>

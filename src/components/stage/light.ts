@@ -101,25 +101,28 @@ export function outline(path: string): { p: [number, number][]; at: (share: numb
 }
 
 const sheets = new WeakMap<HTMLCanvasElement, HTMLCanvasElement[]>();
-/** Bright places shine over their surroundings: the picture made small in steps and laid back over itself, wide and soft. */
+/**
+ * Bright places shine over their surroundings: the picture made small in steps and laid back over itself, wide and soft. Copying a whole
+ * canvas is the dearest thing a stage does, so the first copy is a quarter as wide and as high, and everything after it works on that.
+ */
 export function bloom(el: HTMLCanvasElement, c: CanvasRenderingContext2D, power: number) {
   if (power <= 0) return;
   let steps = sheets.get(el);
-  if (!steps) sheets.set(el, (steps = [2, 4, 8, 16, 32].map(() => document.createElement("canvas"))));
+  if (!steps) sheets.set(el, (steps = [4, 8, 16, 32].map(() => document.createElement("canvas"))));
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
   let from: HTMLCanvasElement = el;
   steps.forEach((s, i) => {
-    const [w, h] = [Math.max(1, el.width >> (i + 1)), Math.max(1, el.height >> (i + 1))];
+    const [w, h] = [Math.max(1, el.width >> (i + 2)), Math.max(1, el.height >> (i + 2))];
     if (s.width !== w || s.height !== h) [s.width, s.height] = [w, h];
     const x = s.getContext("2d", { alpha: false })!;
     x.globalCompositeOperation = "copy";
-    x.imageSmoothingQuality = "medium";
+    x.imageSmoothingQuality = i ? "low" : "medium";
     x.drawImage(from, 0, 0, w, h);
     from = s;
   });
   // Back up through every size, so that no edge of the small picture can be seen.
-  for (let i = steps.length - 1; i > 1; i--) {
+  for (let i = steps.length - 1; i > 0; i--) {
     const x = steps[i - 1].getContext("2d")!;
     x.globalCompositeOperation = "lighter";
     x.globalAlpha = 0.85;
@@ -127,9 +130,9 @@ export function bloom(el: HTMLCanvasElement, c: CanvasRenderingContext2D, power:
     x.globalAlpha = 1;
   }
   c.globalCompositeOperation = "lighter";
-  c.imageSmoothingQuality = "high";
+  c.imageSmoothingQuality = "low";
   c.globalAlpha = power;
-  c.drawImage(steps[1], 0, 0, el.width, el.height);
+  c.drawImage(steps[0], 0, 0, el.width, el.height);
   c.restore();
 }
 

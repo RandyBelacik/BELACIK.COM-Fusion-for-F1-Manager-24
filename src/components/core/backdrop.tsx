@@ -9,6 +9,9 @@ import { listen } from "./seek";
 /** What shines: things, records, and the other side of a comparison in its own colour. */
 export type Glow = { key: string; nodes: readonly number[]; refs: readonly RecordRef[]; second?: readonly number[] };
 
+/** Waits until the browser has nothing better to do: the page is in use while this picture is still being made. */
+const idle = () => new Promise<void>((r) => ("requestIdleCallback" in window ? requestIdleCallback(() => r(), { timeout: 1500 }) : setTimeout(r, 60)));
+
 /** How long the picture turns after the last sign of the person at the page. Then it rests, and costs nothing. */
 const AWAKE = 25_000;
 
@@ -28,9 +31,12 @@ export function Backdrop({ core, glow }: { core: Core; glow: Glow | null }) {
     let off = () => {};
     (async () => {
       const [{ layoutOf }, { createRenderer }, { paint, tint }] = await Promise.all([import("./load"), import("./gl"), import("./marks")]);
+      await idle();
+      if (gone) return;
+      const layout = layoutOf(core);
+      await idle();
       const c = canvas.current;
       if (gone || !c) return;
-      const layout = layoutOf(core);
       const isLight = () => document.documentElement.dataset.look === "light";
       const theme = () => { const hex = getComputedStyle(c).getPropertyValue("--color-bg").trim(); return { light: isLight(), bg: (/^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) : [0, 0, 0]) as [number, number, number] }; };
       const r = createRenderer(c, layout, "reactor", theme(), { frame: () => {} });
