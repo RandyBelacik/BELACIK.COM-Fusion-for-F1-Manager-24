@@ -101,7 +101,7 @@ async function PitStops({ searchParams }: { searchParams: PageProps<"/paddock/pi
   const beyond = clean.filter((s) => s.durationMs > max).length;
   const step = max - min > 1200 ? 500 : max - min > 500 ? 200 : 100;
   const marks = Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, i) => ({ at: min + i * step, label: ((min + i * step) / 1000).toFixed(1) }));
-  const fastest = [...stops].sort((a, b) => a.durationMs - b.durationMs).slice(0, 10);
+  const fastest = stops.filter((s) => s.durationMs > 0).sort((a, b) => a.durationMs - b.durationMs).slice(0, 10);
   const parts = await listStagesOf(fastest.map((s) => s.id));
   const quick = fastest.map((s): QuickStop => ({
     id: s.id,

@@ -1,6 +1,6 @@
 import { BarRows, FactGrid } from "@/components/charts/rows";
+import { MoneyFlow } from "@/components/stage/flow-light";
 import { Headline } from "@/components/stage/headline";
-import { Pushes } from "@/components/stage/versus";
 import { StatTable } from "@/components/tables/stat-table";
 import { Panel } from "@/components/ui/panel";
 import { balanceSteps, financeByCategory, SPENDING_GROUPS, unbooked, type BalancePoint } from "@/lib/analytics";
@@ -40,7 +40,11 @@ export function TeamMoney({ budgets, balances, txns, isPlayer, color, richest }:
         scale={richest?.name ? `Highest: ${richest.name}, ${fmtMoney(richest.balance)}` : null}
       />
     )}
-    {income > 0 && expense > 0 && <div className="money-flow"><Pushes a={{ color }} b={{ color: "#ff5a36" }} rows={[{ label: "Received and paid", a: income, b: expense, text: fmtMoney, note: from ? `since ${fmtDate(from)}` : undefined }]} /></div>}
+    <MoneyFlow
+      into={cats.map((c) => ({ name: humanize(c.category), amount: c.income }))}
+      out={cats.map((c) => ({ name: humanize(c.category), amount: c.expense }))}
+      who={from && to ? `Stored transactions, ${fmtDate(from)} to ${fmtDate(to)}.` : "Stored transactions."}
+    />
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] xl:grid-rows-[auto_1fr]">
         <Panel chart="spending"
           level="primary"
@@ -124,6 +128,7 @@ export function LedgerTable({ id, cats, from, to, title = "Ledger" }: { id: stri
       title={title}
       subtitle={from && to ? `${fmtDate(from)} to ${fmtDate(to)}` : undefined}
       noun={["category", "categories"]}
+      sort={{ key: "net", dir: "desc" }}
       source="Stored transactions; the game clears its ledger every 1 January. Cost-cap credits for engines are left out, because they never reach the account."
       columns={[
         { key: "category", label: "Category" },

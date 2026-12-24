@@ -69,7 +69,7 @@ function advance(p: Pen, d: CarLightData): Scene {
     const stat = p.at >= 0 ? undefined : d.near?.stat;
     // What is pointed at stands at full power and the rest steps back; without it, what is chosen does.
     const mine = at || stat ? (!at || at === area) && (!stat || !!tag?.bands?.some((b) => b.stat === stat)) : !d.on || d.on === area;
-    const lit = mine ? (has ? 1 : 0.42) : 0.26;
+    const lit = mine ? (has ? 1 : 0.42) : d.tinted ? 0.26 : 0.5;
     const hot = !d.tinted && (d.on === area || at === area) ? (d.on === area ? 1 : 0.4) : 0;
     const bands = d.tinted === "ranks" && tag?.bands ? tag.bands.map((b, i) => {
       const old = was?.bands.length === tag.bands!.length ? was.bands[i] : undefined;
