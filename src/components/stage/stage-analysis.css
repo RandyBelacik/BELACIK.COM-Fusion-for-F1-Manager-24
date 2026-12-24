@@ -90,3 +90,68 @@
   .log-notes li > span { min-width: 0; white-space: pre-line; color: var(--color-fg-2); }
   @media (width >= 48rem) { .log-notes li { grid-template-columns: 16rem minmax(0, 1fr); } }
 }
+/* The data pages, the settings and the import: sections with a large name and nothing around them */
+@layer components {
+  .leaf { margin-top: 3.5rem; }
+  .leaf-title { margin-bottom: 0.875rem; font-size: 1.5rem; font-stretch: 118%; font-weight: 800; line-height: 2rem; letter-spacing: -0.015em; color: var(--color-fg); }
+  .leaf-title > small { margin-left: 0.75rem; font-size: 13px; font-stretch: 100%; font-weight: 500; letter-spacing: 0; color: var(--color-fg-3); }
+  .leaf-facts { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); }
+  .leaf-facts dt { margin-bottom: 0.25rem; font-size: 14px; font-weight: 700; color: var(--color-fg); }
+  .leaf-facts dd { font-size: 13px; line-height: 1.375rem; color: var(--color-fg-2); }
+  .leaf-steps { display: grid; gap: 1.5rem 2.5rem; margin-top: 1.75rem; }
+  .leaf-steps > li { display: flex; gap: 1rem; font-size: 13px; line-height: 1.375rem; color: var(--color-fg-2); }
+  .leaf-steps > li > b { width: 2.25rem; flex: none; font-size: 3.5rem; font-stretch: 125%; font-weight: 850; line-height: 2.75rem; letter-spacing: -0.04em; color: var(--color-fg); }
+  .leaf-steps > li:first-child > b { width: 1.75rem; }
+  .leaf-steps strong { display: block; font-size: 14px; font-weight: 700; color: var(--color-fg); }
+  @media (width >= 64rem) { .leaf-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+  /* One of several ways, and an on and off */
+  .pick { position: relative; display: flex; gap: 0.875rem; border-top: 1px solid var(--color-line-strong); padding: 1rem 0; cursor: pointer; }
+  .pick > input { margin-top: 0.25rem; }
+  .pick b { display: block; font-size: 17px; font-stretch: 112%; font-weight: 750; line-height: 1.5rem; color: var(--color-fg-2); }
+  .pick b + span { display: block; margin-top: 0.125rem; font-size: 13px; line-height: 1.25rem; color: var(--color-fg-2); }
+  .pick:hover b, .pick:has(:checked) b { color: var(--color-fg); }
+  .pick:has(:checked) { box-shadow: inset 0 2px var(--color-accent); }
+  .pick:has(:disabled) { opacity: 0.55; cursor: default; }
+  .flip { position: relative; width: 2.75rem; height: 1.5rem; flex: none; appearance: none; border: 1px solid var(--color-fg-3); background: transparent; cursor: pointer; transition: background 0.16s, border-color 0.16s; }
+  .flip::before { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 1rem; background: var(--color-fg-2); transition: translate 0.18s var(--ease-move), background 0.16s; }
+  .flip:checked { border-color: var(--color-accent); background: color-mix(in oklab, var(--color-accent) 30%, transparent); }
+  .flip:checked::before { translate: 1.25rem 0; background: var(--color-fg); }
+  .flip:disabled { opacity: 0.5; cursor: default; }
+  .note { border-left: 3px solid var(--color-line-strong); padding: 0.25rem 0 0.25rem 1rem; font-size: 13px; }
+  .note.is-bad { border-color: var(--color-neg); }
+
+  /* The import: the whole picture takes a file */
+  .fire.is-open { cursor: pointer; }
+  .fire.is-over .stage { box-shadow: inset 0 -2px var(--color-accent); }
+  .fire label { cursor: pointer; pointer-events: auto; }
+  .fire:has(#file:focus-visible) label[for="file"] { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  .fire label[aria-disabled] { opacity: 0.5; cursor: default; }
+  .fire-file { margin-top: 1rem; }
+  .fire-file > b { display: block; overflow-wrap: anywhere; font-size: 1.25rem; font-weight: 700; line-height: 1.625rem; }
+  .fire-file > span { display: block; font-size: 12px; line-height: 1.25rem; color: var(--color-fg-2); }
+  .fire .stage-actions { min-height: 2.25rem; }
+  .fire-says { position: absolute; left: 1.5rem; top: 4rem; display: grid; max-width: 17rem; font-size: 12px; line-height: 1.125rem; color: var(--color-fg-2); }
+  .fire-says > b { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 13px; color: var(--color-fg); }
+  .fire-says.is-live { left: auto; right: 1.5rem; width: 15.5rem; max-height: calc(100% - 5rem); overflow-y: auto; scrollbar-width: thin; }
+  .fire-end { position: absolute; right: 19rem; bottom: 1.75rem; display: grid; justify-items: end; gap: 0.25rem; font-size: 12px; color: var(--color-fg-2); }
+  .fire-end .core-figure { color: var(--color-fg); }
+  .fire .stage:has(.is-live) { min-height: clamp(34rem, 84svh, 54rem); }
+  .fire-steps { display: grid; gap: 0 1.25rem; font-size: 13px; line-height: 1.125rem; }
+  .fire-steps > li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) auto auto; align-items: start; gap: 0.25rem 0.625rem; padding-block: 0.625rem; color: var(--color-fg-3); border-top: 2px solid var(--color-line); transition: border-color 0.3s, color 0.3s; }
+  .fire-steps > li[data-status="done"] { border-color: var(--color-accent); color: var(--color-fg); }
+  .fire-steps > li[data-status="running"] { border-color: var(--color-fg); color: var(--color-fg); }
+  .fire-steps > li[data-status="failed"] { border-color: var(--color-neg); }
+  .fire-mark { display: grid; height: 1.125rem; place-items: center; }
+  @media (width >= 64rem) {
+    .fire-steps { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .fire-steps > li { grid-template-columns: 1.25rem minmax(0, 1fr); align-content: start; }
+    .fire-steps > li > .num { grid-column: 2; }
+  }
+  @media (width < 45rem) {
+    .fire-says { position: static; order: 1; max-width: none; min-height: 3.5rem; margin-top: 1rem; }
+    .fire .stage:has(.is-live) { min-height: 0; }
+    .fire-says.is-live { width: auto; max-height: none; margin-top: 1.5rem; }
+    .fire-end { position: static; order: 1; justify-items: start; margin-top: 1rem; }
+  }
+}

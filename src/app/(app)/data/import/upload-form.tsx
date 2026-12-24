@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/stage/stage-analysis.css";
 import clsx from "clsx";
 import { FileUp, RotateCcw, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
@@ -7,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef, useState } from "react";
 import type { ImportMode, StoredCareer } from "@/ingestion/career";
 import { ImportReportView } from "@/components/data/import-report";
+import { Stage } from "@/components/stage/stage";
 import { StatusBadge } from "@/components/ui/badge";
 import { ButtonLink, buttonClass } from "@/components/ui/misc";
 import { gzipJson, ImportCancelled, parseSaveInBrowser, SaveParseError } from "@/ingestion/browser/parse-save";
@@ -161,14 +163,15 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
   }
 
   const failedStage = run?.end === "failed" ? STAGES.find((s) => s.id === run.stage) : null;
+  const over = run?.end === "failed" || run?.end === "cancelled";
+  const label = files.length ? "Choose another" : "Choose a save";
   return (
-    <div className="space-y-5">
+    <div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void start();
         }}
-        className="space-y-4"
       >
         <div
           onDragOver={(e) => {
@@ -181,34 +184,42 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
             setDragging(false);
             if (enabled) choose(e.dataTransfer.files);
           }}
-          className={clsx("drop-bay relative border transition-colors duration-150 focus-within:border-accent", dragging ? "border-plate bg-accent-dim" : "border-line-strong bg-bg-2", !busy && !run && "hover:border-fg-3")}
+          onClick={(e) => { if (!busy && enabled && !(e.target as Element).closest("a, button, label, input, .fire-says")) input.current?.click(); }}
+          className={clsx("fire", dragging && "is-over", !busy && enabled && "is-open", run && "is-run")}
         >
-          <ImportCore run={run} reading={reading} graph={graph} ready={dragging || files.length > 0} stored={outcome?.status === "succeeded"} />
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-panel px-4 py-3">
-            <div className="min-w-0 flex-1 basis-60">
-              <label htmlFor="file" className={clsx("block truncate text-[15px] font-semibold", !busy && enabled && "cursor-pointer after:absolute after:inset-0 hover:underline")}>
-                {dragging ? "Drop to select" : files.length > 1 && !run ? `${files.length} saves chosen` : (file?.name ?? "Choose a save or drop it here")}
-              </label>
-              <span className={clsx("num mt-0.5 block text-xs", tooLarge ? "text-neg" : "text-fg-3")}>
+          <Stage
+            title="Import a save"
+            tall
+            kicker={files.length > 1 && run ? `Save ${at + 1} of ${files.length}` : "F1 Manager 24"}
+            art={<ImportCore run={run} reading={reading} graph={graph} ready={dragging || files.length > 0} stored={outcome?.status === "succeeded"} />}
+            reads={graph ? undefined : "Every ring is one step of the import. It lights when that step has really run. The light in the middle waits for a save."}
+            actions={
+              <>
+                {busy ? (
+                  // Keys keep the two buttons apart: a reused element would turn into the submit button within its own click.
+                  <button key="cancel" type="button" className={buttonClass("secondary")} disabled={run.stage === "storing"} onClick={() => abort.current?.abort()}>
+                    <X className="size-4" /> Cancel
+                  </button>
+                ) : files.length > 0 && (
+                  <button key="start" type="submit" disabled={!enabled || tooLarge} className={buttonClass(run?.end === "finished" ? "secondary" : "primary")}>
+                    {over ? <RotateCcw className="size-4" /> : <FileUp className="size-4" />}
+                    {over ? "Try again" : files.length > 1 ? "Import all" : "Import"}
+                  </button>
+                )}
+                {!busy && <label htmlFor="file" aria-disabled={!enabled || undefined} className={buttonClass(files.length ? "ghost" : "primary")}>{!files.length && <FileUp aria-hidden className="size-4" />}{label}</label>}
+              </>
+            }
+          >
+            <p className="fire-file">
+              <b>{dragging ? "Drop to select" : files.length > 1 && !run ? `${files.length} saves chosen` : (file?.name ?? "Drop it anywhere on the picture")}</b>
+              <span className={clsx("num", tooLarge && "text-neg")}>
                 {file
-                  ? [files.length > 1 && run ? `Save ${at + 1} of ${files.length}` : null, fmtBytes(run ? file.size : files.reduce((n, f) => n + f.size, 0)), tooLarge ? `${files.length > 1 ? "one is" : ""} larger than the limit of ${fmtBytes(maxBytes)}`.trim() : null].filter(Boolean).join(", ")
-                  : `F1 Manager 24 saves (.sav) or their SQLite databases, up to ${fmtBytes(maxBytes)} each`}
+                  ? [fmtBytes(run ? file.size : files.reduce((n, f) => n + f.size, 0)), tooLarge ? `${files.length > 1 ? "one is" : ""} larger than the limit of ${fmtBytes(maxBytes)}`.trim() : null].filter(Boolean).join(", ")
+                  : `Saves (.sav) or their SQLite databases, up to ${fmtBytes(maxBytes)} each`}
               </span>
-            </div>
-            <span className="relative flex gap-2">
-              {busy ? (
-                // Keys keep the two buttons apart: a reused element would turn into the submit button within its own click.
-                <button key="cancel" type="button" className={buttonClass("secondary")} disabled={run.stage === "storing"} onClick={() => abort.current?.abort()}>
-                  <X className="size-4" /> Cancel
-                </button>
-              ) : (
-                <button key="start" type="submit" disabled={!enabled || !files.length || tooLarge} className={buttonClass("primary")}>
-                  {run?.end === "failed" || run?.end === "cancelled" ? <RotateCcw className="size-4" /> : <FileUp className="size-4" />}
-                  {run?.end === "failed" || run?.end === "cancelled" ? "Try again" : files.length > 1 ? "Import all" : "Import"}
-                </button>
-              )}
-            </span>
-          </div>
+            </p>
+            {!enabled && <p role="note" className="mt-3 text-[13px] text-warn">Imports are switched off on this deployment for now.</p>}
+          </Stage>
           <input
             ref={input}
             id="file"
@@ -223,6 +234,7 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
             }}
           />
         </div>
+        <div className="space-y-8">
         {!run && files.length > 1 && (
           <ol className="num border-t border-line text-xs text-fg-2">
             {files.map((f, i) => (
@@ -245,24 +257,26 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
         )}
         {!run && <ImportChoiceField careers={careers} mode={mode} target={replaces} several={files.length > 1} disabled={!enabled} onMode={setMode} onTarget={setTarget} />}
         {!run && (
-          <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
-            <label className="flex flex-col gap-1">
+          <div className="grid gap-x-8 gap-y-6 md:grid-cols-3">
+            <label className="flex flex-col gap-1.5">
               <span className="text-[13px] font-semibold">Career name (optional)</span>
               <input name="career" maxLength={80} value={career} onChange={(e) => setCareer(e.target.value)} placeholder="Your constructor's name" disabled={!enabled} className="field h-9" />
               <span className="text-xs text-fg-3">A label only. It can be changed later.</span>
             </label>
-            <label className="flex items-start gap-2 text-[13px] text-fg-2 md:pt-6">
-              <input type="checkbox" className="mt-0.5 size-4 accent-accent" checked={keep} disabled={!enabled} onChange={(e) => setKeep(e.target.checked)} />
+            <label className="flex items-start gap-3 text-[13px] text-fg-2 md:col-span-2 md:pt-6">
+              <input type="checkbox" className="flip" checked={keep} disabled={!enabled} onChange={(e) => setKeep(e.target.checked)} />
               <span>
                 Keep a copy of the file in this browser for the Data explorer. <span className="text-fg-3">Leave it off on a shared computer.</span>
               </span>
             </label>
           </div>
         )}
+        </div>
       </form>
+      <div className="space-y-8">
 
       {earlier.length > 0 && (
-        <ul className="border-t border-line text-[13px]">
+        <ul className="text-[13px]">
           {earlier.map((e, i) => (
             <li key={i} className="flex flex-wrap items-center gap-3 border-b border-line px-1 py-1.5">
               <StatusBadge status={e.outcome.status} />
@@ -281,7 +295,7 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
         </div>
       )}
       {problem && (
-        <div role="alert" className="border-l-4 border-neg bg-panel p-3 text-[13px]">
+        <div role="alert" className="note is-bad">
           <p className="flex items-start gap-2 font-semibold text-neg">
             <TriangleAlert className="mt-0.5 size-4 shrink-0" /> {failedStage ? `Stopped at "${failedStage.label}". ` : ""}
             {problem.message}
@@ -302,7 +316,7 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
         </div>
       )}
       {outcome?.status === "duplicate" && (
-        <div role="status" className="flex flex-wrap items-center gap-3 border-l-4 border-line-strong bg-panel p-3 text-[13px]">
+        <div role="status" className="note flex flex-wrap items-center gap-3">
           <StatusBadge status="duplicate" /> This exact file is stored already, so nothing changed.
           <span className="ml-auto flex gap-2">
             <ButtonLink href={`/data/history/${outcome.duplicateOf}`}>See that import</ButtonLink>
@@ -313,8 +327,8 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
         </div>
       )}
       {outcome?.status === "succeeded" && (
-        <div role="status" data-report className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3 border-l-4 border-plate bg-panel p-3">
+        <div role="status" className="space-y-8">
+          <div className="flex flex-wrap items-center gap-3">
             <StatusBadge status="succeeded" />
             <span className="num text-[13px] text-fg-2">
               {fmtNumber(outcome.totals.extracted)} records read, {fmtNumber(outcome.totals.inserted)} added, {fmtNumber(outcome.totals.updated)} updated
@@ -330,6 +344,7 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
           <ImportReportView summary={outcome.summary} importId={outcome.importId} />
         </div>
       )}
+      </div>
     </div>
   );
 }

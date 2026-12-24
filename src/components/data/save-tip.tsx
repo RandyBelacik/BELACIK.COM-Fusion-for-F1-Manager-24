@@ -1,5 +1,4 @@
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
-import { Panel } from "@/components/ui/panel";
 import { listSeasons } from "@/services/data";
 import { seasonCoverage } from "@/services/extended";
 
@@ -16,18 +15,19 @@ export async function SaveTip({ sourceId }: { sourceId: number | null }) {
   const cell = (n: number, of: number): StatCell => ({ v: n, t: n === 0 ? "gone" : n >= of ? "complete" : `${n} of ${of}`, tone: n === 0 ? "neg" : n >= of ? "pos" : "warn", title: `${n} of ${of} rounds run` });
   const gone = held.filter(({ c }) => !c.qualiLaps).map(({ s }) => s.year);
   return (
-    <Panel title="For the best history, keep a save of every season">
-      <p className="text-[13px] text-fg-2">When a season ends, the game deletes its qualifying, practice, pit stops, power units, transactions and part designs, and keeps the race results. Only a save from that season still holds them.</p>
-      <ol className="mt-3 space-y-2 text-[13px]">
+    <section className="leaf">
+      <h2 className="leaf-title">Keep a save of every season</h2>
+      <p className="max-w-[46rem] text-[15px] leading-6 text-fg-2">When a season ends, the game deletes its qualifying, practice, pit stops, power units, transactions and part designs, and keeps the race results. Only a save from that season still holds them.</p>
+      <ol className="leaf-steps">
         {STEPS.map(([k, v], i) => (
-          <li key={k} className="flex gap-2.5">
-            <span aria-hidden className="num mt-px grid size-5 shrink-0 place-items-center border border-line-strong text-[11px] font-bold text-accent">{i + 1}</span>
-            <span className="text-fg-2"><b className="font-semibold text-fg">{k}</b>: {v}</span>
+          <li key={k}>
+            <b aria-hidden>{i + 1}</b>
+            <span><strong>{k}</strong>{v[0].toUpperCase() + v.slice(1)}</span>
           </li>
         ))}
       </ol>
       {held.length > 0 && (
-        <div className="mt-4">
+        <div className="mt-10">
           <StatTable
             id="season-holdings"
             title="What your career holds"
@@ -38,6 +38,6 @@ export async function SaveTip({ sourceId }: { sourceId: number | null }) {
           />
         </div>
       )}
-    </Panel>
+    </section>
   );
 }

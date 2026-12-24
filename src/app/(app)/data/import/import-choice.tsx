@@ -15,21 +15,21 @@ export function ImportChoiceField({ careers, mode, target, several, disabled, on
     { id: "separate", label: "Keep as another career", text: "Stored beside the careers you have. Nothing is removed." },
   ];
   return (
-    <fieldset disabled={disabled} className="border border-line">
-      <legend className="ml-3 px-1 text-[13px] font-semibold">What the save does</legend>
-      <div className="grid md:grid-cols-3">
+    <fieldset disabled={disabled} className="min-w-0">
+      <legend className="leaf-title">What the save does</legend>
+      <div className="grid gap-x-8 md:grid-cols-3">
         {options.map((o) => (
-          <label key={o.id} className="choice relative flex cursor-pointer gap-2.5 border-t border-line p-3 first:border-t-0 has-checked:bg-accent-dim md:border-l md:border-t-0 md:first:border-l-0">
-            <input type="radio" name="mode" value={o.id} checked={mode === o.id} onChange={() => onMode(o.id)} className="mt-0.5 size-4 shrink-0 accent-accent" />
+          <label key={o.id} className="pick">
+            <input type="radio" name="mode" value={o.id} checked={mode === o.id} onChange={() => onMode(o.id)} className="size-4 shrink-0 accent-accent" />
             <span className="min-w-0">
-              <span className="block text-[13px] font-semibold">{o.label}</span>
-              <span className="mt-0.5 block text-xs text-fg-2">{o.text}</span>
+              <b>{o.label}</b>
+              <span>{o.text}</span>
             </span>
           </label>
         ))}
       </div>
       {mode === "replace" && (
-        <div className="border-t border-line px-3 py-2.5 text-[13px]">
+        <div className="mt-4 max-w-2xl text-[13px]">
           <label className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <span className="text-fg-2">Career to replace</span>
             <select value={chosen.id} onChange={(e) => onTarget(Number(e.target.value))} className="field h-9 min-w-0 max-w-full flex-1 basis-56">

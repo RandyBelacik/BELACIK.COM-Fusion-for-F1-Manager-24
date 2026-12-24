@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { SaveTip } from "@/components/data/save-tip";
-import { PageHeader } from "@/components/layout/page-header";
+import { Stage } from "@/components/stage/stage";
+import "@/components/stage/stage-analysis.css";
 import { Skeleton } from "@/components/ui/misc";
-import { Panel } from "@/components/ui/panel";
 import { getDb } from "@/db/client";
 import { listCareers } from "@/ingestion/career";
 import { MAX_IMPORT_BYTES } from "@/ingestion/import-service";
@@ -26,27 +26,23 @@ const FACTS: [string, string][] = [
 export default function ImportPage() {
   return (
     <>
-      <PageHeader title="Import a save" />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:not-has-data-report:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Suspense fallback={<Skeleton className="h-56" />}>
-          <Upload />
-        </Suspense>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-        <Suspense fallback={<Skeleton className="h-56" />}>
-          <Tip />
-        </Suspense>
-        <Panel title="What happens with the file">
-          <dl className="space-y-2.5 text-[13px]">
-            {FACTS.map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-xs text-fg-3">{k}</dt>
-                <dd className="text-fg-2">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </Panel>
-        </div>
-      </div>
+      <Suspense fallback={<Stage title="Import a save" kicker="F1 Manager 24" tall art={<i className="stage-art" />} />}>
+        <Upload />
+      </Suspense>
+      <Suspense fallback={<Skeleton className="mt-12 h-56" />}>
+        <Tip />
+      </Suspense>
+      <section className="leaf">
+        <h2 className="leaf-title">What happens with the file</h2>
+        <dl className="leaf-facts">
+          {FACTS.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </>
   );
 }
@@ -67,14 +63,5 @@ async function Upload() {
   await connection();
   const enabled = webMutationsEnabled();
   const { careers, id } = await inView();
-  return (
-    <div>
-      {!enabled && (
-        <p role="note" className="mb-3 rounded-sm border border-warn/40 px-3 py-2 text-[13px] text-warn">
-          Imports are switched off on this deployment for now.
-        </p>
-      )}
-      <UploadForm enabled={enabled} maxBytes={Math.min(MAX_IMPORT_BYTES, 100 * 1024 * 1024)} careers={careers} inView={id} />
-    </div>
-  );
+  return <UploadForm enabled={enabled} maxBytes={Math.min(MAX_IMPORT_BYTES, 100 * 1024 * 1024)} careers={careers} inView={id} />;
 }
