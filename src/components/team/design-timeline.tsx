@@ -1,13 +1,15 @@
 import clsx from "clsx";
+import type { CSSProperties } from "react";
 import { PART_ORDER } from "@/components/extended/labels";
 import { fmtDate, fmtMoney, humanize } from "@/lib/format";
 import type { listDesigns } from "@/services/extended";
+import "@/components/stage/stage-people.css";
 
 type Design = Awaited<ReturnType<typeof listDesigns>>[number];
 const day = (iso: string) => Date.parse(iso) / 86_400_000;
 
 /** When each part was designed: a bar from the start of a design to its completion, with the races as ticks. */
-export function DesignTimeline({ designs, races, from, to }: { designs: Design[]; races: { round: number; name: string; date: string | null; completed: boolean }[]; from: string; to: string }) {
+export function DesignTimeline({ designs, races, from, to, color }: { designs: Design[]; races: { round: number; name: string; date: string | null; completed: boolean }[]; from: string; to: string; color: string }) {
   const [a, b] = [day(from), day(to)];
   const at = (iso: string) => Math.max(0, Math.min(100, ((day(iso) - a) / (b - a || 1)) * 100));
   const dated = designs.filter((d) => d.createdDate && (d.completedDate ?? to) >= from && d.createdDate <= to);
@@ -20,8 +22,8 @@ export function DesignTimeline({ designs, races, from, to }: { designs: Design[]
   const ticks = races.filter((r) => r.completed && r.date && r.date >= from && r.date <= to);
   return (
     <div data-scroll className="overflow-x-auto px-[var(--inset,0.75rem)] pb-2" tabIndex={0} role="region" aria-label="Design timeline">
-      <div className="min-w-[44rem] text-[13px]">
-        <div className="grid grid-cols-[7.5rem_1fr] gap-3" aria-hidden>
+      <div className="design-lines min-w-[44rem] text-[13px]" style={{ "--c": color } as CSSProperties}>
+        <div className="grid grid-cols-[11rem_1fr] gap-3" aria-hidden>
           <span />
           <span className="relative h-5 text-[11px] text-fg-3">
             {months.map((m) => (
@@ -33,9 +35,9 @@ export function DesignTimeline({ designs, races, from, to }: { designs: Design[]
         </div>
         <ul>
           {parts.map((p) => (
-            <li key={p} className="grid grid-cols-[7.5rem_1fr] items-center gap-3 border-t border-line">
-              <span className="text-fg-2">{humanize(p)}</span>
-              <span className="relative block h-[calc(2.25rem*var(--row,1))]">
+            <li key={p} className="grid grid-cols-[11rem_1fr] items-center gap-3 border-t border-line">
+              <span className="text-[17px] font-bold [font-stretch:115%]">{humanize(p)}</span>
+              <span className="relative block h-[calc(3.25rem*var(--row,1))]">
                 {months.map((m) => (
                   <span key={m.at} className="absolute inset-y-0 w-px bg-line" style={{ left: `${m.at}%` }} aria-hidden />
                 ))}
@@ -52,7 +54,7 @@ export function DesignTimeline({ designs, races, from, to }: { designs: Design[]
                       <span
                         key={d.id}
                         title={text}
-                        className={clsx("absolute top-1.5 flex h-5 items-center overflow-hidden rounded-[2px] border px-1 text-[11px] leading-none", d.fitted ? "border-fg-2 bg-fg-2 font-semibold text-bg" : d.completedDate ? "border-line-strong bg-elevated text-fg-2" : "border-dashed border-fg-3 text-fg-2")}
+                        className={clsx("design-bar", d.fitted ? "is-fitted" : !d.completedDate && "is-open")}
                         style={{ left: `${start}%`, width: `max(1.25rem, ${end - start}%)` }}
                       >
                         <span className="num" aria-hidden>
@@ -68,13 +70,13 @@ export function DesignTimeline({ designs, races, from, to }: { designs: Design[]
         </ul>
         <ul className="flex flex-wrap gap-x-4 border-t border-line pt-2 text-xs text-fg-3" aria-label="Legend">
           <li className="flex items-center gap-1.5">
-            <span className="h-3 w-5 rounded-[2px] bg-fg-2" aria-hidden /> On the car
+            <span className="design-bar is-fitted" aria-hidden /> On the car
           </li>
           <li className="flex items-center gap-1.5">
-            <span className="h-3 w-5 rounded-[2px] border border-line-strong bg-elevated" aria-hidden /> Finished
+            <span className="design-bar" aria-hidden /> Finished
           </li>
           <li className="flex items-center gap-1.5">
-            <span className="h-3 w-5 rounded-[2px] border border-dashed border-fg-3" aria-hidden /> In progress
+            <span className="design-bar is-open" aria-hidden /> In progress
           </li>
           <li className="flex items-center gap-1.5">
             <span className="h-2 w-px bg-fg-3" aria-hidden /> Race

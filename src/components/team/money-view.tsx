@@ -1,4 +1,6 @@
 import { BarRows, FactGrid } from "@/components/charts/rows";
+import { Headline } from "@/components/stage/headline";
+import { Pushes } from "@/components/stage/versus";
 import { StatTable } from "@/components/tables/stat-table";
 import { Panel } from "@/components/ui/panel";
 import { balanceSteps, financeByCategory, SPENDING_GROUPS, unbooked, type BalancePoint } from "@/lib/analytics";
@@ -8,7 +10,7 @@ import type { BudgetRow } from "@/services/extended";
 type Txn = { date: string; amount: number; category: string };
 
 /** What a team was allotted and used, its stored balances and the ledger behind them. */
-export function TeamMoney({ budgets, balances, txns, isPlayer }: { budgets: BudgetRow[]; balances: BalancePoint[]; txns: Txn[]; isPlayer: boolean }) {
+export function TeamMoney({ budgets, balances, txns, isPlayer, color, richest }: { budgets: BudgetRow[]; balances: BalancePoint[]; txns: Txn[]; isPlayer: boolean; color: string | null; /** The highest balance of all constructors; no name when it is this one. */ richest: { balance: number; name: string | null; rank: number; of: number } | null }) {
   const newest = budgets.at(-1);
   const cats = financeByCategory(txns);
   const income = cats.reduce((a, c) => a + c.income, 0);
@@ -27,6 +29,18 @@ export function TeamMoney({ budgets, balances, txns, isPlayer }: { budgets: Budg
   spending.sort((a, b) => b.used - a.used);
 
   return (
+    <div className="space-y-16">
+    {now && now.balance > 0 && (
+      <Headline
+        value={now.balance}
+        text={fmtMoney(now.balance)}
+        most={Math.max(now.balance, richest?.balance ?? 0)}
+        color={color}
+        label={<><strong>in the bank on {fmtDate(now.date)}</strong>{richest && richest.rank > 0 && `${richest.rank === 1 ? "The highest" : `${richest.rank}.`} of ${richest.of} constructors`}</>}
+        scale={richest?.name ? `Highest: ${richest.name}, ${fmtMoney(richest.balance)}` : null}
+      />
+    )}
+    {income > 0 && expense > 0 && <div className="money-flow"><Pushes a={{ color }} b={{ color: "#ff5a36" }} rows={[{ label: "Received and paid", a: income, b: expense, text: fmtMoney, note: from ? `since ${fmtDate(from)}` : undefined }]} /></div>}
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] xl:grid-rows-[auto_1fr]">
         <Panel chart="spending"
           level="primary"
@@ -97,6 +111,7 @@ export function TeamMoney({ budgets, balances, txns, isPlayer }: { budgets: Budg
         )}
         </div>
         <LedgerTable id="team-ledger" cats={cats} from={from} to={to} />
+    </div>
     </div>
   );
 }

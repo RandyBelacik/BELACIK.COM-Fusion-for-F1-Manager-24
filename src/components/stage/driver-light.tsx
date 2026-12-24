@@ -1,14 +1,14 @@
 "use client";
 
 import { Light, type Art } from "./canvas";
-import { alpha, clamp, eyeOf, halo, mix, out, plain, shine, smooth, TAU, tint, word, type Pen } from "./light";
+import { alpha, clamp, halo, mix, out, plain, shine, smooth, TAU, tint, word, type Pen } from "./light";
 import type { WheelData } from "./people";
 
-/** The middle stays dark; a win reaches the rim. */
-const HOLE = 0.3;
-const reach = (q: number) => HOLE + (1 - HOLE) * (0.1 + 0.9 * q);
-/** Better finishes also stand higher, so the wheel opens like a crown. */
-const rise = (q: number) => 0.34 * q ** 1.6;
+/** The middle stays dark: the name stands in it. A win reaches the rim. */
+const HOLE = 0.61;
+const reach = (q: number) => HOLE + (1 - HOLE) * (0.08 + 0.92 * q);
+/** The far side of the wheel stands up, so that it opens towards the reader. */
+const rise = (q: number) => 0.16 * q ** 1.4;
 
 const kept = new WeakMap<WheelData, { mid: number[]; half: number; runs: { from: number; to: number; color: string | null }[]; tips: [number, number, number, number][] }>();
 /** Angles of the races, clockwise by date, with a gap where a season ends. */
@@ -25,16 +25,17 @@ function shapeOf(d: WheelData) {
   return k;
 }
 
+/** Where an angle, a distance from the middle and a height stand in the picture. `.person-eye` in the style sheet counts the same. */
 function scene(p: Pen) {
-  const eye = eyeOf({
-    yaw: p.t * 0.028 + p.look[0] * 0.08 - (1 - out(p.grow)) * 0.7,
-    pitch: 0.82 + p.look[1] * 0.06,
-    far: 2.7,
-    zoom: p.narrow ? p.w * 0.42 : Math.min(p.w * 0.35, p.h * 0.56),
-    x: p.narrow ? p.w * 0.56 : p.w * 0.775,
-    y: p.narrow ? p.h * 0.58 : p.h * 0.615,
-  });
-  return (a: number, r: number, up = 0) => eye(Math.sin(a) * r, up, -Math.cos(a) * r);
+  const size = p.narrow ? Math.min(0.46 * p.w, 0.46 * p.h) : Math.min(0.43 * p.w, 0.7 * p.h);
+  const flat = (p.narrow ? 0.82 : 0.52) + p.look[1] * 0.03;
+  const yaw = p.t * 0.022 + p.look[0] * 0.08 - (1 - out(p.grow)) * 0.6;
+  const cy = (p.narrow ? 0.53 : 0.52) * p.h;
+  return (a: number, r: number, up = 0): [number, number, number] => {
+    const [x, z] = [Math.sin(a + yaw) * r, -Math.cos(a + yaw) * r];
+    const k = 7 / (7 - z);
+    return [p.w / 2 + x * k * size, cy + z * k * flat * size - up * Math.max(0, 0.35 - 0.65 * z) * size, k];
+  };
 }
 
 function paint(p: Pen, d: WheelData) {
@@ -49,10 +50,10 @@ function paint(p: Pen, d: WheelData) {
   c.lineCap = "round";
   c.lineJoin = "round";
   const mid = at(0, 0);
-  halo(p, mid[0], mid[1], p.h * 1.1, main, 0.2 * smooth(grow * 2));
+  halo(p, mid[0], mid[1], p.h * 1.2, main, 0.15 * smooth(grow * 2));
   const ring = (r: number, a: number, b: number, up = 0) => { c.beginPath(); const k = Math.max(4, Math.ceil(((b - a) / TAU) * 120)); for (let i = 0; i <= k; i++) { const [x, y] = at(a + ((b - a) * i) / k, r, up); if (i) c.lineTo(x, y); else c.moveTo(x, y); } };
   // The middle is a dark eye with a lit edge.
-  if (!ink.paper) { c.globalCompositeOperation = "source-over"; c.fillStyle = ink.bg; c.globalAlpha = 0.94; ring(HOLE, 0, TAU); c.fill(); shine(p); }
+  if (!ink.paper) { c.globalCompositeOperation = "source-over"; c.fillStyle = ink.bg; c.globalAlpha = 0.96; ring(HOLE, 0, TAU); c.fill(); shine(p); }
   c.strokeStyle = main; c.lineWidth = 1.2; c.globalAlpha = 0.6 * smooth(grow * 3); ring(HOLE, 0, TAU); c.stroke();
   c.strokeStyle = ink.line; c.lineWidth = 1; c.globalAlpha = 0.5 * smooth(grow * 3); ring(1.02, 0, TAU); c.stroke();
   // The outline through the tips, and the same outline on its way there.
@@ -78,15 +79,15 @@ function paint(p: Pen, d: WheelData) {
     }
   }
   // One ray for each race.
-  const [cx, cy] = at(0, 0.66);
-  const [ex, ey] = at(s.half * 2, 0.66);
-  const wide = clamp(Math.hypot(ex - cx, ey - cy) * 0.24, 1.3, 7);
+  const [cx, cy] = at(-s.half, 0.8);
+  const [ex, ey] = at(s.half, 0.8);
+  const wide = clamp(Math.hypot(ex - cx, ey - cy) * 0.2, 1.2, p.narrow ? 5 : 11);
   s.tips = d.rays.map((r, i) => {
     const g = come(i);
     const [x0, y0] = at(s.mid[i], HOLE);
     if (r.q == null) {
-      if (g > 0) { const [x1, y1] = at(s.mid[i], HOLE - 0.05); c.globalAlpha = g; c.strokeStyle = ink.paper ? "#c23a10" : "#ff7a45"; c.lineWidth = 2; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
-      const [x2, y2] = at(s.mid[i], HOLE - 0.12);
+      if (g > 0) { const [x1, y1] = at(s.mid[i], HOLE - 0.04); c.globalAlpha = g; c.strokeStyle = ink.paper ? "#c23a10" : "#ff7a45"; c.lineWidth = 2; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
+      const [x2, y2] = at(s.mid[i], HOLE - 0.1);
       return [x0, y0, x2, y2] as [number, number, number, number];
     }
     const [x, y, k] = at(s.mid[i], HOLE + (reach(r.q) - HOLE) * g, rise(r.q) * g);
@@ -114,7 +115,7 @@ function paint(p: Pen, d: WheelData) {
   // The seasons around it. Gold: champion.
   for (const a of d.arcs) {
     c.globalAlpha = come(a.from) * 0.9; c.strokeStyle = a.champion ? ink.gold : ink.mute; c.lineWidth = a.champion ? 2.4 : 1.2;
-    ring(1.1, s.mid[a.from] - s.half * 0.7, mix(s.mid[a.from], s.mid[a.to] + s.half * 0.7, come(a.to)), rise(1));
+    ring(1.05, s.mid[a.from] - s.half * 0.7, mix(s.mid[a.from], s.mid[a.to] + s.half * 0.7, come(a.to)), rise(1));
     c.stroke();
   }
   plain(p);
@@ -123,23 +124,21 @@ function paint(p: Pen, d: WheelData) {
 function words(p: Pen, d: WheelData) {
   const s = shapeOf(d);
   const at = scene(p);
+  const set: [number, number][] = [];
+  const [low, high] = p.narrow ? [56, p.h * 0.965] : [92, p.h * 0.9];
   for (const a of d.arcs) {
-    // The place of an arc nearest to its middle that stands clear of the edges.
+    // The place of an arc nearest to its middle that stands clear of the edges and of the other names.
     const m = (s.mid[a.from] + s.mid[a.to]) / 2;
-    const half = (s.mid[a.to] - s.mid[a.from]) / 2;
-    const steps = Array.from({ length: 19 }, (_, k) => (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 0.1);
-    const free = steps.map((k): [number, number] => {
-      const [x, y] = at(m + half * k, p.narrow ? 1.22 : 1.2, rise(1));
-      const arc = at(m + half * k, 1.1, rise(1))[1];
-      // Behind the wheel both lines of it stand above the arc.
-      return [x, y < arc ? Math.min(y, arc - (p.narrow ? 24 : 34)) : y];
-    }).find(([x, y]) => (p.narrow ? x > 22 : x > p.w * (y < p.h * 0.4 ? 0.34 : 0.56)) && x < p.w - 30 && y > 56 && y < p.h * (p.narrow ? 0.7 : 0.78));
+    const half = (s.mid[a.to] - s.mid[a.from]) / 2 + s.half;
+    const steps = Array.from({ length: 25 }, (_, k) => ((k % 2 ? -1 : 1) * Math.ceil(k / 2)) / 12);
+    const free = steps.map((k) => at(m + half * k, p.narrow ? 1.21 : 1.13, rise(1))).find(([x, y]) => x > (p.narrow ? 22 : 34) && x < p.w - (p.narrow ? 26 : 34) && (!p.narrow || Math.abs(x - p.w / 2) > p.w * 0.27) && (p.narrow || x > p.w * 0.36 || (y > 150 && y < p.h * 0.84)) && y > low && y < high && !set.some((o) => Math.hypot(o[0] - x, (o[1] - y) * 1.6) < 62));
     if (!free) continue;
+    set.push([free[0], free[1]]);
     const show = smooth(p.grow * 3 - (a.from / d.rays.length) * 2 - 0.4);
     const col = a.champion ? p.ink.gold : p.ink.fg;
-    word(p, String(a.year), free[0], free[1], { face: "sans", weight: 850, size: p.narrow ? 13 : 19, align: "center", color: col, a: show });
-    if (a.champion) word(p, "Champion", free[0], free[1] + (p.narrow ? 13 : 17), { size: 11, align: "center", color: col, a: show });
-    else if (a.place) word(p, `P${a.place}`, free[0], free[1] + (p.narrow ? 13 : 17), { size: 11, align: "center", color: p.ink.mute, a: show });
+    const under = a.champion ? "Champion" : a.place ? `P${a.place}` : "";
+    word(p, String(a.year), free[0], free[1] - (under ? 7 : 0), { face: "sans", weight: 850, size: p.narrow ? 13 : 22, align: "center", color: col, a: show });
+    if (under) word(p, under, free[0], free[1] + (p.narrow ? 6 : 11), { size: 11, align: "center", color: a.champion ? col : p.ink.mute, a: show });
   }
 }
 

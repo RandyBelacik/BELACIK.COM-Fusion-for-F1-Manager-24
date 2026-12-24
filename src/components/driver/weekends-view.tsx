@@ -1,4 +1,5 @@
 import { formText } from "@/components/layout/profile-hero";
+import { Swings } from "@/components/stage/swings";
 import { StatTable } from "@/components/tables/stat-table";
 import { orderFromStages, raceGaps, type QualifyingFact, type ResultFact, type StageFact } from "@/lib/analytics";
 import type { SeasonSummary, TeamRow } from "@/services/data";
@@ -15,7 +16,11 @@ export function DriverWeekends({ driverId, seasons, results, qualifying, stages,
   const laps = new Map<number, number>();
   for (const p of practice) laps.set(p.raceId, (laps.get(p.raceId) ?? 0) + (p.laps ?? 0));
   const moved = new Set(main.map((r) => r.teamId)).size > 1;
+  const name = (r: number) => races.get(r)?.name.replace(" Grand Prix", "") ?? "";
+  const swings = main.toReversed().flatMap((r) => (r.finishPosition != null && r.gridPosition ? [{ id: r.raceId, season: String(years.get(r.seasonId) ?? ""), race: name(r.raceId), from: r.gridPosition, to: r.finishPosition, color: teams.get(r.teamId)?.color ?? null }] : []));
   return (
+    <div className="space-y-16">
+    <Swings list={swings} />
     <StatTable
       id="driver-weekends"
       level="primary"
@@ -47,7 +52,7 @@ export function DriverWeekends({ driverId, seasons, results, qualifying, stages,
           id: r.raceId,
           href: `/races/${r.raceId}`,
           cells: {
-            race: { v: races.get(r.raceId)?.name ?? `Round ${r.round}`, badge: r.fastestLap ? "Fastest lap" : undefined, badgeShort: "FL" },
+            race: { v: races.get(r.raceId)?.name ?? `Round ${r.round}`, color: team?.color, badge: r.fastestLap ? "Fastest lap" : undefined, badgeShort: "FL" },
             year: years.get(r.seasonId) ?? null,
             round: r.round,
             team: team ? { v: team.name, color: team.color } : null,
@@ -65,5 +70,6 @@ export function DriverWeekends({ driverId, seasons, results, qualifying, stages,
         };
       })}
     />
+    </div>
   );
 }

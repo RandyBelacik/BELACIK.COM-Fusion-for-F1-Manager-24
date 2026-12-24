@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { RoundChart } from "@/components/charts/round-chart";
 import { SERIES_COLORS, seriesCss } from "@/components/charts/palette";
 import { Welcome } from "@/components/layout/welcome";
-import { Duel } from "@/components/stage/versus";
+import { Duel, Places, Pushes } from "@/components/stage/versus";
 import { VersusLight } from "@/components/stage/versus-light";
 import { spanText, teamDuel } from "@/components/stage/people";
 import { Stage } from "@/components/stage/stage";
@@ -84,18 +84,21 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
   const races = new Map(ids.length > 1 ? (await getRacesByIds([...new Set(results.filter((r) => r.teamId === ids[0] || r.teamId === ids[1]).map((r) => r.raceId))])).map((r) => [r.id, r.name]) : []);
   const duel = ids.length > 1 ? teamDuel(results, side(0), side(1), (r) => races.get(r) ?? "", new Map(seasons.map((s) => [s.id, s.year]))) : null;
   const others = ids.length > 2 ? ids.flatMap((a, i) => ids.slice(i + 1).map((b) => [a, b] as const)).slice(1) : [];
+  // What stands above in large type is not repeated in the table of two.
+  const figures = duel && ids.length === 2 ? metrics.filter((m) => !["Points", "Wins", "Podiums", "One-two finishes"].includes(m.label)).map((m, i, l) => ({ ...m, group: i === 0 ? "Results" : (m.group ?? (l[i].label === "Both cars in the points" ? "Both cars" : undefined)) })) : metrics;
+  const finishes = (id: number) => main.flatMap((r) => (r.teamId === id && r.finishPosition != null ? [r.finishPosition] : []));
   const nameOf = (id: number) => selected[ids.indexOf(id)].name;
 
   return (
     <>
       {duel ? (
         <Duel
-          a={{ name: selected[0].name, color: colors[0], score: fmtPoints(stats[0].points) }}
-          b={{ name: selected[1].name, color: colors[1], score: fmtPoints(stats[1].points) }}
-          unit="points"
+          a={{ name: selected[0].name, color: colors[0] }}
+          b={{ name: selected[1].name, color: colors[1] }}
+          score={{ label: "points", a: stats[0].points, b: stats[1].points, text: fmtPoints }}
           kicker={`Compare constructors, ${span}`}
-          art={<VersusLight data={duel} label={`${selected[0].name} against ${selected[1].name} over ${duel.rows.length} weekends, ${span}. The tables below hold the figures.`} />}
-          reads="Every weekend pushes the front towards the one who scored less, by the points between them. The first race is far away, the last one nearest."
+          art={<VersusLight data={duel} label={`${selected[0].name} against ${selected[1].name} over ${duel.rows.length} weekends, ${span}. The figures below hold the same.`} />}
+          reads="Every weekend pushes the front by the points between the two; the last one is nearest."
         />
       ) : (
         <Stage title="Compare constructors" kicker={span} description={ids.length > 1 ? "The first two chosen have no points here." : "Two of them meet in every race weekend."} />
@@ -118,9 +121,41 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
           <EmptyState title="Choose constructors to compare">Up to five constructors of this career.</EmptyState>
         ) : (
           <>
+            {duel && (
+              <Pushes
+                a={side(0)}
+                b={side(1)}
+                rows={[
+                  { label: "Weekends with more points", a: duel.rows.filter((r) => r.push > 0).length, b: duel.rows.filter((r) => r.push < 0).length },
+                  { label: "Wins", a: stats[0].wins, b: stats[1].wins },
+                  { label: "Podiums", a: stats[0].podiums, b: stats[1].podiums },
+                  { label: "One-two finishes", a: stats[0].oneTwos, b: stats[1].oneTwos },
+                  { label: "Races with both cars in the points", a: pairs[0].points, b: pairs[1].points },
+                ]}
+              />
+            )}
+            {duel && (
+              <Panel title="Where they finish" subtitle="Classified finishes of both cars at every place">
+                <Places a={{ ...side(0), places: finishes(ids[0]) }} b={{ ...side(1), places: finishes(ids[1]) }} last={Math.max(20, ...main.map((r) => r.finishPosition ?? 0))} />
+              </Panel>
+            )}
+            {prog.rounds.length > 1 && (
+              <Panel title={whole ? "Points over the career" : "Points, round by round"} source="Race and sprint points. Grey lines are the other constructors." flush>
+                <RoundChart
+                  id="compare-teams"
+                  title={`Points after each round, ${entrants.map((e) => e.name).join(", ")}`}
+                  mode="points"
+                  height={340}
+                  rounds={prog.rounds}
+                  stops={through?.stops}
+                  ariaLabel={`Points of ${entrants.map((e) => e.name).join(", ")} after each round`}
+                  series={prog.series.map((s) => ({ id: `team-${s.key}`, name: candidates.find((t) => t.id === s.key)!.name, values: s.cumulative, color: colors[ids.indexOf(s.key)] }))}
+                />
+              </Panel>
+            )}
             <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <Panel level="primary" title="Side by side" flush source={`Calculated from stored results. Purple marks the best value of a row.${fallback ? " The colours tell the constructors apart; their own colours are too close." : ""}`}>
-                <MetricMatrix entrants={entrants} metrics={metrics} />
+                <MetricMatrix entrants={entrants} metrics={figures} />
               </Panel>
               <div className="space-y-14">
                 <Panel title="Who scored the points" source="Points of the drivers for this constructor, sprints included.">
@@ -168,20 +203,6 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
                 )}
               </div>
             </div>
-            {prog.rounds.length > 1 && (
-              <Panel title={whole ? "Points over the career" : "Points, round by round"} source="Race and sprint points. Grey lines are the other constructors." flush>
-                <RoundChart
-                  id="compare-teams"
-                  title={`Points after each round, ${entrants.map((e) => e.name).join(", ")}`}
-                  mode="points"
-                  height={340}
-                  rounds={prog.rounds}
-                  stops={through?.stops}
-                  ariaLabel={`Points of ${entrants.map((e) => e.name).join(", ")} after each round`}
-                  series={prog.series.map((s) => ({ id: `team-${s.key}`, name: candidates.find((t) => t.id === s.key)!.name, values: s.cumulative, color: colors[ids.indexOf(s.key)] }))}
-                />
-              </Panel>
-            )}
             {kinds.length > 0 && (
               <StatTable
                 id="compare-circuits"

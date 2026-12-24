@@ -3,6 +3,7 @@
 import type { Art } from "./canvas";
 import { Light } from "./canvas";
 import { alpha, clamp, eyeOf, halo, mix, out, plain, shine, smooth, tint, word, type Pen } from "./light";
+import { hush } from "./ops";
 import type { RootsData } from "./people";
 
 /** Places a layer is measured at, and how wide a peak stands on them. */
@@ -42,12 +43,12 @@ function scene(p: Pen, d: RootsData) {
   const n = s.years.length;
   const deep = clamp(n / 26, 0.9, 3);
   const yaw = -0.3 + 0.05 * Math.sin(p.t * 0.11) + p.look[0] * 0.05;
-  const from = (turned: number, pitch: number) => eyeOf({ yaw: turned, pitch, far: 3.6, zoom: p.narrow ? p.w * 0.4 : Math.min(p.w * 0.31, p.h * 0.62), x: p.w * (p.narrow ? 0.47 : 0.635), y: p.h * (p.narrow ? 0.52 : 0.5) });
+  const from = (turned: number, pitch: number) => eyeOf({ yaw: turned, pitch, far: 3.6, zoom: p.narrow ? p.w * 0.4 : Math.min(p.w * 0.3, p.h * 0.62), x: p.w * (p.narrow ? 0.47 : 0.665), y: p.h * (p.narrow ? 0.54 : 0.475) });
   const eye = from(yaw, 0.4 + p.look[1] * 0.025);
   const z = (i: number) => mix(0.75 - deep, 0.75, n > 1 ? i / (n - 1) : 1);
   // The highest peaks stay below the bar at the top of the page.
   const still = from(-0.3, 0.4);
-  const clear = (t: number) => s.peaks.every((q) => still(q.x, (q.n / s.most) * t * 1.04, z(q.year - d.first))[1] > (p.narrow ? 52 : 64));
+  const clear = (t: number) => s.peaks.every((q) => still(q.x, (q.n / s.most) * t * 1.04, z(q.year - d.first))[1] > (p.narrow ? 66 : 92));
   let tall = 0.78;
   while (tall > 0.3 && !clear(tall)) tall -= 0.03;
   return { ...s, eye, z, n, tall };
@@ -128,19 +129,32 @@ function words(p: Pen, d: RootsData) {
     low = y;
     word(p, String(year), Math.min(x + 6, p.w - size * 3 - 4), y, { face: "sans", weight: 800, size, a: shown * mix(0.6, 1, i / s.n) });
   }
-  // The names stand at the foot of the nearest layer, the strongest first.
-  const size = p.narrow ? 11 : 12;
-  c.font = `700 ${size}px ${ink.sans}`;
-  const boxes: [number, number][] = [];
-  for (const [i, t] of d.teams.entries()) {
-    if (!t.rings.some((r) => r[1] > 0)) continue;
-    const [x, y] = s.eye(s.at[i], 0, s.z(s.n - 1));
-    if (y > p.h * 0.84) continue;
-    const lines = t.name.split(" ").reduce<string[]>((a, w) => { const l = a.at(-1); if (l && (l + w).length < 9) a[a.length - 1] = `${l} ${w}`; else a.push(w); return a; }, []).slice(0, 2);
-    const half = Math.max(...lines.map((l) => c.measureText(l).width)) * 0.58 + 5;
-    if (x - half < (p.narrow ? 4 : p.w * 0.46) || x + half > p.w - 6 || boxes.some(([a, b]) => x - half < b && x + half > a)) continue;
-    boxes.push([x - half, x + half]);
-    lines.forEach((l, j) => word(p, l, x, y + 18 + j * (size + 2), { face: "sans", weight: 700, size, align: "center", a: shown }));
+  // Every constructor is named once: over its highest peak where nothing else stands there, otherwise at the foot of the nearest layer.
+  const big = p.narrow ? 11 : 14;
+  const boxes: [number, number, number, number][] = [];
+  const set = (lines: { text: string; size: number; weight: number; color?: string }[], x: number, y: number) => {
+    const wide = Math.max(...lines.map((l) => { c.font = `${l.weight} ${l.size}px ${ink.sans}`; return c.measureText(l.text).width * 1.18; }));
+    const tall = lines.reduce((a, l) => a + l.size + 3, 0);
+    const box: [number, number, number, number] = [x - wide / 2 - 4, y, x + wide / 2 + 4, y + tall];
+    if (box[0] < (p.narrow ? 4 : p.w * (y > p.h * 0.52 ? 0.52 : y > p.h * 0.34 ? 0.38 : 0.3)) || box[2] > p.w - (p.narrow ? 34 : 64) || box[1] < 50 || box[3] > p.h * 0.82 || boxes.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) return false;
+    boxes.push(box);
+    hush(p, x, y + tall / 2, wide * 1.5 + 30, tall * 2, shown);
+    let at = y;
+    for (const l of lines) { word(p, l.text, x, at + l.size / 2, { face: "sans", weight: l.weight, size: l.size, align: "center", color: l.color, a: shown }); at += l.size + 3; }
+    return true;
+  };
+  const best = d.teams.map((t, i) => ({ i, name: t.name, peak: s.peaks.filter((q) => q.team === i).reduce<Peak | null>((a, q) => (!a || q.n > a.n || (q.n === a.n && q.year > a.year) ? q : a), null) })).filter((b) => b.peak).sort((a, b) => b.peak!.n - a.peak!.n);
+  for (const b of best) {
+    const q = b.peak!;
+    const [x, y] = s.eye(q.x, s.layers[q.year - d.first].h[Math.round(((q.x + 1.08) / 2.16) * STEPS)] * s.tall, s.z(q.year - d.first));
+    const note = `${q.n.toLocaleString("en-GB")} in ${q.year}`;
+    const name = b.name.split(" ").reduce<string[]>((a, w) => { const l = a.at(-1); if (l && (l + w).length < 13) a[a.length - 1] = `${l} ${w}`; else a.push(w); return a; }, []).slice(0, 2);
+    // Above every peak of the constructor that stands close by.
+    const over = Math.min(y, ...s.peaks.filter((o) => o.team === b.i).map((o) => s.eye(o.x, s.layers[o.year - d.first].h[Math.round(((o.x + 1.08) / 2.16) * STEPS)] * s.tall, s.z(o.year - d.first))).filter((o) => Math.abs(o[0] - x) < 44 && o[1] > y - 60).map((o) => o[1]));
+    if (set([...name.map((text) => ({ text, size: big, weight: 800 })), { text: note, size: 11, weight: 500, color: ink.gold }], x, over - (name.length * (big + 3) + 14 + (p.narrow ? 6 : 10)))) continue;
+    const [u, v] = s.eye(s.at[b.i], 0, s.z(s.n - 1));
+    const lines = b.name.split(" ").reduce<string[]>((a, w) => { const l = a.at(-1); if (l && (l + w).length < 9) a[a.length - 1] = `${l} ${w}`; else a.push(w); return a; }, []).slice(0, 2);
+    set(lines.map((text) => ({ text, size: p.narrow ? 11 : 12, weight: 700 })), u, v + 10);
   }
 }
 
