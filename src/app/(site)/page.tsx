@@ -158,7 +158,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section aria-labelledby="car-part-by-part" className="land">
+      <section aria-labelledby="car-part-by-part">
         <HeroCar>
           <h2 id="car-part-by-part" className="land-title">The car, part by part</h2>
           <p className="land-lead">Choose a part to see which values a save holds for it. In your career each one is ranked against every other constructor.</p>

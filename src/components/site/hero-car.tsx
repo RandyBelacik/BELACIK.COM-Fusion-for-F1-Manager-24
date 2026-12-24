@@ -1,57 +1,91 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { GAME_PARTS, INTERNAL, type CarArea, type CarView, type GamePart } from "@/components/car/car-drawing";
-import { CarStage } from "@/components/car/car-stage";
-import { PartIcon } from "@/components/car/part-icon";
+import type { CarLightData } from "@/components/stage/car-light";
 import { Segmented } from "@/components/ui/popover";
 import { PART_INFO, PART_STATS, statInfo } from "@/lib/car-knowledge";
 
-const VALUES = Object.fromEntries(GAME_PARTS.map((p) => [p, `${PART_STATS[p].length} ${PART_STATS[p].length === 1 ? "value" : "values"}`])) as Partial<Record<CarArea, string>>;
+/** The solid car is loaded after the page; until then its place is dark. */
+const CarLight = dynamic(() => import("@/components/stage/car-light").then((m) => m.CarLight), { ssr: false });
+
+const count = (p: GamePart) => `${PART_STATS[p].length} ${PART_STATS[p].length === 1 ? "value" : "values"}`;
+const ALL = GAME_PARTS.reduce((n, p) => n + PART_STATS[p].length, 0);
+const lower = (s: string) => s.replace(/^(?!DRS|ERS)./, (c) => c.toLowerCase());
 const VIEWS: { id: CarView; label: string }[] = [
   { id: "bodywork", label: "Bodywork" },
   { id: "cutaway", label: "Cutaway" },
   { id: "exploded", label: "Exploded" },
 ];
+/** What scrolling through the section shows, one after the other. */
+const STEPS: { view: CarView; part: GamePart | null }[] = [
+  { view: "bodywork", part: null },
+  { view: "cutaway", part: "engine" },
+  { view: "exploded", part: null },
+  { view: "exploded", part: "floor" },
+];
 
-/** On the landing page: the drawing of the car page itself, with what a save holds for each part. No figures: no career is open here. */
+/** On the landing page: the car of the car page, with what a save holds for each part. No figures: no career is open here. */
 export function HeroCar({ children }: { children: ReactNode }) {
-  const [part, setPart] = useState<GamePart>("floor");
-  const [view, setView] = useState<CarView>("cutaway");
-  const info = PART_INFO[part];
+  const box = useRef<HTMLDivElement>(null);
+  const [part, setPart] = useState<GamePart | null>(null);
+  const [view, setView] = useState<CarView>("bodywork");
+
+  // Scrolling takes the car apart. What is pressed counts until the next step.
+  useEffect(() => {
+    const el = box.current!;
+    let step = 0;
+    const move = () => {
+      const long = el.offsetHeight - window.innerHeight;
+      if (long < window.innerHeight / 2) return;
+      const k = Math.min(0.999, Math.max(0, -el.getBoundingClientRect().top / long));
+      const next = Math.floor(k * STEPS.length);
+      if (next === step) return;
+      step = next;
+      setView(STEPS[next].view);
+      setPart(STEPS[next].part);
+    };
+    window.addEventListener("scroll", move, { passive: true });
+    move();
+    return () => window.removeEventListener("scroll", move);
+  }, []);
+
   const select = (id: CarArea) => {
     if (!(GAME_PARTS as readonly string[]).includes(id)) return;
-    setPart(id as GamePart);
+    setPart((p) => (p === id ? null : (id as GamePart)));
     if (INTERNAL.includes(id) && view === "bodywork") setView("cutaway");
   };
+  const picture = useMemo<CarLightData>(
+    () => ({ color: "#e9e2ee", view, on: part, tinted: false, tags: GAME_PARTS.map((id) => ({ area: id, name: PART_INFO[id].short, value: count(id) })) }),
+    [view, part],
+  );
+  const info = part && PART_INFO[part];
   return (
-    <div className="land-in">
-      <div className="grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div>{children}</div>
-        <div aria-live="polite" className="hero-readout border-l-4 border-plate pl-4 lg:min-h-[13.5rem]">
-          <p className="flex items-center gap-2 text-[13px] text-fg-2">
-            <PartIcon id={part} size={18} /> In the save for this part
-          </p>
-          <h2 className="display mt-1 text-[34px] font-extrabold leading-9">{info.label}</h2>
-          <p className="mt-2 text-[13px] leading-5 text-fg-2">{info.does}</p>
-          <p className="mt-2.5 text-[13px] leading-5">{PART_STATS[part].map((s, i) => (i ? statInfo(part, s).label.replace(/^(?!DRS)./, (c) => c.toLowerCase()) : statInfo(part, s).label)).join(", ")}</p>
-          <Link href={`/car?part=${part}`} className="link mt-2.5 inline-flex items-center gap-1 text-[13px]">
-            See it in your career <ArrowRight className="size-3.5" />
-          </Link>
-        </div>
-      </div>
-      <div className="relative mt-6">
-        <CarStage base="#d9cfdd" view={view} selected={part} onSelect={select} values={VALUES} labels={GAME_PARTS} side={false} className="hero-car mx-auto max-w-[1120px]" />
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
-          <Segmented label="View" value={view} onChange={setView} options={VIEWS} />
-          <div className="hero-parts flex flex-wrap justify-center gap-1" role="group" aria-label="Parts">
-            {GAME_PARTS.map((p) => (
-              <button key={p} type="button" aria-pressed={p === part} onClick={() => select(p)} className="flex h-8 items-center gap-1.5 rounded-sm border border-line px-2 text-xs aria-pressed:border-plate aria-pressed:bg-plate aria-pressed:text-plate-ink">
-                <PartIcon id={p} /> {PART_INFO[p].short}
-              </button>
-            ))}
+    <div ref={box} className="car-film">
+      <div className="car-film-in">
+        <CarLight data={picture} onPick={select} label={`The car, ${view}${info ? `, ${lower(info.label)} chosen` : ""}. The parts stand as buttons below it.`} />
+        <div className="land-in car-film-words">
+          {children}
+          <div aria-live="polite" className="car-film-read">
+            <h3 className="display">{info ? info.label : "Nine parts"}</h3>
+            <p>{info ? info.does : `${ALL} values for each car of every constructor, and the designs that led to them.`}</p>
+            <p className="text-fg">{part ? PART_STATS[part].map((s, i) => (i ? lower(statInfo(part, s).label) : statInfo(part, s).label)).join(", ") : GAME_PARTS.map((p, i) => (i ? lower(PART_INFO[p].short) : PART_INFO[p].short)).join(", ")}</p>
+            <Link href={part ? `/car?part=${part}` : "/car"} className="link mt-3 inline-flex items-center gap-1 text-[14px]">
+              See it in your career <ArrowRight className="size-3.5" />
+            </Link>
+          </div>
+          <div className="car-film-row">
+            <Segmented label="View" value={view} onChange={setView} options={VIEWS} />
+            <div className="car-film-parts" role="group" aria-label="Parts">
+              {GAME_PARTS.map((p) => (
+                <button key={p} type="button" aria-pressed={p === part} onClick={() => select(p)}>
+                  {PART_INFO[p].short}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
