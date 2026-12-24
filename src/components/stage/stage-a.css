@@ -182,3 +182,56 @@
   .visits-row a:hover .visit-year { color: color-mix(in oklab, var(--slab) 42%, transparent); }
   .visit-won { display: block; margin-top: 0.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 2rem; font-stretch: 122%; font-weight: 850; line-height: 1.2; letter-spacing: -0.04em; color: var(--color-fg); }
 }
+/* A race as a film: the lap, the order beside the circuit, and the race as a line to move along. */
+@layer components {
+  .stage:has(> .replay-bar) { min-height: max(78svh, 44rem); padding-bottom: 7.75rem; }
+  .stage:has(> .replay-bar) .stage-title { font-size: clamp(2.5rem, 4.6cqi, 4.75rem); max-width: 7em; }
+  .stage:has(> .replay-bar) .stage-says { right: 20rem; }
+  .stage:has(> .replay-bar) .stage-copy { max-width: 34rem; }
+  .replay-lap { position: absolute; left: 1.5rem; top: 4.75rem; display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 0 0.75rem; font-size: 13px; line-height: 1.25rem; color: var(--color-fg-2); pointer-events: none; }
+  .replay-lap > :first-child { grid-column: 1 / -1; font-family: var(--font-mono); font-size: 12px; }
+  .replay-lap > b { grid-row: 2 / 4; min-width: 1.22em; font-family: var(--font-sans); font-size: clamp(5rem, 9.5cqi, 9rem); font-stretch: 122%; font-weight: 850; line-height: 0.8; letter-spacing: -0.06em; color: var(--color-fg); }
+  .replay-lap > :nth-child(3) { align-self: end; }
+  .replay-order { position: absolute; right: 1.5rem; top: 4.5rem; width: 16rem; }
+  .replay-order h2 { padding: 0 0.5rem 0.375rem; font-family: var(--font-mono); font-size: 12px; font-weight: 500; line-height: 1rem; color: var(--color-fg-2); }
+  .replay-order ol { position: relative; height: calc(var(--rows) * 1.5rem); }
+  .replay-order li { position: absolute; inset: 0 0 auto; height: 1.5rem; transform: translateY(calc(var(--n) * 1.5rem)); transition: transform 0.45s var(--ease-stage); }
+  .replay-order a { display: grid; grid-template-columns: 1.25rem 3px minmax(0, 1fr) auto; align-items: center; gap: 0 0.5rem; height: 1.5rem; padding: 0 0.5rem; background: linear-gradient(90deg, color-mix(in oklab, var(--team) 20%, transparent), transparent 70%); font-size: 13px; color: var(--color-fg-2); }
+  .replay-order a > :first-child { text-align: right; color: var(--color-fg); }
+  .replay-order i { height: 0.875rem; background: var(--team); }
+  .replay-order b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--color-fg); }
+  .replay-order a > :last-child { font-size: 12px; }
+  .replay-order [data-state="top"] a { background: linear-gradient(90deg, color-mix(in oklab, var(--team) 46%, transparent), transparent 85%); }
+  .replay-order [data-state="top"] b { font-stretch: 112%; font-weight: 800; }
+  .replay-order [data-state="stop"] a > :last-child { color: var(--color-accent); }
+  .replay-order [data-state="out"] :is(b, a > :last-child) { color: var(--color-neg); font-weight: 400; }
+  .replay-order :is(a:hover, [data-lit] a) { background: color-mix(in oklab, var(--team) 60%, transparent); }
+  .replay-bar { position: absolute; left: 1.5rem; right: 19.5rem; bottom: 1rem; display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.25rem 1rem; }
+  .replay-bar button { display: grid; place-items: center; width: 3rem; height: 3rem; background: var(--color-plate); color: var(--color-plate-ink); cursor: pointer; }
+  .replay-bar button:hover { background: var(--color-plate-hover); }
+  .replay-bar > p { grid-column: 2; font-size: 11px; line-height: 0.9375rem; color: var(--color-fg-2); }
+  .replay-line { position: relative; height: 3rem; border-bottom: 1px solid var(--color-line-strong); }
+  .replay-line::before { content: ""; position: absolute; inset: auto 0 -2px; height: 3px; transform: scaleX(var(--now)); transform-origin: 0 0; background: linear-gradient(90deg, color-mix(in oklab, var(--slab) 30%, transparent), var(--slab)); }
+  .replay-line > i { position: absolute; bottom: 0; width: 2px; height: 0.75rem; margin-left: -1px; }
+  .replay-line > .is-out { height: 1.25rem; width: 9px; margin-left: -4px; bottom: 0.875rem; background: linear-gradient(45deg, transparent 44%, var(--color-neg) 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, var(--color-neg) 44% 56%, transparent 56%); height: 9px; }
+  .replay-line > span { position: absolute; top: 0; transform: translateX(-50%); font-size: 11px; line-height: 1rem; color: var(--color-fg-3); }
+  .replay-line > input { position: absolute; inset: 0 -0.5rem; width: calc(100% + 1rem); height: 100%; margin: 0; appearance: none; background: none; cursor: ew-resize; }
+  .replay-line > input::-webkit-slider-thumb { appearance: none; width: 1rem; height: 3rem; border: 0; background: linear-gradient(90deg, transparent 6px, var(--color-fg) 6px 10px, transparent 10px); }
+  .replay-line > input::-moz-range-thumb { width: 1rem; height: 3rem; border: 0; border-radius: 0; background: linear-gradient(90deg, transparent 6px, var(--color-fg) 6px 10px, transparent 10px); }
+  @media (width < 45rem) {
+    .stage:has(> .replay-bar) { min-height: 0; padding-bottom: 1.5rem; }
+    .stage:has(> .replay-bar) .stage-title { font-size: clamp(2.5rem, 11cqi, 3.25rem); }
+    .replay-bar { position: relative; left: auto; right: auto; bottom: auto; order: -1; margin-bottom: 1.5rem; padding-top: 3.25rem; }
+    .replay-lap { left: 1rem; top: min(74vw, 21rem); z-index: 1; display: flex; align-items: baseline; gap: 0.375rem; }
+    .replay-lap > :first-child { font-size: 12px; }
+    .replay-lap > b { min-width: 0; font-size: 2.75rem; line-height: 1; }
+    .replay-lap > :last-child { margin-left: 0.5rem; }
+    .replay-order { position: static; order: 2; width: auto; margin-top: 1.25rem; }
+    .replay-order ol { height: calc(var(--half) * 1.5rem); }
+    .replay-order li { width: 50%; transform: translate(calc(var(--c) * 100%), calc(var(--r) * 1.5rem)); }
+    .replay-order a { padding: 0 0.25rem 0 0; font-size: 12px; gap: 0 0.375rem; }
+    .replay-order a > :last-child { font-size: 11px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .replay-order li { transition: none; } }
+  @media print { .replay-lap, .replay-order, .replay-bar { display: none; } }
+}
