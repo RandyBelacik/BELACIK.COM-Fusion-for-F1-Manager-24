@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { seatLabel } from "@/components/extended/labels";
+import { MarketLight, type Lamp } from "@/components/stage/market-light";
 import { StatTable } from "@/components/tables/stat-table";
 import { PageSkeleton } from "@/components/ui/misc";
 import { attributeAverage } from "@/lib/analytics";
 import { ageAt, driverName, humanize } from "@/lib/format";
 import { listDriverMarket } from "@/services/extended";
-import { loadPaddock, StateHeader } from "../shared";
+import { loadPaddock, StageFigures, StateStage } from "../shared";
 
 export const metadata: Metadata = { title: "Contracts and market" };
 
@@ -28,13 +29,26 @@ async function Market({ searchParams }: { searchParams: PageProps<"/paddock/mark
   const market = (await listDriverMarket(season.sourceId)).map((m) => ({ ...m, mean: attributeAverage(m.attributes) })).sort((a, b) => (b.mean ?? 0) - (a.mean ?? 0));
   const attributes = [...new Set(market.flatMap((m) => m.attributes.map((a) => a.attribute)))].sort();
   const seats = market.filter((m) => m.contract && m.contract.positionInTeam <= 2);
+  const signed = market.filter((m) => m.contract);
+  // A lamp hangs in the row of the year its contract ends, as low as the mean of the attributes: without either it has no place.
+  const lamps: Lamp[] = signed.flatMap((m) => m.mean == null || m.contract?.endSeason == null ? [] : [{
+    id: m.driver.id, name: driverName(m.driver), short: m.driver.lastName, team: m.team?.name ?? "no constructor stored", color: m.team?.color ?? null,
+    mean: m.mean, salary: m.contract.salary, until: m.contract.endSeason,
+  }]);
+  const paid = [...lamps].filter((l) => l.salary != null).sort((a, b) => b.salary! - a.salary!)[0];
   return (
     <>
-      <StateHeader
+      <StateStage
         title="Contracts and market"
         ctx={r.ctx}
-        description={`${seats.length} race seats, ${market.filter((m) => m.contract).length} drivers with a contract${year ? `, ${seats.filter((m) => m.contract!.endSeason === year).length} race seats free after ${year}` : ""}`}
-      />
+        art={lamps.length > 0 && <MarketLight data={{ lamps }} label={`${lamps.length} drivers under contract as hanging lamps in rows by the year their contract ends, from ${Math.min(...lamps.map((l) => l.until))} to ${Math.max(...lamps.map((l) => l.until))}.${paid ? ` The highest salary is that of ${paid.name}.` : ""} The table below holds every value.`} />}
+        reads={lamps.length > 0 && "One lamp per driver, a row for each year a contract ends. The lower it hangs, the higher the mean of the attributes; the brighter, the higher the salary."}
+      >
+        <StageFigures items={[
+          { label: "Drivers with a contract", value: String(signed.length) },
+          { label: `Race seats${year ? ` free after ${year}` : ""}`, value: String(year ? seats.filter((m) => m.contract!.endSeason === year).length : seats.length) },
+        ]} />
+      </StateStage>
       <StatTable
         id="market"
         level="primary"
