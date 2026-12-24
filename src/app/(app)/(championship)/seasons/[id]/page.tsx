@@ -6,11 +6,11 @@ import { LinkedStandings } from "@/components/analysis/linked-standings";
 import { RoundChart } from "@/components/charts/round-chart";
 import { BarRows, FactGrid } from "@/components/charts/rows";
 import { CoreNotes } from "@/components/core/core-notes";
-import { SeasonRing } from "@/components/core/field-figure";
 import { CoreLink } from "@/components/layout/core-link";
-import { PageHeader } from "@/components/layout/page-header";
 import { RecordVisit } from "@/components/layout/record-visit";
 import { SeasonInView } from "@/components/layout/season-in-view";
+import { CrownLight, type CrownData } from "@/components/stage/crown-light";
+import { Stage } from "@/components/stage/stage";
 import { ResultsMatrix } from "@/components/tables/results-matrix";
 import { StatTable } from "@/components/tables/stat-table";
 import { FixtureBadge } from "@/components/ui/badge";
@@ -47,19 +47,23 @@ async function Season({ params, searchParams }: Pick<PageProps<"/seasons/[id]">,
   if (!season) notFound();
   const tab = pickTab(TABS, (await searchParams).tab);
   const ov = await seasonOverview(season);
+  const kind: EntrantKind = tab === "constructors" ? "constructor" : "driver";
+  const crown = crownOf(ov, kind);
+  const first = crown?.strands[0];
 
   return (
     <>
       <RecordVisit kind="season" label={`${season.year} season`} detail={season.sourceName} href={`/seasons/${id}`} />
       <SeasonInView view={String(id)} />
-      <PageHeader
-        title={
-          <>
-            {season.year} season <FixtureBadge kind={season.sourceKind} />
-          </>
-        }
-        field={<SeasonRing ov={ov} year={season.year} />}
+      <Stage
+        tall
+        title={String(season.year)}
+        kicker={kind === "driver" ? "Season, the drivers' championship" : "Season, the constructors' championship"}
+        badge={<FixtureBadge kind={season.sourceKind} />}
+        color={first?.color}
         description={`${season.completedRaces} of ${season.totalRaces} rounds run, ${ov.raceList.filter((r) => r.race.hasSprint).length} sprint weekends`}
+        art={crown && <CrownLight key={kind} data={crown} label={sayCrown(crown, season.year)} />}
+        reads={crown && `Once around is the season, height is points. The curtain has the colour of whoever led then${crown.decided != null ? `; it is gold from round ${crown.decided} on, when nobody could catch ${crown.strands[0].short} any more` : ""}.`}
         actions={
           <>
             <ButtonLink href={`/races?season=${id}`}>Calendar</ButtonLink>
@@ -91,6 +95,21 @@ async function Season({ params, searchParams }: Pick<PageProps<"/seasons/[id]">,
     </>
   );
 }
+
+/** The points of everyone after every round, and who led. Rounds of a table begin where it has its first result. */
+function crownOf(ov: SeasonOverview, kind: EntrantKind): CrownData | null {
+  const rows = ov.rowsOf(kind);
+  if (!rows.length || !ov.rounds.length || !(rows[0].points > 0)) return null;
+  const t = kind === "driver" ? ov.title.drivers : ov.title.constructors;
+  return {
+    strands: rows.map((r) => ({ id: r.key, name: r.name, short: r.shortName, color: r.color, points: r.cumulative.map((x) => x ?? 0), total: nPoints(r.points) })),
+    rounds: ov.raceList.length,
+    led: ov.rounds.map((_, i) => rows.findIndex((r) => r.positions[i] === 1)).map((x) => Math.max(0, x)),
+    decided: t?.champion != null ? t.history.clinchRound : null,
+    base: kind === "driver" ? "/drivers/" : "/teams/",
+  };
+}
+const sayCrown = (d: CrownData, year: number) => `The championship of ${year} as a crown: ${d.strands.slice(0, 3).map((s) => `${s.name} ${s.total}`).join(", ")}.${d.decided != null ? ` Decided after round ${d.decided}.` : ""}`;
 
 /** One sentence per fact about the title: exact arithmetic on the points still available, no forecast. */
 function Championship({ ov, kind, year }: { ov: SeasonOverview; kind: EntrantKind; year: number }) {
