@@ -106,7 +106,7 @@ export function useShell(x: ShellActs) {
       case "windows": return d.list.length ? { rows: d.list.map((w) => ({ label: screenTitle(core, w.spec, until), sub: w.low ? "down" : d.order.at(-1) === w.id ? "in front" : undefined, value: sayScreen(core, w.spec), line: sayScreen(core, w.spec) })) } : { say: "No window is open.", tries: ["standings", "race control", "screens"] };
       case "screens": return { rows: available(core).map((k) => ({ label: k.words[0], sub: k.about, line: k.id === "scatter" ? "scatter salary vs points" : k.id === "answer" ? "chart wins by driver" : k.id === "records" ? "records results" : k.words[0] })) };
       case "history": return lines.length ? { rows: lines.slice(-30).map((l) => ({ label: l, line: l })) } : { say: "Nothing yet." };
-      case "macros": return Object.keys(macros).length ? { rows: Object.entries(macros).map(([k, l]) => ({ label: k, value: l, line: k })) } : { say: "None yet. let duel = compare … keeps a line under a name." };
+      case "macros": return Object.keys(macros).length ? { rows: Object.entries(macros).map(([k, l]) => ({ label: k, value: l, line: k })) } : { say: "None yet. let rivals = compare … keeps a line under a name." };
       case "macro": if (command(core, s.name) || shell(s.name) || readScreen(core, s.name)) return no(`"${s.name}" is a word of the console already.`); setMacros({ ...macros, [s.name]: s.line }); return { say: `${s.name} now runs: ${s.line}` };
       case "unmacro": { if (!Object.hasOwn(macros, s.name)) return no(`Nothing is kept under "${s.name}".`); setMacros(Object.fromEntries(Object.entries(macros).filter(([k]) => k !== s.name))); return { say: "Forgotten." }; }
       case "man": {

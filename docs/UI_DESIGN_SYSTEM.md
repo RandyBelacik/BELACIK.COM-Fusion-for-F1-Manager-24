@@ -1,10 +1,12 @@
 # UI design system
 
-Direction since the redesign after Build 0.1.131: **a reactor in a dark room**. Fusion is taken by its word: the career
-is plasma held in a ring, every page is a console around it. Near-black with a violet cast, one hot colour (plasma pink) for what
-is chosen, linked or live, mono type for everything the machine says, wide Archivo for names and titles, square corners, corner
-ticks on panes. The signature is [the Core](CORE.md), which is also the opening of the public site. The atmosphere belongs to frame and
-labels; tables keep their contrast, alignment and team colours, because they are read for hours.
+Direction since Build 0.1.156: **a reactor in a dark room**. Fusion is taken by its word: the career is plasma held in a ring. Near-black
+with a violet cast, one hot colour (plasma pink) for what is chosen, linked or live, mono type for everything the machine says, wide Archivo
+for names and titles, square corners. The signature is [the Core](CORE.md), which is also the opening of the public site.
+
+After Build 0.1.338 the light left the Core and went into every page: **each page opens with a picture painted in light from its own data, with the name
+of the page set huge into it, and is calm below** (see *Stages*). Boxes, corner ticks and small framed figures are gone; hairlines, room and large type
+hold a page together. Tables keep their contrast, alignment and team colours, because they are read for hours.
 
 It was asked for by the author with ten reference pictures (particle fields, plasma, annotated point clouds). What was taken from
 other work and what was avoided is under *Interaction patterns*.
@@ -45,6 +47,26 @@ document head applies them before the first paint, so nothing flashes. The dark 
 printouts use the light values. Variables that are built from other variables (`--section`, `--row-hover`,
 `--matrix-base`, `--chevron`) are re-declared per surface, because a `var()` resolves where it is declared.
 
+## Stages
+
+A stage (`components/stage`) is the opening of a page: a canvas from edge to edge under the bar, the name of the page in it at up to 106 px, a line of
+scope, at most three figures, and one sentence that says how the picture is read. Below 1024 px the picture stands above the words.
+
+| Rule | Reason |
+|---|---|
+| Every mark is a stored or calculated value of the career in view, for the season in view where one is chosen | A picture without data would be a poster of nothing. Where there is nothing to draw the stage is bare |
+| One idea for each page, taken from what the page is about: a race is its final gaps, a season its points as a crown, qualifying one wire of pole with every driver as far off it as the median gap | A page is recognised before it is read |
+| The picture carries its sentence (`reads`) and a description for those who do not see it (`label`), and everything in it is also text or a table on the page | The canvas is never the only way to something |
+| Light is computed: a hot white core, a skirt in the colour, a bloom drawn from a small copy of the picture. `paint` shines, `words` stays sharp above it | Names and figures stay readable |
+| Light look: the same drawing in ink, multiplied onto bone paper, without glow | It is a page of its own, not the dark one inverted |
+| It opens once (1.5 to 2.6 seconds, one item after the other) and then only lives slowly. Reduced motion and *Motion: Off* show the last frame at once | Motion confirms, then leaves the reader alone |
+| It draws only while it is on the screen, at 30 frames a second after the opening | The page below stays quick |
+
+`light.ts` holds the brushes (`tube`, `halo`, `word`, `tint`, `outline`, a small camera), `canvas.tsx` the life of a canvas (size, pointer, opening, bloom, item under
+the pointer, link of an item), `stage.tsx` the frame with the title. One file `<name>-light.tsx` for each picture.
+
+An empty workspace shows the reactor without light (`cold-light`), and so does the page for an unknown address.
+
 ## Information architecture
 
 Route groups keep every URL: `src/app/(site)` is the public site (landing `/`, documentation `/docs/*`, project page
@@ -78,9 +100,9 @@ Pages and windows are the same instrument, so they share their parts:
 
 | Part | Same on both |
 |---|---|
-| Ground | The Core stands behind the title of every page, dimmed and without names, and lights what the page is about. Panes keep their full contrast over it |
+| Ground | The stage of the page. Pages without one have the Core behind their title, dimmed and without names. The Core itself fills its page from edge to edge; bars, side panels and console lie on it without boxes |
 | Line at the lower edge | The console, with the button for the windows and the terminal. Windows open over a page as they do over the Core |
-| Panes | Square, one line, title in wide Archivo at 13 px, tools at the right, corner ticks |
+| Panes | Pages: no frame, a hairline above, the title in wide Archivo at 20 px and more, tools at the right. Windows: dark glass with one line on top, title at 16 px |
 | Tabs | Mono, underlined in the accent; plates are left to choices |
 | Tables | Head on the ground of the pane with one line under it, mono column names, numbers aligned |
 | Sheets | *Patterns* and *Compare seasons* are windows laid out as pages (`core/sheet`), so both can never differ |
@@ -105,8 +127,8 @@ From a page into the Core the picture of the page grows into it. Reduced motion 
 | `gold` / `silver` / `bronze` | #E3B341 / #C8D4E4 / #D6925F | darker equivalents | Medals as text and marks. Chips use `medal-1` to `medal-3`, the same metals in both looks under dark figures |
 
 `tests/look.test.ts` computes the contrast of every text token on every surface of both looks (4.5:1 or more) and of every accent.
-Corners are square. Only menus and dialogs cast a shadow. **Light belongs to data.** It exists where the Core is drawn, in posters, and in the dark look around the lines that were chosen in a
-chart; panes, buttons and tables have none. A line falls off into a faint area of its own colour, a bar ends in a slanted edge like a beam. In the Core the side panels are dark glass, so that the picture goes on
+Corners are square. Only menus and dialogs cast a shadow. **Light belongs to data.** It exists where the Core is drawn, on stages, in posters, and in the dark look around the lines that were chosen in a
+chart; panes, buttons and tables have none. A gradient is ground only: it leads a picture into the page or keeps words readable over it. A line falls off into a faint area of its own colour, a bar ends in a slanted edge like a beam. In the Core the side panels are dark glass, so that the picture goes on
 behind them. Plates of a season or of a leader carry a breath of the colour of their constructor.
 
 ## Typography
@@ -115,7 +137,7 @@ behind them. Plates of a season or of a leader carry a breath of the colour of t
 headline names (`.display`) are wide and heavy, set upright; running text and table names use the normal width.
 **JetBrains Mono** is the voice of the machine: figures (`.num`, tabular), column headers, panel titles, tabs, segments, breadcrumbs,
 the console, identifiers. The heavy italic of the supplied lockup (`.brand-cut`) is kept for the wordmark alone. Sizes: 11 px
-(captions, column headers) · 12 · 13 (UI and table body) · 15 · 24–32 (titles, figures) · 52–96 (landing headline). Labels are
+(captions, column headers) · 12 · 13 (UI and table body) · 15 · 20–32 (titles of sections, figures) · 40–106 (name of a page, headlines of the landing page). Labels are
 sentence case; nothing is set in uppercase except data such as driver codes.
 
 ## Data presentation rules
@@ -186,8 +208,7 @@ measurable*, *Conversion unavailable*. There is no *Estimated value*, because no
 
 Motion confirms a change and is never needed to understand it: the plate slides to the chosen tab, parts leave along the axis they
 are mounted on (320 ms), the dots of a table light up when it has been read, menus fade in
-(100 ms). The title of a page is written in by a block of the accent (420 ms; the text is there from the start), and the lit corners of a
-panel reach out under the pointer. In the Core a line runs from a name, or from the word being typed, to its point, an answer lights up in the order of its dates, and a window that comes to the front sends one wave. After an import the Core grows by date for 14 seconds;
+(100 ms). A stage opens once and its title rises into it (900 ms; the text is there from the start). The film of the landing page is moved by scrolling and by nothing else. In the Core a line runs from a name, or from the word being typed, to its point, an answer lights up in the order of its dates, and a window that comes to the front sends one wave. After an import the Core grows by date for 14 seconds;
 the figure beside it is the number of records drawn at that moment. Nothing loops except the mark of a running stage, the light that passes over a loading page and the slow turn
 of the Core, which stops while something is in view. `prefers-reduced-motion` or *Motion: Off* removes it.
 
@@ -214,7 +235,7 @@ Shown at the bottom of the application rail and in the site footer.
 | `core/windows`, `core/plot`, `core/screen-menu` | Windows over the Core: frame, tabs, choices, bar, menu and ready sets; their tables, lines, bars, marks, radar, matrix and spread, drawn as SVG and HTML with one linked highlight |
 | `core/terminal`, `core/use-shell` | Terminal and the state behind it: windows, sets, kept lines |
 | `core/pick-view`, `core/menu` | Selection with its counts; menu of the right button |
-| `core/profile-view`, `core/board-view`, `core/live`, `core/show`, `core/capture` | Charts and notes of a file, pinboard, championship on a day, guided show, picture and video |
+| `core/profile-view`, `core/board-view`, `core/live`, `core/show`, `core/capture` | Charts and notes of a file, pinboard, championship on a day, guided show as a film (`film.css`), picture and video |
 | `layout/drop-save` | A save dropped on any page opens the import with the file chosen; nothing is imported by itself |
 | `core/side-picker`, `core/mini-core`, `core/beside` | Two saves: choice of a career or a file, a small still Core of each side, reading a file without storing it |
 | `core/deck`, `core/deck-live`, `core/backdrop` | The line at the lower edge of a page with windows over it, and the Core behind the page. Loaded after the page |
@@ -226,7 +247,9 @@ Shown at the bottom of the application rail and in the site footer.
 | `data/import/import-core` | A save while it is read (one dot per number of rows), then its Core growing |
 | `core/field-figure` | Ring in the head of driver, constructor, race and season pages: one loop per race, see [CORE.md](CORE.md) |
 | `layout/CoreLink`, `layout/Welcome` | Way into the Core from a page; what an empty workspace shows |
-| `site/HeroCore` | The reactor of the landing page, from the graph of the demo career |
+| `site/reel` | The film of the landing page: one canvas of the Core that stays in place while its scenes are scrolled through (reactor, the career growing, title fight, globe, questions, shapes), from the graph of the demo career |
+| `stage/*` | Opening of a page: frame with the title, canvas, brushes of light and one picture for each page. See *Stages* |
+| `core/reel` | A duel on the Core: two heads of light with their trail, points and position beside them, and the camera that follows |
 | `layout/PageHeader` | Title band: title, one line of scope, figures on the right, actions; tabs stand on its lower edge |
 | `layout/ProfileHero`, `FormChips` | Entity header for drivers and teams: slanted slab in the team colour, name, facts row; form as a row of positions (win in purple, retirement in red, no fills) |
 | `analysis/LinkedStandings` | Season page: drivers' standings table linked to the points chart (tick a row to draw it, hover a row to emphasise its line) |

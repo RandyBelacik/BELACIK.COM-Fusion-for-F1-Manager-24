@@ -223,7 +223,12 @@ its value goes; what lies out of the plane the camera looks at opens into a soft
   as it stood on that day. Files and answers keep covering the whole
   career, and the panel says so while the picture stands at an earlier date.
 - **Guided show** (`lib/core/story.ts`): the career in scenes, each a record or finding with its place in the picture lit. A season shows the first two of its table, in two colours, with their places, points
-  and the course of both through the season. `story of <name>` tells one driver or constructor instead.
+  and the course of both through the season. `story of <name>` tells one driver or constructor instead. It is told as a film: the panels leave, words stand large on the picture, and each scene
+  has a length of its own that can be held, skipped or gone back over.
+- **Duels** (`lib/core/run.ts`, `components/core/reel.ts`): two drivers, constructors or seasons run through the picture against each other, race by race, as two lights with a trail; their
+  points or wins, places and the gap run along, and the camera follows. The title fight of a season stands in the Crown, two whole careers in the Ridge, two seasons in the Collider. The guided show tells every
+  season this way. A window that compares, and every page made of it, has the button *Run it*; as text it is `duel Verstappen Antonelli`, with a year for one season, `duel 2027` for the first
+  two of a table and `duel 2026 2027` for two seasons. The address of a duel can be shared inside the workspace. Reduced motion shows the end of it.
 - **Picture and video** are made in the browser from the canvas, with the name of the career, the date and what is open written on
   them. The video needs `MediaRecorder`; the format is the one that the browser offers, MP4 first.
 
@@ -293,7 +298,7 @@ Some lines are commands (`lib/core/commands.ts`): `globe`, `only 2025`, `from 20
 | `race control` | Opens a set |
 | `most wins \| chart` | Hands on what a line gave: `table`, `chart`, `text`, `csv`, `copy`, `count`, `pin`, `isolate`, `full`, `head 5` |
 | `standings; race; grid` | One line after the other |
-| `let duel = compare <name> <name>` | Keeps a line under a name; `duel` runs it, `drop duel` forgets it |
+| `let rivals = compare <name> <name>` | Keeps a line under a name; `rivals` runs it, `drop rivals` forgets it |
 | `tile columns`, `close all`, `reopen`, `core` | Arranges, closes, brings back or puts down the windows |
 | `keep as monday`, `desk monday` | Keeps the open windows and opens them again |
 | `find ver`, `man standings`, `windows`, `status` | Looks up a name, explains a word, lists the windows, counts |

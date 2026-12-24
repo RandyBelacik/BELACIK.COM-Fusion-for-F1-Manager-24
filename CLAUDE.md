@@ -121,9 +121,12 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
 - Look ("a reactor in a dark room", asked for by the owner): violet-black application and public site, plasma pink accent, orange-red for
   loss; light look = the same bleached to bone and black (`data-look` on `<html>`, set before the first paint, `lib/appearance.ts`). Tokens in
   `globals.css` (dark values re-declare derived variables such as `--section`, `--matrix-base`); the same hex values stand in
-  `charts/theme.ts` and `core/marks.ts`, and `tests/look.test.ts` checks both and the contrast. Square corners, 1 px borders, corner ticks
-  on panes; light belongs to data: glow in the drawing of the Core, in posters and around chosen chart lines in the dark look; dark glass only for the side panels of the Core; season plates and leader boards carry a
-  breath of the team colour. No other gradients, glass or shadows on panels. Chosen items are plates in the accent (`plate`).
+  `charts/theme.ts` and `core/marks.ts`, and `tests/look.test.ts` checks both and the contrast. Square corners, no boxes around sections: hairlines,
+  room and large type; light belongs to data: glow in the drawing of the Core, on stages, in posters and around chosen chart lines in the dark look; dark glass only for windows and side panels of the Core;
+  gradients only as ground that leads a picture into the page. Chosen items are plates in the accent (`plate`).
+- Stages (`components/stage`, asked for by the owner: "push the looks to the limits"): every page opens with a picture painted from its own data (`<Stage art={<XLight/>}>`, one `<name>-light.tsx` each). Every mark is a
+  stored or calculated value, `reads` says how it is read, `label` describes it, everything in it is also on the page as text; ink on paper in the light look (`p.ink.paper`), last frame under reduced motion, recomposed
+  for a phone (`p.narrow`), nothing drawn without data. Read `stage/light.ts` first. The landing page is one film on the Core (`site/reel`).
   Archivo wide and heavy (`.display`) for names and titles, JetBrains Mono for figures (`.num`), column headers, panel titles, tabs and
   identifiers. The lockup's heavy italic (`.brand-cut`) and the magenta belong to the wordmark. Purple (`.best`, `lib/analytics/best.ts`) only for
   the best value of a comparable set; P1–P3 use medal chips (`podiumChip()`). Icons: lucide, 16 px, stroke 1.75, never decorative.

@@ -129,7 +129,7 @@ export const SHELL: [string, string][] = [
   ["close, close all, reopen", "Closes the front window, every one, or brings one back"],
   ["core, windows up", "Puts the windows down, and back"],
   ["keep as monday", "Keeps the open windows under a name; desk monday opens them, forget monday drops them"],
-  ["let duel = compare …", "Keeps a line under a name; the name runs it, drop duel forgets it"],
+  ["let rivals = compare …", "Keeps a line under a name; the name runs it, drop rivals forgets it"],
   ["a ; b", "Runs one line after the other"],
   ["most wins | chart", `Hands on what a line gave: ${Object.keys(PIPES).join(", ")}, head 5`],
   ["page finances", "Goes to a page of the application"],
