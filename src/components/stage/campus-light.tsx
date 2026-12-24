@@ -205,17 +205,11 @@ function words(p: Pen, d: CampusLightData) {
   const { c, ink } = p;
   const v = view(p);
   const a = smooth(p.grow * 3 - 2);
-  if (!p.narrow) d.others.slice(0, 7).forEach((o, i) => {
-    // Under the front edge of its ground.
-    const [x, y, k] = v.eye(PLACES[i][0] - Math.sin(v.yaw) * 1.95, 0, PLACES[i][1] + Math.cos(v.yaw) * 1.95);
-    if (y < 60 || x > p.w - 60 || x < p.w * 0.1) return;
-    hush(p, x, y, o.short.length * 9 + 40, 26, a);
-    word(p, o.short, x, y, { face: "sans", weight: 700, size: Math.max(11, 14 * k), align: "center", a: a * (p.at === 1000 + i ? 1 : 0.8) });
-  });
   const list = houses(d.own).filter((b) => b.level > 0);
   // The three highest buildings carry their names, or the one pointed at.
   const named = p.at >= 0 && p.at < 1000 ? list.filter((b) => b.at === p.at) : [...list].sort((x, y) => y.level - x.level || (y.condition ?? 0) - (x.condition ?? 0)).slice(0, p.narrow ? 1 : 3);
   const taken: [number, number][] = [];
+  const boxes: [number, number][] = [];
   for (const b of named.sort((q, r) => v.eye(q.shape.x, 0, q.shape.z)[0] - v.eye(r.shape.x, 0, r.shape.z)[0])) {
     const [x, y] = v.eye(b.shape.x, b.level * LEVEL, b.shape.z);
     let up = v.eye(b.shape.x, b.level * LEVEL + 0.4, b.shape.z)[1];
@@ -224,11 +218,19 @@ function words(p: Pen, d: CampusLightData) {
     taken.push([x, up]);
     const right = x > p.w - 170;
     const [at, align] = right ? [x - 8, "right" as const] : [x + 8, "left" as const];
+    boxes.push([x + (right ? -70 : 70), up + 4]);
     hush(p, x + (right ? -70 : 70), up + 4, 190, 48, a);
     c.globalAlpha = a; c.strokeStyle = ink.fg; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(x, up - 8); c.stroke(); c.globalAlpha = 1;
     word(p, b.name, at, up - 2, { face: "sans", weight: 800, size: 14, align, a });
     word(p, `level ${b.level}, ${fmtPercent(b.condition, 0)}`, at, up + 14, { size: 11, color: ink.mute, align, a });
   }
+  if (!p.narrow) d.others.slice(0, 7).forEach((o, i) => {
+    // Under the front edge of its ground, unless a name of the own campus stands there.
+    const [x, y, k] = v.eye(PLACES[i][0] - Math.sin(v.yaw) * 1.95, 0, PLACES[i][1] + Math.cos(v.yaw) * 1.95);
+    if (y < 60 || x > p.w - 60 || x < p.w * 0.1 || boxes.some(([q, r]) => Math.abs(q - x) < 95 + o.short.length * 4.5 && Math.abs(r - y) < 34)) return;
+    hush(p, x, y, o.short.length * 9 + 40, 26, a);
+    word(p, o.short, x, y, { face: "sans", weight: 700, size: Math.max(11, 14 * k), align: "center", a: a * (p.at === 1000 + i ? 1 : 0.8) });
+  });
 }
 
 const art: Art<CampusLightData> = { paint, words, hit: (x, y, _w, _h, d) => nearest(d, x, y, 46), alive: true, takes: 2.6, rest: 0, bloom: 0.5 };

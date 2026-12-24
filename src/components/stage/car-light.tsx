@@ -2,7 +2,7 @@
 
 import type { MouseEvent } from "react";
 import { INTERNAL, type CarArea, type CarView } from "@/components/car/car-drawing";
-import { carPick, carShot, inScene, type CarItem } from "@/components/car/car-gl";
+import { carPick, carShot, inScene, NO_PICTURE, type CarItem } from "@/components/car/car-gl";
 import { AREAS } from "@/components/car/car-solid";
 import { Light, type Art } from "./canvas";
 import { clamp, eyeOf, halo, mix, plain, shine, smooth, tint, turn, word, type Eye, type Pen } from "./light";
@@ -80,15 +80,17 @@ function advance(p: Pen, d: CarLightData): Scene {
     else next.items.push({ ...item, shell: true, gain: s.gain * come * (2 * s.xray - 1) });
   }
   scenes.set(p.c.canvas, next);
-  shown.set(d, next);
   return next;
 }
 
 function paint(p: Pen, d: CarLightData) {
   const { c, ink } = p;
-  const { eye, items } = advance(p, d);
+  const now = advance(p, d);
+  const { eye, items } = now;
   const el = carShot({ w: p.w, h: p.h, scale: c.canvas.width / p.w, eye, paper: ink.paper, bg: ink.bg, fg: ink.fg, items, floor: true });
-  if (el) c.drawImage(el, 0, 0, p.w, p.h);
+  if (!el) return;
+  shown.set(d, now);
+  c.drawImage(el, 0, 0, p.w, p.h);
   if (ink.paper) return;
   // The air of the studio behind the car.
   shine(p);
@@ -100,8 +102,9 @@ function paint(p: Pen, d: CarLightData) {
 function words(p: Pen, d: CarLightData) {
   const { c, ink } = p;
   const now = shown.get(d);
+  if (!now) return word(p, NO_PICTURE, p.w - 24, 84, { size: 12, color: ink.mute, align: "right" });
   // On a phone the picture is too small for names: the row under it says the same.
-  if (!now || p.narrow) return;
+  if (p.narrow) return;
   const see = eyeOf(now.eye);
   const a = smooth(p.grow * 3 - 2);
   // A value on every part is named on every part; otherwise only what is chosen or pointed at.

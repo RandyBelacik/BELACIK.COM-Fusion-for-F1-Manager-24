@@ -1,7 +1,7 @@
 "use client";
 
 import type { CarArea } from "@/components/car/car-drawing";
-import { carPick, carShot, inScene, type CarItem } from "@/components/car/car-gl";
+import { carPick, carShot, inScene, NO_PICTURE, type CarItem } from "@/components/car/car-gl";
 import { Light, type Art } from "./canvas";
 import { clamp, eyeOf, halo, mix, out, plain, shine, smooth, tint, turn, word, type Eye, type Pen } from "./light";
 import { hush } from "./ops";
@@ -27,7 +27,7 @@ const STILL = { move: [0, 0, 0] as V, way: [0, 0, 0] as V, apart: 0, wide: 0, st
 
 const viewOf = (p: Pen): Eye => ({
   yaw: -0.68 + p.look[0] * 0.18 + Math.sin(p.t * 0.13) * 0.05, pitch: 0.24 + p.look[1] * 0.07, far: 7.5,
-  zoom: p.narrow ? p.w * 0.145 : Math.min(p.w * 0.108, p.h * 0.215), x: p.w * (p.narrow ? 0.47 : 0.59), y: p.h * (p.narrow ? 0.62 : 0.52),
+  zoom: p.narrow ? p.w * 0.145 : Math.min(p.w * 0.108, p.h * 0.215), x: p.w * (p.narrow ? 0.47 : 0.59), y: p.h * (p.narrow ? 0.62 : 0.55),
 });
 
 const last = new WeakMap<DevelopmentLightData, { eye: Eye; items: CarItem[] }>();
@@ -52,7 +52,7 @@ function scene(p: Pen, d: DevelopmentLightData): { items: CarItem[]; tips: Map<C
     items.push({ area: id, color: col, move: at(0), apart: side(0), gain: smooth(p.grow * 3) * (far ? 0.35 : 1), glow: hot && id !== "cockpit" ? (d.on === id ? 0.85 : 0.6) : 0 });
     if (!part) continue;
     const all = part.done + part.open.length;
-    const step = Math.min(0.24, 0.95 / Math.max(1, all)) * w.step;
+    const step = Math.min(0.24, 0.8 / Math.max(1, all)) * w.step;
     for (let i = 0; i < all; i++) {
       const come = smooth(turn(p.grow, i + 3, all + 3, 0.3));
       const k = step * (i + 1) * come;
@@ -74,9 +74,10 @@ function paint(p: Pen, d: DevelopmentLightData) {
   const { c, ink } = p;
   const eye = viewOf(p);
   const { items } = scene(p, d);
-  last.set(d, { eye, items });
   const el = carShot({ w: p.w, h: p.h, scale: c.canvas.width / p.w, eye, paper: ink.paper, bg: ink.bg, fg: ink.fg, items });
-  if (el) c.drawImage(el, 0, 0, p.w, p.h);
+  if (!el) return;
+  last.set(d, { eye, items });
+  c.drawImage(el, 0, 0, p.w, p.h);
   if (ink.paper) return;
   shine(p);
   const see = eyeOf(eye);
@@ -88,6 +89,7 @@ function paint(p: Pen, d: DevelopmentLightData) {
 function words(p: Pen, d: DevelopmentLightData) {
   const { ink } = p;
   const see = eyeOf(viewOf(p));
+  if (!last.has(d)) return word(p, NO_PICTURE, p.w - 24, 84, { size: 12, color: ink.mute, align: "right" });
   const a = smooth(p.grow * 4 - 3);
   if (a <= 0) return;
   const { tips } = scene(p, d);

@@ -153,6 +153,9 @@ function ready(): Kit | null {
 }
 const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
 
+/** Said in the place of the picture when the browser cannot draw it. */
+export const NO_PICTURE = "The picture needs WebGL 2, which this browser does not offer.";
+
 /** Without a graphics card a large picture takes too long: when the moments follow one another too slowly, they are drawn smaller. */
 const pace = { last: 0, slow: 0, quality: 1 };
 function quality(): number {
