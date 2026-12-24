@@ -46,6 +46,91 @@
   :root[data-look="light"] .places-a > i { background: linear-gradient(-90deg, color-mix(in oklab, var(--a) 24%, transparent), var(--a)); }
   :root[data-look="light"] .places-b > i { background: linear-gradient(90deg, color-mix(in oklab, var(--b) 24%, transparent), var(--b)); }
 
+  /* A driver: the name stands in the dark middle of the wheel. `--rx` is its radius, counted as in driver-light.tsx. */
+  .stage.person { --h: clamp(34rem, 72svh, 48rem); min-height: var(--h); justify-content: space-between; padding-top: 5.75rem; padding-bottom: 1rem; }
+  .stage.person.is-tall { --h: clamp(40rem, 93svh, 66rem); }
+  .stage.person::before { background: linear-gradient(0deg, var(--color-bg) 4%, transparent 16%); }
+  .stage.person .stage-art { mask: none; }
+  .person-kicker { max-width: 24rem; pointer-events: none; }
+  .person-kicker a { pointer-events: auto; }
+  .person-eye { --rx: min(43cqi, var(--h) * 0.7); position: absolute; top: 52%; left: 50%; display: flex; flex-direction: column; align-items: center; width: calc(var(--rx) * 1.16); translate: -50% -52%; text-align: center; pointer-events: none; }
+  .person-name { font-size: min(8.5rem, var(--rx) * 1.13 / (var(--long) * 0.735)); font-weight: 850; font-stretch: 125%; letter-spacing: -0.05em; line-height: 0.88; color: var(--color-fg); animation: person 1.2s var(--ease-stage) both; }
+  .person-name > small { display: block; margin-bottom: 0.4em; font-size: max(0.875rem, 0.24em); font-weight: 600; font-stretch: 112%; letter-spacing: -0.01em; line-height: 1.1; color: var(--color-fg-2); }
+  @keyframes person { from { opacity: 0; letter-spacing: 0.06em; } }
+  .person-eye .stage-numbers { justify-content: center; gap: 0.25rem clamp(1.25rem, 3cqi, 2.75rem); margin-top: clamp(0.75rem, 2cqi, 1.75rem); }
+  .person-eye .stage-numbers dd { font-size: clamp(1.5rem, var(--rx) * 0.105, 4.25rem); }
+  .person-foot { position: relative; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.75rem 2rem; pointer-events: none; }
+  .person-foot > div { pointer-events: auto; }
+  .person-foot .stage-actions { margin-top: 0.75rem; }
+  .person-foot > p { max-width: 25rem; text-align: right; font-size: 12px; line-height: 1rem; color: var(--color-fg-3); text-wrap: balance; }
+  @media (prefers-reduced-motion: reduce) { .person-name { animation: none; } }
+  html[data-motion="off"] .person-name { animation: none; }
+
+  /* Seasons as skylines: a light for every race, as high as the finish was good. */
+  .sky { container-type: inline-size; display: grid; gap: 2.25rem; }
+  .sky-row { display: grid; grid-template-columns: 11rem minmax(0, 1fr) 13rem; align-items: end; gap: 0 1.5rem; padding-bottom: 0.25rem; }
+  .sky-year { align-self: end; font-size: 4rem; font-weight: 850; font-stretch: 125%; letter-spacing: -0.06em; line-height: 0.9; }
+  .sky-year > a:hover { color: var(--color-accent); }
+  .sky-row.is-champion :is(.sky-year, .sky-place) { color: var(--color-gold); }
+  .sky-bars { --tall: 8rem; display: grid; grid-template-columns: repeat(var(--most), minmax(0, 2.75rem)); }
+  .sky-bars a { display: block; padding-inline: 1px; }
+  .sky-pair { display: block; }
+  .sky-bar { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: calc(var(--tall) + 1.125rem); padding-bottom: 1.125rem; }
+  .sky-bar > i { --b: calc(3px + var(--q) * (var(--tall) - 3px)); width: 78%; max-width: 1.5rem; height: var(--b); background: linear-gradient(0deg, color-mix(in oklab, var(--c) 14%, transparent), var(--c)); transform-origin: 0 100%; animation: sky 0.9s var(--ease-stage) both; }
+  .sky-bar > b { position: absolute; bottom: 0; font-size: 11px; font-weight: 500; line-height: 1rem; font-variant-numeric: tabular-nums; color: var(--color-fg-3); }
+  .sky-bar > u { position: absolute; bottom: calc(1.125rem + 3px + var(--q) * (var(--tall) - 3px)); width: 100%; height: 2px; background: var(--color-fg); opacity: 0.55; }
+  .sky-bar.is-podium > i { background: linear-gradient(0deg, color-mix(in oklab, var(--c) 18%, transparent), var(--c) 70%, color-mix(in oklab, var(--c) 45%, #fff)); }
+  .sky-bar.is-podium > b { color: var(--color-fg-2); }
+  .sky-bar.is-win > i { background: linear-gradient(0deg, color-mix(in oklab, var(--c) 30%, transparent), var(--c) 40%, #fff 92%); box-shadow: 0 -0.25rem 1.5rem color-mix(in oklab, var(--c) 65%, transparent); }
+  .sky-bar.is-win > b { color: var(--color-fg); font-weight: 800; }
+  .sky-bar.is-out > i { background: var(--color-neg); }
+  .sky-bar.is-out > b { color: var(--color-neg); }
+  .sky-bar.is-under { flex-direction: column; justify-content: flex-start; padding: 1.125rem 0 0; }
+  .sky-bar.is-under > i { transform-origin: 0 0; scale: 1 -1; }
+  .sky-bar.is-under > b { inset: 0 auto auto; }
+  .sky-bar.is-under > u { inset: calc(1.125rem + 3px + var(--q) * (var(--tall) - 3px)) auto auto; }
+  .sky-row.is-double .sky-bars { --tall: 5rem; }
+  .sky-row.is-double .sky-year, .sky-row.is-double .sky-facts { align-self: center; }
+  :root[data-look="light"] .sky-bar.is-win > i { background: linear-gradient(0deg, color-mix(in oklab, var(--c) 30%, transparent), var(--c) 45%, color-mix(in oklab, var(--c) 55%, #000)); box-shadow: none; }
+  :root[data-look="light"] .sky-bar.is-podium > i { background: linear-gradient(0deg, color-mix(in oklab, var(--c) 18%, transparent), var(--c)); }
+  .sky-bars li[data-lit] a, .sky-bars a:hover { background: linear-gradient(0deg, transparent, color-mix(in oklab, var(--color-fg) 14%, transparent)); }
+  .sky-facts { display: grid; grid-template-columns: repeat(2, auto); justify-content: end; gap: 0.5rem 1.25rem; text-align: right; }
+  .sky-facts > div { display: flex; flex-direction: column-reverse; }
+  .sky-facts dt { font-size: 12px; line-height: 1rem; color: var(--color-fg-3); }
+  .sky-facts dd { font-size: 1.375rem; font-weight: 750; font-stretch: 118%; letter-spacing: -0.03em; line-height: 1.625rem; font-variant-numeric: tabular-nums; }
+  .sky.is-large .sky-row { grid-template-columns: minmax(0, 1fr); gap: 1.25rem 0; }
+  .sky.is-large .sky-bars { --tall: 15rem; grid-template-columns: repeat(var(--most), minmax(0, 1fr)); order: 1; }
+  .sky.is-large .sky-bar > i { max-width: 3.25rem; }
+  .sky.is-large .sky-bar > b { position: static; order: -1; margin-bottom: 0.375rem; font-size: clamp(0.75rem, 1.9cqi, 1.75rem); font-stretch: 118%; line-height: 1; }
+  .sky.is-large .sky-bar { height: calc(var(--tall) + 3rem); padding-bottom: 0; }
+  .sky.is-large .sky-bar > u { bottom: calc(3px + var(--q) * (var(--tall) - 3px)); }
+  .sky.is-large .is-double .sky-bars { --tall: 9rem; }
+  .sky.is-large .sky-bar.is-under { padding: 0; }
+  .sky.is-large .sky-bar.is-under > b { order: 1; margin: 0.375rem 0 0; }
+  .sky.is-large .sky-bar.is-under > u { inset: calc(3px + var(--q) * (var(--tall) - 3px)) auto auto; }
+  .sky.is-large .sky-year { display: none; }
+  .sky.is-large small { display: block; margin: 0.5rem auto 0; height: 7rem; overflow: hidden; writing-mode: vertical-rl; font-size: 12px; line-height: 1rem; color: var(--color-fg-3); }
+  .sky.is-large li[data-lit] small, .sky.is-large a:hover small { color: var(--color-fg); }
+  .sky.is-large .sky-facts { grid-auto-flow: column; grid-template-columns: none; justify-content: start; gap: 0 clamp(1.5rem, 5cqi, 5rem); text-align: left; }
+  .sky.is-large .sky-facts dd { font-size: clamp(1.75rem, 5.4cqi, 5rem); font-weight: 850; font-stretch: 125%; letter-spacing: -0.055em; line-height: 1; }
+  @keyframes sky { from { transform: scaleY(0); } }
+  @supports (animation-timeline: view()) { .sky-bar > i { animation-timeline: view(); animation-range: entry 0% cover 30%; } }
+  @media (prefers-reduced-motion: reduce) { .sky-bar > i { animation: none; } }
+  html[data-motion="off"] .sky-bar > i { animation: none; }
+  @media print { .sky-bar > i { animation: none; } }
+  @container (width < 52rem) {
+    .sky-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem 1rem; }
+    .sky-year { font-size: 2.5rem; }
+    .sky-bars { --tall: 6rem; grid-column: 1 / -1; order: 1; grid-template-columns: repeat(var(--most), minmax(0, 1fr)); }
+    .sky-row.is-double .sky-bars { --tall: 4rem; }
+    .sky-facts { grid-auto-flow: column; grid-template-columns: none; }
+    .sky-facts dd { font-size: 1rem; line-height: 1.25rem; }
+    .sky:not(.is-large) .sky-bar { height: var(--tall); padding: 0; }
+    .sky:not(.is-large) .sky-bar > b { display: none; }
+    .sky.is-large .sky-bars { --tall: 10rem; }
+    .sky.is-large small { font-size: 11px; }
+  }
+
   /* A name stands in two lines, so that the picture beside it stays free. */
   @container (width >= 52rem) { .stage:has(.stage-numbers) .stage-title > span { max-width: 50cqi; } }
   .stage-numbers { display: flex; flex-wrap: wrap; gap: 0.5rem 2.25rem; margin-top: 1.25rem; }
@@ -81,5 +166,16 @@ html:not([data-density="compact"]) .roster { --row: 2.5rem; }
 .roster .table-data:not(.compact) tbody { font-size: 14px; }
 .roster .table-data:not(.compact) .row-main { font-size: 15px; font-weight: 650; }
 .roster .pin-first thead th:first-child { background: var(--color-bg); }
-@media print { .stage.match { min-height: 0; } }
+@media print { .stage:is(.match, .person, .person.is-tall) { min-height: 0; } .person-eye { position: static; translate: none; width: auto; } }
 @media (width < 45rem) { .stage.match { min-height: 0; padding-top: min(74vw, 21rem); } .stage.match::before { background: linear-gradient(180deg, transparent min(70vw, 20rem), var(--color-bg) min(80vw, 23rem)); } .match-score { margin-top: 1.25rem; } }
+@media (width < 45rem) {
+  .stage.person, .stage.person.is-tall { --pic: min(98vw, 26rem); min-height: 0; padding-top: calc(var(--pic) + 0.5rem); }
+  .stage.person .stage-art { height: var(--pic); }
+  .stage.person::before { display: none; }
+  .person-kicker { max-width: none; justify-content: center; }
+  .person-eye { --rx: min(46cqi, var(--pic) * 0.46); display: block; position: static; width: auto; translate: none; }
+  .person-name { position: absolute; top: calc(var(--pic) * 0.53); left: 50%; translate: -50% -58%; width: calc(var(--rx) * 1.2); }
+  .person-eye .stage-numbers { justify-content: space-around; margin: 0.75rem 0 1.25rem; }
+  .person-eye .stage-numbers dd { font-size: 2.25rem; }
+  .person-foot > p { text-align: left; max-width: none; }
+}

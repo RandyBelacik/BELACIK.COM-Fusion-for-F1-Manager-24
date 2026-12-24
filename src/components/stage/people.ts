@@ -1,5 +1,6 @@
 import type { ResultFact } from "@/lib/analytics";
 import type { Earlier } from "@/lib/analytics/earlier";
+import type { SkyBar, SkyRace } from "./skyline";
 
 /**
  * What the pictures of drivers and constructors are drawn from: short lists of stored results in the order of the races.
@@ -48,6 +49,24 @@ export function wheelOf(results: readonly ResultFact[], driverId: number, race: 
       return { race: r.raceId, place: p, q: p == null ? null : 1 - (p - 1) / (last - 1), color: color(r.teamId), says: `${years.get(r.seasonId) ?? ""} ${race(r.raceId)}: ${p != null ? `P${p}` : r.status === "dsq" ? "disqualified" : "retired"}${r.gridPosition ? ` from P${r.gridPosition}` : ""}` };
     }),
   };
+}
+
+const shortOf = (name: string) => name.replace(/ Grand Prix$/, "");
+const barOf = (r: ResultFact | undefined, last: number, color: ColourOf): SkyBar | null => {
+  if (!r) return null;
+  const q = (p: number | null) => (p == null ? null : Math.max(0, 1 - (p - 1) / (last - 1)));
+  return { place: placeOf(r), q: q(placeOf(r)), color: color(r.teamId), from: q(r.gridPosition || null) };
+};
+const wordOf = (r: ResultFact) => `${r.status === "finished" && r.finishPosition ? `P${r.finishPosition}` : r.status === "dsq" ? "disqualified" : "retired"}${r.gridPosition ? ` from P${r.gridPosition}` : ""}`;
+/** The races of one season as lights: one car for a driver, both cars for a constructor, the better placed one first. */
+export function skyOf(results: readonly ResultFact[], of: { driver?: number; team?: number }, race: NameOf, color: ColourOf, who?: NameOf): SkyRace[] {
+  const main = mainOf(results);
+  const last = lastOf(main);
+  const own = Map.groupBy(main.filter((r) => r.status !== "dns" && (of.driver ? r.driverId === of.driver : r.teamId === of.team)), (r) => r.raceId);
+  return [...own].map(([id, cars]) => {
+    const [a, b] = cars.toSorted((x, y) => (placeOf(x) ?? 99) - (placeOf(y) ?? 99));
+    return { id, short: shortOf(race(id)), says: `${race(id)}: ${[a, b].flatMap((r) => (r ? [`${who ? `${who(r.driverId)} ` : ""}${wordOf(r)}`] : [])).join(", ")}`, up: barOf(a, last, color), ...(of.team ? { down: barOf(b, last, color) } : {}) };
+  });
 }
 
 /** `sums`: points after every weekend. `won`: the weekends of a win. */

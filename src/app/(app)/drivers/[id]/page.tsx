@@ -15,8 +15,9 @@ import { FormChips } from "@/components/layout/profile-hero";
 import { RecordVisit } from "@/components/layout/record-visit";
 import { SeasonInView } from "@/components/layout/season-in-view";
 import { DriverLight } from "@/components/stage/driver-light";
-import { Numbers } from "@/components/stage/numbers";
-import { spanText, wheelOf } from "@/components/stage/people";
+import { spanText, skyOf, wheelOf } from "@/components/stage/people";
+import { Person } from "@/components/stage/person";
+import { Skyline } from "@/components/stage/skyline";
 import { Stage } from "@/components/stage/stage";
 import { FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
@@ -100,40 +101,58 @@ async function Driver({ params, searchParams }: Pick<PageProps<"/drivers/[id]">,
   const wheel = wheelOf(facts, id, (r) => races.get(r)?.name ?? "", new Map(seasons.map((s) => [s.id, s.year])), finals, (t) => teams.get(t)?.color ?? null);
   const age = ageAt(d.dateOfBirth, snapshot?.asOfDate);
 
-  return (
+  const kicker = (
     <>
-      <RecordVisit kind="driver" label={driverName(d)} detail={row.sourceName} href={`/drivers/${id}`} />
-      {/* A driver without a start still belongs to a career, which the header has to name. */}
-      <SeasonInView view={view} />
-      <Stage
-        tall={tab === (tabs[0]?.id ?? null)}
-        title={driverName(d)}
-        color={team?.color}
-        badge={<FixtureBadge kind={row.sourceKind} />}
-        kicker={
-          <>
             {span && <span>{span}</span>}
             {team && <Link href={`/teams/${team.id}?season=${view}`} className="underline decoration-line-strong underline-offset-4 hover:text-fg">{team.name}</Link>}
             {d.racingNumber != null && <span>No. {d.racingNumber}</span>}
             {d.nationality && <span>{d.nationality}</span>}
             {age != null && <span>{age} years old</span>}
           </>
-        }
-        art={wheel && <DriverLight data={wheel} label={`${wheel.rays.length} races of ${driverName(d)}, ${span}. The tables below hold every result.`} />}
-        reads={wheel && "One ray for each race, clockwise by date: the longer and higher, the better the finish. Dots mark wins and podiums, a golden arc a championship."}
-        actions={
-          <>
+  );
+  const actions = (
+    <>
             <ButtonLink href={`/compare/drivers?ids=${[id, mate].filter(Boolean).join(",")}&season=${view}`}>Compare</ButtonLink>
             {season && <ButtonLink href={`/analysis?season=${view}&d=${id}`}>Analyse</ButtonLink>}
             <CoreLink node={`driver:${id}`} view={view} />
             {stats.starts > 0 && <ShareLink node={`driver:${id}`} />}
           </>
-        }
-      >
-        {stats.starts > 0 && <Numbers items={[{ label: "Wins", value: stats.wins }, { label: "Podiums", value: stats.podiums }, { label: "Points", value: fmtPoints(stats.points) }]} />}
-        <FormChips label="Last races" results={form} className="mt-5" />
-      </Stage>
+  );
+  const raceName = (r: number) => races.get(r)?.name ?? "";
+  const skyline = shown.map((s) => {
+    const own = results.filter((r) => r.seasonId === s.id);
+    const st = computeDriverStats(id, own, []);
+    return {
+      key: s.id, title: String(s.year), href: life ? `/drivers/${id}?season=${s.id}` : undefined, champion: finals.get(s.id) === 1,
+      place: driverStandings(own).find((r) => r.key === id)?.position ?? null,
+      facts: [{ label: "Points", value: fmtPoints(st.points) }, { label: "Wins", value: String(st.wins) }, { label: "Podiums", value: String(st.podiums) }],
+      races: skyOf(own, { driver: id }, raceName, (t) => teams.get(t)?.color ?? null),
+    };
+  });
+
+  return (
+    <>
+      <RecordVisit kind="driver" label={driverName(d)} detail={row.sourceName} href={`/drivers/${id}`} />
+      {/* A driver without a start still belongs to a career, which the header has to name. */}
+      <SeasonInView view={view} />
+      {wheel ? (
+        <Person
+          tall={tab === (tabs[0]?.id ?? null)}
+          first={d.firstName ?? ""}
+          name={d.lastName}
+          color={team?.color}
+          badge={<FixtureBadge kind={row.sourceKind} />}
+          kicker={kicker}
+          numbers={[{ label: "Wins", value: stats.wins }, { label: "Podiums", value: stats.podiums }, { label: "Points", value: fmtPoints(stats.points) }]}
+          art={<DriverLight data={wheel} label={`${wheel.rays.length} races of ${driverName(d)}, ${span}. The tables below hold every result.`} />}
+          reads="One ray for each race, clockwise by date: the longer, the better the finish. Dots mark wins and podiums, a golden arc a championship."
+          foot={<><FormChips label="Last races" results={form} /><div className="stage-actions no-print">{actions}</div></>}
+        />
+      ) : (
+        <Stage title={driverName(d)} color={team?.color} badge={<FixtureBadge kind={row.sourceKind} />} kicker={kicker} actions={actions} />
+      )}
       {tab && <Tabs items={tabs} current={tab} label="Driver" href={(t) => `/drivers/${id}?${new URLSearchParams({ season: view, ...(t === tabs[0].id ? {} : { tab: t }) })}`} />}
+      {tab === tabs[0]?.id && <div className="mt-10"><Skyline rows={skyline} large={skyline.length === 1} label="Every race, season by season" /></div>}
       {tab === tabs[0]?.id && mine.length > 0 && <CoreNotes career={d.sourceId} view={view} node={`driver:${id}`} without="rank-wins" />}
       <div className="mt-8">
         {!tab && <EmptyState title="Nothing stored for this driver beyond the name" />}
