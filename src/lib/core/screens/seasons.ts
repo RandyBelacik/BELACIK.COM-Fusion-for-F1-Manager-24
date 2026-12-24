@@ -4,6 +4,7 @@ import { constructorStandings, driverStandings } from "@/lib/analytics/standings
 import { mean } from "@/lib/analytics/statistics";
 import { circuitOf, finished, once, qualifyingFacts, results, type CoreResult } from "../facts";
 import { fmtCell, type Core } from "../model";
+import { runOfSeasons } from "../run";
 import type { Cell, Format } from "../types";
 import { brief, C, colour, dashes, factOf, name, racesOf, seasonsRun, sum, table, thing, tidy, until, yearOf } from "./base";
 import { calendarOf } from "./patterns";
@@ -186,7 +187,7 @@ export const SEASONS: ScreenDef = {
     ];
     return {
       title: `${ya} against ${yb}`, sub: counted, href: "/compare/seasons", controls, views,
-      nodes: ca.filter((r) => la.some((q) => q.raceId === r)), second: cb.filter((r) => lb.some((q) => q.raceId === r)), refs: [...la, ...lb].map((r) => r.ref),
+      nodes: ca.filter((r) => la.some((q) => q.raceId === r)), second: cb.filter((r) => lb.some((q) => q.raceId === r)), refs: [...la, ...lb].map((r) => r.ref), run: runOfSeasons(c, a, b),
     };
   },
 };

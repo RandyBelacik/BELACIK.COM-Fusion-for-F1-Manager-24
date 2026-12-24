@@ -115,19 +115,23 @@ export function tint(core: Core, l: Layout, p: { color: Float32Array; thread: Fl
   return { color: out, thread };
 }
 
-/** Two rivals in two colours: their points, their results and their lines through the races. */
+/** Two rivals in two colours, drivers or constructors: their points, their results and their lines through the races. */
 export function rivals(core: Core, l: Layout, p: { color: Float32Array; thread: Float32Array }, sides: [number, number], light: boolean): { color: Float32Array; thread: Float32Array } {
   const out = p.color.slice();
   const thread = p.thread.slice();
   const tone = light ? "light" : "dark";
+  const kind = core.nodes[sides[0]].k === "team" ? "team" : "driver";
   const hues = [FAMILY_COLOR[tone].track, SECOND_COLOR[tone]].map(rgb);
   const put = (i: number, side: number) => { for (let k = 0; k < 3; k++) out[i * 3 + k] = hues[side][k]; };
   core.sets.forEach((s, si) => {
-    const at = s.links.indexOf("driver");
+    const at = s.links.indexOf(kind);
     if (at >= 0) s.rows.forEach((r, i) => { const side = sides.indexOf(r[at] as number); if (side >= 0) put(l.first[si] + i, side); });
   });
   sides.forEach(put);
-  for (let i = 0; i < l.threads.count; i++) { const side = sides.indexOf(l.threads.driver[i]); if (side >= 0 && l.threads.driver[i] >= 0) thread.set(hues[side], i * 3); }
+  for (let i = 0; i < l.threads.count; i++) { const side = sides.indexOf(l.threads[kind][i]); if (side < 0) continue;
+    // What belongs to a constructor alone, such as its payments, steps back behind the races of its drivers.
+    thread.set(l.threads.driver[i] < 0 ? hues[side].map((v) => v * (light ? 1 : 0.07)) : hues[side], i * 3);
+  }
   return { color: out, thread };
 }
 
@@ -601,7 +605,8 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
   const plan = new Map<number, () => void>();
   const add = (i: number, draw: () => void) => { if (i >= 0 && !told.has(i) && !plan.has(i) && r.visible(i)) plan.set(i, draw); };
   if (m.level > 0) {
-    if (m.focus !== m.selected) add(m.focus, () => tag(m.focus, false, false, true));
+    const f = m.focus;
+    if (f !== m.selected) add(f, () => tag(f, false, false, true));
     for (const i of m.names) add(i, () => tag(i, false, true));
     for (const i of m.values) add(i, () => (i < l.nodeCount ? tag(i, false, true) : whisper(i)));
   } else for (const i of [...m.lit, ...m.labels]) add(i, () => { if (taken.length < room) tag(i, false, m.brief); });

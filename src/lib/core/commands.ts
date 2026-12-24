@@ -1,6 +1,8 @@
 import { plain, takeNames } from "./ask";
 import { FORMATIONS, type FormationId } from "./layout";
-import { isoDay, type Core } from "./model";
+import { isoDay, ofKind, type Core } from "./model";
+import { standings } from "./facts";
+import type { Match } from "./story";
 import { AXES, readAxes } from "./shapes";
 import { FAMILY_LABEL, type Family } from "./types";
 
@@ -19,6 +21,8 @@ export type Command =
   | { do: "real"; on: boolean }
   /** `of`: a driver or a constructor; without it the whole career is told. */
   | { do: "show"; of?: number }
+  /** Two drivers, constructors or seasons race each other through the Core. */
+  | { do: "duel"; match: Match }
   | { do: "clear" | "drift" | "replay" | "grow" | "pin" | "board" | "table" | "picture" | "record" | "alone" | "full" | "manual" | "tune" | "shapes" | "frame" };
 
 /** Ready settings of the picture: glow, size of the points, strength of the lines, turning, lines of a screen. */
@@ -30,7 +34,7 @@ export const STYLES: { id: string; label: string; tune: { glow: number; size: nu
   { id: "blaze", label: "Blaze", tune: { glow: 2.2, size: 1.35, lines: 1.7, turn: 1.6, scan: 0 } },
 ];
 
-const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "colour" | "axes" | "style" | "real">, string[]][] = [
+const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "colour" | "axes" | "style" | "real" | "duel">, string[]][] = [
   ["clear", ["clear", "deselect", "nothing"]],
   ["drift", ["drift", "surprise me", "random"]],
   ["replay", ["replay", "play"]],
@@ -49,6 +53,18 @@ const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "col
   ["frame", ["select", "frame", "lasso"]],
 ];
 const FAMILIES: Record<string, Family> = { track: "track", "on track": "track", people: "people", money: "money", factory: "factory", archive: "archive", fields: "archive", before: "before", past: "before", history: "before", "before the career": "before" };
+
+/** "verstappen norris", "verstappen norris 2026", "2026 2027" or one year, whose first two are meant. */
+function readDuel(c: Core, line: string): Match | null {
+  const seasons = ofKind(c, "season");
+  const own = [...line.matchAll(/\b\d{4}\b/g)].flatMap((m) => seasons.find((s) => c.nodes[s].a?.[0] === m[0]) ?? []);
+  const { found, rest } = takeNames(c, line.replace(/\b\d{4}\b/g, " ").replace(/\b(vs|versus|against|and|with)\b/g, " "));
+  if (rest.trim()) return null;
+  const pick = found.map((l) => l.find((n) => c.nodes[n].k === "driver" || c.nodes[n].k === "team") ?? -1);
+  if (!found.length && own.length === 2) return { sides: [own[0], own[1]] };
+  if (!found.length && own.length === 1) { const t = standings(c, own[0]); return t.length > 1 ? { sides: [t[0].key, t[1].key], season: own[0] } : null; }
+  return pick.length === 2 && pick[0] !== pick[1] && pick.every((n) => n >= 0) && c.nodes[pick[0]].k === c.nodes[pick[1]].k && own.length < 2 ? { sides: [pick[0], pick[1]], season: own[0] } : null;
+}
 
 /** Reads a line as a command, or gives null, and the line is a question. A word that names a kind of record stays a question. */
 export function command(c: Core, line: string): Command | null {
@@ -72,6 +88,11 @@ export function command(c: Core, line: string): Command | null {
   const real = /^(?:(?:use |show )?real (?:history|results)(?: (on|off))?|(no|hide|without) real (?:history|results)|(?:use )?(save) (?:data )?only|only the (save))$/.exec(q);
   if (real) return { do: "real", on: !real.slice(1).some((w) => w && w !== "on") };
   if (fam && FAMILIES[fam[2]]) return { do: "family", family: FAMILIES[fam[2]], on: fam[1] === "show" };
+  const duel = /^(?:duel|race)\s+(.+)$/.exec(q);
+  if (duel) {
+    const match = readDuel(c, duel[1]);
+    if (match) return { do: "duel", match };
+  }
   const told = /^(?:(?:guided )?show|story|tour)(?: of| about)? (.+)$/.exec(q);
   if (told) {
     // "show Verstappen" stays what it was, a way to find a driver; the story has to be asked for.
@@ -131,6 +152,7 @@ export const COMMANDS: [string, string][] = [
   ["table", "What is open, as a table with every field"],
   ["show", "The career as a guided show"],
   ["story of Hamilton", "The same for one driver or one constructor"],
+  ["duel Hamilton Leclerc", "Two race each other through the career; a year after them limits it to that season, two years set seasons against each other"],
   ["replay", "The career in time, with the championship"],
   ["grow", "Builds the Core again, record by record"],
   ["picture, video", "Saves what is seen"],

@@ -5,6 +5,7 @@ import { finished, once, results, standings } from "../facts";
 import { findNode, fmtCell, ofKind, recordsUnder, type Core, type RecordRef } from "../model";
 import { about } from "../about";
 import { earlier } from "../earlier";
+import { runOf } from "../run";
 import { signals } from "../signals";
 import { KIND_LABEL, type Cell, type Format } from "../types";
 import { brief, C, colour, dashes, name, num, pickControl, raced, racesOf, reach, roundAxis, rowsOf, seasonsRun, SPANS, sum, table, thing, tidy, until, yearOf } from "./base";
@@ -64,7 +65,7 @@ const compare: ScreenDef = {
     const radar: Block | null = kind === "driver" ? ratingRadar(c, chosen, season) : halls.length > 2 ? { is: "radar", title: "Facilities by level", axes: halls.map((h) => ({ label: h, max: Math.max(1, ...levels.map((r) => num(r.at("level")) ?? 0)) })), series: chosen.map((t) => ({ name: name(c, t), node: t, color: c.nodes[t].c, v: halls.map((h) => num(levels.find((r) => r.link("team") === t && r.at("facility") === h)?.at("level"))) })) } : null;
     const axis = roundAxis(c, races);
     return {
-      title: chosen.map((n) => brief(c, n)).join(", "), sub: all ? sub : x.year, href: `/compare/${kind === "team" ? "teams" : "drivers"}`, nodes: chosen, refs: list.filter((r) => chosen.includes(r[key])).map((r) => r.ref),
+      title: chosen.map((n) => brief(c, n)).join(", "), sub: all ? sub : x.year, href: `/compare/${kind === "team" ? "teams" : "drivers"}`, nodes: chosen, refs: list.filter((r) => chosen.includes(r[key])).map((r) => r.ref), run: chosen.length === 2 ? runOf(c, kind, [chosen[0], chosen[1]], list, null, all ? undefined : season) : null,
       controls: [...controls, { id: "of", label: "Compare", value: kind === "team" ? "teams" : "drivers", options: [["drivers", "Drivers"], ["teams", "Constructors"]] }, pickControl(c, "node", kind === "team" ? "Constructors" : "Drivers", raced(c, kind), chosen, 4)],
       views: [
         { id: "table", label: "Table", blocks: [rows] },

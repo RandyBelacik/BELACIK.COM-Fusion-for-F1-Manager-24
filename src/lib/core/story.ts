@@ -3,11 +3,12 @@ import { headToHead } from "@/lib/analytics/head-to-head";
 import { circuitOf, finished, results, standings, type CoreResult } from "./facts";
 import { rivalries } from "@/lib/analytics/records";
 import { classified, runs } from "@/lib/analytics/patterns";
-import type { StandingRow } from "@/lib/analytics/standings";
+import { driverStandings, type StandingRow } from "@/lib/analytics/standings";
 import { yearWindow } from "./commands";
 import { careerCounts, earlier, prior, sourceOf, timeText } from "./earlier";
 import type { FormationId } from "./layout";
-import { findNode, fmtCell, ofKind, type Core, type RecordRef } from "./model";
+import { findNode, fmtCell, nodeKey, ofKind, type Core, type RecordRef } from "./model";
+import { runOf, runOfSeasons, type Run } from "./run";
 import { titleOf } from "./screens/patterns";
 import { brief, racesOf, yearOf } from "./screens/base";
 import { reached } from "./screens/life";
@@ -16,7 +17,9 @@ import { signals } from "./signals";
 /** Two rivals for a title: where they stood in that season, and their points after each of its rounds. */
 export type Duel = {
   over: boolean; gap: number; rounds: number;
-  sides: { node: number; place: number; team: string; points: number; wins: number; podiums: number; course: number[] }[];
+  /** The same season weekend by weekend, for the two lights that race each other through it. */
+  run: Run | null;
+  sides: { node: number; /** In the table of the season; null over several seasons. */ place: number | null; team: string; points: number; wins: number; podiums: number; course: number[] }[];
 };
 
 /** One picture of the guided show: a shape, what is lit in it, and words that the lit records hold. */
@@ -42,7 +45,79 @@ function duelOf(c: Core, s: number, kind: "driver" | "team", a: StandingRow, b: 
       course: held.map((round) => (sum = tidy(sum + own.reduce((n, r) => n + (r.round === round ? r.points : 0), 0)))),
     };
   };
-  return { over: finished(c, s), gap: tidy(a.points - b.points), rounds: racesOf(c, s).length, sides: [side(a), side(b)] };
+  const clinch = titleOf(c, s, kind)?.clinchRound ?? null;
+  const run = runOf(c, kind, [a.key, b.key], list);
+  // The round of the decision as a step of the run; only the leader of the table can have decided it.
+  const decided = clinch == null || a.position !== 1 || !run ? null : run.steps.findIndex((x) => list.some((r) => r.raceId === x.race && r.round === clinch));
+  return { over: finished(c, s), gap: tidy(a.points - b.points), rounds: racesOf(c, s).length, sides: [side(a), side(b)], run: run && { ...run, decided: decided != null && decided >= 0 ? decided : null } };
+}
+
+/** What is set against each other: two drivers, two constructors or two seasons; `season` limits the first two to one year. */
+export type Match = { sides: [number, number]; season?: number };
+/** The address that runs a match through the Core. */
+export function duelLink(c: Core, run: Run | null | undefined): string | null {
+  if (!run) return null;
+  const [a, b] = run.sides.map((n) => nodeKey(c.nodes[n]));
+  return `/core?duel=${a},${b}${run.season == null ? "" : `&in=${yearOf(c, run.season)}`}`;
+}
+/** Reads the address of a match. */
+export function readMatch(c: Core, line: string | null, year: string | null): Match | null {
+  const [a, b, more] = (line ?? "").slice(0, 200).split(",").map((k) => findNode(c, k));
+  if (more != null || a == null || b == null || a < 0 || b < 0 || a === b || c.nodes[a].k !== c.nodes[b].k || !["driver", "team", "season"].includes(c.nodes[a].k)) return null;
+  const season = year ? ofKind(c, "season").find((s) => yearOf(c, s) === year) : undefined;
+  return { sides: [a, b], season };
+}
+/** A match as one scene of the show: two lights through the same races, in the shape that shows it best. */
+export function matchScene(c: Core, { sides, season }: Match): Scene | null {
+  const name = nameIn(c);
+  const kind = c.nodes[sides[0]].k;
+  if (kind === "season") {
+    const [a, b] = [...sides].sort((x, y) => Number(yearOf(c, x)) - Number(yearOf(c, y))) as [number, number];
+    const run = runOfSeasons(c, a, b);
+    if (!run) return null;
+    const rounds = run.steps.length;
+    const races = new Set(run.steps.map((s) => s.race));
+    const last = run.steps.at(-1)!;
+    const side = (s: number, k: 0 | 1): Duel["sides"][number] => {
+      const top = driverStandings(results(c).filter((r) => r.seasonId === s && r.round <= Math.max(...results(c).filter((q) => races.has(q.raceId)).map((q) => q.round))))[0];
+      return { node: s, place: null, team: `${top ? name(top.key) : "—"} led`, points: last.points[k], wins: top?.wins ?? 0, podiums: top?.podiums ?? 0, course: run.steps.map((x) => x.points[k]) };
+    };
+    const gap = tidy(last.points[0] - last.points[1]);
+    return {
+      id: `match-${a}-${b}`, form: "collider", head: `Season against season, the first ${rounds} rounds of both`, title: gap ? `The leader of ${yearOf(c, gap > 0 ? a : b)} had more points` : "Both leaders had as many points",
+      text: `${fmtCell(Math.abs(gap), "points")} points apart after ${rounds} rounds. The two lights stand at the winners of the same round.`, nodes: [], refs: [],
+      duel: { over: finished(c, a) && finished(c, b), gap, rounds, run, sides: [side(a, 0), side(b, 1)] },
+    };
+  }
+  const k = kind === "team" ? "team" : "driver";
+  if (season != null) {
+    const [a, b] = standings(c, season, k).filter((t) => sides.includes(t.key));
+    if (!a || !b) return null;
+    const year = yearOf(c, season);
+    const done = finished(c, season);
+    return {
+      id: `match-${a.key}-${b.key}-${year}`, form: "crown", head: done ? `${year}, the whole season` : `${year}, so far`, season, title: a.position === b.position ? `${name(a.key)} and ${name(b.key)} are level` : done ? `${name(a.key)} beats ${name(b.key)}` : `${name(a.key)} is ahead of ${name(b.key)}`,
+      duel: duelOf(c, season, k, a, b), text: `P${a.position} and P${b.position}, ${fmtCell(tidy(a.points - b.points), "points")} points apart.`, nodes: [a.key, b.key],
+      refs: results(c).filter((r) => r.seasonId === season && sides.includes(k === "team" ? r.teamId : r.driverId)).map((r) => r.ref), span: yearWindow(c, Number(year)),
+    };
+  }
+  const key = k === "team" ? ("teamId" as const) : ("driverId" as const);
+  const all = results(c).filter((r) => sides.includes(r[key]));
+  const sum = (n: number) => tidy(all.reduce((t, r) => t + (r[key] === n ? r.points : 0), 0));
+  const [a, b] = sum(sides[1]) > sum(sides[0]) ? [sides[1], sides[0]] : sides;
+  const run = runOf(c, k, [a, b], all);
+  if (!run) return null;
+  const side = (n: number, i: 0 | 1): Duel["sides"][number] => {
+    const races = all.filter((r) => r[key] === n && r.session === "race");
+    return { node: n, place: null, points: sum(n), team: k === "driver" ? [...new Set(races.map((r) => name(r.teamId)))].join(", ") : [...new Set(races.map((r) => brief(c, r.driverId)))].slice(0, 4).join(", "), wins: races.filter((r) => classified(r) && r.finishPosition === 1).length, podiums: races.filter((r) => classified(r) && r.finishPosition! <= 3).length, course: run.steps.map((x) => x.points[i]) };
+  };
+  const gap = tidy(sum(a) - sum(b));
+  const h = k === "driver" ? headToHead(a, b, all, []) : null;
+  return {
+    id: `match-${a}-${b}`, form: "ridge", head: `The entire career, ${times(run.steps.length, "race weekend")}`, title: gap ? `${name(a)} is ahead of ${name(b)}` : `${name(a)} and ${name(b)} are level`, nodes: [a, b], refs: all.map((r) => r.ref),
+    text: `${fmtCell(gap, "points")} ${gap === 1 ? "point" : "points"} apart.${h && h.raceAhead[0] + h.raceAhead[1] ? ` ${brief(c, a)} finished ahead ${times(h.raceAhead[0], "time")}, ${brief(c, b)} ${times(h.raceAhead[1], "time")}.` : ""}`,
+    duel: { over: false, gap, rounds: run.steps.length, run, sides: [side(a, 0), side(b, 1)] },
+  };
 }
 
 /** The career told in scenes: what it holds, season by season, then what the Core noticed. Built from the same rules as the findings. */

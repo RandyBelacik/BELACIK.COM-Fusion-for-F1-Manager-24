@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent as Key, type PointerEvent as Pointer, type ReactNode } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Clapperboard, Copy, CopyPlus, Download, EllipsisVertical, Hash, Image as ImageIcon, LayoutGrid, Link2, Maximize2, Minimize2, Minus, Plus, Search, Share2, X } from "lucide-react";
+import { Swords, ArrowUpRight, ChevronLeft, ChevronRight, Clapperboard, Copy, CopyPlus, Download, EllipsisVertical, Hash, Image as ImageIcon, LayoutGrid, Link2, Maximize2, Minimize2, Minus, Plus, Search, Share2, X } from "lucide-react";
 import clsx from "clsx";
 import { complete } from "@/lib/core/ask";
 import { isoDay, type Core } from "@/lib/core/model";
 import { changed, sayScreen, screenDef, screenOf, whyNone, type Control, type Screen, type Spec } from "@/lib/core/screens";
 import { blockTable, screenMarkdown, screenText } from "@/lib/core/screens/text";
-import { storyLink } from "@/lib/core/story";
+import { duelLink, storyLink } from "@/lib/core/story";
 import { sideOf } from "@/lib/core/versus";
 import { edge, fill, focus, front, lower, place, places, show, shown, stretch, swap, closeWindow, WAYS, type Rect, type Way, type Win, type Windows } from "@/lib/core/windows";
 import { downloadCsv } from "@/lib/csv";
@@ -150,6 +150,7 @@ function Frame({ core, w, at, z, active, full, until, area, now, set, say, open,
   const sc = screenOf(core, spec, until);
   const view = sc && viewOf(sc, spec);
   const told = storyLink(core, spec);
+  const duel = duelLink(core, sc?.run);
   const change = (s: Spec) => set((d) => show(d, w.id, s));
   const close = () => { point(null); set((d) => closeWindow(d, w.id)); };
   const r = held ?? at;
@@ -234,6 +235,7 @@ function Frame({ core, w, at, z, active, full, until, area, now, set, say, open,
         <h2>{sc?.title ?? def.label}</h2>
         {sc?.sub && <p title={sc.sub}>{sc.sub}</p>}
         <span className="core-win-tools">
+          {duel && <Link href={duel} prefetch={false} className="core-win-run" title="Both race each other through the Core, round by round"><Swords aria-hidden className="size-3.5" />Run it</Link>}
           {searchable && <button type="button" aria-label="Find in the rows" title="Find in the rows" aria-expanded={find != null} onClick={() => { setFind(find == null ? "" : null); setTimeout(() => root.current?.querySelector<HTMLElement>(".core-win-bar .core-find")?.focus()); }}><Search aria-hidden className="size-3.5" /></button>}
           <span className="relative">
             <button type="button" className="core-menu-by" aria-label="More" title="More" aria-haspopup="true" aria-expanded={menu} onClick={() => setMenu(!menu)}><EllipsisVertical aria-hidden className="size-3.5" /></button>

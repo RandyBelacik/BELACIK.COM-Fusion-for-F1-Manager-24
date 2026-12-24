@@ -10,8 +10,8 @@ import type { FormationId, Layout } from "@/lib/core/layout";
 export type CoreTheme = { light: boolean; bg: [number, number, number] };
 export type Quality = "full" | "reduced";
 
-/** Where the light that runs through what is chosen stands, on the axis of time. */
-const COMET = "#define COMET (fract(uClock * 0.1) * 1.3 - 0.1)";
+/** The light that runs through what is chosen: where it stands on the axis of time, how short its tail is and how bright it burns. */
+const COMET = "uniform vec3 uComet;";
 /** While something is chosen the rest stays as a ghost of itself: its shape in the violet of the room, without its colours. */
 const GHOST = `
 vec3 ghost(vec3 colour, float state) {
@@ -64,7 +64,7 @@ void main() {
     if (d < 0.0 || aInfo.z < uFrom) shown *= 0.0; else if (uNow < 1.0) flash = exp(-d * 60.0);
   }
   // Something is chosen: a light runs through its records in the order of their dates, again and again.
-  if (uLive > 0.5 && uGrow >= 1.2 && shown > 2.0 && aInfo.z >= 0.0) { float d = COMET - aInfo.z; if (d > 0.0) flash += 0.55 * exp(-d * 60.0); }
+  if (uLive > 0.5 && uGrow >= 1.2 && shown > 2.0 && aInfo.z >= 0.0) { float d = uComet.x - aInfo.z; if (d > 0.0) flash += 0.55 * uComet.z * exp(-d * uComet.y * 2.3); }
   if (uGrow < 1.2) { float d = uGrow - (aInfo.z >= 0.0 ? aInfo.z : aInfo.w); shown *= born; flash = max(flash, d > 0.1 ? exp(-(d - 0.1) * 26.0) : 0.35 * born); }
   float depth = clamp(1.6 - z * 0.22, 0.35, 1.25) * smoothstep(0.05, 0.3, z);
   // Closer, the neighbours stand apart, and each point gets its own light back.
@@ -138,8 +138,8 @@ void main() {
   float wave = (distance(real, uPing.xyz) - uPing.w) / 0.17; wave = exp(-wave * wave) * uPingA;
   float pulse = exp(-pow((fract(info.y - uClock * 0.045) - 0.5) * 22.0, 2.0)) * uLive;
   // Along the line of a chosen driver: a head with a tail, once through the career.
-  float behind = COMET - info.y;
-  float comet = step(1.8, info.x) * uLive * (behind >= 0.0 ? exp(-behind * 26.0) : exp(behind * 500.0));
+  float behind = uComet.x - info.y;
+  float comet = step(1.8, info.x) * uLive * uComet.z * (behind >= 0.0 ? exp(-behind * uComet.y) : exp(behind * 500.0));
   float on = uNow <= 1.0 && (info.y > uNow || info.y < uFrom) ? 0.0 : 1.0;
   float d = uGrow - 0.12 - info.y;
   if (uGrow < 1.2) on *= d < 0.0 ? 0.0 : 1.0 + 5.0 * exp(-d * 30.0);
@@ -240,7 +240,7 @@ void main() {
 }`;
 const FINAL_FS = `#version 300 es
 precision highp float; in vec2 uv; uniform sampler2D uTex, uGlow, uHaze, uFloor, uStreak; uniform vec3 uBg; uniform float uBloom, uPaper, uScan, uPitch, uFx, uClock, uExpo, uMist; out vec4 o;
-float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 void main() {
   vec2 q = uv - 0.5; float edge = dot(q, q);
   vec3 c = texture(uTex, uv).rgb;
@@ -562,6 +562,10 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   // --- loop -------------------------------------------------------------------------------------------------
   let now = 2;
   let from = 0;
+  /** Where the light through what is chosen stands when somebody leads it, and how short its tail is. Without one it runs by itself. */
+  let lead: { t: number; tail: number } | null = null;
+  /** A moment of more light, which goes out by itself. */
+  let flare = 0;
   let grow = GROWN;
   let growTo = GROWN;
   /** Share of the growth per second. */
@@ -648,6 +652,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     clock += live && !calm ? dt : 0;
     // Close to something the turning would carry it out of view.
     if (live && spin && !calm) want.yaw += dt * 0.045 * tuning.turn * Math.min(1, Math.max(0, want.dist / HOME[current].dist - 0.69) / 0.2);
+    flare = flare > 0.004 ? flare * Math.exp(-dt * 3.2) : 0;
     if (arrive < 1) arrive = live ? Math.min(1, arrive + dt / 2.4) : 1;
     const k = live ? 1 - Math.exp(-dt * (1.7 + 4.3 * arrive * arrive)) : 1;
     breath += ((live && spin && !calm ? 1 : 0) - breath) * (live ? 1 - Math.exp(-dt * 1.2) : 1);
@@ -682,7 +687,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     ball += (round - ball) * (live ? 1 - Math.exp(-dt * 2.5) : 1);
     if (Math.abs(ball - round) < 0.004) ball = round;
     (GAIN[current] ?? ONE).forEach((g, i) => { gain[i] += (g - gain[i]) * (live ? 1 - Math.exp(-dt * 3) : 1); });
-    const still = ball === round && arrive >= 1 && near(shine, stands) && (live || breath < 0.001) && mix >= 1 && grow >= growTo && settle <= 0 && (waveR > 6 || !live) && near(shift[0], stand.x) && near(shift[1], stand.y) && near(room, stand.room) && near(cam.yaw, want.yaw) && near(cam.pitch, want.pitch) && near(cam.dist, want.dist) && near(cam.target[0], want.target[0]) && near(cam.target[1], want.target[1]) && near(cam.target[2], want.target[2]);
+    const still = !flare && ball === round && arrive >= 1 && near(shine, stands) && (live || breath < 0.001) && mix >= 1 && grow >= growTo && settle <= 0 && (waveR > 6 || !live) && near(shift[0], stand.x) && near(shift[1], stand.y) && near(room, stand.room) && near(cam.yaw, want.yaw) && near(cam.pitch, want.pitch) && near(cam.dist, want.dist) && near(cam.target[0], want.target[0]) && near(cam.target[1], want.target[1]) && near(cam.target[2], want.target[2]);
     if ((live && !calm) || !still) raf ||= requestAnimationFrame(tick);
     else {
       last = 0;
@@ -699,6 +704,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     // A window that ends today still has an end, so that its beginning counts.
     gl.uniform1f(p.u("uNow"), from > 0 ? Math.min(1, now) : now);
     gl.uniform1f(p.u("uFrom"), from);
+    gl.uniform3f(p.u("uComet"), lead ? lead.t : ((clock * 0.1) % 1) * 1.3 - 0.1, lead ? lead.tail : 26, lead ? 1.15 : 1);
     gl.uniform1f(p.u("uGrow"), grow);
     gl.uniform1f(p.u("uLive"), live && !calm ? 1 : 0);
     gl.uniform4f(p.u("uPing"), ...waveAt, waveR);
@@ -864,7 +870,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     gl!.uniform1f(final.u("uBloom"), bloom ? tuning.glow * (1 - 0.72 * n) : 0);
     gl!.uniform1f(final.u("uMist"), 1 - 0.5 * n);
     gl!.uniform1f(final.u("uFx"), rich && bloom ? 1 : 0);
-    gl!.uniform1f(final.u("uExpo"), arrive * arrive * (3 - 2 * arrive));
+    gl!.uniform1f(final.u("uExpo"), arrive * arrive * (3 - 2 * arrive) * (1 + flare));
     gl!.uniform1f(final.u("uClock"), clock);
     gl!.uniform1f(final.u("uPaper"), look.light ? 1 : 0);
     gl!.uniform1f(final.u("uScan"), tuning.scan);
@@ -1016,6 +1022,16 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     until(t: number, since = 0) {
       now = t;
       from = since;
+      wake();
+    },
+    /** Leads the light through what is chosen: to a moment on the axis of time, with a tail of this length on it. Null: it runs by itself again. */
+    comet(t: number | null, tail = 0.04) {
+      lead = t == null ? null : { t, tail: 1 / Math.max(0.002, tail) };
+      wake();
+    },
+    /** More light for a moment: the whole picture answers to something that has just happened. */
+    flare(strength: number) {
+      if (live) flare = Math.max(flare, strength);
       wake();
     },
     /** Lets the career come in record by record. `to` below the end waits there for the next call. */

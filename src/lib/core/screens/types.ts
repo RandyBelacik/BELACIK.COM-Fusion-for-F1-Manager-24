@@ -1,4 +1,5 @@
 import type { Core, RecordRef } from "../model";
+import type { Run } from "../run";
 import type { Cell, Format, NodeKind } from "../types";
 
 /**
@@ -73,6 +74,8 @@ export type Screen = {
   nodes?: number[];
   /** Lit in another colour: the other side of a comparison. */
   second?: number[];
+  /** Two sides that race each other through the picture while the window is in front. */
+  run?: Run | null;
   refs?: RecordRef[];
   /** Lines to try when there is nothing to show. */
   hints?: string[];

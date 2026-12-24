@@ -1,6 +1,6 @@
 "use client";
 
-import { Atom, Clapperboard, Copy, Download, Share2 } from "lucide-react";
+import { Atom, Clapperboard, Swords, Copy, Download, Share2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ButtonLink, buttonClass } from "@/components/ui/misc";
@@ -10,7 +10,7 @@ import { nodeKey, type Core } from "@/lib/core/model";
 import { changed, type Control, type Screen, type Spec } from "@/lib/core/screens";
 import { seasonsAll, yearOf } from "@/lib/core/screens/base";
 import { screenMarkdown, screenText } from "@/lib/core/screens/text";
-import { storyLink } from "@/lib/core/story";
+import { duelLink, storyLink } from "@/lib/core/story";
 import { graphFor } from "./graph";
 import { Body, Choice, copyText, exportCsv, viewOf } from "./windows";
 
@@ -66,6 +66,7 @@ export function Sheet({ core, sc, spec, set, open, say, link, without, label, ch
   const shows = (c: Control) => !without?.includes(c.id) && (!c.only || c.only.includes(view?.id ?? ""));
   const at = view ? sc.views.indexOf(view) : 0;
   const told = storyLink(core, spec);
+  const duel = duelLink(core, sc.run);
   return (
     <section className="core-sheet" aria-label={label}>
       {children}
@@ -81,6 +82,7 @@ export function Sheet({ core, sc, spec, set, open, say, link, without, label, ch
           <button type="button" className={buttonClass("ghost", "sm")} onClick={() => copyText(screenText(core, sc, view?.id, 60), say, "Copied as text.")}><Copy aria-hidden className="size-3.5" />Copy</button>
           <button type="button" className={buttonClass("ghost", "sm")} title="Tables as Markdown, for Reddit and forums" onClick={() => copyText(screenMarkdown(core, sc, view?.id), say, "Copied as a post in Markdown.")}><Share2 aria-hidden className="size-3.5" />Post</button>
           {told && <ButtonLink variant="ghost" href={told} title="The career as a guided show in the Core" className="!h-7 !px-2.5 !text-xs"><Clapperboard aria-hidden className="size-3.5" />Story</ButtonLink>}
+          {duel && <ButtonLink variant="ghost" href={duel} title="Both race each other through the Core, round by round" className="!h-7 !px-2.5 !text-xs"><Swords aria-hidden className="size-3.5" />Run it</ButtonLink>}
           {link && <ButtonLink variant="ghost" href={link} className="!h-7 !px-2.5 !text-xs"><Atom aria-hidden className="size-3.5" />In the Core</ButtonLink>}
         </span>
       </div>

@@ -5,6 +5,7 @@ import { rulesFromResults, titleHistory, type CalendarRound } from "@/lib/analyt
 import { lives, pastStarts, REACH, sourceOf, startsOf, timeText, type Start, type Time } from "../earlier";
 import { circuitOf, finished, once, qualifyingFacts, results, type CoreResult } from "../facts";
 import { fmtCell, isoDay, type Core } from "../model";
+import { runOf } from "../run";
 import type { Cell } from "../types";
 import { brief, C, colour, dashes, factOf, heat, name, num, raceName, racesOf, reach, roundAxis, seasonOfRace, seasonsRun, SPANS, sum, table, teamOf, thing, tidy, until, yearOf } from "./base";
 import type { Block, Control, Ctx, MatrixCell, Row, Screen, ScreenDef, Series } from "./types";
@@ -49,10 +50,14 @@ const title: ScreenDef = {
     const over = finished(c, x.season, x.until);
     const list = until(results(c), x.until).filter((r) => r.seasonId === x.season);
     const tables = new Map(h.rounds.map((r) => [r.round, new Map((k === "driver" ? driverStandings : constructorStandings)(list.filter((q) => q.round <= r.round)).map((q) => [q.key, q.points]))]));
+    const top = (k === "driver" ? driverStandings : constructorStandings)(list).slice(0, 2).map((r) => r.key);
+    const duel = top.length === 2 ? runOf(c, k, [top[0], top[1]], list, null, x.season) : null;
     const gap = (d: number, round: number) => { const t = tables.get(round)!; const own = t.get(d); const rest = [...t].flatMap(([e, p]) => (e === d ? [] : [p])); return own == null || !rest.length ? null : tidy(own - Math.max(...rest)); };
     return {
       title: `Title race ${yearOf(c, x.season)}`, sub: h.clinchRound != null ? `Decided after round ${h.clinchRound} of ${races.length}` : `Open after round ${last.round} of ${races.length}`,
-      href: `/seasons/${c.nodes[x.season].id}`, controls: [...reached.controls, kindControl(k)], nodes: [...new Set(h.rounds.map((r) => r.leader))],
+      href: `/seasons/${c.nodes[x.season].id}`, controls: [...reached.controls, kindControl(k)], nodes: top.length === 2 ? top : [...new Set(h.rounds.map((r) => r.leader))],
+      refs: list.filter((r) => top.includes(k === "driver" ? r.driverId : r.teamId)).map((r) => r.ref),
+      run: duel && { ...duel, decided: h.clinchRound == null ? null : duel.steps.findIndex((q) => q.race === races[h.clinchRound! - 1]) },
       views: [
         { id: "lead", label: "Lead", blocks: [
           { is: "figures", items: [{ label: over ? "Champion" : "Leads", value: brief(c, last.leader), node: last.leader }, { label: "Lead", value: `${fmtCell(last.lead, "points")} points` }, { label: "Changes of the lead", value: String(h.leadChanges), sub: `${h.leaders} ${h.leaders === 1 ? "leader" : "leaders"}` }, { label: h.clinchRound != null ? "Decided" : "Can still win", value: h.clinchRound != null ? `Round ${h.clinchRound}` : String(last.alive), sub: h.clinchRound != null ? `${races.length - h.clinchRound} to go` : `${fmtCell(last.available, "points")} points left` }] },

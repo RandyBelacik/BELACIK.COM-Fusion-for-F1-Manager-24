@@ -1,0 +1,103 @@
+/* The guided show: the career as a film. Wide bars above and below, a year as large as the window, words that rise, figures that count. */
+@layer components {
+  .core-show { --bar: clamp(2.75rem, 6.5dvh, 4.25rem); --side-a: var(--fam-track); --side-b: var(--color-second); position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 clamp(1rem, 4vw, 4rem); overflow: hidden; outline: none; pointer-events: none; }
+  .core-show::before, .core-show::after { content: ""; position: absolute; inset: 0 0 auto; z-index: 1; height: var(--bar); background: #000; animation: film-bar 0.9s var(--ease-stage) both; transform-origin: 0 0; }
+  .core-show::after { inset: auto 0 0; transform-origin: 0 100%; }
+  html[data-look="light"] .core-show::before, html[data-look="light"] .core-show::after { background: var(--color-fg); }
+  @keyframes film-bar { from { transform: scaleY(0); } }
+  /* The words keep their ground whatever shines behind them. */
+  .core-scene { position: relative; width: min(100%, 50rem); padding-bottom: calc(var(--bar) + clamp(1rem, 4.5dvh, 2.75rem)); }
+  .core-scene[data-duel] { width: min(100%, max(30rem, 45vw), 46rem); }
+  .core-scene::before { content: ""; position: absolute; inset: -7rem -12rem 0 -8rem; z-index: -1; background: radial-gradient(75% 85% at 22% 72%, color-mix(in oklab, var(--color-bg) 88%, transparent) 25%, transparent 100%); }
+  .film-kind { display: flex; align-items: center; gap: 0.75rem; font-family: var(--font-mono); font-size: 13px; line-height: 1rem; color: var(--color-fg-2); animation: film-in 0.6s 0.15s var(--ease-stage) both; }
+  .film-kind::before { content: ""; width: 2.25rem; height: 3px; background: var(--color-accent); transform-origin: 0 0; animation: film-line 0.8s 0.1s var(--ease-stage) both; }
+  .film-title { position: relative; margin-top: 0.625rem; }
+  .film-title > :is(h2, p) { margin-left: -0.04em; font-size: clamp(2.125rem, 1.1rem + 3.5vw, 4.75rem); line-height: 0.94; font-weight: 850; font-stretch: 125%; letter-spacing: -0.042em; text-wrap: balance; color: var(--color-fg); }
+  .core-scene[data-duel] .film-title > :is(h2, p) { font-size: clamp(1.75rem, 1rem + 2.3vw, 3.25rem); line-height: 1; }
+  .film-word { display: inline-block; overflow: hidden; padding: 0.06em 0.05em 0.2em 0; margin: -0.06em -0.05em -0.2em 0; vertical-align: bottom; white-space: pre; }
+  .film-word > span { display: inline-block; animation: film-rise 0.95s calc(0.12s + var(--i) * 70ms) var(--ease-stage) both; }
+  @keyframes film-rise { from { transform: translateY(112%) rotate(4deg); } }
+  @keyframes film-in { from { opacity: 0; transform: translateY(0.5rem); } }
+  @keyframes film-line { from { transform: scaleX(0); } }
+  /* While a season runs, its race stands where the verdict will be. */
+  .film-title > p { position: absolute; inset: auto 0 0 0; }
+  .core-show:not([data-over="true"]) .core-scene[data-duel]:has([data-round]) :is(h2, .film-text) { visibility: hidden; }
+  .core-show[data-over="true"] .core-scene[data-duel]:has([data-round]) .film-word > span { animation-name: film-rise-again; }
+  @keyframes film-rise-again { from { transform: translateY(112%) rotate(4deg); } }
+  .core-show[data-over="true"] .film-text { animation: film-in 0.8s 0.5s var(--ease-stage) both; }
+  .film-figure { margin-top: 0.5rem; margin-left: -0.04em; font-size: clamp(3.5rem, 1.5rem + 8.5vw, 10rem); line-height: 0.92; font-weight: 850; font-stretch: 125%; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; color: var(--color-accent); animation: film-in 0.8s 0.3s var(--ease-stage) both; }
+  .film-figure small { font-size: 0.36em; letter-spacing: -0.035em; }
+  .film-text { margin-top: 1rem; max-width: 36rem; font-size: 1rem; line-height: 1.45; color: var(--color-fg-2); animation: film-in 0.9s 0.55s var(--ease-stage) both; }
+
+  /* The year a season is told in, as an outline behind everything that is said. */
+  .film-year { position: absolute; top: calc(var(--bar) + 1vh); left: clamp(0.5rem, 3.4vw, 3.5rem); font-size: min(27vw, 46dvh); line-height: 0.8; font-weight: 900; font-stretch: 125%; letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: 1.25px color-mix(in oklab, var(--color-fg) 34%, transparent); mask: linear-gradient(180deg, #000 30%, transparent 96%); transform-origin: 0 0; animation: film-year 15s linear both; }
+  @keyframes film-year { from { opacity: 0; transform: translateX(-3%) scale(0.97); } 6% { opacity: 1; } to { opacity: 1; transform: translateX(1.5%) scale(1.05); } }
+
+  /* The duel */
+  .film-duel { --share: 0.5; --way: 1; margin-top: 1.125rem; animation: film-in 0.9s 0.35s var(--ease-stage) both; }
+  .film-duel ul { display: grid; grid-template-rows: auto auto auto; }
+  .film-duel li[data-k] { display: grid; grid-template-columns: minmax(4.6ch, auto) minmax(0, 1fr) auto; align-items: end; gap: 0.25rem 1.25rem; --hue: var(--side-a); }
+  .film-duel li[data-k="0"] { order: 0; }
+  .film-duel li[data-k="1"] { order: 2; --hue: var(--side-b); }
+  .film-points { font-size: clamp(2.75rem, 1.5rem + 3.4vw, 5rem); line-height: 0.86; font-weight: 850; font-stretch: 122%; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; color: var(--hue); }
+  .film-points > b { font-weight: inherit; }
+  .film-who { display: grid; min-width: 0; font-size: 12px; line-height: 1rem; color: var(--color-fg-3); }
+  .film-who > b { overflow: hidden; font-size: clamp(1.125rem, 0.8rem + 1.1vw, 1.75rem); line-height: 1.15; font-weight: 800; font-stretch: 118%; letter-spacing: -0.02em; text-overflow: ellipsis; white-space: nowrap; color: var(--color-fg); }
+  .film-who > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .film-place { min-width: 3.25rem; text-align: right; font-family: var(--font-mono); font-size: 1.125rem; font-weight: 700; line-height: 1.3; color: var(--color-fg); }
+  .film-duel li[data-hot] :is(.film-points, .film-place) { color: var(--color-fg); }
+  .film-duel li[data-k] :is(.film-points, .film-place) { transition: color 0.35s; }
+  .film-duel li[data-hot] :is(.film-points, .film-place) { transition: none; }
+  /* Who holds how much of what both have together: the seam moves. */
+  .film-pull { order: 1; position: relative; height: 2.25rem; }
+  .film-pull > i { position: absolute; top: calc(50% - 2px); height: 4px; background: var(--side-a); left: 0; width: calc(var(--share) * 100%); }
+  .film-pull > i + i { left: auto; right: 0; width: calc((1 - var(--share)) * 100%); background: var(--side-b); }
+  .film-pull > em { position: absolute; top: 50%; left: calc(var(--share) * 100%); translate: -50% -50%; padding: 0.125rem 0.625rem 0.1875rem; background: var(--color-bg); font-size: 1.125rem; line-height: 1.5rem; font-style: normal; font-weight: 850; font-stretch: 118%; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-fg); }
+  .film-course { margin-top: 1rem; }
+  .film-course svg { display: block; width: 100%; height: clamp(3.5rem, 11dvh, 6.5rem); overflow: visible; }
+  .film-course path { fill: none; stroke: var(--side-a); stroke-width: 2.25; vector-effect: non-scaling-stroke; }
+  .film-course path[data-side="b"] { stroke: var(--side-b); }
+  .film-course path.film-axis { stroke: var(--color-line-strong); stroke-width: 1; }
+  .film-course path.film-win { stroke-width: 1; opacity: 0.55; }
+  .film-course svg { clip-path: inset(-10% calc((1 - var(--way)) * 100%) -10% 0); }
+  .film-course figcaption { display: flex; justify-content: space-between; gap: 1rem; margin-top: 0.375rem; font-family: var(--font-mono); font-size: 11px; line-height: 1rem; color: var(--color-fg-3); }
+
+  /* The controls stand in the lower bar and go while nobody touches anything. */
+  .core-show-bar { position: absolute; inset: auto 0 0; z-index: 2; display: flex; align-items: center; gap: 1px; height: var(--bar); padding-inline: clamp(0.75rem, 4vw, 4rem); pointer-events: auto; color: #fff; transition: opacity 0.6s; }
+  html[data-look="light"] .core-show-bar { color: var(--color-bg); }
+  .core-show-bar .core-play { height: 2.25rem; border-color: transparent; background: none; color: inherit; }
+  .core-show-bar .core-play:hover:not(:disabled) { background: color-mix(in oklab, currentColor 18%, transparent); }
+  .core-show-bar .core-play:disabled { opacity: 0.35; }
+  .core-show-bar > .core-val { margin-inline: 0.75rem; color: inherit; opacity: 0.75; }
+  .film-chapters { display: flex; flex: 1; gap: 3px; margin-right: 0.75rem; }
+  .film-chapters > button { flex-basis: 0; min-width: 4px; height: 2.25rem; padding: 0; }
+  .film-chapters i { position: relative; display: block; height: 2px; overflow: hidden; background: color-mix(in oklab, currentColor 28%, transparent); transition: height 0.15s; }
+  .film-chapters > button:hover i, .film-chapters > button:focus-visible i { height: 6px; }
+  .film-chapters > button[data-state="done"] i { background: color-mix(in oklab, currentColor 70%, transparent); }
+  .film-chapters b { position: absolute; inset: 0; background: var(--color-accent); transform-origin: 0 0; }
+  @media (hover: hover) {
+    .core-show[data-idle] .core-show-bar:not(:has(:focus-visible)) { opacity: 0; }
+    .core-stage.is-show:has(.core-show[data-idle]) { cursor: none; }
+    .core-stage.is-show:has(.core-show[data-idle]) .core-canvas { cursor: none !important; }
+  }
+
+  @media (width < 48rem) {
+    .core-scene { padding-bottom: calc(var(--bar) + 0.875rem); }
+    .core-scene::before { inset: -4rem -2rem 0; background: linear-gradient(transparent, color-mix(in oklab, var(--color-bg) 86%, transparent) 30%); }
+    .film-chapters { gap: 2px; }
+    .film-who > span { display: none; }
+    .film-duel li[data-k] { gap: 0.125rem 0.75rem; }
+    .film-text { font-size: 0.875rem; }
+    .film-course svg { height: 3rem; }
+    .film-course figcaption > span:first-child { display: none; }
+    .film-year { font-size: 38vw; }
+  }
+  @media (height < 42rem) { .film-course { display: none; } }
+}
+
+/* A film takes the whole window: nothing of the application stands beside it. */
+@media screen {
+  .core-stage.is-show { position: fixed; inset: 0; width: 100vw; height: 100dvh; margin: 0; }
+  html:has(.core-stage.is-show) { overflow: hidden; }
+  html:has(.core-stage.is-show) [data-shell="app"] > div > main { z-index: 60; }
+}

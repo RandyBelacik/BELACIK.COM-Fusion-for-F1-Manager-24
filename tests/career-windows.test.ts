@@ -14,7 +14,8 @@ import { CAREER, posterOf, posterText } from "@/lib/core/poster";
 import { buildScreen, readScreen, sayScreen, screenOf, whyNone } from "@/lib/core/screens";
 import { plainMd, screenMarkdown } from "@/lib/core/screens/text";
 import type { Block } from "@/lib/core/screens/types";
-import { hasStory, story, storyOf } from "@/lib/core/story";
+import { lengthOf, runAt, runOf, runOfSeasons, shortOf } from "@/lib/core/run";
+import { duelLink, hasStory, matchScene, readMatch, story, storyOf } from "@/lib/core/story";
 import type { CoreGraph } from "@/lib/core/types";
 import { parseDiary } from "@/lib/core/diary";
 import { res } from "./helpers/facts";
@@ -96,6 +97,51 @@ describe("the guided show", () => {
   it("tells one driver or constructor, and nothing about somebody who never raced", () => {
     for (const i of [main[0].driverId, main[0].teamId]) { expect(hasStory(core, i)).toBe(true); expect(storyOf(core, i).length).toBeGreaterThan(1); }
     expect(hasStory(core, ofKind(core, "circuit")[0])).toBe(false);
+  });
+});
+
+describe("a duel through the Core", () => {
+  const [a, b] = standings(core, first);
+  const season = results(core).filter((r) => r.seasonId === first);
+  it("ends with the points of the table, and at no step has more than was scored by then", () => {
+    const run = runOf(core, "driver", [a.key, b.key], season, null, first)!;
+    expect(run.steps.at(-1)!.points).toEqual([a.points, b.points]);
+    run.steps.forEach((s, i) => s.points.forEach((p, k) => expect(p).toBeGreaterThanOrEqual(run.steps[i - 1]?.points[k] ?? 0)));
+    for (const s of run.steps) expect(s.won).toBe(s.place[0] === 1 ? 0 : s.place[1] === 1 ? 1 : -1);
+    expect(runOf(core, "driver", [a.key, a.key], season)).toBeNull();
+  });
+  it("adds the points of a race with the flag, stays inside of the run, and takes a few breaths", () => {
+    const run = runOf(core, "driver", [a.key, b.key], season)!;
+    expect(runAt(run, 0).points).toEqual([0, 0]);
+    expect(runAt(run, 0.5).points).toEqual([0, 0]);
+    expect(runAt(run, 1).points).toEqual(run.steps[0].points);
+    expect(runAt(run, 999).points).toEqual(run.steps.at(-1)!.points);
+    expect(lengthOf(run)).toBeGreaterThanOrEqual(4);
+    expect(lengthOf(run)).toBeLessThanOrEqual(15);
+  });
+  it("compares two seasons only over the rounds that both have run", () => {
+    if (seasons.length < 2) return;
+    const run = runOfSeasons(core, seasons[0], seasons[1])!;
+    const has = (s: number) => new Set(main.filter((r) => r.seasonId === s).map((r) => r.round));
+    expect(run.steps.length).toBeLessThanOrEqual(Math.min(has(seasons[0]).size, has(seasons[1]).size));
+  });
+  it("opens from its address and from a line, and refuses what does not match", () => {
+    const run = runOf(core, "driver", [a.key, b.key], season, null, first);
+    const q = new URL(duelLink(core, run)!, "http://x").searchParams;
+    const match = readMatch(core, q.get("duel"), q.get("in"))!;
+    expect(match).toEqual({ sides: [a.key, b.key], season: first });
+    const scene = matchScene(core, match)!;
+    expect(scene.duel!.sides.map((s) => [s.node, s.place, s.points])).toEqual([[a.key, a.position, a.points], [b.key, b.position, b.points]]);
+    expect(matchScene(core, { sides: match.sides })!.duel!.sides.every((s) => s.place === null)).toBe(true);
+    const line = `duel ${core.nodes[a.key].n} ${core.nodes[b.key].n}`;
+    expect(command(core, line)).toEqual({ do: "duel", match: { sides: [a.key, b.key], season: undefined } });
+    expect(readMatch(core, `${nodeKey(core.nodes[a.key])},${nodeKey(core.nodes[a.key])}`, null)).toBeNull();
+    expect(readMatch(core, `${nodeKey(core.nodes[a.key])},${nodeKey(core.nodes[first])}`, null)).toBeNull();
+    expect(readMatch(core, "driver:1", null)).toBeNull();
+    expect(command(core, "duel nobody nothing")).toBeNull();
+  });
+  it("writes a constructor by its name and never leaves nothing", () => {
+    for (const t of ofKind(core, "team")) expect(shortOf(core, t).length).toBeGreaterThan(1);
   });
 });
 

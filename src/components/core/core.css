@@ -338,39 +338,11 @@
 
   /* Guided show */
   .is-show .core-top, .is-show .core-deck { display: none; }
-  .core-show { position: absolute; inset: auto 0 0; z-index: 5; padding: 0 clamp(1rem, 4vw, 3.5rem) 1.25rem; pointer-events: none; }
-  .core-scene { max-width: 44rem; animation: rise 0.6s var(--ease-move) both; text-shadow: 0 0 14px var(--color-bg), 0 0 3px var(--color-bg); }
-  .core-scene h2 { margin-top: 0.375rem; font-size: clamp(1.75rem, 1.1rem + 2.6vw, 3.25rem); line-height: 1.02; font-weight: 800; font-stretch: 118%; letter-spacing: -0.015em; color: var(--color-fg); text-wrap: balance; }
-  .core-scene-figure { margin-top: 0.5rem; font-size: clamp(2.25rem, 1.2rem + 4vw, 4.5rem); line-height: 1; font-weight: 800; font-stretch: 122%; font-variant-numeric: tabular-nums; color: var(--color-accent); }
-  .core-duel { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.5rem; margin-top: 0.875rem; --side-a: var(--fam-track); --side-b: var(--color-second); }
-  .core-duel ul { display: grid; gap: 1px; min-width: min(100%, 27rem); }
-  .core-duel li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.5rem 0.875rem 0.5rem 0.75rem; border-left: 3px solid var(--side-a); background: var(--glass); text-shadow: none; }
-  .core-duel li[data-side="b"] { border-left-color: var(--side-b); }
-  .core-duel-place { font-family: var(--font-mono); font-size: 1rem; font-weight: 700; color: var(--color-fg); }
-  .core-duel-who, .core-duel-points { display: grid; font-size: 0.75rem; line-height: 1.35; color: var(--color-fg-3); }
-  .core-duel-who > b { overflow: hidden; font-size: 1rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; color: var(--color-fg); }
-  .core-duel-points { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-  .core-duel-points > b { font-size: 1.625rem; line-height: 1.05; font-weight: 700; color: var(--side-a); }
-  .core-duel li[data-side="b"] .core-duel-points > b { color: var(--side-b); }
-  .core-duel svg { width: 20rem; max-width: 100%; height: auto; overflow: visible; }
-  .core-duel path { fill: none; stroke: var(--side-a); stroke-width: 2; vector-effect: non-scaling-stroke; }
-  .core-duel path[data-side="b"] { stroke: var(--side-b); }
-  .core-duel path.core-duel-axis { stroke: var(--color-line-strong); stroke-width: 1; }
   .core-near { display: inline-flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.5rem; padding-inline: 0.5rem; border: 1px solid var(--color-line-strong); color: var(--color-fg-2); white-space: nowrap; }
   .core-near[hidden] { display: none; }
   .core-near > i { width: 7px; height: 7px; border: 1px solid var(--color-accent); border-radius: 50%; }
   .core-near > b { overflow: hidden; max-width: 14rem; font-weight: 600; text-overflow: ellipsis; color: var(--color-fg); }
   .core-near:hover { background: var(--color-elevated); }
-  .core-scene-text { margin-top: 0.625rem; max-width: 34rem; font-size: 0.9375rem; line-height: 1.4; color: var(--color-fg-2); }
-  .core-show-bar { display: flex; align-items: center; gap: 1px; margin-top: 1.25rem; pointer-events: auto; }
-  .core-show-bar .core-play { height: 2.25rem; }
-  .core-show-bar .core-play:disabled { opacity: 0.35; }
-  .core-show-bar > .core-val { margin-inline: 0.75rem; }
-  .core-show-dots { display: flex; flex: 1; gap: 2px; margin-right: 0.75rem; }
-  .core-show-dots > i { position: relative; flex: 1; height: 3px; overflow: hidden; background: var(--color-line-strong); }
-  .core-show-dots > i[data-state="done"] { background: var(--color-fg-3); }
-  .core-show-dots > i[data-state="now"] { background: color-mix(in oklab, var(--color-accent) 45%, var(--color-line-strong)); }
-  .core-show-dots b { position: absolute; inset: 0; background: var(--color-accent); transform-origin: left; animation: fill linear both; }
   .core-stage:fullscreen { height: 100dvh; margin: 0; }
 
   /* Fingers need more room than a pointer. */
