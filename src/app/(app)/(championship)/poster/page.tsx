@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/layout/page-header";
 import { Welcome } from "@/components/layout/welcome";
+import { Stage } from "@/components/stage/stage";
 import { PageSkeleton } from "@/components/ui/misc";
 import { resolveSeason } from "@/services/data";
 import { PosterView } from "./poster-view";
+import "@/components/stage/stage-people.css";
 
 export const metadata: Metadata = { title: "Posters" };
 
@@ -24,8 +25,8 @@ async function Posters({ searchParams }: { searchParams: PageProps<"/poster">["s
   if (!season) return <Welcome />;
   return (
     <>
-      <PageHeader title="Posters" description="The career, a season, a driver or a constructor as one picture, drawn from every race." />
-      <PosterView key={`${season.sourceId} ${whole ? "all" : season.year}`} career={season.sourceId} year={whole ? undefined : String(season.year)} of={typeof sp.of === "string" ? sp.of.slice(0, 40) : undefined} />
+      <Stage title="Posters" kicker={whole ? "Entire career" : String(season.year)} description="The career, a season, a driver or a constructor as one picture, drawn from every race." />
+      <div className="people-room"><PosterView key={`${season.sourceId} ${whole ? "all" : season.year}`} career={season.sourceId} year={whole ? undefined : String(season.year)} of={typeof sp.of === "string" ? sp.of.slice(0, 40) : undefined} /></div>
     </>
   );
 }

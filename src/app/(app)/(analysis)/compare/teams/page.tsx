@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { RoundChart } from "@/components/charts/round-chart";
 import { SERIES_COLORS, seriesCss } from "@/components/charts/palette";
-import { PageHeader } from "@/components/layout/page-header";
+import { Duel } from "@/components/stage/versus";
+import { VersusLight } from "@/components/stage/versus-light";
+import { spanText, teamDuel } from "@/components/stage/people";
+import { Stage } from "@/components/stage/stage";
 import { MetricMatrix, type MetricDef } from "@/components/tables/metric-matrix";
 import { StatTable } from "@/components/tables/stat-table";
 import { EntityPicker } from "@/components/ui/entity-picker";
@@ -13,7 +17,7 @@ import { bothCars, circuitTypeEffect, computeTeamStats, constructorStandings, co
 import { resolveSeriesColors } from "@/lib/color";
 import { fmtNumber, fmtPercent, fmtPoints, fmtSigned, humanize } from "@/lib/format";
 import { resolveCompareScope } from "@/services/compare";
-import { getDriversByIds, layoutByRace, listTeamsOfSource, loadFacts } from "@/services/data";
+import { getDriversByIds, getRacesByIds, layoutByRace, listTeamsOfSource, loadFacts } from "@/services/data";
 import { shortNames } from "@/services/views";
 
 export const metadata: Metadata = { title: "Compare constructors" };
@@ -34,7 +38,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
   if (!season) {
     return (
       <>
-        <PageHeader title="Compare constructors" />
+        <Stage title="Compare constructors" />
         <EmptyState title="Nothing to compare yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
       </>
     );
@@ -80,20 +84,51 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
   const effects = ids.map((id) => circuitTypeEffect(id, facts.results, layouts));
   const kinds = [...new Set(effects.flat().map((e) => e.layout))].sort();
 
+  // The first two chosen stand against each other in the opening; the others are a link away.
+  const span = whole ? spanText(seasons.map((s) => s.year)) : String(season.year);
+  const side = (i: number) => ({ id: ids[i], name: selected[i].name, color: colors[i] });
+  const races = new Map(ids.length > 1 ? (await getRacesByIds([...new Set(results.filter((r) => r.teamId === ids[0] || r.teamId === ids[1]).map((r) => r.raceId))])).map((r) => [r.id, r.name]) : []);
+  const duel = ids.length > 1 ? teamDuel(results, side(0), side(1), (r) => races.get(r) ?? "", new Map(seasons.map((s) => [s.id, s.year]))) : null;
+  const others = ids.length > 2 ? ids.flatMap((a, i) => ids.slice(i + 1).map((b) => [a, b] as const)).slice(1) : [];
+  const nameOf = (id: number) => selected[ids.indexOf(id)].name;
+
   return (
     <>
-      <PageHeader title="Compare constructors" description={whole ? `${season.sourceName}, ${seasons.length} seasons` : `${season.year} season`} />
-      <div className="space-y-6">
-        <EntityPicker options={options} selected={ids} noun="constructor" />
+      {duel ? (
+        <Duel
+          a={{ name: selected[0].name, color: colors[0], score: fmtPoints(stats[0].points) }}
+          b={{ name: selected[1].name, color: colors[1], score: fmtPoints(stats[1].points) }}
+          unit="points"
+          kicker={`Compare constructors, ${span}`}
+          art={<VersusLight data={duel} label={`${selected[0].name} against ${selected[1].name} over ${duel.rows.length} weekends, ${span}. The tables below hold the figures.`} />}
+          reads="Every weekend pushes the front towards the one who scored less, by the points between them. The first race is far away, the last one nearest."
+        />
+      ) : (
+        <Stage title="Compare constructors" kicker={span} description={ids.length > 1 ? "The first two chosen have no points here." : "Two of them meet in every race weekend."} />
+      )}
+      <div className="space-y-14">
+        <div className="space-y-3">
+          <EntityPicker options={options} selected={ids} noun="constructor" />
+          {others.length > 0 && (
+            <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-fg-2">
+              Show above
+              {others.map(([a, b]) => (
+                <Link key={`${a}-${b}`} href={`/compare/teams?season=${view}&ids=${[a, b, ...ids.filter((id) => id !== a && id !== b)].join(",")}`} className="inline-flex min-h-6 items-center underline decoration-line-strong underline-offset-4 hover:text-accent">
+                  {nameOf(a)} against {nameOf(b)}
+                </Link>
+              ))}
+            </p>
+          )}
+        </div>
         {!selected.length ? (
           <EmptyState title="Choose constructors to compare">Up to five constructors of this career.</EmptyState>
         ) : (
           <>
-            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <Panel level="primary" title="Side by side" flush source={`Calculated from stored results. Purple marks the best value of a row.${fallback ? " The colours tell the constructors apart; their own colours are too close." : ""}`}>
                 <MetricMatrix entrants={entrants} metrics={metrics} />
               </Panel>
-              <div className="space-y-6">
+              <div className="space-y-14">
                 <Panel title="Who scored the points" source="Points of the drivers for this constructor, sprints included.">
                   <div className="space-y-4">
                     {selected.map((t, i) => (

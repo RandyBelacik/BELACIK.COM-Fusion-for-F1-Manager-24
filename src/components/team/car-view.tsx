@@ -42,7 +42,7 @@ export function TeamCar({
   const undated = designs.filter((d) => !d.createdDate).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-14">
       {asOf && year && designs.some((d) => d.createdDate) && (
         <Panel
           level="primary"
@@ -95,7 +95,7 @@ export function TeamCar({
           };
         })}
       />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-2">
         {now.length > 0 && (
           <StatTable
             id="team-power"

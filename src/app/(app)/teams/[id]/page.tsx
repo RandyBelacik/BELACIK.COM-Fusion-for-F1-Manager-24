@@ -5,12 +5,14 @@ import { Suspense } from "react";
 import { ReachTable } from "@/components/before/reach-table";
 import { PastPlaces, PastSeasons } from "@/components/before/tables";
 import { CoreNotes } from "@/components/core/core-notes";
-import { FieldFigure } from "@/components/core/field-figure";
 import { LifeView } from "@/components/core/life-view";
 import { CoreLink } from "@/components/layout/core-link";
-import { ProfileHero } from "@/components/layout/profile-hero";
 import { RecordVisit } from "@/components/layout/record-visit";
 import { SeasonInView } from "@/components/layout/season-in-view";
+import { Numbers } from "@/components/stage/numbers";
+import { ropeOf, spanText } from "@/components/stage/people";
+import { Stage } from "@/components/stage/stage";
+import { TeamLight } from "@/components/stage/team-light";
 import { TeamCar } from "@/components/team/car-view";
 import { TeamHistory } from "@/components/team/history-view";
 import { TeamMoney } from "@/components/team/money-view";
@@ -21,10 +23,9 @@ import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { pickTab, Tabs } from "@/components/ui/tabs";
 import { computeTeamStats, constructorStandings, nextInTable, NONE } from "@/lib/analytics";
 import { careerView } from "@/lib/context";
-import { careerLoops } from "@/lib/core/field";
-import { fmtDate, fmtPoints, nPoints } from "@/lib/format";
+import { fmtDate, fmtPoints } from "@/lib/format";
 import { listEarlier, listFinals, listPastTotals } from "@/services/before";
-import { getTeam, layoutByRace, listDriversOfSource, listRaces, listSeasons, loadFacts, resolveSeason } from "@/services/data";
+import { getRacesByIds, getTeam, layoutByRace, listDriversOfSource, listRaces, listSeasons, loadFacts, resolveSeason } from "@/services/data";
 import { getSnapshot, getTeamExtended, listBudgets, listCarParts, listExpertise, listFacilityHistory, listObjectives, listPowertrain, listSeasonPitStops, listTeamBalances } from "@/services/extended";
 import { seasonOverview, shortNames } from "@/services/views";
 
@@ -73,14 +74,25 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
   const standing = table.find((s) => s.key === id);
   const rival = standing && nextInTable(table, table.indexOf(standing));
   const gap = standing && rival ? standing.points - rival.points : null;
-  const loops = careerLoops(results, (r) => r.teamId === id, new Map(seasons.map((s) => [s.id, s.year])), life ? null : (season?.id ?? null), () => team.color);
+  // What the opening shows: the whole career, or the season chosen in the header.
+  const shown = life ? raced : season ? [season] : [];
+  const facts = life || !season ? results : results.filter((r) => r.seasonId === season.id);
+  const stats = computeTeamStats(id, facts);
+  const span = spanText(shown.map((s) => s.year));
+  const [drivers, raceRows] = await Promise.all([listDriversOfSource(team.sourceId), getRacesByIds([...new Set(facts.filter((r) => r.teamId === id).map((r) => r.raceId))])]);
+  const names = shortNames(drivers);
+  const races = new Map(raceRows.map((r) => [r.id, r.name]));
+  const years = new Map(seasons.map((s) => [s.id, s.year]));
+  const yearOf = new Map(facts.map((r) => [r.raceId, years.get(r.seasonId)]));
+  const rope = ropeOf(facts, id, (d) => names.get(d) ?? "", (r) => `${yearOf.get(r) ?? ""} ${races.get(r) ?? ""}`, years, team.color);
   const dated = tab === "car" || tab === "money" || tab === "organisation";
 
   return (
     <>
       <RecordVisit kind="team" label={team.name} detail={row.sourceName} href={`/teams/${id}`} />
       <SeasonInView view={view} />
-      <ProfileHero
+      <Stage
+        tall={tab === (tabs[0]?.id ?? null)}
         title={team.name}
         color={team.color}
         badge={
@@ -89,14 +101,15 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
             {snapshot?.playerTeamId === id && <Badge>Yours</Badge>}
           </>
         }
-        field={loops.length > 0 && <FieldFigure loops={loops} label={`Races of ${team.name}`} reads={`One loop for each car in a race, clockwise by date: the better the finish, the larger.${life ? "" : ` Bright: ${season?.year}.`} Broken: not classified.`} />}
-        meta={[
-          { label: `${season?.year ?? ""} championship`, value: standing ? `P${standing.position}` : null },
-          { label: "Points", value: standing ? fmtPoints(standing.points) : null },
-          { label: gap != null && gap >= 0 ? "Lead" : rival ? `To P${rival.position}` : "", value: gap == null ? null : `${nPoints(Math.abs(gap))}` },
-          { label: "Nationality", value: team.nationality },
-          { label: "State", value: dated && snapshot?.asOfDate ? fmtDate(snapshot.asOfDate) : null },
-        ]}
+        kicker={
+          <>
+            {span && <span>{span}</span>}
+            {team.nationality && <span>{team.nationality}</span>}
+            {dated && snapshot?.asOfDate && <span>State of {fmtDate(snapshot.asOfDate)}</span>}
+          </>
+        }
+        art={rope && <TeamLight data={rope} label={`Both cars of ${team.name} in ${rope.races.length} races, ${span}. The tables below hold every result.`} />}
+        reads={rope && "The two cars wind through every race, the last one nearest: the further from the middle, the better the finish. Thick where both scored; the largest dots are wins."}
         actions={
           <>
             <ButtonLink href={`/compare/teams?ids=${[id, rival?.key].filter(Boolean).join(",")}&season=${view}`}>Compare</ButtonLink>
@@ -104,27 +117,41 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
             <CoreLink node={`team:${id}`} view={view} />
           </>
         }
-      />
+      >
+        {stats.raceWeekends > 0 && (
+          <Numbers
+            items={
+              life || !standing
+                ? [{ label: "Wins", value: stats.wins }, { label: "Podiums", value: stats.podiums }, { label: "Points", value: fmtPoints(stats.points) }]
+                : [
+                    { label: `${season?.year} championship`, value: `P${standing.position}` },
+                    { label: "Points", value: fmtPoints(standing.points) },
+                    ...(gap == null || !rival ? [] : [{ label: gap >= 0 ? "Points ahead" : `Points to P${rival.position}`, value: fmtPoints(Math.abs(gap)) }]),
+                  ]
+            }
+          />
+        )}
+      </Stage>
       {tab && <Tabs items={tabs} current={tab} label="Constructor" href={(t) => `/teams/${id}?${new URLSearchParams({ season: view, ...(t === tabs[0].id ? {} : { tab: t }) })}`} />}
-      {tab === tabs[0]?.id && loops.length > 0 && <CoreNotes career={team.sourceId} view={view} node={`team:${id}`} />}
-      <div className="mt-4">
+      {tab === tabs[0]?.id && rope && <CoreNotes career={team.sourceId} view={view} node={`team:${id}`} />}
+      <div className="mt-8">
         {!tab && <EmptyState title="Nothing stored for this constructor beyond the name" />}
         {tab === "season" && season && <TeamSeason teamId={id} ov={await seasonOverview(season)} seasonId={season.id} stops={(await listSeasonPitStops(season.id)).stops} />}
-        {tab === "history" && <LifeView career={team.sourceId} of={`team:${id}`} />}
         {tab === "history" && (await history())}
+        {tab === "history" && rope && <div className="people-room mt-14"><LifeView career={team.sourceId} of={`team:${id}`} view="races" /></div>}
         {dated && (await savedState())}
       </div>
     </>
   );
 
   async function history() {
-    const [earlier, objectives, layouts, drivers, finals, totals] = await Promise.all([listEarlier(team.sourceId), listObjectives(team.sourceId), layoutByRace(team.sourceId), listDriversOfSource(team.sourceId), listFinals(team.sourceId), listPastTotals(team.sourceId)]);
+    const [earlier, objectives, layouts, finals, totals] = await Promise.all([listEarlier(team.sourceId), listObjectives(team.sourceId), layoutByRace(team.sourceId), listFinals(team.sourceId), listPastTotals(team.sourceId)]);
     const own = computeTeamStats(id, results);
     const past = earlier.teams.get(id);
     const titles = seasons.filter((s) => s.totalRaces > 0 && s.completedRaces >= s.totalRaces && constructorStandings(results.filter((r) => r.seasonId === s.id))[0]?.key === id).length;
     return (
-      <div className="space-y-6">
-        <TeamHistory teamId={id} seasons={seasons} results={results} names={shortNames(drivers)} objectives={objectives} layouts={layouts} isPlayer={snapshot?.playerTeamId === id} />
+      <div className="space-y-14">
+        <TeamHistory teamId={id} seasons={seasons} results={results} names={names} objectives={objectives} layouts={layouts} isPlayer={snapshot?.playerTeamId === id} />
         <ReachTable id="team-reach" races="Races" before={past} career={own.raceWeekends ? { ...NONE, starts: own.raceWeekends, wins: own.wins, podiums: own.podiums, fastestLaps: results.filter((r) => r.teamId === id && r.session === "race" && r.fastestLap).length, points: own.points, titles } : null} />
         {past?.real ? <PastSeasons id="team-before" seasons={past.seasons} name={past.real} /> : <PastPlaces id="team-before" rows={finals.filter((f) => f.championship === "constructor" && f.teamId === id)} totals={totals.find((t) => t.t.teamId === id)?.t} />}
       </div>

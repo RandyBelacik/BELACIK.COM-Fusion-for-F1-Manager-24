@@ -27,7 +27,7 @@ export function DriverAbility({ driverId, market, states, asOf }: { driverId: nu
   const history = states.filter((s) => Object.keys(s.state.attributes).length);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-rows-[auto_1fr]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-rows-[auto_1fr]">
       <Panel
         level="primary"
         title="Attributes"
