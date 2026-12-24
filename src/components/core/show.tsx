@@ -38,7 +38,7 @@ function Figure({ text, reel, seconds }: { text: string; reel: Reel; seconds: nu
 
 const [W, H] = [1000, 120];
 /** The two at the top of a season: what both have after every round, in step with their lights in the picture. */
-function Rivals({ duel, name, reel }: { duel: Duel; name: (node: number) => string; reel: Reel }) {
+export function Rivals({ duel, name, reel }: { duel: Duel; name: (node: number) => string; reel: Reel }) {
   const root = useRef<HTMLDivElement>(null);
   const run = duel.run;
   const steps = duel.sides[0].course.length;
@@ -53,7 +53,7 @@ function Rivals({ duel, name, reel }: { duel: Duel; name: (node: number) => stri
     const sum = x.points[0] + x.points[1];
     el.style.setProperty("--share", String(sum ? x.points[0] / sum : 0.5));
     el.style.setProperty("--way", String((x.done + x.part) / rounds));
-    el.closest<HTMLElement>(".core-show")!.dataset.over = String(over);
+    el.closest<HTMLElement>("[data-film]")!.dataset.over = String(over);
     [0, 1].forEach((k) => {
       put(el.querySelector(`[data-points="${k}"]`), counted(x.points[k], x.to.points[k]));
       const place = over ? null : x.from?.place[k];
@@ -64,7 +64,7 @@ function Rivals({ duel, name, reel }: { duel: Duel; name: (node: number) => stri
     });
     const gap = x.points[0] - x.points[1];
     put(el.querySelector("[data-gap]"), Math.abs(gap) < 0.05 ? "level" : `+${counted(Math.abs(gap), Math.abs(x.to.points[0] - x.to.points[1]))}`);
-    put(el.closest(".core-show")!.querySelector("[data-round]"), over ? "" : x.done ? run.steps[x.done - 1].label : name(duel.sides[0].node) + " against " + name(duel.sides[1].node));
+    put(el.closest("[data-film]")!.querySelector("[data-round]"), over ? "" : x.done ? run.steps[x.done - 1].label : name(duel.sides[0].node) + " against " + name(duel.sides[1].node));
     put(el.querySelector("[data-no]"), `${x.done} / ${rounds}`);
   });
   return (
@@ -147,7 +147,7 @@ export function Show({ reel, scenes, name, at, go, close, playing, setPlaying, s
   }, [at, go, close, scenes.length]);
   const year = s.duel ? /^\d{4}/.exec(s.head)?.[0] : undefined;
   return (
-    <section ref={root} tabIndex={-1} className="core-show" aria-label="Guided show" data-idle={idle || undefined} data-over={still ? "true" : undefined}>
+    <section ref={root} tabIndex={-1} data-film className="core-show" aria-label="Guided show" data-idle={idle || undefined} data-over={still ? "true" : undefined}>
       {year && <p key={year} aria-hidden className="film-year">{year}</p>}
       <div key={s.id} className="core-scene" data-duel={s.duel ? "" : undefined} aria-live="polite">
         <p className="film-kind">{s.head}</p>

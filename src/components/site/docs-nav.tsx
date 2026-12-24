@@ -46,7 +46,7 @@ function Links({ pathname }: { pathname: string }) {
               <Link
                 href={p.href}
                 aria-current={here ? "page" : undefined}
-                className={clsx("-ml-px block border-l-2 py-1.5 pl-3", here ? "border-fg font-medium text-fg" : "border-transparent text-fg-2 hover:text-fg")}
+                className={clsx("-ml-px block border-l-2 py-1.5 pl-3 transition-colors", here ? "border-accent font-medium text-fg" : "border-transparent text-fg-2 hover:text-fg")}
               >
                 {p.label}
               </Link>

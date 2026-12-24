@@ -130,7 +130,7 @@ export function rivals(core: Core, l: Layout, p: { color: Float32Array; thread: 
   sides.forEach(put);
   for (let i = 0; i < l.threads.count; i++) { const side = sides.indexOf(l.threads[kind][i]); if (side < 0) continue;
     // What belongs to a constructor alone, such as its payments, steps back behind the races of its drivers.
-    thread.set(l.threads.driver[i] < 0 ? hues[side].map((v) => v * (light ? 1 : 0.07)) : hues[side], i * 3);
+    thread.set(l.threads.driver[i] < 0 ? hues[side].map((v) => (light ? 1 - (1 - v) * 0.1 : v * 0.07)) : hues[side], i * 3);
   }
   return { color: out, thread };
 }

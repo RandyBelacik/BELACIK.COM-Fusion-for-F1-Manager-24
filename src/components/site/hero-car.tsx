@@ -27,14 +27,14 @@ export function HeroCar({ children }: { children: ReactNode }) {
     if (INTERNAL.includes(id) && view === "bodywork") setView("cutaway");
   };
   return (
-    <div className="mx-auto max-w-[1320px] px-4 pb-6 pt-10 md:px-6 md:pt-12">
+    <div className="land-in">
       <div className="grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div>{children}</div>
         <div aria-live="polite" className="hero-readout border-l-4 border-plate pl-4 lg:min-h-[13.5rem]">
           <p className="flex items-center gap-2 text-[13px] text-fg-2">
             <PartIcon id={part} size={18} /> In the save for this part
           </p>
-          <h2 className="display mt-1 text-[26px] font-extrabold leading-7">{info.label}</h2>
+          <h2 className="display mt-1 text-[34px] font-extrabold leading-9">{info.label}</h2>
           <p className="mt-2 text-[13px] leading-5 text-fg-2">{info.does}</p>
           <p className="mt-2.5 text-[13px] leading-5">{PART_STATS[part].map((s, i) => (i ? statInfo(part, s).label.replace(/^(?!DRS)./, (c) => c.toLowerCase()) : statInfo(part, s).label)).join(", ")}</p>
           <Link href={`/car?part=${part}`} className="link mt-2.5 inline-flex items-center gap-1 text-[13px]">

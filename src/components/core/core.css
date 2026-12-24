@@ -386,16 +386,6 @@
   @media (width < 40rem) { .import-core { height: 26rem; } .import-core:has(.is-live) { height: 37rem; } .import-says.is-live { width: 12.5rem; } }
 
   /* The opening of the public site. */
-  .hero-core { position: relative; min-height: min(calc(100dvh - 3.5rem), 56rem); overflow: hidden; }
-  .hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: ew-resize; opacity: 0; transition: opacity 0.8s; }
-  .hero-canvas[data-ready="true"] { opacity: 1; }
-  .hero-shapes { margin-top: auto; padding-top: min(30rem, 100vw); }
-  .hero-shapes > div { width: fit-content; max-width: 100%; }
-  .hero-shapes .core-forms { flex-wrap: wrap; min-width: 0; max-width: none; }
-  .hero-shapes > p { max-width: 32rem; }
-  @media (width >= 64rem) { .hero-shapes > p { margin-left: auto; } }
-  @media (width >= 64rem) { .hero-shapes { position: absolute; right: 1.5rem; bottom: 1.5rem; padding: 0; margin: 0; max-width: 40rem; } .hero-shapes > div { margin-left: auto; } .hero-shapes > p { text-align: right; } }
-  @media (width < 64rem) { .hero-core { min-height: 58rem; } .hero-shapes { padding-top: 0; } }
 
   /* Start */
   .core-boot { font-family: var(--font-mono); font-size: 11.5px; color: var(--color-fg-3); }

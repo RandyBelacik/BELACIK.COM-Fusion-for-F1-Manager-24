@@ -90,7 +90,7 @@
     .film-text { font-size: 0.875rem; }
     .film-course svg { height: 3rem; }
     .film-course figcaption > span:first-child { display: none; }
-    .film-year { font-size: 38vw; }
+    .film-year { font-size: 31vw; }
   }
   @media (height < 42rem) { .film-course { display: none; } }
 }

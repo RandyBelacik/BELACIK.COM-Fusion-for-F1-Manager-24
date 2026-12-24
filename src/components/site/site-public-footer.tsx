@@ -37,8 +37,8 @@ const COLUMNS: { title: string; links: { label: string; href: string; external?:
 export function SitePublicFooter() {
   const version = process.env.NEXT_PUBLIC_BUILD_VERSION || "0.1.dev";
   return (
-    <footer data-theme="dark" className="mt-auto border-t border-line bg-band text-fg">
-      <div className="mx-auto grid max-w-[1320px] gap-8 px-4 py-10 md:grid-cols-[1.3fr_repeat(3,1fr)] md:px-6">
+    <footer data-theme="dark" className="mt-auto border-t border-line bg-bg text-fg">
+      <div className="land-in grid gap-8 py-14 md:grid-cols-[1.3fr_repeat(3,1fr)]">
         <div className="space-y-3">
           {/* The parent brand. Fusion is the product; BELACIK.COM is the label it is published under. */}
           <Image
@@ -73,7 +73,7 @@ export function SitePublicFooter() {
         ))}
       </div>
       <div className="border-t border-line">
-        <div className="mx-auto flex max-w-[1320px] flex-wrap justify-between gap-2 px-4 py-4 text-xs text-fg-3 md:px-6">
+        <div className="land-in flex flex-wrap justify-between gap-2 py-4 text-xs text-fg-3">
           <span>© 2026 Randy Belacik. All rights reserved. Not affiliated with Frontier Developments, Formula 1 or the FIA.</span>
           <span className="num">Build {version}</span>
         </div>

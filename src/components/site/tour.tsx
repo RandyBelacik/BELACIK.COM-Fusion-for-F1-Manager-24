@@ -18,7 +18,7 @@ export function Tour({ stops }: { stops: TourStop[] }) {
     tabs.current[i]?.focus();
   };
   return (
-    <div className="grid gap-x-8 gap-y-4 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+    <div className="grid gap-x-8 gap-y-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
       <div
         role="tablist"
         aria-label="Views of the product"
@@ -42,7 +42,7 @@ export function Tour({ stops }: { stops: TourStop[] }) {
             aria-controls="tour-panel"
             tabIndex={i === at ? 0 : -1}
             onClick={() => setAt(i)}
-            className={clsx("display shrink-0 border-line px-3 py-2 text-left text-[17px] leading-6 transition-colors max-lg:border-b-4 lg:border-l-4", i === at ? "border-plate! text-fg" : "text-fg-3 hover:text-fg")}
+            className={clsx("display shrink-0 px-3 py-1.5 text-left text-[19px] leading-7 transition-[color,translate] duration-300 max-lg:border-b-2 max-lg:border-line lg:px-0", i === at ? "border-plate! text-accent lg:translate-x-3" : "text-fg-3 hover:text-fg")}
           >
             {x.title}
           </button>
@@ -50,7 +50,7 @@ export function Tour({ stops }: { stops: TourStop[] }) {
       </div>
       <div id="tour-panel" role="tabpanel" aria-labelledby={`tour-${s.id}`} className="min-w-0">
         <figure key={s.id} className="rise">
-          <div className="overflow-hidden rounded-sm border border-line-strong bg-bg-2">
+          <div className="land-view">
             <Image src={s.wide} alt={s.alt} sizes="(min-width: 1320px) 980px, 100vw" className="h-auto w-full max-sm:hidden" />
             <Image src={s.phone} alt={s.alt} sizes="100vw" className="h-auto w-full sm:hidden" />
           </div>

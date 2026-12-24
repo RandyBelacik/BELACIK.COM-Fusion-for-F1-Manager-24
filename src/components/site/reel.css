@@ -1,0 +1,120 @@
+/* The opening of the site: a picture that stands still while the words are scrolled over it. */
+@layer components {
+  .reel { --side-a: var(--fam-track); --side-b: var(--color-second); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); margin-top: -3.5rem; background: var(--color-bg); }
+  .reel-stage { grid-area: 1 / 1; position: sticky; top: 0; height: 100svh; overflow: hidden; }
+  .reel-stage::after { content: ""; position: absolute; inset: auto 0 0; height: 22%; background: linear-gradient(transparent, var(--color-bg)); opacity: 0.7; pointer-events: none; }
+  .reel-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: ew-resize; opacity: 0; transition: opacity 1.4s var(--ease-stage); }
+  .reel-canvas.is-marks { pointer-events: none; }
+  .reel[data-ready="true"] .reel-canvas { opacity: 1; }
+  .reel:not([data-at="open"]) .reel-canvas { cursor: default; }
+  .reel-year { position: absolute; top: 5.5rem; right: 3vw; font-size: 26vw; line-height: 0.8; font-weight: 900; font-stretch: 125%; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; color: transparent; -webkit-text-stroke: 1.25px color-mix(in oklab, var(--color-fg) 30%, transparent); mask: linear-gradient(180deg, #000 30%, transparent 96%); opacity: 0; transition: opacity 0.7s; pointer-events: none; }
+  .reel[data-at="grow"] .reel-year { opacity: 1; }
+
+  .reel-scene { position: relative; min-height: calc(var(--len) * 100svh); pointer-events: none; view-timeline: --scene block; }
+  .reel > .reel-scene { grid-column: 1; }
+  .reel-words { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: center; min-height: 100svh; margin-inline: auto; max-width: 96rem; padding: 5rem clamp(1rem, 4vw, 4rem) 4.5rem; }
+  .reel-text { width: min(100%, 37rem); pointer-events: auto; }
+  .reel-text h2 { font-size: clamp(2.75rem, 1.2rem + 4.9vw, 6.25rem); line-height: 0.9; font-weight: 900; font-stretch: 125%; letter-spacing: -0.05em; text-wrap: balance; }
+  .reel-text > p { margin-top: 1.375rem; max-width: 31rem; font-size: 1.0625rem; line-height: 1.75rem; color: var(--color-fg-2); }
+  .reel-link { display: inline-block; margin-top: 1rem; font-size: 14px; color: var(--color-accent); }
+  .reel-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .reel-on { position: absolute; bottom: 1.75rem; display: flex; align-items: center; gap: 0.5rem; min-height: 1.5rem; font-size: 13px; color: var(--color-fg-2); pointer-events: auto; }
+  .reel-on:hover { color: var(--color-fg); }
+  .reel-foot { position: absolute; right: clamp(1rem, 4vw, 4rem); bottom: 1.25rem; z-index: 1; display: flex; align-items: center; gap: 0.625rem; font-size: 12px; color: var(--color-fg-3); }
+  .reel-foot .core-play { border-color: transparent; background: none; }
+
+  /* Where one is in the film */
+  .reel-nav { position: absolute; top: 50%; right: clamp(0.5rem, 1.6vw, 1.75rem); z-index: 1; display: grid; translate: 0 -50%; }
+  .reel-nav a { position: relative; display: flex; align-items: center; justify-content: flex-end; min-height: 1.75rem; min-width: 1.75rem; font-size: 12px; color: var(--color-fg-2); }
+  .reel-nav a::after { content: ""; width: 0.75rem; height: 2px; background: var(--color-fg-3); transition: width 0.4s var(--ease-stage), background-color 0.3s; }
+  .reel-nav a[aria-current]::after { width: 1.75rem; background: var(--color-accent); }
+  .reel-nav span { margin-right: 0.75rem; opacity: 0; translate: 0.5rem 0; transition: opacity 0.2s, translate 0.3s var(--ease-stage); }
+  .reel-nav:is(:hover, :focus-within) span { opacity: 1; translate: none; }
+
+  .reel-text > p.reel-count { display: grid; gap: 1.125rem; margin-top: 2.25rem; max-width: none; font-size: 14px; line-height: 1.25rem; }
+  .reel-count > b { font-size: clamp(3.25rem, 2rem + 4.4vw, 6rem); line-height: 0.8; font-weight: 850; font-stretch: 122%; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; color: var(--color-accent); }
+  .reel-text > p.reel-round { min-height: 1.75rem; font-size: 1.25rem; font-weight: 700; font-stretch: 115%; color: var(--color-fg); }
+
+  .reel-ask { margin-top: 2rem; }
+  .reel-line { padding-bottom: 0.75rem; border-bottom: 1px solid var(--color-line-strong); font-family: var(--font-mono); font-size: clamp(1.125rem, 1rem + 0.6vw, 1.5rem); line-height: 1.75rem; color: var(--color-fg); }
+  .reel-line > span:first-child { color: var(--color-accent); }
+  .reel-line > i { display: inline-block; width: 0.55em; height: 1.05em; margin-left: 0.15em; vertical-align: -0.15em; background: var(--color-accent); }
+  .reel-ask [data-said] { min-height: 12rem; opacity: 0; translate: 0 0.75rem; transition: opacity 0.35s, translate 0.6s var(--ease-stage); }
+  .reel-ask [data-said][data-in] { opacity: 1; translate: none; }
+  .reel-value { display: flex; align-items: baseline; gap: 1rem; margin-top: 1.25rem; font-size: 14px; color: var(--color-fg-2); }
+  .reel-value > b { font-size: clamp(3rem, 2rem + 3vw, 4.75rem); line-height: 0.9; font-weight: 850; font-stretch: 122%; letter-spacing: -0.05em; color: var(--color-fg); }
+  .reel-ask dl { margin-top: 0.875rem; font-size: 13px; line-height: 1.25rem; }
+  .reel-ask dl > div { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.3125rem; }
+  .reel-ask dt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-fg-2); }
+  .reel-ask dd { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  .reel-shapes { display: flex; flex-wrap: wrap; gap: 0 1.125rem; margin-top: 1.5rem; }
+  .reel-shapes button { min-height: 2.25rem; font-size: 1.0625rem; font-weight: 700; font-stretch: 112%; color: var(--color-fg-3); cursor: pointer; transition: color 0.15s; }
+  .reel-shapes button:hover { color: var(--color-fg); }
+  .reel-shapes button[aria-pressed="true"] { color: var(--color-accent); }
+
+  @media (width < 64rem) {
+    .reel-words { justify-content: flex-end; padding-block: 48svh 3.75rem; }
+    .reel-words::before { content: ""; position: absolute; inset: 36svh 0 0; z-index: -1; background: linear-gradient(transparent, color-mix(in oklab, var(--color-bg) 88%, transparent) 32%); }
+    .reel-text > p { margin-top: 0.875rem; font-size: 15px; line-height: 1.5rem; }
+    .reel-text > p.reel-count { margin-top: 1.25rem; }
+    .reel-year { top: 4.5rem; right: auto; left: 0.5rem; }
+    .reel-nav { display: none; }
+    .reel-on { position: static; margin-top: 1.5rem; }
+    .reel-foot { right: 0.75rem; bottom: 0.375rem; }
+    .reel-ask { margin-top: 1rem; }
+    .reel-ask [data-said] { min-height: 10.5rem; }
+    .reel-ask [data-said] dl > div:nth-child(n + 4) { display: none; }
+    .reel-shapes { gap: 0 0.875rem; margin-top: 0.75rem; }
+    .reel-shapes button { font-size: 15px; }
+  }
+  /* Nothing is drawn: then the words follow each other like on any page. */
+  .reel[data-dead] .reel-stage { display: none; }
+  .reel[data-dead] .reel-scene, .reel[data-dead] .reel-words { min-height: 0; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      html:not([data-motion="off"]) .reel-scene:not(.is-first) .reel-text > * { animation: reel-in linear both; animation-timeline: --scene; animation-range: entry 62% entry 100%; }
+      html:not([data-motion="off"]) .reel-scene:not(.is-last) .reel-text { animation: reel-out linear both; animation-timeline: --scene; animation-range: exit 2% exit 46%; }
+      html:not([data-motion="off"]) .reel-on { animation: reel-out linear both; animation-timeline: scroll(root); animation-range: 0 30svh; }
+    }
+    .reel-line > i { animation: reel-caret 1s steps(2, jump-none) infinite; }
+    .reel-on svg { animation: reel-nod 2.2s var(--ease-stage) infinite; }
+  }
+}
+@keyframes reel-in { from { opacity: 0; translate: 0 3.5rem; } }
+@keyframes reel-out { to { opacity: 0; translate: 0 -3rem; } }
+@keyframes reel-caret { from { opacity: 1; } to { opacity: 0; } }
+@keyframes reel-nod { 40% { translate: 0 0.25rem; } }
+
+/* The bar of the site lies over the film and gets its ground with the first scroll. */
+.site-bar { position: relative; z-index: 20; }
+html:has(.reel) .site-bar { position: sticky; top: 0; border-color: transparent; background: linear-gradient(color-mix(in oklab, var(--color-bg) 82%, transparent), transparent); }
+html:has(.reel) .site-bar > nav { border-color: transparent; }
+
+/* What follows the film: large words on the same dark ground, one thing after the other. */
+@layer components {
+  .land { padding-block: clamp(4.5rem, 11vw, 10rem); }
+  .land-in { margin-inline: auto; max-width: 96rem; padding-inline: clamp(1rem, 4vw, 4rem); }
+  .land :is(h1, h2).land-title { font-size: clamp(2.5rem, 1.1rem + 4.6vw, 5.75rem); line-height: 0.92; font-weight: 900; font-stretch: 125%; letter-spacing: -0.05em; text-wrap: balance; }
+  .land h1.land-title.is-page { font-size: clamp(2.75rem, 1.2rem + 5vw, 6.5rem); }
+  .land-lead { margin-top: 1.5rem; max-width: 38rem; font-size: 1.0625rem; line-height: 1.75rem; color: var(--color-fg-2); }
+  .land-lines { display: grid; margin-top: clamp(2rem, 5vw, 4rem); }
+  .land-lines a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); align-items: baseline; gap: 0.25rem 2rem; padding-block: 1.125rem; border-top: 1px solid var(--color-line); transition: padding-left 0.5s var(--ease-stage), border-color 0.2s; }
+  .land-lines a:last-child { border-bottom: 1px solid var(--color-line); }
+  .land-lines a:hover { padding-left: 1.5rem; border-color: var(--color-accent); }
+  .land-lines b { font-family: var(--font-mono); font-size: clamp(1.125rem, 0.8rem + 1.5vw, 2.125rem); line-height: 1.25; font-weight: 500; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+  .land-lines b::before { content: "> "; color: var(--color-accent); }
+  .land-lines span { font-size: 14px; line-height: 1.375rem; color: var(--color-fg-2); }
+  .land-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.5rem 2.5rem; font-size: 14px; line-height: 1.375rem; }
+  .land-facts dt { margin-bottom: 0.25rem; font-size: 12px; color: var(--color-fg-3); }
+  .land-view { perspective: 1600px; }
+  @media (width < 48rem) { .land-lines a { grid-template-columns: minmax(0, 1fr); } }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      html:not([data-motion="off"]) .land-in :is(h2.land-title, h2 ~ .land-lead) { animation: reel-in linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+      html:not([data-motion="off"]) .land-view > * { transform-origin: 50% 100%; animation: land-rise linear both; animation-timeline: view(); animation-range: entry 0% cover 42%; }
+    }
+  }
+}
+@keyframes land-rise { from { opacity: 0.35; transform: rotateX(28deg) scale(0.86); } }
