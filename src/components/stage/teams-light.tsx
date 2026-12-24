@@ -87,15 +87,17 @@ function paint(p: Pen, d: FieldData) {
       c.stroke();
     };
     const thin = clamp(1.05 * k0, 0.5, 1.4);
+    // Many threads lie closer together, so each of them shines less.
+    const much = clamp(80 / races, 0.3, 1);
     if (ink.paper) {
       const g = fade(col, 1, 0.6);
       [0.18, 0.5, 0.95].forEach((a, q) => threads(sets[q], g, thin, a));
       threads(sets[3], fade(ink.fg, 1, 0.8), thin * 1.2, 1);
     } else {
       const g = fade(col, 1, 0.35);
-      [0.12, 0.38, 0.8].forEach((a, q) => threads(sets[q], g, thin, a));
-      threads(sets[3], g, thin * 2.2, 0.5);
-      threads(sets[3], fade("#ffffff", 1, 0.15), thin * 0.8, 0.75);
+      [0.12, 0.38, 0.8].forEach((a, q) => threads(sets[q], g, thin, a * much));
+      threads(sets[3], g, thin * mix(1, 2.2, much), 0.5 * much);
+      threads(sets[3], fade("#ffffff", 1, 0.15), thin * 0.8, 0.75 * much);
     }
     // The front of it, where the car is now.
     const [tx, ty] = at(i, 0, 1);

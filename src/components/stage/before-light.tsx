@@ -42,9 +42,15 @@ function scene(p: Pen, d: RootsData) {
   const n = s.years.length;
   const deep = clamp(n / 26, 0.9, 3);
   const yaw = -0.3 + 0.05 * Math.sin(p.t * 0.11) + p.look[0] * 0.05;
-  const eye = eyeOf({ yaw, pitch: 0.4 + p.look[1] * 0.025, far: 3.6, zoom: p.narrow ? p.w * 0.4 : Math.min(p.w * 0.31, p.h * 0.62), x: p.w * (p.narrow ? 0.47 : 0.635), y: p.h * (p.narrow ? 0.52 : 0.5) });
+  const from = (turned: number, pitch: number) => eyeOf({ yaw: turned, pitch, far: 3.6, zoom: p.narrow ? p.w * 0.4 : Math.min(p.w * 0.31, p.h * 0.62), x: p.w * (p.narrow ? 0.47 : 0.635), y: p.h * (p.narrow ? 0.52 : 0.5) });
+  const eye = from(yaw, 0.4 + p.look[1] * 0.025);
   const z = (i: number) => mix(0.75 - deep, 0.75, n > 1 ? i / (n - 1) : 1);
-  return { ...s, eye, z, n, tall: p.narrow ? 0.72 : 0.78 };
+  // The highest peaks stay below the bar at the top of the page.
+  const still = from(-0.3, 0.4);
+  const clear = (t: number) => s.peaks.every((q) => still(q.x, (q.n / s.most) * t * 1.04, z(q.year - d.first))[1] > (p.narrow ? 52 : 64));
+  let tall = 0.78;
+  while (tall > 0.3 && !clear(tall)) tall -= 0.03;
+  return { ...s, eye, z, n, tall };
 }
 
 function paint(p: Pen, d: RootsData) {

@@ -22,13 +22,15 @@ function scene(p: Pen, d: DuelData) {
   const { sum, most } = shapeOf(d);
   const [top, foot] = p.narrow ? [0.2 * p.h, 0.93 * p.h] : [0.13 * p.h, 0.9 * p.h];
   const deep = 2.2;
+  // A few races stand where the words leave them free.
+  const last = mix(p.h * (p.narrow ? 0.6 : 0.4), foot, clamp((n - 1) / 12));
   const cx = p.w * (0.5 + p.look[0] * 0.01);
   const row = (i: number, share?: number): Row => {
     const u = n > 1 ? i / (n - 1) : 1;
     // Distance from the eye: 1 at the feet, more towards the first race.
     const k = 1 / (1 + (1 - u) * deep);
     const near = 1 / (1 + deep);
-    const y = mix(top, foot, (k - near) / (1 - near));
+    const y = mix(top, last, (k - near) / (1 - near));
     const j = Math.min(n - 1, Math.floor(i));
     const s = share ?? mix(sum[j], sum[Math.min(n - 1, j + 1)], i - j);
     return { y, k, x: cx + (s / most) * p.w * (p.narrow ? 0.27 : 0.25) * mix(0.4, 1, k) };
@@ -45,7 +47,7 @@ function paint(p: Pen, d: DuelData) {
   const { row, cx } = scene(p, d);
   const [a, b] = [tint(d.a.color, ink), tint(d.b.color, ink)];
   const from = sources(p);
-  const lit = out(grow * 1.1) * n;
+  const lit = out(grow * 1.1) * (n + 6);
   // Many beams leave the same place, so each is weaker there.
   const web = ink.paper ? 0.5 : clamp(6 / n, 0.12, 0.5);
   shine(p);
@@ -72,7 +74,7 @@ function paint(p: Pen, d: DuelData) {
       const thick = clamp((h * 0.7) / n, 1.6, 9) * mix(0.35, 1, r.k) * 0.55;
       const pass = (lw: number, al: number, style: string | CanvasGradient) => { c.globalAlpha = Math.min(1, al * dim); c.strokeStyle = style; c.lineWidth = lw; c.beginPath(); c.moveTo(fx, fy); c.lineTo(tx, ty); c.stroke(); };
       if (ahead) {
-        if (!ink.paper) pass(thick * 4, 0.16, g);
+        if (!ink.paper && n < 100) pass(thick * 4, 0.16, g);
         pass(thick, 1, g);
         const hot = c.createLinearGradient(fx, fy, r.x, r.y);
         hot.addColorStop(0.5, "#ffffff00"); hot.addColorStop(1, "#ffffff");
@@ -106,9 +108,11 @@ function paint(p: Pen, d: DuelData) {
 function words(p: Pen, d: DuelData) {
   const { row } = scene(p, d);
   // A season begins at a mark on the front.
+  let low = -Infinity;
   for (const s of d.seasons) {
     const r = row(s.at);
-    if (r.y > p.h * (p.narrow ? 0.8 : 0.5)) continue;
+    if (r.y > p.h * (p.narrow ? 0.8 : 0.5) || r.y - low < 16) continue;
+    low = r.y;
     const right = d.rows[s.at].push > 0 || !s.at;
     const a = smooth(p.grow * 3 - (s.at / d.rows.length) * 2);
     const x = r.x + (right ? 1 : -1) * (p.narrow ? 14 : 22);

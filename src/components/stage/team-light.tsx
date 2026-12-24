@@ -65,7 +65,7 @@ function paint(p: Pen, d: RopeData) {
       if (list.length) pieces.push({ from: i, list });
     }
     // The threads that hold the strand to the middle.
-    for (let w = 1; w < WEB; w++) {
+    for (let w = 1; w < WEB; w += n > 110 ? 2 : 1) {
       const f = w / WEB;
       // What lies behind the middle is dimmer.
       for (const [lo, hi, a] of [[-2, -0.5, 0.36], [-0.5, 0, 0.5], [0, 0.5, 0.74], [0.5, 2, 1]]) {
@@ -126,7 +126,7 @@ function words(p: Pen, d: RopeData) {
     for (let i = 0; i < 24; i++) { const x = at(u(s.at), wide(1), (i / 24) * TAU); if (x[1] < top[1]) top = x; }
     const size = clamp(17 * top[2], 11, 28);
     const [x, y] = [top[0], Math.max(p.narrow ? 14 : 58, top[1] - size * 0.8)];
-    if (x < 20 || x > p.w - 40) continue;
+    if (x < 20 || x > p.w - 40 || !free(x - size * 1.4, y, size * 2.8, size)) continue;
     taken.push([x - size * 1.4, y, size * 2.8, size]);
     word(p, String(s.year), x, y, { face: "sans", weight: 850, size, align: "center", a: smooth(p.grow * 3 - (s.at / n) * 2) });
   }
