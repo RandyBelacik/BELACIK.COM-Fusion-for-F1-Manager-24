@@ -125,13 +125,13 @@ function words(p: Pen, d: WheelData) {
   const s = shapeOf(d);
   const at = scene(p);
   const set: [number, number][] = [];
-  const [low, high] = p.narrow ? [50, p.h * 0.95] : [92, p.h * 0.9];
+  const [low, high] = p.narrow ? [56, p.h * 0.965] : [92, p.h * 0.9];
   for (const a of d.arcs) {
     // The place of an arc nearest to its middle that stands clear of the edges and of the other names.
     const m = (s.mid[a.from] + s.mid[a.to]) / 2;
     const half = (s.mid[a.to] - s.mid[a.from]) / 2 + s.half;
     const steps = Array.from({ length: 25 }, (_, k) => ((k % 2 ? -1 : 1) * Math.ceil(k / 2)) / 12);
-    const free = steps.map((k) => at(m + half * k, p.narrow ? 1.12 : 1.13, rise(1))).find(([x, y]) => x > 34 && x < p.w - 34 && (p.narrow || x > p.w * 0.36 || (y > 150 && y < p.h * 0.84)) && y > low && y < high && !set.some((o) => Math.hypot(o[0] - x, (o[1] - y) * 1.6) < 62));
+    const free = steps.map((k) => at(m + half * k, p.narrow ? 1.21 : 1.13, rise(1))).find(([x, y]) => x > (p.narrow ? 22 : 34) && x < p.w - (p.narrow ? 26 : 34) && (!p.narrow || Math.abs(x - p.w / 2) > p.w * 0.27) && (p.narrow || x > p.w * 0.36 || (y > 150 && y < p.h * 0.84)) && y > low && y < high && !set.some((o) => Math.hypot(o[0] - x, (o[1] - y) * 1.6) < 62));
     if (!free) continue;
     set.push([free[0], free[1]]);
     const show = smooth(p.grow * 3 - (a.from / d.rays.length) * 2 - 0.4);

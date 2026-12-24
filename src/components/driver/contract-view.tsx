@@ -1,5 +1,6 @@
-import { BarRows, FactGrid } from "@/components/charts/rows";
+import { FactGrid } from "@/components/charts/rows";
 import { seatLabel } from "@/components/extended/labels";
+import { Headline } from "@/components/stage/headline";
 import { StatTable } from "@/components/tables/stat-table";
 import { EmptyState, EntityLink } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
@@ -20,7 +21,19 @@ export function DriverContract({ driverId, contract, market, states, teams, asOf
     const prev = states[i - 1]?.state;
     return !prev || prev.teamId !== s.state.teamId || prev.salary !== s.state.salary || prev.contractEndSeason !== s.state.contractEndSeason || prev.positionInTeam !== s.state.positionInTeam;
   });
+  const top = paid[0];
   return (
+    <div className="space-y-16">
+      {contract && c?.salary != null && top && c.salary <= top.contract!.salary! && (
+        <Headline
+          value={c.salary}
+          text={fmtMoney(c.salary)}
+          most={top.contract!.salary!}
+          color={contract.team.color}
+          label={<><strong>a year{c.endSeason != null && `, until the end of ${c.endSeason}`}</strong>{rank === 1 ? `The highest salary of ${salaries.length} race drivers` : rank ? `${rank} of ${salaries.length} race drivers` : null}</>}
+          scale={top.driver.id === driverId ? (paid[1] ? `Next: ${driverName(paid[1].driver)}, ${fmtMoney(paid[1].contract!.salary)}` : null) : `Highest: ${driverName(top.driver)}, ${fmtMoney(top.contract!.salary)}`}
+        />
+      )}
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-2">
       <Panel level="primary" title="Current contract" subtitle={asOf ? `On ${fmtDate(asOf)}` : undefined} source="Stored contract. Bonuses are the amounts agreed, not amounts paid.">
         {contract && c ? (
@@ -41,20 +54,25 @@ export function DriverContract({ driverId, contract, market, states, teams, asOf
         )}
       </Panel>
       {paid.length > 1 && (
-        <Panel chart="salaries" title="Salaries of the race drivers" subtitle="Per year" source={contract ? "Stored contracts. The brighter bar is this driver." : "Stored contracts."}>
-          <BarRows
-            rows={paid.map((m) => ({
-              key: m.driver.id,
-              label: driverName(m.driver),
-              href: `/drivers/${m.driver.id}?tab=contract`,
-              color: m.team?.color,
-              value: m.contract!.salary!,
-              text: fmtMoney(m.contract!.salary),
-              tone: m.driver.id === driverId ? ("strong" as const) : undefined,
-            }))}
-            valueWidth="4.5rem"
-          />
-        </Panel>
+        <StatTable
+          id="driver-salaries"
+          title="Salaries of the race drivers"
+          subtitle="Per year"
+          noun={["driver", "drivers"]}
+          source={contract ? "Stored contracts. This driver is in bold." : "Stored contracts."}
+          sort={{ key: "salary", dir: "desc" }}
+          columns={[
+            { key: "name", label: "Driver" },
+            { key: "salary", label: "Salary", format: "money", strong: true },
+            { key: "end", label: "Until", align: "right", firstDir: "asc", mute: true },
+          ]}
+          rows={paid.map((m) => ({
+            id: m.driver.id,
+            href: `/drivers/${m.driver.id}?tab=contract`,
+            className: m.driver.id === driverId ? "font-bold" : undefined,
+            cells: { name: { v: driverName(m.driver), color: m.team?.color ?? null }, salary: m.contract!.salary, end: m.contract!.endSeason },
+          }))}
+        />
       )}
       {changes.length > 1 && (
         <StatTable
@@ -75,6 +93,7 @@ export function DriverContract({ driverId, contract, market, states, teams, asOf
           })}
         />
       )}
+    </div>
     </div>
   );
 }

@@ -24,7 +24,7 @@ import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { pickTab, Tabs } from "@/components/ui/tabs";
 import { computeDriverStats, driverStandings, recentForm } from "@/lib/analytics";
 import { careerView } from "@/lib/context";
-import { ageAt, driverName, fmtPoints } from "@/lib/format";
+import { ageAt, driverName, fmtNumber, fmtPoints } from "@/lib/format";
 import { listEarlier } from "@/services/before";
 import { getDriver, getRacesByIds, listSeasons, listTeamsOfSource, loadFacts, resolveSeason } from "@/services/data";
 import { getDriverExtended, getSnapshot, listDriverMarket, listDriverStates } from "@/services/extended";
@@ -125,7 +125,9 @@ async function Driver({ params, searchParams }: Pick<PageProps<"/drivers/[id]">,
     return {
       key: s.id, title: String(s.year), href: life ? `/drivers/${id}?season=${s.id}` : undefined, champion: finals.get(s.id) === 1,
       place: driverStandings(own).find((r) => r.key === id)?.position ?? null,
-      facts: [{ label: "Points", value: fmtPoints(st.points) }, { label: "Wins", value: String(st.wins) }, { label: "Podiums", value: String(st.podiums) }],
+      facts: life
+        ? [{ label: "Points", value: fmtPoints(st.points) }, { label: "Wins", value: String(st.wins) }, { label: "Podiums", value: String(st.podiums) }]
+        : [{ label: "Average finish", value: fmtNumber(st.avgFinish, 1) }, { label: "Points per start", value: fmtNumber(st.pointsPerStart, 1) }, { label: "Fastest laps", value: String(st.fastestLaps) }],
       races: skyOf(own, { driver: id }, raceName, (t) => teams.get(t)?.color ?? null),
     };
   });

@@ -1,4 +1,5 @@
-import { FactGrid, StripRows } from "@/components/charts/rows";
+import { FactGrid } from "@/components/charts/rows";
+import { Columns } from "@/components/stage/columns";
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
 import { EmptyState } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
@@ -27,32 +28,30 @@ export function DriverAbility({ driverId, market, states, asOf }: { driverId: nu
   const history = states.filter((s) => Object.keys(s.state.attributes).length);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-rows-[auto_1fr]">
+    <div className="space-y-14">
       <Panel
         level="primary"
         title="Attributes"
         chart="attributes"
         subtitle={`Among ${grid.length} drivers with a race seat`}
-        source={`Stored values on ${fmtDate(asOf)}. Large dot: this driver. Small dots: the other race drivers. Line: their median.`}
+        source={`Stored values on ${fmtDate(asOf)}. The scale begins at ${min}. Fine lines: the race drivers. Thick line: their median.`}
       >
-        <StripRows
+        <Columns
           min={min}
           max={100}
-          valueWidth="8rem"
-          ticks={Array.from({ length: (100 - min) / 10 + 1 }, (_, i) => ({ at: min + i * 10, label: String(min + i * 10) })).filter((_, i, a) => a.length < 7 || i % 2 === 0)}
-          rows={[...attrs]
-            .sort((a, b) => b.value - a.value)
-            .map((a) => {
-              const xs = field(a.attribute);
-              const m = median(xs);
-              return { key: a.attribute, label: humanize(a.attribute), values: xs, median: m, own: a.value, ownColor: color, text: String(a.value), sub: m == null ? undefined : `${fmtSigned(a.value - m, 0)} to median` };
-            })}
+          color={color}
+          others="the race drivers"
+          items={attrs.toSorted((a, b) => b.value - a.value).map((a) => {
+            const xs = field(a.attribute);
+            const m = median(xs);
+            return { key: a.attribute, label: humanize(a.attribute), value: a.value, field: xs, median: m, note: m == null ? undefined : `${fmtSigned(a.value - m, 0)} to median` };
+          })}
         />
       </Panel>
-      <div className="xl:row-span-2">
+      <div>
         <Panel title="Profile" source="The mean of the attributes is our own summary, not the overall rating shown in the game.">
           <FactGrid
-            cols={1}
+            cols={2}
             items={[
               { label: "Mean of attributes", value: fmtNumber(average, 1), note: fieldAverage == null ? undefined : `median of race drivers ${fmtNumber(fieldAverage, 1)}` },
               { label: "Improvability", value: p?.improvability ?? "—" },
