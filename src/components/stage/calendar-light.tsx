@@ -32,9 +32,9 @@ function scene(p: Pen, d: CalendarData) {
     yaw: p.look[0] * 0.05,
     pitch: (many ? 0.47 : 0.37) + p.look[1] * 0.04 + (1 - come) * 0.35,
     far: 1.62,
-    zoom: p.narrow ? Math.min(p.w * 0.25, p.h * (many ? 0.3 : 0.34)) : Math.min(p.w * 0.215, p.h * (many ? 0.345 : 0.44)),
+    zoom: p.narrow ? Math.min(p.w * 0.29, p.h * (many ? 0.33 : 0.39)) : Math.min(p.w * 0.215, p.h * (many ? 0.345 : 0.44)),
     x: p.w * (p.narrow ? 0.5 : 0.69),
-    y: p.h * (p.narrow ? (many ? 0.45 : 0.42) : many ? 0.36 : 0.325),
+    y: p.h * (p.narrow ? (many ? 0.45 : 0.4) : many ? 0.36 : 0.325),
   });
   const spin = 0.05 + Math.sin(p.t * 0.16) * 0.035 - p.look[0] * 0.05 + (1 - come) * 3.4;
   const firsts = d.turns.map((_, turn) => all.findIndex((s) => s.turn === turn));
@@ -101,7 +101,7 @@ function paint(p: Pen, d: CalendarData) {
     s.y -= high * 0.12 + ((h * z) / tall) * high * 0.5;
     const till = Math.max(1, Math.round(pts.length * grown));
     const path = () => { for (let j = 0; j < till; j++) if (j) c.lineTo(pts[j][0], pts[j][1]); else c.moveTo(pts[j][0], pts[j][1]); };
-    const near = clamp(0.35 + k * 0.42, 0, 1.4);
+    const near = clamp(0.1 + k * 0.62, 0, 1.4);
     const heat = (stop.run ? 0.95 : next ? 1.1 : 0.62) * (p.at >= 0 && !chosen ? 0.4 : 1);
     const wide = (isFront ? 1.9 : 1.35) * k ** 0.85 * (p.narrow ? 0.7 : 1);
     // A short foot from the wire to the finish line.

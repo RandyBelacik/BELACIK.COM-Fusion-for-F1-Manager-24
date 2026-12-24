@@ -115,7 +115,6 @@ const sayCrown = (d: CrownData, year: number) => `The championship of ${year} as
 /** One sentence per fact about the title: exact arithmetic on the points still available, no forecast. */
 function Championship({ ov, kind, year }: { ov: SeasonOverview; kind: EntrantKind; year: number }) {
   const t = kind === "driver" ? ov.title.drivers : ov.title.constructors;
-  const name = (key: number) => (kind === "driver" ? ov.short.get(key) : ov.teamsById.get(key)?.name) ?? "—";
   const h = t?.history;
   const race = (round: number) => ov.raceList.find((r) => r.race.round === round)?.race.name ?? "";
   const rows = ov.rowsOf(kind);

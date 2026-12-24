@@ -72,7 +72,7 @@ function paint(p: Pen, d: DuelData) {
 function words(p: Pen, d: DuelData) {
   const rows = rowsOf(p.w, p.h, d);
   const a = smooth(p.grow * 3 - 2);
-  clear(p, "Level", p.w / 2, rows[0].y - 24, 11, { align: "center", color: p.ink.mute, a });
+  clear(p, "Level", p.w / 2, rows[0].y - 24, 11, { align: "center", a: a * 0.85 });
   const i = p.at >= 0 ? p.at : d.leads.reduce((best, x, j) => (Math.abs(x) > Math.abs(d.leads[best]) ? j : best), 0);
   if (d.leads.length < 3 || (p.at < 0 && i === d.leads.length - 1)) return;
   const right = d.leads[i] > 0;

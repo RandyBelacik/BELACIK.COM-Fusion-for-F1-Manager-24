@@ -9,8 +9,8 @@ import { clear } from "./words";
 export type Strand = { id: number; name: string; short: string; color: string | null; points: number[]; /** Points as text. */ total: string };
 export type CrownData = { /** In the order of the table. */ strands: Strand[]; /** Rounds of the season, run or not. */ rounds: number; /** Who led after each round, as an index of `strands`. */ led: number[]; /** Rounds after which nobody could catch the leader; from there on its light is gold. */ decided: number | null; base: string };
 
-/** Steps between two rounds, so that the way around stays round. */
-const FINE = 4;
+/** Steps between two rounds, so that the way around stays round in a short season too. */
+const fineOf = (d: CrownData) => Math.max(4, Math.ceil(84 / Math.max(1, d.rounds)));
 /** Where the last round of a season stands, seen from above, and the opening beside it. */
 const [END, GAP] = [1.12, 0.46];
 /** Height of the leader at the end, against the half width of the ring. */
@@ -42,6 +42,7 @@ function paint(p: Pen, d: CrownData) {
   const { c, ink } = p;
   const { at, most } = scene(p, d);
   const run = d.led.length;
+  const FINE = fineOf(d);
   // The season runs once around; what is not drawn yet has not been run yet.
   const head = run * smooth(clamp(p.grow * 1.12));
   const points = (s: Strand, x: number) => { const i = Math.floor(x); const a = i ? s.points[i - 1] : 0; return mix(a, s.points[Math.min(run, i + 1) - 1] ?? a, x - i) / most; };
@@ -60,8 +61,9 @@ function paint(p: Pen, d: CrownData) {
   }
   // What the leader had, standing on the floor: a curtain in the colour of whoever led then.
   const top = (x: number) => Math.max(...d.strands.slice(0, 6).map((s) => points(s, x)), points(d.strands[d.led[Math.min(run - 1, Math.max(0, Math.ceil(x) - 1))]] ?? d.strands[0], x));
-  for (let i = 0; i < run * 3; i++) {
-    const [x0, x1] = [i / 3, Math.min(head, (i + 1) / 3)];
+  const folds = Math.max(3, Math.ceil(FINE * 0.75));
+  for (let i = 0; i < run * folds; i++) {
+    const [x0, x1] = [i / folds, Math.min(head, (i + 1) / folds)];
     if (x0 >= head) break;
     const who = d.led[Math.min(run - 1, Math.floor(x0))];
     const col = gold != null && x0 >= gold ? ink.gold : colors[who];
@@ -123,9 +125,9 @@ function words(p: Pen, d: CrownData) {
   const { at, most } = scene(p, d);
   const a = smooth(p.grow * 4 - 3);
   const run = d.led.length;
-  // The first three at the end of their strands, kept apart where the points are close.
+  // The first three at the end of their strands, kept apart where the points are close; a phone has room for the leader.
   let floor = Infinity;
-  const rows = d.strands.slice(0, 3).map((s, i) => ({ s, i, p: at(run, (s.points.at(-1) ?? 0) / most) })).reverse();
+  const rows = d.strands.slice(0, p.narrow ? 1 : 3).map((s, i) => ({ s, i, p: at(run, (s.points.at(-1) ?? 0) / most) })).reverse();
   for (const r of rows) { r.p[1] = Math.min(r.p[1], floor); floor = r.p[1] - (p.narrow ? 29 : 38); }
   // The highest one keeps clear of the bar over the picture.
   for (const r of rows.toReversed()) { const least = 58 + r.i * (p.narrow ? 29 : 38); r.p[1] = Math.max(r.p[1], least); }

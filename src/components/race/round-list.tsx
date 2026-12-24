@@ -30,15 +30,15 @@ export function RoundList({ rounds }: { rounds: Round[] }) {
             <span className="num text-[13px] text-fg-3">{r.round}</span>
             <svg aria-hidden viewBox="-14 -14 228 228">{r.path && <><path d={r.path} className="stop-glow" /><path d={r.path} /></>}</svg>
             <span className="min-w-0">
-              <span className="stop-name">{r.name}</span>
+              <span className="stop-name">{r.name.replace(/ Grand Prix$/, "")}{/ Grand Prix$/.test(r.name) && <span className="max-sm:hidden"> Grand Prix</span>}</span>
               <span className="block truncate text-xs text-fg-3">
-                {[r.date, r.circuit].filter(Boolean).join(", ")}
+                {r.date}{r.circuit && <span className={clsx(r.date && "max-sm:hidden")}>{r.date && ", "}{r.circuit}</span>}
                 {r.sprint && <Badge className="ml-2">Sprint</Badge>}
               </span>
             </span>
             <span className="stop-won">
               {r.winner ? <b title={r.winner.team ?? undefined}>{r.winner.name}</b> : r.state === "next" ? <b>Next</b> : r.state === "run" ? <b>—</b> : null}
-              {r.how && <span className="num block text-xs text-fg-3">{r.how}</span>}
+              {r.how && <span className="num block text-xs text-fg-3 max-sm:hidden">{r.how}</span>}
             </span>
           </Link>
         </li>

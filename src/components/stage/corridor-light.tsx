@@ -22,13 +22,15 @@ function viewOf(p: Pick<Pen, "w" | "h" | "grow" | "t" | "look" | "narrow">, n: n
   // The first race stays large enough to be seen, however long the career is.
   const step = n > 1 ? Math.min(0.62, 21 / (n - 1)) : 0;
   const go = smooth(clamp(p.grow * 1.02));
+  // With only a few races the newest stands back far enough to be seen whole.
+  const near = NEAR + Math.max(0, 7 - n) * 0.25;
   return {
     x: p.w * (p.narrow ? 0.36 : 0.555) - p.look[0] * p.w * 0.012,
     y: p.h * (p.narrow ? 0.46 : 0.45) - p.look[1] * p.h * 0.014,
     f: p.h * (p.narrow ? 1.02 : 1.16),
     ex: -0.5 + p.look[0] * 0.07,
     ey: 0.44 - p.look[1] * 0.04,
-    cam: mix(NEAR * 0.7, (n - 1) * step + NEAR, go) + Math.sin(p.t * 0.32) * 0.05 * go,
+    cam: mix(NEAR * 0.7, (n - 1) * step + near, go) + Math.sin(p.t * 0.32) * 0.05 * go,
     step,
   };
 }
@@ -45,7 +47,7 @@ function paint(p: Pen, d: CorridorData) {
   shine(p);
   const first = tint(d.gates[0].color, ink, ink.accent);
   const [mx, my] = place(v, 0, HIGH * 0.5, depth(v, 0));
-  halo(p, mx, my, p.h * 0.42, first, 0.2);
+  halo(p, mx, my, p.h * 0.42, first, 0.2 * clamp(0.3 + n * 0.1));
   d.gates.forEach((g, i) => {
     const z = depth(v, i);
     if (z < 0.16) return;
@@ -61,7 +63,7 @@ function paint(p: Pen, d: CorridorData) {
     // Far away the gates stand closer than a line is wide: each gives less there, so that the end of the corridor keeps its depth.
     const room = clamp((v.step * v.f * 0.5) / (z * z) / 5, start ? 0.45 : 0.1, 1);
     // The light that hangs in the gate.
-    c.globalAlpha = come * Math.min(0.03, 0.5 / n) * (start ? 1.6 : 1) * (lit ? 4 : 1);
+    c.globalAlpha = come * Math.min(0.02, 0.42 / n) * (ink.paper ? 0.6 : 1) * (start ? 1.6 : 1) * (lit ? 4 : 1);
     c.fillStyle = col;
     c.fillRect(l1[0], l1[1], r1[0] - l1[0], r0[1] - l1[1]);
     const thick = (start ? 7.5 : 4.4) * k ** 0.86 * (p.narrow ? 0.62 : 1);

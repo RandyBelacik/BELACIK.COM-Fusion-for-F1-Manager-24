@@ -2,12 +2,14 @@
 @layer components {
   /* The years stand under one another, clear of the first gate. */
   .stage:has(> .corridor-art) .stage-title { max-width: 6.4em; }
+  /* The nearest gates go up out of sight behind the top bar: they are gone before they reach its words. */
+  .stage-art.corridor-art { mask: linear-gradient(transparent 2.5rem, #000 5rem, #000 78%, transparent); }
 }
 /* The title fight: two colours against each other, and the gap where they meet. */
 @layer components {
   .duel { position: relative; container-type: inline-size; margin-inline: -1rem; padding: 0 1rem 1.25rem; }
   .duel-field { position: relative; margin-inline: -1rem; height: clamp(12rem, 40svh, 22rem); }
-  .duel-art { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s; touch-action: pan-y; mask: linear-gradient(transparent, #000 12%, #000 90%, transparent); }
+  .duel-art { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s; touch-action: pan-y; mask: linear-gradient(transparent, #000 5%, #000 90%, transparent); }
   .duel-art[data-on] { opacity: 1; }
   .duel .stage-says { top: 0.5rem; }
   .duel-words { display: grid; grid-template-columns: minmax(0, var(--l)) auto minmax(0, var(--r)); align-items: start; gap: 0 1.5rem; }
@@ -23,6 +25,7 @@
   @media (width < 45rem) {
     .duel-field { height: 13rem; }
     .duel-words { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+    .duel-name { font-size: clamp(1.125rem, 45cqi / (var(--n) * 0.76), 2.25rem); }
     .duel-gap { grid-column: 1 / -1; grid-row: 1; margin-top: -0.5rem; }
   }
   @media print { .duel-field, .duel-reads { display: none; } }
@@ -161,15 +164,15 @@
     .stop-name { font-size: 16px; line-height: 1.375rem; }
     .stop-won { max-width: 8rem; }
     .stop-won > b { font-size: 14px; }
-    .stop-won > span { white-space: normal; }
   }
 
-  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1.5rem 2.5rem; margin-bottom: 2.5rem; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 40%), 1fr)); gap: 1.5rem 2.5rem; margin-bottom: 2.5rem; }
   .facts > div { min-width: 0; }
   .facts dt { font-size: 12px; line-height: 1rem; color: var(--color-fg-3); }
   .facts dd { margin-top: 0.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(2rem, 3.2vw, 3.25rem); font-stretch: 122%; font-weight: 850; font-variant-numeric: tabular-nums; line-height: 1.05; letter-spacing: -0.045em; color: var(--color-fg); }
   .facts dd > small { font-size: 0.42em; font-weight: 650; letter-spacing: -0.02em; color: var(--color-fg-2); }
   .facts .facts-note { margin-top: 0.25rem; white-space: normal; font-size: 12px; font-stretch: 100%; font-weight: 400; line-height: 1.125rem; letter-spacing: 0; color: var(--color-fg-2); }
+  @media (max-width: 639px) { .facts dd:not(.facts-note) { font-size: 1.5rem; } }
 
   /* A round that is still to come: its circuit in the accent beside what is known. */
   .brief { position: relative; margin-bottom: 2rem; }

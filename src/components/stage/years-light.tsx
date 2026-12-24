@@ -64,7 +64,7 @@ function drawn(d: YearsData, ink: Ink): Sheet[] {
   return all;
 }
 
-type Wall = { /** Distance along the wall, place across the picture, size of one height of the wall there. */ s: number[]; x: number[]; k: number[]; from: number[]; floor: number };
+type Wall = { /** Distance along the wall, place across the picture, height of the wall there. */ s: number[]; x: number[]; k: number[]; from: number[]; wide: number[]; floor: number };
 /** Room between two years, in heights of the wall. */
 const GAP = 0.3;
 const STEPS = 90;
@@ -72,6 +72,16 @@ const STEPS = 90;
 const NEAR = 4;
 type Bend = { at: [number, number, number][]; f: number; ex: number; vx: number; from: number[] };
 const bends = new Map<string, Bend>();
+
+/** A long career is written in lines, the oldest at the top: more than four years in one would leave each too narrow to be read. */
+const linesOf = (n: number) => (n <= 4 ? 1 : n <= 8 ? 2 : n <= 15 ? 3 : 4);
+/** The line and the place in it of a year; lines end at the near end of the wall together. */
+const spot = (i: number, n: number): [number, number] => {
+  const rows = linesOf(n);
+  const cols = Math.ceil(n / rows);
+  const back = n - 1 - i;
+  return [rows - 1 - Math.floor(back / cols), cols - 1 - (back % cols)];
+};
 
 /**
  * How the wall the years are written on bends, seen from above. It runs from the middle of the picture to its right edge and comes nearer
@@ -86,7 +96,7 @@ function bendOf(w: number, h: number, narrow: boolean, wide: number[]): Bend {
   for (const x of wide) { from.push(long + GAP); long += x + GAP; }
   const [left, right] = [w * (narrow ? 0.04 : 0.43), w * (narrow ? 0.98 : 0.985)];
   const f = (narrow ? 0.6 : 0.69) * h * NEAR;
-  const grows = wide.length <= 4 ? 1.55 : 1 + 2 / wide.length;
+  const grows = 1.55;
   let [best, least]: [Bend | null, number] = [null, Infinity];
   for (let q = 0; q <= 13; q++) for (let r = 0; r <= 13; r++) {
     const [a, b] = [mix(0.05, 1.4, q / 13), mix(0.05, 1.4, r / 13)];
@@ -98,20 +108,26 @@ function bendOf(w: number, h: number, narrow: boolean, wide: number[]): Bend {
     const vx = left + (ex * f) / (NEAR + ze);
     const x = at.map(([, px, pz]) => vx + ((px - ex) * f) / (NEAR + ze - pz));
     if (x.some((v, i) => i > 0 && v <= x[i - 1])) continue;
-    const rooms = from.map((s, i) => read(at.map((o) => o[0]), x, s + wide[i]) - read(at.map((o) => o[0]), x, s));
+    const runs = at.map((o) => o[0]);
+    const rooms = from.map((s, i) => read(runs, x, s + wide[i]) - read(runs, x, s));
     // A single year has nothing to grow over: it is only set at an angle.
     const off = rooms.length > 1 ? rooms.slice(1).reduce((sum, v, i) => sum + Math.log(v / rooms[i] / grows) ** 2, 0) : (a - 0.55) ** 2 + (b - 0.75) ** 2;
     if (off < least) [best, least] = [{ at, f, ex, vx, from }, off];
   }
   const bend = best ?? { at: Array.from({ length: STEPS + 1 }, (_, i): [number, number, number] => [(i / STEPS) * long, (i / STEPS) * long, 0]), f: ((right - left) / long) * NEAR, ex: 0, vx: left, from };
+  if (bends.size > 40) bends.clear();
   bends.set(key, bend);
   return bend;
 }
-function wallOf(p: Pick<Pen, "w" | "h" | "grow" | "t" | "look" | "narrow">, wide: number[]): Wall {
+function wallOf(p: Pick<Pen, "w" | "h" | "grow" | "t" | "look" | "narrow">, all: Sheet[]): Wall {
+  const n = all.length;
+  const rows = linesOf(n);
+  const wide: number[] = [];
+  all.forEach((s, i) => { const [, col] = spot(i, n); wide[col] = Math.max(wide[col] ?? 0, s.w / rows); });
   const { at, f, ex, vx, from } = bendOf(p.w, p.h, p.narrow, wide);
   const back = NEAR + at[STEPS][2] + (1 - out(p.grow)) * 6;
   const sway = Math.sin(p.t * 0.21) * 0.05 + p.look[0] * 0.09;
-  return { s: at.map((o) => o[0]), x: at.map(([, x, z]) => vx + ((x - ex + sway) * f) / (back - z)), k: at.map(([, , z]) => f / (back - z)), from, floor: p.h * (p.narrow ? 0.5 : 0.47) - p.look[1] * p.h * 0.012 };
+  return { s: at.map((o) => o[0]), x: at.map(([, x, z]) => vx + ((x - ex + sway) * f) / (back - z)), k: at.map(([, , z]) => f / (back - z)), from, wide, floor: p.h * (p.narrow ? (rows > 1 ? 0.44 : 0.5) : 0.47) - p.look[1] * p.h * 0.012 };
 }
 /** How much of the wall is under the eye. */
 const UNDER = 0.46;
@@ -125,7 +141,8 @@ function read(by: number[], to: number[], v: number) {
 function paint(p: Pen, d: YearsData) {
   const { c, ink } = p;
   const all = drawn(d, ink);
-  const v = wallOf(p, all.map((s) => s.w));
+  const v = wallOf(p, all);
+  const rows = linesOf(all.length);
   shine(p);
   halo(p, v.x[STEPS], v.floor, p.h * 0.9, tint(d.years.at(-1)!.wins.at(-1), ink, ink.accent), 0.12 * smooth(p.grow * 2));
   // Column by column in the pixels of the screen, each as high as the wall is there: overlapping ones would show as stripes.
@@ -135,32 +152,38 @@ function paint(p: Pen, d: YearsData) {
   const step = dpr > 1.4 ? 2 : 1;
   all.forEach((s, i) => {
     const come = smooth(turn(p.grow, i, all.length, 0.6) * 1.5);
-    const [x0, x1] = [read(v.s, v.x, v.from[i]), read(v.s, v.x, v.from[i] + s.w)];
+    const [row, col] = spot(i, all.length);
+    const start = v.from[col];
+    const [x0, x1] = [read(v.s, v.x, start), read(v.s, v.x, start + s.w / rows)];
     const dim = come * (p.at >= 0 && p.at !== i ? 0.35 : 1);
     if (dim <= 0) return;
     for (let x = Math.round(x0 * dpr); x < Math.min(x1 * dpr, c.canvas.width); x += step) {
-      const [s0, s1] = [read(v.x, v.s, x / dpr) - v.from[i], read(v.x, v.s, (x + step) / dpr) - v.from[i]];
+      const [s0, s1] = [read(v.x, v.s, x / dpr) - start, read(v.x, v.s, (x + step) / dpr) - start];
       const k = read(v.x, v.k, x / dpr);
-      const sx = clamp(s0 * TALL, 0, s.el.width - 1);
-      const sw = clamp((s1 - s0) * TALL, 0.5, s.el.width - sx);
-      const base = (v.floor + UNDER * k) * dpr;
-      const size = k * dpr;
+      const sx = clamp(s0 * rows * TALL, 0, s.el.width - 1);
+      const sw = clamp((s1 - s0) * rows * TALL, 0.5, s.el.width - sx);
+      const base = (v.floor + UNDER * k - ((rows - 1 - row) / rows) * k) * dpr;
+      // Between two lines a tenth of their height stays free.
+      const size = (k * dpr * (rows > 1 ? 0.88 : 1)) / rows;
       const a = clamp(0.45 + (0.8 * k) / p.h) * dim;
       c.globalAlpha = a;
       c.drawImage(s.el, sx, 0, sw, s.el.height, x, base - size, step, size * (s.el.height / TALL));
       // The floor gives the lowest rounds back.
-      if (!ink.paper && x % (step * 2) === 0) { c.globalAlpha = a * 0.11; c.save(); c.translate(0, 2 * base + size * 0.04); c.scale(1, -1); c.drawImage(s.el, sx, s.el.height * 0.6, sw * 2, s.el.height * 0.4, x, base - size * 0.4 + size * 0.04, step * 2, size * 0.4); c.restore(); }
+      if (!ink.paper && row === rows - 1 && x % (step * 2) === 0) { c.globalAlpha = a * 0.11; c.save(); c.translate(0, 2 * base + size * 0.04); c.scale(1, -1); c.drawImage(s.el, sx, s.el.height * 0.6, Math.min(sw * 2, s.el.width - sx), s.el.height * 0.4, x, base - size * 0.36, step * 2, size * 0.4); c.restore(); }
     }
   });
   c.restore();
   plain(p);
 }
 
-function hit(x: number, _y: number, w: number, h: number, d: YearsData) {
+function hit(x: number, y: number, w: number, h: number, d: YearsData) {
   const all = sheets.get(d)?.all;
   if (!all) return -1;
-  const v = wallOf({ w, h, grow: 1, t: 0, look: [0, 0], narrow: w < 720 }, all.map((s) => s.w));
-  return all.findIndex((s, i) => x >= read(v.s, v.x, v.from[i]) && x <= read(v.s, v.x, v.from[i] + s.w));
+  const v = wallOf({ w, h, grow: 1, t: 0, look: [0, 0], narrow: w < 720 }, all);
+  const rows = linesOf(all.length);
+  const k = read(v.x, v.k, x);
+  const row = Math.floor(((y - (v.floor + UNDER * k - k)) / k) * rows);
+  return all.findIndex((s, i) => { const [r, col] = spot(i, all.length); return r === row && x >= read(v.s, v.x, v.from[col]) && x <= read(v.s, v.x, v.from[col] + s.w / rows); });
 }
 
 const art: Art<YearsData> = { paint, hit, alive: true, takes: 2.6, rest: 0, bloom: 0.36 };
