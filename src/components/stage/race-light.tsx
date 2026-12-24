@@ -98,18 +98,25 @@ function paint(p: Pen, d: RaceLightData) {
 }
 const mast = (place: number) => [0, 0.56, 0.42, 0.27][place];
 
+type Box = [x: number, y: number, w: number, h: number];
 function words(p: Pen, d: RaceLightData) {
   const { o, at, head } = scene(p, d.path);
+  const taken: Box[] = [];
   for (const car of d.cars.slice(0, 3)) {
     const come = turn(p.grow, car.place - 1, d.cars.length, 0.45);
     const [x, y] = at(o.at(head - car.behind), mast(car.place) * out(come));
     const a = smooth(come * 2 - 1);
-    const left = x > p.w - 150;
+    const wide = Math.max(car.short.length * (car.place === 1 ? 13 : 10.5), car.gap.length * 6.7) + 16;
+    // Cars that ran together stand close: the later name takes the other side of its mast, or a place above or below.
+    const spot = (left: boolean, up: number): Box => [left ? x - wide : x, y - 32 - up, wide, 34];
+    const edge = x > p.w - 150;
+    const [left, up] = [0, 38, -38, 76].flatMap((up) => [[edge, up], [!edge, up]] as [boolean, number][]).find(([l, up]) => { const b = spot(l, up); return b[0] > 4 && b[0] + b[2] < p.w - 4 && b[1] > 48 && taken.every((q) => b[0] > q[0] + q[2] || b[0] + b[2] < q[0] || b[1] > q[1] + q[3] || b[1] + b[3] < q[1]); }) ?? [edge, 0];
+    taken.push(spot(left, up));
     const col = tint(car.color, p.ink);
-    p.c.globalAlpha = a; p.c.fillStyle = col; p.c.fillRect(left ? x - 3 : x, y - 30, 3, 30); p.c.globalAlpha = 1;
+    p.c.globalAlpha = a; p.c.fillStyle = col; p.c.fillRect(left ? x - 3 : x, y - 30 - up, 3, 30 + Math.max(0, up)); p.c.globalAlpha = 1;
     const [tx, align] = left ? [x - 11, "right" as const] : [x + 11, "left" as const];
-    word(p, car.short, tx, y - 22, { face: "sans", weight: 800, size: car.place === 1 ? 17 : 14, align, a });
-    word(p, car.gap, tx, y - 5, { size: 11, color: p.ink.mute, align, a });
+    word(p, car.short, tx, y - 22 - up, { face: "sans", weight: 800, size: car.place === 1 ? 17 : 14, align, a });
+    word(p, car.gap, tx, y - 5 - up, { size: 11, color: p.ink.mute, align, a });
   }
 }
 
