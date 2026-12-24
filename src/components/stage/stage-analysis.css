@@ -79,6 +79,13 @@
 }
 /* The floor of fields goes further to the left than most pictures: only the words are given a ground. */
 @media (width >= 45rem) { .stage:has(.floor-art)::before { background: linear-gradient(90deg, color-mix(in oklab, var(--color-bg) 70%, transparent), transparent 34%), linear-gradient(0deg, var(--color-bg), transparent 30%); } }
+/* The lines of the explorer stand over the title. Once a save is open, the room belongs to its records. */
+@layer components {
+  .stage:has(.spectrum-art) { min-height: clamp(26rem, 60svh, 38rem); }
+  .stage:has(.spectrum-art)::before { background: linear-gradient(0deg, var(--color-bg) 22%, transparent 35%); }
+  main:has(.bench) .stage:has(.spectrum-art) { min-height: 0; padding-top: 5rem; }
+  main:has(.bench) .stage :is(.spectrum-art, .spectrum-art ~ .stage-reads), main:has(.bench) .stage:has(.spectrum-art)::before { display: none; }
+}
 /* What stood between first and second in every session: one wire, one light for each. */
 @layer components {
   .margin-band { display: grid; margin-block: 2rem 3.5rem; gap: 1.5rem 3rem; align-items: end; }
