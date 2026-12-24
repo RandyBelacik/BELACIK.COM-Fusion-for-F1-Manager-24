@@ -8,9 +8,11 @@ import { layoutCore } from "@/lib/core/layout";
 import { LOGIC, reachedStep } from "@/lib/core/logic";
 import { createCore, ofKind } from "@/lib/core/model";
 import { leaders } from "@/lib/core/run";
-import { melodyOf, notesOf, tone, toneOf, TONES } from "@/lib/core/score";
+import { cuesOfRun, cuesOfScene, LAMPS } from "@/components/core/cues";
+import { QUICK, secondAt, secondsOf, TOLD } from "@/components/core/reel";
+import { entrance, landsAt, notesOf, tone, toneOf, TONES } from "@/lib/core/score";
 import { command } from "@/lib/core/commands";
-import { story } from "@/lib/core/story";
+import { listenTo, story } from "@/lib/core/story";
 import type { CoreGraph } from "@/lib/core/types";
 import { cardOf } from "@/lib/share/card";
 import { figuresOf } from "@/lib/share/figures";
@@ -112,11 +114,38 @@ describe("what can be heard", () => {
   });
   it("plays results in their order, at most as many as asked for, and nothing where no place is stored", () => {
     const own = main.filter((r) => r.driverId === main[0].driverId && r.finishPosition != null);
-    const notes = melodyOf(core, own.map((r) => r.ref), [], 500);
-    expect(notes).toHaveLength(own.length);
-    own.sort((a, b) => a.day - b.day).forEach((r, i) => expect(notes[i].hz).toBe(toneOf(1 - (r.finishPosition! - 1) / 19)));
-    expect(melodyOf(core, own.map((r) => r.ref), []).length).toBeLessThanOrEqual(24);
-    expect(melodyOf(core, [], [])).toEqual([]);
+    const list = entrance(core, own.map((r) => r.ref), 500);
+    expect(list).toHaveLength(own.length);
+    own.sort((a, b) => a.day - b.day).forEach((r, i) => expect(list[i].note!.hz).toBe(toneOf(1 - (r.finishPosition! - 1) / 19)));
+    expect(entrance(core, [])).toEqual([]);
+  });
+  it("sounds at the second at which the picture shows it", () => {
+    const run = story(core).find((s) => s.duel?.run && s.season != null)!.duel!.run!;
+    for (const beat of [QUICK, TOLD]) {
+      const cues = cuesOfRun(run, beat);
+      expect(cues.map((c) => c.at)).toEqual(cues.map((c) => c.at).sort((a, b) => a - b));
+      expect(cues.find((c) => c.is === "go")!.at).toBe(beat.before);
+      expect(cues.filter((c) => c.is === "lamp")).toHaveLength(LAMPS.length);
+      const tones = cues.filter((c) => c.is === "note" && c.loud === 1);
+      expect(tones.map((c) => c.at)).toEqual(run.steps.map((_, i) => secondAt(run, i + 1, beat)));
+    }
+    for (const s of story(core)) {
+      const list = entrance(core, s.refs);
+      const cues = cuesOfScene(core, s, list);
+      if (s.id !== "start") for (const e of list) if (e.note) expect(cues.some((c) => c.is === "note" && c.at === e.at && c.note === e.note)).toBe(true);
+      // All of it has been said while the scene still stands.
+      expect(landsAt(list)).toBeLessThan(secondsOf(s) - 2);
+      expect(Math.max(...cues.map((c) => c.at))).toBeLessThan(secondsOf(s));
+    }
+  });
+  it("plays a whole career, one tone for every place", () => {
+    const who = main.find((r) => r.finishPosition != null)!.driverId;
+    const s = listenTo(core, who)!;
+    const own = main.filter((r) => r.driverId === who);
+    expect(s.refs).toHaveLength(own.length);
+    expect(entrance(core, s.refs, s.listen).filter((e) => e.note)).toHaveLength(own.filter((r) => r.finishPosition != null).length);
+    expect(command(core, `listen ${core.nodes[who].n}`)).toEqual({ do: "listen", of: who });
+    expect(command(core, "volume 40")).toEqual({ do: "volume", to: 0.4 });
   });
   it("is asked for in the console", () => {
     expect(command(core, "sound on")).toEqual({ do: "sound", on: true });

@@ -4,6 +4,54 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Synchronised sound, movable pictures and a stronger terminal (Build 0.1.552)
+
+Added
+- The five start lamps of a title fight, every race, a win, a change of the lead and the decision can each be heard.
+- Every ray of the wheel at the end of a title fight has its own tone.
+- A slider for the volume, and the command `volume 0-100`.
+- `listen <name>`, also in the menu of a point: a whole career as one light and one tone for every race.
+- With the sound on, a result in the Core has its tone when it is pointed at.
+- Title fight: five red lamps before the first race.
+- Title fight: the camera flies in while both sides and their names arrive.
+- Title fight: the results of everybody else pass by as streaks in their colours.
+- Title fight: a win or a change of the lead moves the camera.
+- Title fight: the circuits that were won stand around the wheel at the end.
+- The pictures of the pages can be turned, or moved where they are flat.
+- The pictures of the pages can be zoomed, with buttons, a pinch or the wheel.
+- The pictures of the pages open over the whole window.
+- The pictures of the pages follow the arrow keys, plus, minus and zero.
+- Terminal: `sort` by any column.
+- Terminal: `where`, which keeps only the rows that meet a condition.
+- Terminal: `last` and `reverse`.
+- Terminal: `sum`, `average`, `median`, `highest` and `lowest` of an answer.
+- Terminal: `bars` and `spark`, an answer drawn with signs.
+- Terminal: `!` and the beginning of an earlier line runs it again.
+- Terminal: twelve hidden lines, and `secrets`, which counts those that were found.
+- Terminal: a test of the reaction to the start lamps, found through one of the hidden lines.
+- Charts run from the first point to the last with their values.
+- Two places pressed in a chart show what changed between them.
+- Poster **Score**: a career as notes, every race one of them.
+- Poster **Barcode**: every race as a line.
+- Poster **Seeds**: every race as a seed of a flower head.
+- Poster **Peaks**: every season as a range of mountains.
+- Reliability: where in the race cars stopped, one light for each.
+- Reliability: the longest run of starts to the flag.
+- Career states: both tables joined by lines, as broad as the points scored in between.
+- Season log: the points of every weekend as columns, with their sum behind them.
+
+Changed
+- Sound and picture follow one clock and one list of moments, and the delay of the speakers is taken into account.
+- The sound is made of bells, a drum, wind and chords in a dark hall instead of plain tones.
+- Points of a guided scene stay dim until their moment and flare up when it comes.
+- Guided scenes begin to move after 0.7 seconds instead of 2.7.
+- A title fight moves from its first second instead of standing still for 2.8.
+
+Fixed
+- The guided show paused when a shape was needed for the first time: shapes are now prepared before their scene.
+- A line sent to the console before the records were loaded was lost.
+- The car stood too low in its picture on a phone.
+
 ## Following, milestones and a faster Core (Build 0.1.512)
 
 Added

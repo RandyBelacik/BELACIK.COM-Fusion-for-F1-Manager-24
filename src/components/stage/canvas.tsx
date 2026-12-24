@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { bloom, grain, type Ink, type Pen } from "./light";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Maximize2, Minus, Plus, RotateCcw, X } from "lucide-react";
+import { bloom, clamp, grain, hand, type Ink, type Pen } from "./light";
 
 /** What a stage shows: the drawing, and what stands at a place of it. All of it is on the page as text too. */
 export type Art<T> = {
@@ -14,6 +15,8 @@ export type Art<T> = {
   hit?: (x: number, y: number, w: number, h: number, data: T) => number;
   /** How strongly bright places shine over their surroundings, 0 to 1. */
   bloom?: number;
+  /** How far it can be turned to each side by hand; without it all the way round. For pictures painted from back to front in a fixed order. */
+  swing?: number;
   /** It goes on moving after it has come out. */
   alive?: boolean;
   /** Seconds it takes to come out. */
@@ -30,6 +33,16 @@ const LEAST = 500_000;
 /** Milliseconds a moving frame may take before the picture is painted smaller. One value for the visit, so that the next page begins with what suits the device. */
 const SLOW = 11;
 let room = MOST;
+
+/** The picture as the page shows it. */
+const HOME_ = { yaw: 0, pitch: 0, x: 0, y: 0, z: 1 };
+type Place = typeof HOME_;
+const [NEAREST, FARTHEST] = [12, 0.6];
+/** Turns the eyes of a picture while `f` runs. */
+function turned<T>(v: Place, f: () => T): T {
+  [hand.yaw, hand.pitch, hand.used] = [v.yaw, v.pitch, false];
+  try { return f(); } finally { [hand.yaw, hand.pitch] = [0, 0]; }
+}
 
 /** Reading styles makes the browser work the whole page out again, so what was read counts for every picture until the look changes. */
 const inks = new Map<string, Ink>();
@@ -94,6 +107,11 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
   const lit = at >= 0 ? at : chosen;
   const now = useRef({ data, at: lit });
   const again = useRef<() => void>(() => {});
+  /** Where the person has put the picture, and where it is on its way there: turned, moved in pixels, and how close. */
+  const place = useRef({ to: { ...HOME_ }, at: { ...HOME_ }, moved: false, turns: false });
+  const [away, setAway] = useState(false);
+  const [wide, setWide] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
   const router = useRouter();
   // The picture and the page are one instrument: a row pointed at lights its thing, a thing pointed at marks its rows.
   const [own, setOwn] = useState(false);
@@ -141,15 +159,20 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
       c.globalAlpha = 1;
       c.fillStyle = ink.bg;
       c.fillRect(0, 0, w, h);
+      const v = place.current.at;
+      const put = () => { c.translate(v.x, v.y); c.scale(v.z, v.z); };
       c.save();
-      art.paint(pen, now.current.data);
+      put();
+      turned(v, () => art.paint(pen, now.current.data));
+      place.current.turns = hand.used;
       c.restore();
       if (!ink.paper) bloom(el, c, art.bloom ?? 0.55);
       c.globalCompositeOperation = "source-over";
       c.globalAlpha = 1;
       if (!ink.paper) grain(c);
       c.save();
-      art.words?.(pen, now.current.data);
+      put();
+      turned(v, () => art.words?.(pen, now.current.data));
       c.restore();
     };
     /** What a frame costs, smoothed. A resting picture is painted once more at full size. */
@@ -170,12 +193,16 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
       if (!growing && t - scrolled < 140) { raf = requestAnimationFrame(step); return; }
       const drifting = Math.hypot(look[0] - eye[0], look[1] - eye[1]) > 0.002;
       // While it comes out every frame counts; afterwards half of them are enough.
-      const goes = !still() && (growing || drifting || (!!art.alive && t - heard < AWAKE));
+      const { to, at: from_ } = place.current;
+      const travels = Math.abs(to.yaw - from_.yaw) + Math.abs(to.pitch - from_.pitch) > 0.001 || Math.abs(to.x - from_.x) + Math.abs(to.y - from_.y) > 0.3 || Math.abs(to.z / from_.z - 1) > 0.001;
+      const goes = travels || !still() && (growing || drifting || (!!art.alive && t - heard < AWAKE));
       // The page comes first: a picture never takes more than a third of the time.
       if (t - last > Math.max(growing ? 0 : 30, cost * 3)) {
         if (goes && sharp) { sharp = false; fit(room); }
         const dt = Math.min(0.1, (t - last) / 1000);
         eye = [eye[0] + (look[0] - eye[0]) * Math.min(1, dt * 5), eye[1] + (look[1] - eye[1]) * Math.min(1, dt * 5)];
+        const near_ = still() ? 1 : Math.min(1, dt * 11);
+        for (const k of ["yaw", "pitch", "x", "y", "z"] as const) from_[k] = travels ? from_[k] + (to[k] - from_[k]) * near_ : to[k];
         last = t;
         const from = performance.now();
         draw(t);
@@ -237,17 +264,107 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
   const over = (e: { clientX: number; clientY: number }) => {
     if (!art.hit) return -1;
     const b = canvas.current!.getBoundingClientRect();
-    return art.hit(e.clientX - b.left, e.clientY - b.top, b.width, b.height, data);
+    const v = place.current.at;
+    return turned(v, () => art.hit!((e.clientX - b.left - v.x) / v.z, (e.clientY - b.top - v.y) / v.z, b.width, b.height, data));
   };
+  /** Moves the picture on: by a turn, a way in pixels, or closer to a place of it. */
+  const go = useCallback((by: Partial<Place>, about?: [number, number]) => {
+    const { to } = place.current;
+    const limit = art.swing ?? Infinity;
+    to.yaw = clamp(to.yaw + (by.yaw ?? 0), -limit, limit);
+    to.pitch = clamp(to.pitch + (by.pitch ?? 0), -Math.min(1.4, limit), Math.min(1.4, limit));
+    const [w, h] = [canvas.current!.clientWidth, canvas.current!.clientHeight];
+    if (by.z) {
+      const z = clamp(to.z * by.z, FARTHEST, NEAREST);
+      const [px, py] = about ?? [w / 2, h / 2];
+      [to.x, to.y, to.z] = [px - ((px - to.x) / to.z) * z, py - ((py - to.y) / to.z) * z, z];
+    }
+    // It cannot be lost: some of it always stays in sight.
+    to.x = clamp(to.x + (by.x ?? 0), w * (0.2 - to.z), w * 0.8);
+    to.y = clamp(to.y + (by.y ?? 0), h * (0.2 - to.z), h * 0.8);
+    setAway(true);
+    again.current();
+  }, [art]);
+  const home = useCallback(() => { place.current.to = { ...HOME_, yaw: 0 }; place.current.at.yaw = Math.atan2(Math.sin(place.current.at.yaw), Math.cos(place.current.at.yaw)); setAway(false); again.current(); }, []);
+  const open = useCallback((on: boolean) => {
+    home();
+    // The top layer lies over everything, wherever on the page the picture is.
+    for (const el of [canvas.current!, bar.current!]) { if (el.popover) el.hidePopover(); if (on) { el.popover = "manual"; el.showPopover?.(); } else el.removeAttribute("popover"); }
+    setWide(on);
+  }, [home]);
+  // Taken with the pointer it turns; a flat picture, a second finger or the Shift key moves it. The wheel belongs to the page, unless the picture fills it.
+  useEffect(() => {
+    const el = canvas.current!;
+    const held = new Map<number, [number, number]>();
+    let far = 0;
+    const local = (x: number, y: number): [number, number] => { const b = el.getBoundingClientRect(); return [x - b.left, y - b.top]; };
+    const down = (e: PointerEvent) => { if (e.button > 2) return; held.set(e.pointerId, [e.clientX, e.clientY]); if (held.size === 1) { far = 0; place.current.moved = false; } };
+    const move = (e: PointerEvent) => {
+      const was = held.get(e.pointerId);
+      if (!was) return;
+      const [dx, dy] = [e.clientX - was[0], e.clientY - was[1]];
+      far += Math.abs(dx) + Math.abs(dy);
+      if (far < 6 && held.size < 2) return;
+      if (!place.current.moved) { place.current.moved = true; try { el.setPointerCapture(e.pointerId); } catch {} el.dataset.held = ""; }
+      if (held.size > 1) {
+        const other = [...held].find(([id]) => id !== e.pointerId)![1];
+        const [a, b] = [Math.hypot(was[0] - other[0], was[1] - other[1]), Math.hypot(e.clientX - other[0], e.clientY - other[1])];
+        go({ x: dx / 2, y: dy / 2, z: b / Math.max(20, a) }, local((e.clientX + other[0]) / 2, (e.clientY + other[1]) / 2));
+      } else if (!place.current.turns || e.shiftKey || (e.buttons & 6) !== 0) go({ x: dx, y: dy });
+      else go({ yaw: dx * 0.006, pitch: dy * 0.004 });
+      held.set(e.pointerId, [e.clientX, e.clientY]);
+    };
+    const up = (e: PointerEvent) => { held.delete(e.pointerId); if (!held.size) delete el.dataset.held; };
+    const wheel = (e: WheelEvent) => { if (!wide && !e.ctrlKey && !e.metaKey) return; e.preventDefault(); go({ z: Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016)) }, local(e.clientX, e.clientY)); };
+    const menu = (e: Event) => { if (place.current.moved) e.preventDefault(); };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") open(false);
+      else if (e.key === "+" || e.key === "=") go({ z: 1.25 });
+      else if (e.key === "-") go({ z: 0.8 });
+      else if (e.key.startsWith("Arrow")) {
+        const [x, y] = [e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0, e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0];
+        if (place.current.turns && !e.shiftKey) go({ yaw: -x * 0.12, pitch: y * 0.08 }); else go({ x: -x * 60, y: -y * 60 });
+      } else if (e.key === "Tab") {
+        // Only the picture is in sight, so the focus stays with its buttons.
+        const list = [...bar.current!.querySelectorAll("button")];
+        const i = list.indexOf(document.activeElement as HTMLButtonElement);
+        list[(i + (e.shiftKey ? list.length - 1 : 1)) % list.length]?.focus();
+      } else return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointermove", move);
+    for (const x of ["pointerup", "pointercancel", "lostpointercapture"] as const) el.addEventListener(x, up);
+    el.addEventListener("wheel", wheel, { passive: false });
+    el.addEventListener("contextmenu", menu);
+    if (wide) window.addEventListener("keydown", key, true);
+    return () => {
+      el.removeEventListener("pointerdown", down);
+      el.removeEventListener("pointermove", move);
+      for (const x of ["pointerup", "pointercancel", "lostpointercapture"] as const) el.removeEventListener(x, up);
+      el.removeEventListener("wheel", wheel);
+      el.removeEventListener("contextmenu", menu);
+      window.removeEventListener("keydown", key, true);
+    };
+  }, [wide, go, open]);
   const to = at >= 0 ? href?.(at) : null;
   return (
     <>
       <canvas
-        ref={canvas} className={className} role="img" aria-label={label} style={to || (pick && at >= 0) ? { cursor: "pointer" } : undefined}
+        ref={canvas} className={className} data-wide={wide || undefined} data-away={away || undefined} role="img" aria-label={label} style={to || (pick && at >= 0) ? { cursor: "pointer" } : undefined}
         onPointerMove={(e) => { const i = over(e); if (!own) setOwn(true); if (i !== at) setAt(i); }} onPointerLeave={() => setAt(-1)}
-        onClick={(e) => { const i = over(e); if (pick) { if (i >= 0) pick(i); return; } const go = i >= 0 ? href?.(i) : null; if (go) router.push(go); }}
+        onDoubleClick={() => { if (away) home(); }}
+        onClick={(e) => { if (place.current.moved) return; const i = over(e); if (pick) { if (i >= 0) pick(i); return; } const go = i >= 0 ? href?.(i) : null; if (go) router.push(go); }}
       />
-      {says && at >= 0 && <p aria-hidden className="stage-says">{says(at)}</p>}
+      {says && at >= 0 && !wide && <p aria-hidden className="stage-says">{says(at)}</p>}
+      <div ref={bar} className="stage-hand no-print" data-wide={wide || undefined}>
+        {wide && <p aria-live="polite">{says && at >= 0 ? says(at) : "Drag to turn, Shift or two fingers to move, wheel to come closer"}</p>}
+        {(away || wide) && <button type="button" aria-label="Closer" title="Closer" onClick={() => go({ z: 1.4 })}><Plus className="size-4" /></button>}
+        {(away || wide) && <button type="button" aria-label="Farther" title="Farther" onClick={() => go({ z: 1 / 1.4 })}><Minus className="size-4" /></button>}
+        {away && <button type="button" aria-label="Back to the picture as it was" title="Back to the picture as it was" onClick={home}><RotateCcw className="size-4" /></button>}
+        <button type="button" aria-label={wide ? "Close the picture" : "Open the picture to turn, move and zoom it"} title={wide ? "Close (Esc)" : "Open the picture. Drag it to turn or move it"} onClick={() => open(!wide)}>{wide ? <X className="size-4" /> : <Maximize2 className="size-4" />}</button>
+      </div>
     </>
   );
 }

@@ -2,7 +2,7 @@
 
 import "./stage-a.css";
 import { Light, type Art } from "./canvas";
-import { clamp, eyeOf, halo, out, outline, plain, shine, smooth, TAU, tint, type Pen } from "./light";
+import { clamp, eyeOf, halo, hand, out, outline, plain, shine, smooth, TAU, tint, type Pen } from "./light";
 import { clear } from "./words";
 
 /** One round: its circuit as an outline, and who won it once it has been run. */
@@ -29,14 +29,15 @@ function scene(p: Pen, d: CalendarData) {
   // Several seasons are looked down on a little more, or their rings would hide one another.
   const many = d.turns.length > 1;
   const eye = eyeOf({
-    yaw: p.look[0] * 0.05,
+    // By hand the rings themselves are turned, so that every round can be brought to the front.
+    yaw: p.look[0] * 0.05 - hand.yaw,
     pitch: (many ? 0.47 : 0.37) + p.look[1] * 0.04 + (1 - come) * 0.35,
     far: 1.62,
     zoom: p.narrow ? Math.min(p.w * 0.29, p.h * (many ? 0.33 : 0.39)) : Math.min(p.w * 0.215, p.h * (many ? 0.345 : 0.44)),
     x: p.w * (p.narrow ? 0.5 : 0.69),
     y: p.h * (p.narrow ? (many ? 0.45 : 0.4) : many ? 0.36 : 0.325),
   });
-  const spin = 0.05 + Math.sin(p.t * 0.16) * 0.035 - p.look[0] * 0.05 + (1 - come) * 3.4;
+  const spin = 0.05 + Math.sin(p.t * 0.16) * 0.035 - p.look[0] * 0.05 + (1 - come) * 3.4 + hand.yaw;
   const firsts = d.turns.map((_, turn) => all.findIndex((s) => s.turn === turn));
   const angle = (turn: number, at: number) => ((at - all[firsts[turn]].front) / all[firsts[turn]].of) * TAU + spin;
   /** Where round `at` of a season stands, `up` over the floor and `side` along the ring. Later rounds stand to its right. */

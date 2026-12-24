@@ -92,7 +92,7 @@ function advance(p: Pen, d: CarLightData): Scene {
   const size = p.narrow ? p.w * 0.148 : d.middle ? Math.min(p.w * 0.147, p.h * 0.335) : Math.min(p.w * 0.132, p.h * 0.285);
   next.still = {
     yaw: next.yaw, pitch: next.pitch, far: 6.4, zoom: size * mix(1, d.middle ? 0.8 : 0.86, up),
-    x: p.w * (p.narrow ? 0.525 : d.middle ? 0.515 + Math.min(0, next.yaw) * 0.09 : 0.65 + Math.min(0, next.yaw) * 0.13), y: p.h * (p.narrow ? 0.74 : d.middle ? 0.475 + 0.075 * up : 0.5 + 0.05 * up),
+    x: p.w * (p.narrow ? 0.525 : d.middle ? 0.515 + Math.min(0, next.yaw) * 0.09 : 0.65 + Math.min(0, next.yaw) * 0.13), y: p.h * (p.narrow ? 0.6 : d.middle ? 0.475 + 0.075 * up : 0.5 + 0.05 * up),
   };
   // It turns slowly to and fro, never so far that a part it shows is hidden.
   next.eye = { ...next.still, yaw: next.yaw + p.look[0] * 0.14 + Math.sin(p.t * 0.17) * (d.on || !d.middle ? 0.1 : 0.26), pitch: Math.max(0.05, next.pitch + p.look[1] * 0.05) };

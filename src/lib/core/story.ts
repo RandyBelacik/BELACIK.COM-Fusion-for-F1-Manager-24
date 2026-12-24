@@ -23,7 +23,7 @@ export type Duel = {
 };
 
 /** One picture of the guided show: a shape, what is lit in it, and words that the lit records hold. */
-export type Scene = { id: string; form: FormationId; head: string; title: string; figure?: string; text: string; nodes: number[]; refs: RecordRef[]; /** The season it is about: names in the picture say what was true then. */ season?: number; /** The two at the top of its table. */ duel?: Duel; /** Only this part of the career is drawn. */ span?: [number, number]; /** About the time before the career. */ past?: boolean };
+export type Scene = { /** Seconds its records take to be listened to, one by one. */ listen?: number; id: string; form: FormationId; head: string; title: string; figure?: string; text: string; nodes: number[]; refs: RecordRef[]; /** The season it is about: names in the picture say what was true then. */ season?: number; /** The two at the top of its table. */ duel?: Duel; /** Only this part of the career is drawn. */ span?: [number, number]; /** About the time before the career. */ past?: boolean };
 
 const tidy = (x: number) => Math.round(x * 10) / 10;
 const count = (n: number) => n.toLocaleString("en-GB");
@@ -69,6 +69,18 @@ export function readMatch(c: Core, line: string | null, year: string | null): Ma
   if (more != null || a == null || b == null || a < 0 || b < 0 || a === b || c.nodes[a].k !== c.nodes[b].k || !["driver", "team", "season"].includes(c.nodes[a].k)) return null;
   const season = year ? ofKind(c, "season").find((s) => yearOf(c, s) === year) : undefined;
   return { sides: [a, b], season };
+}
+/** Everything a driver or constructor raced, one result after the other, to be listened to: in the shape whose height is what the tone says. */
+export function listenTo(c: Core, node: number): Scene | null {
+  const own = results(c).filter((r) => r.session === "race" && (c.nodes[node]?.k === "team" ? r.teamId : r.driverId) === node);
+  if (!own.length || !["driver", "team"].includes(c.nodes[node].k)) return null;
+  const placed = own.filter((r) => r.finishPosition != null);
+  const wins = placed.filter((r) => r.finishPosition === 1).length;
+  return {
+    id: `listen-${node}`, form: "vortex", head: "Listen to a career", title: c.nodes[node].n, figure: times(own.length, "race result"),
+    text: `One tone for every place at the flag, the higher the better.${wins ? ` ${wins === 1 ? "The win rings" : `The ${count(wins)} wins ring`} the longest.` : ""}${placed.length < own.length ? ` ${times(own.length - placed.length, "result")} without a place ${own.length - placed.length === 1 ? "lights" : "light"} up in silence.` : ""}`,
+    nodes: [node], refs: own.map((r) => r.ref), listen: Math.min(60, Math.max(3, own.length * 0.2)),
+  };
 }
 /** A match as one scene of the show: two lights through the same races, in the shape that shows it best. */
 export function matchScene(c: Core, { sides, season }: Match): Scene | null {

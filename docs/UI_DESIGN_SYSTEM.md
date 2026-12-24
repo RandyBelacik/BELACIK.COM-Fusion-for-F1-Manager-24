@@ -75,6 +75,11 @@ other, money in and out as streams, the fastest pit stop cut into its stages. Af
 `light.ts` holds the brushes (`tube`, `halo`, `word`, `tint`, `outline`, a small camera), `canvas.tsx` the life of a canvas (size, pointer, opening, bloom, item under
 the pointer, link of an item), `stage.tsx` the frame with the title. One file `<name>-light.tsx` for each picture.
 
+**Every picture can be taken in hand** (`canvas.tsx`): drag turns what has depth and moves what is flat, `Shift` or two fingers move, the buttons, a pinch or `Ctrl` with the wheel zoom, a double click
+or the reset button brings it back, and one button opens it over the whole window (`Esc` closes). Arrow keys, `+`, `−` and `0` do the same. A page still scrolls when the wheel turns or one finger moves up over a picture.
+
+`stops.tsx` (where in a race cars stopped), `slopes.tsx` (a table on two dates) and `weekends.tsx` (points of every weekend) are sections made of rows, with their rules in `stage-pieces.css`.
+
 An empty workspace shows the reactor without light (`cold-light`), and so does the page for an unknown address.
 
 ## Information architecture
@@ -198,6 +203,9 @@ cursor and does not light up lines that were not chosen.
 | Frame | Background, grid and its colour and style, both axes, axis labels, legend place, value labels, tooltip, text size, height | Row height, text size |
 | Kept | Own settings per chart on top of the settings for all charts; saved looks by name | Per chart |
 | PNG | 1, 2 or 4 times the size; dark, light, transparent for dark or light pages; title and legend optional | The same |
+
+**Reading a chart**: the run button uncovers it from the first point to the last with the values beside the lines. Two presses in the chart, or `Enter` twice, mark two places; the changes of every line between
+them stand below, and `Esc` or a third press lets go.
 
 A setting that would do nothing for a chart is not offered (no bars for positions, no area for gaps). A colour with too little
 contrast is used but the panel says so. Settings are read strictly: unknown keys, sizes outside their limits and anything

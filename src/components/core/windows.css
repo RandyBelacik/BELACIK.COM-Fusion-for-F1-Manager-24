@@ -385,6 +385,23 @@
   .core-term-line, .core-term-line button { color: var(--color-accent); }
   .core-term-log pre { margin-top: 0.125rem; overflow-x: auto; font: inherit; color: var(--color-fg); white-space: pre; }
   .core-term-log ul { max-width: 58rem; }
+  .core-play { min-height: 1.5em; color: var(--color-accent) !important; text-shadow: 0 0 0.75rem color-mix(in oklab, var(--color-accent) 55%, transparent); }
+  .core-art { width: max-content; margin-block: 0.5rem; padding-inline: 1.5rem; text-align: center; font-weight: 700; }
+  .core-art span { margin-inline: 0.3em; color: var(--color-fg-3); }
+  .core-art span[data-lit] { text-shadow: 0 0 0.8em currentColor; animation: core-bauble 2.4s ease-in-out infinite alternate; }
+  @keyframes core-bauble { to { opacity: 0.55; text-shadow: 0 0 0 currentColor; } }
+  @media (prefers-reduced-motion: reduce) { .core-art span[data-lit] { animation: none; } }
+  html[data-motion="off"] .core-art span[data-lit] { animation: none; }
+  .core-lamps { margin-block: 0.5rem; }
+  .core-lamps > button { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; padding: 0.875rem 1rem; border: 1px solid var(--color-line-strong); background: #08070d; touch-action: manipulation; }
+  .core-lamps > button:hover { color: var(--color-fg); border-color: var(--color-fg-3); }
+  .core-lamps span { display: flex; gap: 0.625rem; }
+  .core-lamps i { width: 2.25rem; height: 2.25rem; border-radius: 50%; background: #1c1922; box-shadow: inset 0 0 0 1px #37313f; }
+  .core-lamps i[data-lit] { background: radial-gradient(circle at 40% 35%, #ffb7a8, #ff2a1e 45%, #a80012); box-shadow: 0 0 1.75rem #ff2a1ecc; }
+  .core-lamps b { min-width: 11rem; font-size: 1.125rem; font-weight: 700; color: #f4eef8; }
+  .core-lamps[data-state="go"] b { color: #5dffb0; }
+  .core-lamps[data-state="early"] b { color: #ff7a4d; }
+  .core-lamps > p { margin-top: 0.375rem; color: var(--color-fg-3); }
   .core-term-log li > * { display: flex; width: 100%; justify-content: space-between; gap: 1.5rem; }
   .core-term-log li b { flex: none; max-width: 60%; font-weight: 600; text-align: right; color: var(--color-fg); }
   .core-term-log small { margin-left: 0.75rem; font-size: 11.5px; color: var(--color-fg-3); }

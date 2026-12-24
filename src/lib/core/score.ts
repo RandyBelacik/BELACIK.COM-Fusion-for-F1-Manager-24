@@ -2,8 +2,8 @@
  * What the Core sounds like. Every tone is a stored or counted value: nothing here is composed. A higher tone always means more or
  * better, left and right are the two sides of a duel, and tones share one scale so that any order of them can be listened to.
  */
-import { results } from "./facts";
-import type { Core, RecordRef } from "./model";
+import { once, results } from "./facts";
+import { recordDay, type Core, type RecordRef } from "./model";
 import { leaders, type Run } from "./run";
 
 /** Steps of the scale (minor pentatonic) in semitones, and its lowest tone. */
@@ -30,12 +30,37 @@ export function notesOf(run: Run): Note[] {
   });
 }
 
-/** The results a scene is about, in their order, as a melody of at most `most` tones: the better the place, the higher the tone. Without a place there is no tone. */
-export function melodyOf(c: Core, refs: RecordRef[], nodes: number[], most = 24): Note[] {
-  const race = results(c).filter((r) => r.session === "race" && r.finishPosition != null);
-  const named = new Set(refs.map(([s, i]) => `${s} ${i}`));
-  let own = race.filter((r) => named.has(`${r.ref[0]} ${r.ref[1]}`));
-  if (own.length < 3) own = race.filter((r) => r.driverId === nodes[0]);
-  const by = Math.max(1, Math.ceil(own.length / most));
-  return own.sort((a, b) => a.day - b.day).filter((_, i) => i % by === 0).map((r) => ({ hz: toneOf(1 - (r.finishPosition! - 1) / 19), side: 0, won: r.finishPosition === 1 }));
+/** Something that comes on at a second of its scene: a record, and the tone it has when it is a result with a place. */
+export type Entry = { ref: RecordRef; at: number; note: Note | null };
+/** Seconds after which a scene begins to light its records, and how long it takes at most. */
+const BEGIN = 0.7;
+const LONGEST = 5;
+/** When everything a scene is about has come on, without records to wait for. */
+const PLAIN = 1.6;
+/** How far two tones have to be apart to be heard as two. */
+const APART = 0.085;
+
+/** The tone of a result: the better the place, the higher. Null for anything else, and for a result without a place. */
+export function noteOf(c: Core, [set, row]: RecordRef, side = 0): Note | null {
+  const known = once(c, "places by record", () => new Map(results(c).filter((r) => r.session === "race").map((r) => [`${r.ref[0]} ${r.ref[1]}`, r.finishPosition])));
+  const place = known.get(`${set} ${row}`);
+  return place == null ? null : { hz: toneOf(1 - (place - 1) / 19), side, won: place === 1 };
 }
+/**
+ * The records of a scene in the order of their days, each with the second at which it lights up. A result with a place has a tone, the
+ * better the higher, and sounds at that very second. Where there are more than an ear can follow, some light up in silence. `long`: more time, for a career that is listened to.
+ */
+export function entrance(c: Core, refs: RecordRef[], long = LONGEST): Entry[] {
+  const dated = refs.flatMap((ref) => { const d = recordDay(c, c.sets[ref[0]], c.sets[ref[0]].rows[ref[1]]); return d == null ? [] : [{ ref, d }]; }).sort((a, b) => a.d - b.d);
+  const n = dated.length;
+  const last = Math.min(long, Math.max(0.5, n * 0.17));
+  let heard = -1;
+  return dated.map(({ ref }, i) => {
+    const at = BEGIN + (n > 1 ? (i / (n - 1)) * last : 0);
+    const note = at - heard < APART ? null : noteOf(c, ref, n > 1 ? (i / (n - 1) - 0.5) * 1.2 : 0);
+    if (note) heard = at;
+    return { ref, at, note };
+  });
+}
+/** The second at which a scene has said everything: its figure is complete, a wave of light runs out, and a chord closes it. */
+export const landsAt = (list: readonly Entry[]) => (list.length ? list.at(-1)!.at + 0.25 : PLAIN);

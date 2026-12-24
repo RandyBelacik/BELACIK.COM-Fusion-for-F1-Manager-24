@@ -145,7 +145,7 @@ function hit(x: number, y: number, w: number, h: number, d: FieldBlock[]) {
   }
   return -1;
 }
-const art: Art<FieldBlock[]> = { paint, words, hit, alive: true, takes: 2.6, rest: 3.2, bloom: 0.5 };
+const art: Art<FieldBlock[]> = { paint, words, swing: 0.6, hit, alive: true, takes: 2.6, rest: 3.2, bloom: 0.5 };
 
 /** Every field of the save as a place on a floor; those that are read stand up as light, the higher the further they go. */
 export function TableLight({ data, label }: { data: FieldBlock[]; label: string }) {

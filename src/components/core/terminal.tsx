@@ -3,9 +3,11 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import type { Core } from "@/lib/core/model";
+import type { Found } from "@/lib/core/secrets";
+import { Art, LampTest, Play } from "./secret";
 
 export type LogRow = { label: string; sub?: string; value?: string; node?: number; /** A line to run. */ line?: string };
-export type Log = { id: number; line: string; /** What the line did, in a sentence. */ say?: string; text?: string; rows?: LogRow[]; bad?: boolean; tries?: string[]; /** Nothing but the terminal shows it, so it is said as well. */ silent?: boolean };
+export type Log = { id: number; line: string; /** What the line did, in a sentence. */ say?: string; text?: string; rows?: LogRow[]; bad?: boolean; tries?: string[]; /** Nothing but the terminal shows it, so it is said as well. */ silent?: boolean; art?: Found["art"]; play?: Found["play"]; game?: Found["game"]; /** Has no other place than the terminal, so that it opens. */ shows?: boolean };
 
 /** What was typed and what came of it. Names open their file, lines run again. */
 export function Terminal({ core, log, run, open, point, close, tall, setTall }: { core: Core; log: Log[]; run: (line: string) => void; open: (i: number) => void; point: (i: number | null) => void; close: () => void; tall: number; setTall: (n: number) => void }) {
@@ -41,6 +43,9 @@ export function Terminal({ core, log, run, open, point, close, tall, setTall }: 
             <p className="core-term-line"><span aria-hidden>&gt; </span><button type="button" title="Run again" onClick={() => run(l.line)}>{l.line}</button></p>
             {l.say && <p>{l.say}</p>}
             {l.text && <pre>{l.text}</pre>}
+            {l.art && <Art rows={l.art} />}
+            {l.play && <Play {...l.play} />}
+            {l.game === "lamps" && <LampTest />}
             {l.rows && (
               <ul>
                 {l.rows.map((r, i) => {

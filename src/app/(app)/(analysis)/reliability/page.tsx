@@ -4,11 +4,12 @@ import { Suspense } from "react";
 import { PART_ORDER } from "@/components/extended/labels";
 import { Welcome } from "@/components/layout/welcome";
 import { Stage } from "@/components/stage/stage";
+import { Stops } from "@/components/stage/stops";
 import { ThreadLight, type ThreadData } from "@/components/stage/thread-light";
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
 import { EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { pickTab, Tabs } from "@/components/ui/tabs";
-import { retirementRate, type ResultFact } from "@/lib/analytics";
+import { longestFinishing, retirementRate, type ResultFact } from "@/lib/analytics";
 import { driverName, fmtDate, fmtPercent, humanize } from "@/lib/format";
 import { resolveSeason } from "@/services/data";
 import { listCarParts, listPowertrain } from "@/services/extended";
@@ -59,7 +60,7 @@ async function Reliability({ searchParams }: { searchParams: PageProps<"/reliabi
       />
       <Tabs items={TABS} current={tab} label="Reliability" href={(t) => `/reliability?season=${view}${t === "retirements" ? "" : `&tab=${t}`}`} />
       <div className="mt-4">
-        {tab === "retirements" && <Retirements ov={ov} seasonId={view} />}
+        {tab === "retirements" && <Retirements ov={ov} seasonId={view} threads={threads} unknown={unknown} whole={whole} />}
         {tab === "parts" && <FittedParts ov={ov} parts={parts} />}
         {tab === "power-units" && <PowerUnits ov={ov} usage={usage} limits={season.rules} />}
       </div>
@@ -114,10 +115,20 @@ function rateCells(rows: ResultFact[], raceName: (round: number) => string): Rec
   };
 }
 
-function Retirements({ ov, seasonId }: { ov: Overview; seasonId: string }) {
+function Retirements({ ov, seasonId, threads, unknown, whole }: { ov: Overview; seasonId: string; threads: ThreadData; unknown: number; whole: boolean }) {
   const raceName = (round: number) => ov.raceList.find((r) => r.race.round === round)?.race.name ?? `Round ${round}`;
   if (!ov.results.length) return <EmptyState title="No race has been run yet" />;
+  const race = new Map(ov.raceList.map((r) => [r.race.id, r.race]));
+  const named = (id: number) => `${race.get(id)?.name ?? "—"}${whole ? ` ${(race.get(id)?.raceDate ?? "").slice(0, 4)}` : ""}`;
+  const best = longestFinishing(ov.results, ov.raceList.map((r) => r.race.id));
+  const holder = best && ov.driversById.get(best.runs[0].driverId);
   return (
+    <div className="space-y-8">
+      <Stops
+        stops={threads.cuts.map((c) => ({ id: threads.races[c.race].id, share: c.share, laps: c.laps, name: c.name, short: c.short, race: named(threads.races[c.race].id), color: threads.lanes[c.lane] }))}
+        unknown={unknown}
+        best={best && holder ? { n: best.n, name: driverName(holder), href: `/drivers/${best.runs[0].driverId}?season=${seasonId}`, note: `${named(best.runs[0].from)} to ${named(best.runs[0].to)}${best.runs.length > 1 ? `, and ${best.runs.length - 1} more as long` : ""}` } : null}
+      />
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">
       <StatTable
         id="retire-teams"
@@ -146,6 +157,7 @@ function Retirements({ ov, seasonId }: { ov: Overview; seasonId: string }) {
           cells: { name: { v: driverName(d.driver), color: d.team?.color ?? null }, ...rateCells(ov.results.filter((r) => r.driverId === d.key), raceName) },
         }))}
       />
+    </div>
     </div>
   );
 }

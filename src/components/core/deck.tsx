@@ -28,6 +28,8 @@ function Bar({ career, year, every, pathname }: { career: number; /** Null: no s
   const [core, setCore] = useState<Core | null>(null);
   const [failed, setFailed] = useState(false);
   const [text, setText] = useState("");
+  /** Enter was pressed before the records were there: the line runs as soon as they are. */
+  const [sent, setSent] = useState(false);
   const [asked, setAsked] = useState(false);
   const [look] = useStored(APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance);
   const input = useRef<HTMLInputElement>(null);
@@ -47,13 +49,13 @@ function Bar({ career, year, every, pathname }: { career: number; /** Null: no s
     }
     return () => { on = false; };
   }, [asked, look.behind, career, core, failed]);
-  if (core) return <Live core={core} year={year} every={every} pathname={pathname} start={text} focus={asked} behind={behind} />;
+  if (core) return <Live core={core} year={year} every={every} pathname={pathname} start={sent ? "" : text} send={sent ? text : ""} focus={asked} behind={behind} />;
   return (
     <div className="deck no-print">
       <div className="deck-row">
-        <form className="core-console" role="search" aria-label="Ask the Core" onSubmit={(e) => { e.preventDefault(); setAsked(true); setFailed(false); }}>
+        <form className="core-console" role="search" aria-label="Ask the Core" onSubmit={(e) => { e.preventDefault(); setAsked(true); setFailed(false); setSent(!!text.trim()); }}>
           <label htmlFor="deck-first" className="core-prompt"><span aria-hidden>&gt;</span><span className="sr-only">Name, question or query</span></label>
-          <input id="deck-first" ref={input} value={text} onChange={(e) => setText(e.target.value)} onFocus={() => { setAsked(true); setFailed(false); }} placeholder={failed ? "The records could not be read. Press Enter to try again" : HINT} autoComplete="off" autoCapitalize="off" spellCheck={false} />
+          <input id="deck-first" ref={input} value={text} onChange={(e) => { setText(e.target.value); setSent(false); }} onFocus={() => { setAsked(true); setFailed(false); }} placeholder={failed ? "The records could not be read. Press Enter to try again" : HINT} autoComplete="off" autoCapitalize="off" spellCheck={false} />
         </form>
       </div>
     </div>

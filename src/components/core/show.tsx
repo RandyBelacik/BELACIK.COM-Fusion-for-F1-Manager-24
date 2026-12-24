@@ -85,7 +85,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
  * in step with its lights. It waits while paused, and under reduced motion it is a row of still pictures. The controls go while nobody
  * touches anything, and come back with the pointer, a finger or the keyboard.
  */
-export function Show({ heard, setHeard, ambient, reel, scenes, name, at, go, close, playing, setPlaying, still, seek, who, look, setLook }: { heard: boolean; setHeard: (on: boolean) => void; /** It runs by itself, with few words and without an end. */ ambient?: boolean; look: Film; setLook: (f: Film) => void; reel: Reel; /** Whom the scene is about. */ who: { name: string; color: string }[]; /** Goes to a step of the run of this scene. */ seek: (u: number) => void; scenes: Scene[]; name: (node: number) => string; at: number; go: (i: number) => void; close: () => void; playing: boolean; setPlaying: (on: boolean) => void; still: boolean }) {
+export function Show({ heard, setHeard, ambient, reel, scenes, name, at, go, close, playing, setPlaying, still, seek, who, look, setLook, lands }: { /** The second at which everything the scene is about has come on. */ lands: number; heard: boolean; setHeard: (on: boolean) => void; /** It runs by itself, with few words and without an end. */ ambient?: boolean; look: Film; setLook: (f: Film) => void; reel: Reel; /** Whom the scene is about. */ who: { name: string; color: string }[]; /** Goes to a step of the run of this scene. */ seek: (u: number) => void; scenes: Scene[]; name: (node: number) => string; at: number; go: (i: number) => void; close: () => void; playing: boolean; setPlaying: (on: boolean) => void; still: boolean }) {
   const s = scenes[at];
   const root = useRef<HTMLElement>(null);
   const [idle, setIdle] = useState(false);
@@ -133,7 +133,7 @@ export function Show({ heard, setHeard, ambient, reel, scenes, name, at, go, clo
           <h2><Rising text={s.title} /></h2>
           {s.duel?.run && !still && <p aria-hidden data-round />}
         </div>
-        {s.duel ? <Rivals duel={s.duel} name={name} reel={reel} seek={seek} still={still} /> : s.figure && <p className="film-figure"><Figure text={s.figure} reel={reel} seconds={s.id === "start" ? 6 : 1.9} /></p>}
+        {s.duel ? <Rivals duel={s.duel} name={name} reel={reel} seek={seek} still={still} /> : s.figure && <p className="film-figure"><Figure text={s.figure} reel={reel} seconds={lands} /></p>}
         {who.length > 0 && !who.some((x) => s.title.includes(x.name)) && <p className="film-who">{who.map((x) => <span key={x.name} style={{ "--hue": x.color } as CSSProperties}>{x.name}</span>)}</p>}
         <p className="film-text">{s.text}</p>
       </div>

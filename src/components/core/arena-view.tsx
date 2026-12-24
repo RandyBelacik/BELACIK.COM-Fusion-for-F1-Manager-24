@@ -8,6 +8,7 @@ import { leaders, runAt, type Run } from "@/lib/core/run";
 import { inkNow } from "../stage/canvas";
 import { drawArena, tonesOf } from "./arena";
 import { counted, type Reel } from "./reel";
+import { useVolume } from "./use-sound";
 
 /** Follows the reel without a render for every frame. */
 export function useReel(reel: Reel, f: () => void) {
@@ -45,7 +46,7 @@ export function Arena({ core, run, reel, rounds, room, canvas, keep = 1 }: { /**
       if (slow > 14 && fine > 0.45) { [fine, slow] = [fine * 0.75, 0]; fit(); }
       last = t;
       eye = [eye[0] + (look[0] - eye[0]) * Math.min(1, dt * 4), eye[1] + (look[1] - eye[1]) * Math.min(1, dt * 4)];
-      drawArena(el, [w, h], ink, eye, (t - began) / 1000, { core, run, tones: ink.paper ? tones.light : tones.dark, u: reel.run === run ? (reel.u ?? run.steps.length) : run.steps.length, back: reel.run === run ? reel.back : 1, rounds, box: room.current ?? [0, 0, w, h] });
+      drawArena(el, [w, h], ink, eye, (t - began) / 1000, { core, run, tones: ink.paper ? tones.light : tones.dark, u: reel.run === run ? (reel.u ?? run.steps.length) : run.steps.length, back: reel.run === run ? reel.back : 1, ...(reel.run === run && reel.u !== null && reel.u < run.steps.length ? { since: reel.s - reel.before, before: reel.before } : {}), rounds, box: room.current ?? [0, 0, w, h] });
       el.dataset.on = "";
     };
     const size = new ResizeObserver(([e]) => {
@@ -108,7 +109,8 @@ export function Course({ run, reel, rounds, seek, playing, play, still }: { run:
 /** Lets the Core be heard: a tone for every race. */
 export function SoundButton({ heard, setHeard, className }: { heard: boolean; setHeard: (on: boolean) => void; className: string }) {
   const words = heard ? "Turn the sound off" : "Turn the sound on: a tone for every race, the higher the larger the lead or the better the place";
-  return <button type="button" className={className} aria-pressed={heard} aria-label={heard ? "Turn the sound off" : "Turn the sound on"} title={words} onClick={() => setHeard(!heard)}>{heard ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}</button>;
+  const [level, setLevel] = useVolume();
+  return <span className="core-sound"><button type="button" className={className} aria-pressed={heard} aria-label={heard ? "Turn the sound off" : "Turn the sound on"} title={words} onClick={() => setHeard(!heard)}>{heard ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}</button>{heard && <input type="range" min={0} max={1} step={0.05} value={level} aria-label="Volume" title={`Volume ${Math.round(level * 100)}`} style={{ "--at": level } as CSSProperties} onChange={(e) => setLevel(Number(e.target.value))} />}</span>;
 }
 
 /** Under the arena while a duel stands in front: run it again, go to any race, or watch it in the shape of the Core instead. */

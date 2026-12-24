@@ -27,7 +27,9 @@ import {
   qualifyingTrend,
   quantile,
   raceGaps,
+  longestFinishing,
   retirementRate,
+  stopTenths,
   rulesFromResults,
   scoringRate,
   seasonInsights,
@@ -199,6 +201,18 @@ describe("driver metrics", () => {
   it("counts what grid slots became, retirements as misses", () => {
     const c = startConversion(1, [res({ driverId: 1, round: 1, pos: 1, points: 25, gridPosition: 1 }), res({ driverId: 1, round: 2, pos: null, gridPosition: 1 }), res({ driverId: 1, round: 3, pos: 9, points: 2, gridPosition: 14 })]);
     expect(c).toEqual({ p1ToWin: { hit: 1, of: 2 }, top3ToPodium: { hit: 1, of: 2 }, top10ToPoints: { hit: 1, of: 2 }, outsideTop10ToPoints: { hit: 1, of: 1 } });
+  });
+  it("finds the longest run of finishes in the order of the races, and names everybody who shares it", () => {
+    const l = [res({ driverId: 1, round: 1, pos: 3 }), res({ driverId: 1, round: 2, pos: null }), res({ driverId: 1, round: 3, pos: 5 }), res({ driverId: 1, round: 4, pos: 4 }), res({ driverId: 2, round: 1, pos: 1 }), res({ driverId: 2, round: 2, pos: null, status: "dns" }), res({ driverId: 2, round: 3, pos: 2 }), res({ driverId: 2, round: 4, pos: null })];
+    const order = [1, 2, 3, 4].map((n) => l.find((r) => r.round === n)!.raceId);
+    const best = longestFinishing([...l].reverse(), order)!;
+    expect(best.n).toBe(2);
+    expect(best.runs.map((r) => r.driverId).sort()).toEqual([1, 2]);
+    expect(best.runs.find((r) => r.driverId === 1)).toMatchObject({ from: order[2], to: order[3] });
+    expect(longestFinishing([res({ driverId: 1, round: 1, pos: null })], order)).toBeNull();
+  });
+  it("sorts stops into tenths of the distance", () => {
+    expect(stopTenths([0, 0.05, 0.1, 0.3, 0.999, 1].map((share) => ({ share }))).map((p) => p.length)).toEqual([2, 1, 0, 1, 0, 0, 0, 0, 0, 2]);
   });
   it("rates retirements over starts, disqualifications and non-starts apart", () => {
     expect(retirementRate([res({ driverId: 1, round: 1, pos: null }), res({ driverId: 1, round: 2, pos: null, status: "dsq" }), res({ driverId: 1, round: 3, pos: null, status: "dns" })])).toMatchObject({ k: 1, n: 2 });

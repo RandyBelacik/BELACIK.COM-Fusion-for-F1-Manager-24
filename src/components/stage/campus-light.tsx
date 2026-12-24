@@ -2,7 +2,7 @@
 
 import { fmtPercent } from "@/lib/format";
 import { Light, type Art } from "./canvas";
-import { clamp, eyeOf, halo, mix, out, plain, shine, smooth, TAU, tint, type Pen } from "./light";
+import { clamp, eyeOf, halo, mix, out, plain, shine, smooth, TAU, tint, unturned, type Pen } from "./light";
 import { mark, nearest, type Spot } from "./ops";
 import { clear } from "./words";
 
@@ -171,7 +171,7 @@ const FARTHER = [PLACES[3][0], 0, PLACES[3][1]] as const;
 const backs = new WeakMap<CampusLightData, { key: string; el: HTMLCanvasElement }>();
 /** The other campuses are painted once: far away, the slow drift only shifts them. */
 function distance(p: Pen, d: CampusLightData): HTMLCanvasElement {
-  const k = p.c.getTransform().a;
+  const k = p.c.canvas.width / p.w;
   const key = `${p.w}x${p.h}x${k}x${p.ink.bg}`;
   const known = backs.get(d);
   if (known?.key === key) return known.el;
@@ -180,7 +180,7 @@ function distance(p: Pen, d: CampusLightData): HTMLCanvasElement {
   const c = el.getContext("2d")!;
   c.setTransform(k, 0, 0, k, 0, 0);
   const pen: Pen = { ...p, c, grow: 1, look: [0, 0], at: -1 };
-  const v = view(pen, true);
+  const v = unturned(() => view(pen, true));
   d.others.slice(0, PLACES.length).map((o, i) => ({ o, at: PLACES[i], back: PLACES[i][0] * Math.sin(YAW) - PLACES[i][1] * Math.cos(YAW) })).sort((a, b) => b.back - a.back).forEach(({ o, at, back }) => campus(pen, v, at, o, { rise: 1, on: 1, dim: clamp(1.05 - back * 0.045, 0.35), at: -1, detail: false }));
   backs.set(d, { key, el });
   return el;
@@ -249,7 +249,7 @@ function words(p: Pen, d: CampusLightData) {
   });
 }
 
-const art: Art<CampusLightData> = { paint, words, hit: (x, y, _w, _h, d) => nearest(d, x, y, 46), alive: true, takes: 2.6, rest: 0, bloom: 0.5 };
+const art: Art<CampusLightData> = { paint, words, swing: 0.4, hit: (x, y, _w, _h, d) => nearest(d, x, y, 46), alive: true, takes: 2.6, rest: 0, bloom: 0.5 };
 
 /** Every headquarters from the air at night. */
 export function CampusLight({ data, label }: { data: CampusLightData; label: string }) {

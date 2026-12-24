@@ -1,4 +1,5 @@
 /** The Core as a workplace: windows and what they show, the terminal, the shapes with chosen axes, selections and the way there from every page. */
+import { secret, secretList, SECRET_IDS, SECRET_WORDS } from "@/lib/core/secrets";
 import { existsSync, readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { closeDb, getDb } from "@/db/client";
@@ -22,7 +23,7 @@ import { available, changed, DESKS, parseSpec, readScreen, sayScreen, SCREENS, s
 import type { Block } from "@/lib/core/screens/types";
 import { screenText } from "@/lib/core/screens/text";
 import { AXES, PLAIN_AXES, readAxes, SPACE_HALF, spaceSample } from "@/lib/core/shapes";
-import { hints, man, shell, steps } from "@/lib/core/shell";
+import { hints, man, shell, steps, work } from "@/lib/core/shell";
 import { arrange, closeAll, closeWindow, cycle, edge, fill, front, keep, lowerAll, MAX_WINDOWS, NO_WINDOWS, openWindow, parseKept, parseWindows, place, places, raiseAll, recall, reopen, shown, stretch, WAYS, type Windows } from "@/lib/core/windows";
 import { ALL_GROUPS } from "@/components/layout/nav";
 import { buildSyntheticDb, wrapAsGvas } from "./helpers/synthetic-save";
@@ -240,6 +241,19 @@ describe("the terminal", () => {
     ]);
     expect(steps("wins | banana")[0].bad).toBe("banana");
   });
+  it("works on rows without counting what is missing", () => {
+    const grid = { head: ["Name", "Points", "Wins"], rows: [["A", 10, 1], ["B", null, 3], ["C", 25, 0], ["D", 4, 5]] };
+    const names = (line: string) => work(grid, steps(line)[0].pipes).grid.rows.map((r) => r[0]).join("");
+    expect(names("x | sort points")).toBe("CADB");
+    expect(names("x | sort points up")).toBe("DACB");
+    expect(names("x | sort name")).toBe("ABCD");
+    expect(names("x | where points > 5")).toBe("AC");
+    expect(names("x | where name has b | reverse")).toBe("B");
+    expect(names("x | sort wins | last 2")).toBe("AC");
+    expect(work(grid, steps("x | sort points | average")[0].pipes).text).toBe("Points, average: 13 (3 values, 1 without one)");
+    expect(work(grid, steps("x | highest")[0].pipes).text).toBe("Wins, highest: 5, D (4 values)");
+    expect(work(grid, steps("x | sort laps")[0].pipes).bad).toContain("points, wins");
+  });
 
   it("reads orders and leaves questions alone", () => {
     expect(shell("tile")).toMatchObject({ do: "arrange" });
@@ -258,6 +272,22 @@ describe("the terminal", () => {
     expect(h.every((x) => x.note)).toBe(true);
     const d = core.nodes[ofKind(core, "driver")[0]].n;
     expect(hints(core, `driver ${d.slice(0, 4)}`, {}, []).some((x) => x.line === `driver ${d}`)).toBe(true);
+  });
+
+  it("keeps its hidden lines away from everything it already understands, and tells only what the save holds", () => {
+    expect(new Set(SECRET_WORDS).size).toBe(SECRET_WORDS.length);
+    for (const w of SECRET_WORDS) {
+      expect(command(core, w), w).toBeNull();
+      expect(shell(w), w).toBeNull();
+      expect(readScreen(core, w), w).toBeNull();
+      expect(SECRET_IDS).toContain(secret(core, w)?.id);
+    }
+    expect(secret(core, "wins by driver")).toBeNull();
+    expect(secret(core, core.nodes[ofKind(core, "driver")[0]].n)).toBeNull();
+    const first = secret(core, "smooth operator")!.say!;
+    expect(core.nodes.some((n) => n.k === "driver" && first.includes(n.n))).toBe(true);
+    expect(secretList([]).say).toContain(`0 of ${SECRET_IDS.length}`);
+    expect(secretList(SECRET_IDS).say).toContain("All");
   });
 
   it("commands the picture: colours, styles, axes and a part of the career", () => {

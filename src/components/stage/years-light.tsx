@@ -146,9 +146,9 @@ function paint(p: Pen, d: YearsData) {
   shine(p);
   halo(p, v.x[STEPS], v.floor, p.h * 0.9, tint(d.years.at(-1)!.wins.at(-1), ink, ink.accent), 0.12 * smooth(p.grow * 2));
   // Column by column in the pixels of the screen, each as high as the wall is there: overlapping ones would show as stripes.
-  const dpr = c.getTransform().a;
+  const dpr = c.canvas.width / p.w;
   c.save();
-  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.scale(1 / dpr, 1 / dpr);
   const step = dpr > 1.4 ? 2 : 1;
   all.forEach((s, i) => {
     const come = smooth(turn(p.grow, i, all.length, 0.6) * 1.5);

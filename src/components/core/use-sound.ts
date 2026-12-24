@@ -1,61 +1,69 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { championshipOn } from "@/lib/core/facts";
 import type { Core } from "@/lib/core/model";
 import type { Run } from "@/lib/core/run";
-import { melodyOf, notesOf, tone, toneOf } from "@/lib/core/score";
+import { tone, toneOf, type Note } from "@/lib/core/score";
 import type { Scene } from "@/lib/core/story";
 import { useStored } from "@/lib/use-stored";
-import type { Reel } from "./reel";
+import { cuesOf } from "./cues";
+import type { Beat, Reel } from "./reel";
 import { createSound, type Sound } from "./sound";
 
 const parse = (raw: unknown, fallback: boolean) => (typeof raw === "boolean" ? raw : fallback);
+const parseLevel = (raw: unknown, fallback: number) => (typeof raw === "number" && raw >= 0 && raw <= 1 ? raw : fallback);
 /** A lead of so many points or more is the highest tone of a replay. */
 const FAR = 100;
+/** Seconds that are handed over ahead of the picture, so that a slow frame does not delay a tone. */
+const AHEAD = 0.22;
+/** From the drawing of a frame to its light on the screen. */
+const SHOWN = 0.02;
+
+export const useVolume = () => useStored("core:volume", 0.8, parseLevel);
 
 /** Lets the Core be heard: runs, scenes of the show and the replay. Off until it is turned on; this browser remembers it. */
-export function useSound({ core, reel, scene, sceneAt, run, playing, replay }: { core: Core; reel: Reel; scene: Scene | null; sceneAt: number; run: Run | null; /** Whether the show or the run goes on. */ playing: boolean; /** The race day a replay stands at. */ replay: number | null }): { on: boolean; set: (on: boolean) => void; sound: RefObject<Sound | null> } {
+export function useSound({ core, reel, scene, sceneAt, run, beat, playing, replay }: { core: Core; reel: Reel; scene: Scene | null; sceneAt: number; run: Run | null; /** How the run is told. */ beat: Beat | undefined; /** Whether the show or the run goes on. */ playing: boolean; /** The race day a replay stands at. */ replay: number | null }): { on: boolean; set: (on: boolean) => void; sound: RefObject<Sound | null>; /** One tone at once, for something that was touched. */ touch: (n: Note) => void } {
   const [on, set] = useStored("core:sound", false, parse);
+  const [level] = useVolume();
   const sound = useRef<Sound | null>(null);
   useEffect(() => {
     if (!on) return void sound.current?.set(false);
     (sound.current ??= createSound()).set(true);
   }, [on]);
+  useEffect(() => { sound.current?.volume(level); }, [level, on]);
   useEffect(() => () => { sound.current?.end(); sound.current = null; }, []);
-  // A run: one note for each race as it is finished. Whoever takes the run by hand hears only what is one step further.
-  useEffect(() => {
-    if (!on || !run) return;
-    const notes = notesOf(run);
-    let done = Math.floor(reel.u ?? 0);
-    return reel.hear(() => {
-      const now = reel.run === run ? Math.floor((reel.u ?? 0) + 1e-6) : done;
-      if (now === done + 1 && notes[done]) sound.current?.note(notes[done]);
-      done = now;
-    });
-  }, [on, run, reel]);
-  // A scene: a low tone that climbs from scene to scene, and the results it is about as a melody once its shape stands.
+  // One clock for the picture and the sound: what is due within the next moment is handed over with the time that is left until then.
   useEffect(() => {
     const s = sound.current;
-    if (!on || !s || !scene || !playing) return void s?.under(null);
-    s.under(tone(sceneAt % 5));
-    const notes = scene.duel?.run ? [] : melodyOf(core, scene.refs, scene.nodes);
-    const each = Math.min(0.24, 4.5 / Math.max(1, notes.length));
-    // The clock of the scene decides, so that a pause keeps the melody.
-    let i = 0;
-    const off = notes.length ? reel.hear(() => { while (i < notes.length && reel.s >= 2.7 + i * each) { if (reel.s < 3.2 + i * each) s.note(notes[i], 0, 0.6); i++; } }) : undefined;
-    return () => off?.();
-  }, [on, core, scene, sceneAt, playing, reel]);
-  useEffect(() => { if (!scene) sound.current?.under(null); }, [scene]);
+    if (!on || !s || (!run && !scene)) return;
+    const cues = cuesOf(core, scene, run, beat);
+    let [next, was] = [-1, 0];
+    const off = reel.hear(() => {
+      const mine = run ? reel.run === run : true;
+      s.hold(!reel.goes && (run ? reel.back : reel.share) < 1);
+      if (!mine || !reel.goes) return void (next = -1);
+      // At the beginning, after a pause and after a jump the list is taken up where the picture stands.
+      if (next < 0 || reel.s < was - 0.01 || reel.s > was + 0.6) next = cues.findIndex((x) => x.at >= reel.s - 0.05);
+      if (next < 0) next = cues.length;
+      was = reel.s;
+      for (; next < cues.length && cues[next].at <= reel.s + AHEAD / reel.takes; next++) s.cue(cues[next], (cues[next].at - reel.s) * reel.takes - s.late() + SHOWN, reel.takes);
+      if (scene) s.open(reel.share);
+    });
+    return () => { off(); s.hold(false); };
+  }, [on, core, scene, run, beat, reel]);
+  // A low tone under every scene, which climbs from one to the next.
+  useEffect(() => { if (on) sound.current?.under(scene && playing ? tone(sceneAt % 5) : null); }, [on, scene, sceneAt, playing]);
   // A replay: at each new day of a race the lead of the championship.
-  const was = useRef<{ day: number; leader: number } | null>(null);
+  const last = useRef<{ day: number; leader: number } | null>(null);
   useEffect(() => {
-    if (!on || replay == null) return void (was.current = null);
+    if (!on || replay == null) return void (last.current = null);
     const top = championshipOn(core, replay)?.drivers;
     if (!top?.length) return;
     const now = { day: replay, leader: top[0].key };
-    if (was.current && was.current.day < replay) sound.current?.note({ hz: toneOf((top[0].points - (top[1]?.points ?? 0)) / FAR), side: 0, turn: was.current.leader !== now.leader }, 0, 0.7);
-    was.current = now;
+    if (last.current && last.current.day < replay) sound.current?.note({ hz: toneOf((top[0].points - (top[1]?.points ?? 0)) / FAR), side: 0, turn: last.current.leader !== now.leader }, 0, 0.7);
+    last.current = now;
   }, [on, core, replay]);
-  return { on, set, sound };
+  const touch = useCallback((n: Note) => sound.current?.note(n, 0, 0.35), []);
+  return { on, set, sound, touch };
 }

@@ -166,7 +166,7 @@ const hit = (x: number, y: number, _w: number, _h: number, d: RootsData) => {
   return best;
 };
 
-const art: Art<RootsData> = { paint, words, hit, bloom: 0.5, alive: true, takes: 2.6 };
+const art: Art<RootsData> = { paint, words, swing: 0.4, hit, bloom: 0.5, alive: true, takes: 2.6 };
 
 /** The seasons before the career as layers of light, one behind the other: a peak for each constructor, as high as its wins of that year. */
 export function BeforeLight({ data, label }: { data: RootsData; label: string }) {

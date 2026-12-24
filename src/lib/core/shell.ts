@@ -21,8 +21,19 @@ export const PIPES = {
   pin: "Put on the board",
   isolate: "Only this is drawn",
   full: "The window fills the area",
+  bars: "Printed as bars",
+  spark: "Every column as a line of signs",
+  sum: "All values added up",
+  average: "Their mean",
+  median: "The one in the middle",
+  highest: "The highest value, and whose it is",
+  lowest: "The lowest value, and whose it is",
+  reverse: "The other way round",
 } as const;
-export type Pipe = keyof typeof PIPES | { head: number };
+export type Pipe = keyof typeof PIPES | { head: number } | { last: number } | Sort | Where;
+type Sort = { sort: string; down: boolean };
+type Where = { where: string; sign: Sign; than: string };
+type Sign = ">" | "<" | ">=" | "<=" | "=" | "!=" | "has";
 export type Step = { line: string; pipes: Pipe[]; /** A word after a pipe that is none. */ bad?: string };
 
 const cut = (s: string, sign: string): string[] => {
@@ -35,7 +46,7 @@ const cut = (s: string, sign: string): string[] => {
   }
   return out.map((x) => x.trim());
 };
-const PIPE_WORDS: Record<string, keyof typeof PIPES> = { table: "table", records: "table", window: "table", chart: "chart", graph: "chart", plot: "chart", text: "text", print: "text", csv: "csv", save: "csv", copy: "copy", count: "count", wc: "count", pin: "pin", isolate: "isolate", alone: "isolate", full: "full" };
+const PIPE_WORDS: Record<string, keyof typeof PIPES> = { table: "table", records: "table", window: "table", chart: "chart", graph: "chart", plot: "chart", text: "text", print: "text", csv: "csv", save: "csv", copy: "copy", count: "count", wc: "count", pin: "pin", isolate: "isolate", alone: "isolate", full: "full", bars: "bars", bar: "bars", spark: "spark", sum: "sum", total: "sum", average: "average", mean: "average", avg: "average", median: "median", highest: "highest", max: "highest", lowest: "lowest", min: "lowest", reverse: "reverse", flip: "reverse" };
 /** Takes a typed line apart. */
 export function steps(input: string): Step[] {
   return cut(input, ";").filter(Boolean).slice(0, 12).map((part) => {
@@ -44,12 +55,96 @@ export function steps(input: string): Step[] {
     for (const w of rest) {
       const head = /^(?:head|top|first)\s+(\d{1,3})$/i.exec(w);
       const p = w.toLowerCase();
+      const last = /^(?:last|tail|bottom)\s+(\d{1,3})$/i.exec(w);
+      const sort = /^(?:sort|order)(?:\s+by)?\s+(.+?)(?:\s+(up|down|asc|desc|ascending|descending))?$/i.exec(w);
+      const where = /^(?:where|only|with)\s+(.+?)\s*(>=|<=|!=|>|<|=|\bhas\b)\s*(.+)$/i.exec(w);
       if (head) pipes.push({ head: Math.max(1, Number(head[1])) });
+      else if (last) pipes.push({ last: Math.max(1, Number(last[1])) });
+      else if (where) pipes.push({ where: where[1].toLowerCase(), sign: where[2].toLowerCase() as Sign, than: where[3].replace(/^"|"$/g, "") });
+      else if (sort) pipes.push({ sort: sort[1].toLowerCase(), down: !/^(up|asc)/i.test(sort[2] ?? "down") });
       else if (Object.hasOwn(PIPE_WORDS, p)) pipes.push(PIPE_WORDS[p]);
       else return { line, pipes, bad: w || "nothing" };
     }
     return { line, pipes };
   });
+}
+
+/** Rows and columns as a line of the terminal hands them on. */
+export type Grid = { head: string[]; rows: (string | number | boolean | null)[][] };
+/** A pipe as it was typed. */
+export const pipeText = (p: Pipe): string => (typeof p === "string" ? p : "head" in p ? `head ${p.head}` : "last" in p ? `last ${p.last}` : "sort" in p ? `sort ${p.sort} ${p.down ? "down" : "up"}` : `where ${p.where} ${p.sign} ${p.than}`);
+const WORKS = new Set(["bars", "spark", "sum", "average", "median", "highest", "lowest", "reverse"]);
+/** Whether a pipe works on rows, so that the line prints what is left of them. */
+export const isWork = (p: Pipe) => typeof p === "object" ? !("head" in p) : WORKS.has(p);
+const num = (v: string | number | boolean | null): number | null => { if (typeof v === "number") return v; if (typeof v !== "string") return null; const m = /^[^\d−-]{0,3}([−-]?[\d,]*\.?\d+)\s*(%|k|m|bn)?\b/i.exec(v.trim()); return m ? Number(m[1].replace("−", "-").replaceAll(",", "")) * ({ k: 1e3, m: 1e6, bn: 1e9 }[(m[2] ?? "").toLowerCase()] ?? 1) : null; };
+const show = (n: number) => (Math.round(n * 1000) / 1000).toLocaleString("en-GB");
+const TICKS = "▁▂▃▄▅▆▇█";
+/**
+ * Works on the rows of an answer, one pipe after the other: sorts, filters, cuts, and at the end adds up or draws. A cell without a value
+ * is never counted as zero: it stands last when sorted, meets no condition, and is left out of a sum, which says how many it rests on.
+ */
+export function work(grid: Grid, pipes: Pipe[]): { grid: Grid; text?: string; bad?: string } {
+  const { head } = grid;
+  let { rows } = grid;
+  const find = (name: string) => { const q = name.trim(); const l = head.map((h) => h.toLowerCase()); const i = [l.indexOf(q), l.findIndex((h) => h.startsWith(q)), l.findIndex((h) => h.includes(q))].find((x) => x >= 0) ?? -1; return i >= 0 ? i : /^(name|label)$/.test(q) ? 0 : /^(value|figure)$/.test(q) ? head.findLastIndex((_, k) => rows.some((r) => num(r[k]) != null)) : -1; };
+  const none = (name: string) => ({ grid: { head, rows }, bad: `There is no column "${name}". These are there: ${head.filter(Boolean).join(", ").toLowerCase()}.` });
+  /** The column a figure is taken from: that of the last sort or condition, else the last one with numbers. */
+  let on = -1;
+  const column = () => (on >= 0 && rows.some((r) => typeof r[on] === "number" || num(r[on]) != null) ? on : head.findLastIndex((_, k) => k > 0 && rows.some((r) => num(r[k]) != null)));
+  let text: string | undefined;
+  for (const p of pipes) {
+    if (typeof p === "object") {
+      if ("head" in p) rows = rows.slice(0, p.head);
+      else if ("last" in p) rows = rows.slice(-p.last);
+      else if ("sort" in p) {
+        const k = find(p.sort);
+        if (k < 0) return none(p.sort);
+        on = k;
+        const numbers = rows.some((r) => typeof r[k] === "number") || rows.filter((r) => num(r[k]) != null).length > rows.length / 2;
+        rows = [...rows].sort((a, b) => {
+          const [x, y] = numbers ? [num(a[k]), num(b[k])] : [a[k], b[k]];
+          if (x == null || y == null) return x == null && y == null ? 0 : x == null ? 1 : -1;
+          return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y))) * (p.down === numbers ? -1 : 1);
+        });
+      } else {
+        const k = find(p.where);
+        if (k < 0) return none(p.where);
+        const than = num(p.than);
+        const said = p.than.toLowerCase();
+        if (than != null && k > 0) on = k;
+        rows = rows.filter((r) => {
+          if (r[k] == null) return false;
+          if (p.sign === "has") return String(r[k]).toLowerCase().includes(said);
+          const v = num(r[k]);
+          if (p.sign === "=" || p.sign === "!=") return (than != null && v != null ? v === than : String(r[k]).toLowerCase() === said) === (p.sign === "=");
+          return v != null && than != null && (p.sign === ">" ? v > than : p.sign === "<" ? v < than : p.sign === ">=" ? v >= than : v <= than);
+        });
+      }
+      continue;
+    }
+    if (!WORKS.has(p)) continue;
+    if (p === "reverse") { rows = [...rows].reverse(); continue; }
+    if (p === "spark") {
+      const l = head.flatMap((h, k) => { const v = rows.map((r) => num(r[k])); const own = v.filter((x) => x != null); if (!k || own.length < 2) return []; const [lo, hi] = [Math.min(...own), Math.max(...own)]; return [`${h.slice(0, 22).padEnd(22)}  ${v.map((x) => (x == null ? "·" : TICKS[hi === lo ? 3 : Math.round(((x - lo) / (hi - lo)) * 7)])).join("")}  ${show(lo)} to ${show(hi)}`]; });
+      text = l.join("\n") || "No column holds two numbers.";
+      continue;
+    }
+    const k = column();
+    const own = rows.flatMap((r) => { const v = k < 0 ? null : num(r[k]); return v == null ? [] : [{ v, name: String(r[0] ?? "") }]; });
+    if (!own.length) return { grid: { head, rows }, bad: "No column of numbers is left to work on." };
+    if (p === "bars") {
+      const top = Math.max(...own.map((x) => Math.abs(x.v)), 1e-9);
+      const wide = Math.min(26, Math.max(...own.map((x) => x.name.length)));
+      text = [head[k], ...own.slice(0, 40).map((x) => `${x.name.slice(0, wide).padEnd(wide)}  ${"█".repeat(Math.round((Math.abs(x.v) / top) * 28)).padEnd(28)}  ${show(x.v)}`), ...(own.length > 40 ? [`… ${own.length - 40} more`] : [])].join("\n");
+      continue;
+    }
+    const sorted = own.map((x) => x.v).sort((a, b) => a - b);
+    const m = sorted.length / 2;
+    const best = own.reduce((a, b) => (p === "highest" ? b.v > a.v : b.v < a.v) ? b : a);
+    const value = p === "sum" ? sorted.reduce((a, b) => a + b, 0) : p === "average" ? sorted.reduce((a, b) => a + b, 0) / sorted.length : p === "median" ? (sorted[Math.ceil(m) - 1] + sorted[Math.floor(m)]) / 2 : best.v;
+    text = `${head[k] || "Value"}, ${{ sum: "sum", average: "average", median: "median", highest: "highest", lowest: "lowest" }[p as "sum"]}: ${show(value)}${p === "highest" || p === "lowest" ? `, ${best.name}` : ""} (${own.length} ${own.length === 1 ? "value" : "values"}${own.length < rows.length ? `, ${rows.length - own.length} without one` : ""})`;
+  }
+  return { grid: { head, rows }, text };
 }
 
 /** What the terminal does beside asking and showing. */
@@ -132,10 +227,14 @@ export const SHELL: [string, string][] = [
   ["let rivals = compare …", "Keeps a line under a name; the name runs it, drop rivals forgets it"],
   ["a ; b", "Runs one line after the other"],
   ["most wins | chart", `Hands on what a line gave: ${Object.keys(PIPES).join(", ")}, head 5`],
+  ["standings | sort wins | head 5", "Works on the rows: sort by a column, where wins > 3, last 5, reverse"],
+  ["results of 2026 | where grid > 10 | average", "Adds up what is left: sum, average, median, highest, lowest, bars, spark"],
+  ["!!, !stand", "The last line again, or the last one that began so"],
   ["page finances", "Goes to a page of the application"],
   ["look light, accent cyan", "Changes the look"],
   ["find ver", "Everything whose name holds these letters"],
   ["man standings", "What a word does"],
+  ["secrets", "Lines this list does not name, and which of them you have found"],
   ["windows, screens, macros, lines, status, cls", "Lists, numbers, an empty terminal"],
 ];
 
@@ -150,7 +249,7 @@ export function hints(c: Core, input: string, macros: Record<string, string>, ke
   if (piped.length > 1) {
     const w = piped.at(-1)!.toLowerCase();
     const head = own.slice(0, own.lastIndexOf("|")).trimEnd();
-    return put([...Object.entries(PIPES), ["head 5", "The first five rows only"] as const].filter(([k]) => k.startsWith(w)).map(([k, note]) => ({ line: `${head} | ${k}`, note })));
+    return put([...Object.entries(PIPES), ["head 5", "The first five rows only"] as const, ["last 5", "The last five rows only"] as const, ["sort points", "By a column, the highest first; up turns it round"] as const, ["where wins > 3", "Only rows that meet a condition; also <, =, != and has"] as const].filter(([k]) => k.startsWith(w)).map(([k, note]) => ({ line: `${head} | ${k}`, note })));
   }
   const q = plain(own);
   if (!q) return [];

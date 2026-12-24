@@ -2,7 +2,7 @@
 
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import clsx from "clsx";
-import { ChartSpline, Maximize2, Minimize2, RotateCcw, SlidersHorizontal, Table2, X } from "lucide-react";
+import { ChartSpline, Maximize2, Minimize2, Pause, Play, RotateCcw, SlidersHorizontal, Table2, X } from "lucide-react";
 import { buttonClass } from "@/components/ui/misc";
 import { mergePrefs, type ChartPrefs } from "@/lib/chart-prefs";
 import { luminance } from "@/lib/color";
@@ -18,6 +18,9 @@ import { resolveColor, useChartPrefs, useChartTheme, useEntityColors } from "./u
 const LookControls = lazy(() => import("./look-panel").then((m) => ({ default: m.LookControls })));
 
 export type FrameEntity = { key: string; name: string; /** Original colour, for the dark surface. */ color: string };
+/** The first press marks a place, the second one another; the third begins anew, and the same place twice lets go. */
+const withMark = (l: number[], i: number) => (l.length !== 1 ? [i] : l[0] === i ? [] : [l[0], i].sort((a, b) => a - b));
+const said = (v: number) => (Number.isInteger(v) ? v.toLocaleString("en-GB") : v.toLocaleString("en-GB", { maximumFractionDigits: 3 })).replace("-", "−");
 type Zoom = { startValue?: number; endValue?: number; start?: number; end?: number };
 
 const showOnTop = (el: HTMLElement | null) => {
@@ -99,6 +102,8 @@ export function ChartFrame({
   const [large, setLarge] = useState(false);
   const [largeHeight, setLargeHeight] = useState(0);
   const [cursor, setCursor] = useState<number | null>(null);
+  /** Two places that were pressed: how every line changed between them. */
+  const [marksAt, setMarksAt] = useState<number[]>([]);
   const root = useRef<HTMLDivElement>(null);
   const plot = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLButtonElement>(null);
@@ -116,12 +121,20 @@ export function ChartFrame({
   const printOption = useCallback(() => build(envFor(CHART_THEMES.light, { ...prefs, background: null }, height, true)), [build, envFor, prefs, height]);
   const drawn: ChartEntity[] = entities.map((e) => ({ key: e.key, name: e.name, color: resolveColor(chosen, theme, e.color, e.key) }));
 
+  /** Counts the times the range was changed, so that marks move with it. */
+  const [zooms, setZooms] = useState(0);
   const init = useCallback(
     (chart: EChartInstance) => {
       chartRef.current = chart;
       chart.on("datazoom", () => {
         const z = (chart.getOption() as { dataZoom?: Zoom[] }).dataZoom?.[0];
+        setZooms((n) => n + 1);
         setZoomed(!!z && ((z.start ?? 0) > 0.01 || (z.end ?? 100) < 99.99));
+      });
+      chart.getZr().on("click", (e) => {
+        if (!chart.containPixel("grid", [e.offsetX, e.offsetY])) return;
+        const i = Math.round(chart.convertFromPixel({ xAxisIndex: 0 }, e.offsetX) as unknown as number);
+        if (i >= 0) setMarksAt((l) => withMark(l, i));
       });
       onInit?.(chart);
     },
@@ -132,7 +145,58 @@ export function ChartFrame({
   if (seenKey !== zoomKey) {
     setSeenKey(zoomKey);
     setZoomed(false);
+    setMarksAt([]);
   }
+
+  // Runs the chart from its first point to its last: what comes later is still covered, and the values of the moment stand beside it.
+  const [runs, setRuns] = useState(false);
+  const goes = useRef(0);
+  const uncover = useCallback((i: number | null) => {
+    const el = plot.current;
+    if (!el) return;
+    const chart = chartRef.current;
+    const x = i == null ? NaN : (chart?.convertToPixel({ xAxisIndex: 0 }, Math.floor(i)) as unknown as number);
+    const next = i == null ? NaN : (chart?.convertToPixel({ xAxisIndex: 0 }, Math.min(steps - 1, Math.floor(i) + 1)) as unknown as number);
+    if (i == null || !Number.isFinite(x)) return el.style.removeProperty("--shown");
+    el.style.setProperty("--shown", `${x + (next - x) * (i % 1) + 3}px`);
+  }, [steps]);
+  const stop = useCallback(() => { cancelAnimationFrame(goes.current); goes.current = 0; setRuns(false); uncover(null); }, [uncover]);
+  useEffect(() => () => cancelAnimationFrame(goes.current), []);
+  const play = () => {
+    if (goes.current) return stop();
+    const chart = chartRef.current;
+    if (!chart || steps < 2) return;
+    const zoom = (chart.getOption() as { dataZoom?: Zoom[] }).dataZoom?.[0];
+    const [a, b] = [Math.max(0, zoom?.startValue ?? 0), Math.min(steps - 1, zoom?.endValue ?? steps - 1)];
+    const long = Math.min(16, Math.max(4, (b - a) * 0.4)) * 1000;
+    let [began, was] = [0, -1];
+    setRuns(true);
+    const step = (t: number) => {
+      began ||= t;
+      const at = Math.min(b, a + ((t - began) / long) * (b - a));
+      uncover(at);
+      if (Math.floor(at) !== was) { was = Math.floor(at); const x = chart.convertToPixel({ xAxisIndex: 0 }, was) as unknown as number; if (Number.isFinite(x)) chart.dispatchAction({ type: "showTip", x, y: cursorY }); }
+      if (at >= b) { goes.current = 0; setRuns(false); uncover(null); return; }
+      goes.current = requestAnimationFrame(step);
+    };
+    goes.current = requestAnimationFrame(step);
+  };
+  const [lines, setLines] = useState<number[]>([]);
+  const pin = (i: number) => setMarksAt((l) => withMark(l, i));
+  const values = useMemo(() => table(), [table]);
+  const measured = values.rows.length === steps;
+  const placeName = (i: number) => { const v = values.rows[i]?.[0]; return typeof v === "number" ? `${values.head[0]} ${v}` : v; };
+  const between = !measured || marksAt.length < 2 ? [] : values.head.flatMap((name, k) => {
+    const [a, b] = marksAt.map((i) => values.rows[i]?.[k]);
+    return k && typeof a === "number" && typeof b === "number" && (!entities.length || entities.some((e) => e.name === name)) ? [{ name, a, b, color: drawn.find((e) => e.name === name)?.color }] : [];
+  }).sort((p, q) => q.b - q.a - (p.b - p.a)).slice(0, 8);
+  // Where the marks stand on the screen is known once the chart has been drawn.
+  useEffect(() => {
+    if (!marksAt.length) return;
+    const t = setTimeout(() => { const chart = chartRef.current; setLines(chart ? marksAt.map((i) => chart.convertToPixel({ xAxisIndex: 0 }, i) as unknown as number) : []); }, lines.length ? 0 : 20);
+    return () => clearTimeout(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `lines` only decides how soon
+  }, [marksAt, option, height, zooms]);
 
   const moveTo = (i: number) => {
     const at = Math.max(0, Math.min(steps - 1, i));
@@ -143,6 +207,8 @@ export function ChartFrame({
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.target !== e.currentTarget) return;
+    if ((e.key === "Enter" || e.key === " ") && cursor != null && measured) { e.preventDefault(); return pin(cursor); }
+    if (e.key === "Escape" && marksAt.length) { e.stopPropagation(); return setMarksAt([]); }
     const last = steps - 1;
     const next = (dir: 1 | -1) => {
       if (cursor == null) return stops?.at(-1) ?? last;
@@ -251,7 +317,12 @@ export function ChartFrame({
               <RotateCcw className="size-3.5" /> Whole season
             </button>
           )}
-          <button type="button" className={clsx("icon-btn", asTable && "is-on")} aria-pressed={asTable} onClick={() => setAsTable(!asTable)} title={asTable ? "Show the chart" : "Show the values as a table"} aria-label={asTable ? "Show the chart" : "Show the values as a table"}>
+          {steps > 2 && !asTable && (
+            <button type="button" className={clsx("icon-btn", runs && "is-on")} aria-pressed={runs} onClick={play} title={runs ? "Stop" : "Run it from the first point to the last"} aria-label={runs ? "Stop" : "Run it from the first point to the last"}>
+              {runs ? <Pause className="size-4" strokeWidth={1.75} /> : <Play className="size-4" strokeWidth={1.75} />}
+            </button>
+          )}
+          <button type="button" className={clsx("icon-btn", asTable && "is-on")} aria-pressed={asTable} onClick={() => { stop(); setMarksAt([]); setAsTable(!asTable); }} title={asTable ? "Show the chart" : "Show the values as a table"} aria-label={asTable ? "Show the chart" : "Show the values as a table"}>
             {asTable ? <ChartSpline className="size-4" strokeWidth={1.75} /> : <Table2 className="size-4" strokeWidth={1.75} />}
           </button>
           <button ref={tools} type="button" className={clsx("icon-btn", open && "is-on")} aria-expanded={open} aria-controls={open ? lookId : undefined} onClick={toggleLook} title="Change the look of this chart" aria-label="Change the look of this chart">
@@ -271,8 +342,10 @@ export function ChartFrame({
             <div style={prefs.background ? { background: prefs.background } : undefined}>
               {prefs.legend === "top" && legend}
               <div className="flex">
-                <div ref={plot} tabIndex={0} role="group" aria-roledescription="chart" aria-label={`${ariaLabel}. Arrow keys move along it.`} onKeyDown={onKey} onBlur={() => setCursor(null)} className="min-w-0 flex-1 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+                <div ref={plot} tabIndex={0} role="group" aria-roledescription="chart" aria-label={`${ariaLabel}. Arrow keys move along it.`} onKeyDown={onKey} onBlur={() => setCursor(null)} data-runs={runs || undefined} className="chart-plot min-w-0 flex-1 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
                   <EChart option={option} printOption={printOption} height={height} zoomKey={zoomKey} highlight={highlight} onInit={init} />
+                  {measured && marksAt.length > 0 && lines.map((x, k) => Number.isFinite(x) && <i key={k} aria-hidden className="chart-pin" style={{ left: x }} />)}
+                  {lines.length === 2 && marksAt.length === 2 && <i aria-hidden className="chart-span" style={{ left: lines[0], width: Math.max(0, lines[1] - lines[0]) }} />}
                 </div>
                 {prefs.legend === "right" && legend}
               </div>
@@ -282,6 +355,14 @@ export function ChartFrame({
           <span className="sr-only" role="status">
             {cursor != null && describe?.(cursor)}
           </span>
+          {!asTable && measured && marksAt.length > 0 && (
+            <div className="chart-between" role="status">
+              {marksAt.length < 2 ? <p><b>{placeName(marksAt[0])}</b> Press another place to see what changed until then.</p> : <p><b>{placeName(marksAt[0])}</b> to <b>{values.rows[marksAt[1]]?.[0]}</b></p>}
+              {between.length > 0 && <ul>{between.map((x) => <li key={x.name}><i aria-hidden style={{ background: x.color }} />{x.name}<span className="num">{said(x.a)} to {said(x.b)}</span><b className="num">{x.b - x.a > 0 ? "+" : ""}{said(Math.round((x.b - x.a) * 1000) / 1000)}</b></li>)}</ul>}
+              {marksAt.length === 2 && !between.length && <p>No line has a value at both places.</p>}
+              <button type="button" className="icon-btn" aria-label="Let go of the two places" title="Let go (Esc)" onClick={() => setMarksAt([])}><X className="size-4" /></button>
+            </div>
+          )}
           {under}
         </div>
         {open && (

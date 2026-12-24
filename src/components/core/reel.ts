@@ -8,14 +8,18 @@ type P3 = [number, number, number];
 /** How a run is told: seconds before its first race, how much slower than elsewhere it goes, and seconds after its last race. */
 export type Beat = { before: number; slow: number };
 /** Where a duel stands on its own, everything is known from the page around it. */
-export const QUICK: Beat = { before: 0.8, slow: 1 };
+export const QUICK: Beat = { before: 1.8, slow: 1 };
 /** In the show each round stands for about a second, so that its name can be read. */
-export const TOLD: Beat = { before: 2.8, slow: 1.75 };
+export const TOLD: Beat = { before: 2.4, slow: 1.75 };
+/** After the last race the camera takes a breath, then steps back for so many seconds. */
+export const BACK = { after: 0.7, long: 2.4 } as const;
+/** Seconds in which the career comes in at the beginning of the show. */
+export const GROWS = 6.5;
 /** People read about four words a second from a screen; here they also look at the picture, so three. */
 const reading = (s: Scene) => [s.head, s.title, s.figure ?? "", s.text].join(" ").split(/\s+/).filter(Boolean).length / 3;
 const runs = (run: Run, beat: Beat) => lengthOf(run) * beat.slow;
 /** How long a scene of the guided show stands: until the picture has come together, everything is read, and a moment to look. */
-export const secondsOf = (s: Scene) => (s.duel?.run ? TOLD.before + runs(s.duel.run, TOLD) + 4.5 + reading(s) : Math.min(22, Math.max(s.id === "start" ? 12 : 9.5, 5 + reading(s))));
+export const secondsOf = (s: Scene) => (s.duel?.run ? TOLD.before + runs(s.duel.run, TOLD) + 4.5 + reading(s) : s.listen ? s.listen + 6 : Math.min(22, Math.max(s.id === "start" ? 12 : 9.5, 5 + reading(s))));
 
 /** What is on, moment by moment. The words of the show follow it without a new render for every frame. */
 export type Reel = {
@@ -24,15 +28,20 @@ export type Reel = {
   s: number;
   /** Steps of the run that have passed; null without a run. */
   u: number | null;
+  /** Seconds before the first race of the run. */
+  before: number;
   /** How far the camera of the arena has stepped back to show the whole run, 0 to 1. */
   back: number;
   run: Run | null;
+  /** Whether the clock runs, and how much slower than written. */
+  goes: boolean;
+  takes: number;
   hear: (f: () => void) => () => void;
   tell: () => void;
 };
 export function createReel(): Reel {
   const ears = new Set<() => void>();
-  const reel: Reel = { share: 0, s: 0, u: null, back: 1, run: null, hear: (f) => { ears.add(f); return () => void ears.delete(f); }, tell: () => ears.forEach((f) => f()) };
+  const reel: Reel = { share: 0, s: 0, u: null, back: 1, before: 1, run: null, goes: false, takes: 1, hear: (f) => { ears.add(f); return () => void ears.delete(f); }, tell: () => ears.forEach((f) => f()) };
   return reel;
 }
 /** Steps of a run after so many seconds of its scene, and the second at which so many steps have passed. */
@@ -40,7 +49,7 @@ export const stepsAt = (run: Run, s: number, beat = TOLD) => stepsBy(run, (s - b
 export const secondAt = (run: Run, u: number, beat = TOLD) => beat.before + shareAt(run, u) * runs(run, beat);
 
 /** A breath after the last race the camera steps back. */
-export const backAt = (run: Run, s: number, beat = TOLD) => Math.min(1, Math.max(0, (s - beat.before - runs(run, beat) - 0.7) / 2.4));
+export const backAt = (run: Run, s: number, beat = TOLD) => Math.min(1, Math.max(0, (s - beat.before - runs(run, beat) - BACK.after) / BACK.long));
 /** Seconds since the run came to its end. */
 export const sinceEnd = (run: Run, s: number, beat = TOLD) => s - beat.before - runs(run, beat);
 

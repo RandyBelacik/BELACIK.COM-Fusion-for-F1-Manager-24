@@ -5,7 +5,7 @@ import { bestAt, isMany, storeys, type Hit } from "./poster-designs";
 /** Three more designs: a spiral that leaves the first race and never comes back, a record with a groove for every race, and the career as a sheet of stamps. */
 
 /** What a race is worth in these designs, 0 to 1: the share of the field it was ahead of, or the wins its winner had by then as a share of the most. */
-function worth(k: Press): (number | null)[] {
+export function worth(k: Press): (number | null)[] {
   const best = bestAt(k);
   if (!isMany(k)) return best.map((r) => r?.q ?? null);
   const count = storeys(k);

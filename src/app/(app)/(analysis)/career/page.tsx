@@ -5,6 +5,7 @@ import { StatePicker } from "@/components/analysis/state-picker";
 import { DumbbellRows, FactGrid } from "@/components/charts/rows";
 import { Welcome } from "@/components/layout/welcome";
 import { BlinkLight, type BlinkData } from "@/components/stage/blink-light";
+import { Slopes } from "@/components/stage/slopes";
 import { Stage } from "@/components/stage/stage";
 import { StatTable } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
@@ -278,7 +279,16 @@ function Summary({ season, races, own, tableBefore, tableAfter, teams, drivers, 
   const growth = drivers.filter((d) => d.rating.delta != null).sort((a, b) => b.rating.delta! - a.rating.delta!);
   const [top, last] = [growth[0], growth.at(-1)];
   const richest = teams.filter((t) => t.balance.delta != null).sort((a, b) => Math.abs(b.balance.delta!) - Math.abs(a.balance.delta!))[0];
+  const both = rows.filter((r) => r.a && r.b);
   return (
+    <div className="space-y-8">
+    {races > 0 && (
+      <Slopes
+        label={`Constructors, ${dates[0].replace("On ", "")} and ${dates[1].replace("On ", "")}`}
+        dates={[dates[0].replace("On ", ""), dates[1].replace("On ", "")]}
+        list={both.map(({ t, a, b }) => ({ id: t.teamId, name: teamName(t.teamId), href: `/teams/${t.teamId}?season=${season}`, color: color(t.teamId), from: a!.position, to: b!.position, gained: b!.points - a!.points, own: t.teamId === own }))}
+      />
+    )}
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <StatTable
         id="career-summary"
@@ -341,6 +351,7 @@ function Summary({ season, races, own, tableBefore, tableAfter, teams, drivers, 
           />
         )}
       </div>
+    </div>
     </div>
   );
 }

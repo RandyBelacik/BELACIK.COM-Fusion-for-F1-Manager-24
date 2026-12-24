@@ -76,6 +76,12 @@
   html[data-look="light"] .core-show-bar { color: var(--color-bg); }
   .core-show-bar .core-play { height: 2.25rem; border-color: transparent; background: none; color: inherit; }
   .core-show-bar .core-play:hover:not(:disabled) { background: color-mix(in oklab, currentColor 18%, transparent); }
+  .core-sound { display: inline-flex; align-items: center; }
+  .core-sound input { width: 5rem; height: 1.5rem; margin-inline: 0.25rem 0.5rem; appearance: none; background: none; color: inherit; cursor: pointer; }
+  .core-sound input::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(to right, currentColor calc(var(--at) * 100%), color-mix(in oklab, currentColor 28%, transparent) 0); }
+  .core-sound input::-moz-range-track { height: 2px; background: linear-gradient(to right, currentColor calc(var(--at) * 100%), color-mix(in oklab, currentColor 28%, transparent) 0); }
+  .core-sound input::-webkit-slider-thumb { appearance: none; width: 4px; height: 14px; margin-top: -6px; background: currentColor; }
+  .core-sound input::-moz-range-thumb { width: 4px; height: 14px; border: 0; border-radius: 0; background: currentColor; }
   .core-show-bar .core-play:disabled { opacity: 0.35; }
   .core-show-bar > .core-val { margin-inline: 0.75rem; color: inherit; opacity: 0.75; }
   .film-chapters { display: flex; flex: 1; gap: 3px; margin-right: 0.75rem; }
@@ -96,6 +102,7 @@
     .film-chapters { gap: 1px; min-width: 0; margin-right: 0.25rem; }
     .film-chapters > button { min-width: 0; }
     .core-show-bar > .core-val { margin-inline: 0.25rem 0.5rem; }
+    .core-sound input { display: none; }
     .film-text { font-size: 0.9375rem; }
     .film-look { right: 0.75rem; padding: 0.75rem; }
     .film-part { grid-template-columns: 3.5rem minmax(0, 1fr); gap: 0.5rem; }

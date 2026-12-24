@@ -160,8 +160,20 @@ export function grain(c: CanvasRenderingContext2D) {
 }
 
 export type Eye = { /** Turned about the upright axis, radians. */ yaw: number; /** Looked down on: 0 from the side, π/2 from above. */ pitch: number; /** Distance in the units of the scene. Smaller: stronger perspective. */ far: number; /** Pixels of one unit at the middle. */ zoom: number; x: number; y: number };
+/** How far a picture is turned by hand while it is painted or asked what stands at a place. `used`: it has an eye that can be turned. */
+export const hand = { yaw: 0, pitch: 0, used: false };
+/** What is painted once and kept is painted as if nobody had turned it. */
+export function unturned<T>(f: () => T): T {
+  const { yaw, pitch } = hand;
+  [hand.yaw, hand.pitch] = [0, 0];
+  try { return f(); } finally { [hand.yaw, hand.pitch] = [yaw, pitch]; }
+}
+
 /** A place in a scene (x right, y up, z towards the reader) as a place on the canvas, and how large things are there: 1 at the middle. */
 export function eyeOf({ yaw, pitch, far, zoom, x: cx, y: cy }: Eye) {
+  hand.used = true;
+  if (hand.pitch) pitch = clamp(pitch + hand.pitch, Math.min(pitch, -0.12), Math.max(pitch, 1.5));
+  yaw += hand.yaw;
   const [cy_, sy, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
   return (x: number, y: number, z: number): [number, number, number] => {
     const [rx, rz] = [x * cy_ + z * sy, -x * sy + z * cy_];

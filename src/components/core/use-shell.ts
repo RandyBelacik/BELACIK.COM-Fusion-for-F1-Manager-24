@@ -7,11 +7,12 @@ import { ask, plain, type Answer } from "@/lib/core/ask";
 import { command, COMMANDS, type Command } from "@/lib/core/commands";
 import { fmtCell, recordsUnder, type Core } from "@/lib/core/model";
 import { available, DESKS, readScreen, sayScreen, screenOf, whyNone, type Spec } from "@/lib/core/screens";
-import { screenText } from "@/lib/core/screens/text";
+import { blockTable, cellText, rowsText, screenText } from "@/lib/core/screens/text";
 import { FAMILY_LABEL, KIND_LABEL } from "@/lib/core/types";
 import { meant } from "@/lib/core/meant";
+import { secret, secretList, SECRET_IDS } from "@/lib/core/secrets";
 import { sense } from "@/lib/core/sense";
-import { man, shell, SHELL, steps, PIPES, type Pipe, type Shell } from "@/lib/core/shell";
+import { man, shell, SHELL, isWork, pipeText, steps, work, PIPES, type Pipe, type Shell } from "@/lib/core/shell";
 import { arrange, closeAll, closeWindow, cycle, fill, front, keep, lowerAll, NO_WINDOWS, openWindow, parseKept, parseWindows, raiseAll, recall, reopen, type Kept, type Windows } from "@/lib/core/windows";
 import { useStored } from "@/lib/use-stored";
 import { copyText, exportCsv, screenTitle } from "./windows";
@@ -21,6 +22,7 @@ const NONE: string[] = [];
 const NO_MACROS: Record<string, string> = {};
 const NO_KEPT: Kept[] = [];
 const parseLines = (raw: unknown, fallback: string[]) => (Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string").slice(-200) : fallback);
+const parseFound = (raw: unknown, fallback: string[]) => (Array.isArray(raw) ? SECRET_IDS.filter((s) => raw.includes(s)) : fallback);
 const parseMacros = (raw: unknown, fallback: Record<string, string>) => (raw && typeof raw === "object" && !Array.isArray(raw) ? Object.fromEntries(Object.entries(raw).filter((e): e is [string, string] => /^[\w-]{1,24}$/.test(e[0]) && typeof e[1] === "string").slice(0, 60)) : fallback);
 const DONE: Partial<Record<Command["do"], string>> = {
   clear: "Let go of everything.", drift: "On to something you have not opened.", replay: "The career runs.", grow: "Builds the Core again.", show: "The show begins.", board: "The board is open.", picture: "", record: "", alone: "Only what is chosen, or everything again.", full: "", manual: "The manual is open.", tune: "The controls of the picture are open.", colour: "Coloured.", axes: "The space has new axes.", range: "Only this part of the career.", style: "Another picture.", follow: "", sound: "Heard, or silent again.", ambient: "The shapes run by themselves.", frame: "Draw a frame around the points.", pin: "", table: "",
@@ -69,6 +71,7 @@ export function useShell(x: ShellActs) {
   const [look, setLook] = useStored(APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance);
   const [log, setLog] = useState<Log[]>([]);
   const [open, setOpen] = useState(false);
+  const [found, setFound] = useStored("core:secrets", NONE, parseFound);
 
   const deskOf = (name: string): string => {
     const q = name.trim().toLowerCase();
@@ -133,16 +136,28 @@ export function useShell(x: ShellActs) {
   };
 
   const one = (line: string, pipes: Pipe[], bad?: string): Out => {
-    if (bad) return no(`"${bad}" cannot follow the sign |. These can: ${Object.keys(PIPES).join(", ")}, head 5.`);
+    if (bad) return no(`"${bad}" cannot follow the sign |. These can: ${Object.keys(PIPES).join(", ")}, head 5, last 5, sort points, where wins > 3.`);
     if (!line) return {};
     if (!pipes.length) {
       const c = command(core, line);
       if (c) { x.act(c); return { say: DONE[c.do] ?? "" }; }
       const s = shell(line);
       if (s) return order(s);
+      if (/^(?:secrets?|easter eggs?)$/i.test(line)) return { ...secretList(found), shows: true };
+      const hidden = secret(core, line);
+      if (hidden) {
+        const { id, then, ...out } = hidden;
+        const all = [...new Set([...found, id])];
+        if (all.length > found.length) setFound(all);
+        // What it sets off waits until its pictures have run.
+        if (then) setTimeout(() => x.act(then), out.play ? out.play.ms * out.play.list.length : 0);
+        return { ...out, say: [out.say, all.length > found.length ? `Secret ${all.length} of ${SECRET_IDS.length}. secrets lists them.` : ""].filter(Boolean).join(" "), shows: true };
+      }
     }
     const spec = readScreen(core, line);
-    const head = pipes.find((p): p is { head: number } => typeof p === "object")?.head;
+    const head = pipes.find((p): p is { head: number } => typeof p === "object" && "head" in p)?.head;
+    const works = pipes.some(isWork);
+    const printed = (o: ReturnType<typeof work>, title: string): Out => (o.bad ? no(o.bad) : { say: title, text: o.text ?? (o.grid.rows.length ? rowsText(o.grid.head, o.grid.rows.slice(0, 60).map((r) => r.map((v) => (v == null ? "" : typeof v === "number" ? v.toLocaleString("en-GB", { maximumFractionDigits: 3 }) : String(v)))), o.grid.head.map((_, k) => o.grid.rows.some((r) => typeof r[k] === "number"))) + (o.grid.rows.length > 60 ? `\n… ${o.grid.rows.length - 60} more` : "") : "No row is left.") });
     const has = (p: Pipe) => pipes.includes(p);
     const say: string[] = [];
     const prints = has("text") || head != null;
@@ -153,6 +168,14 @@ export function useShell(x: ShellActs) {
       if (!sc) { const why = whyNone(core, spec); return no(why.say, why.instead ? [sayScreen(core, why.instead)] : undefined); }
       if (!sc.views.length && sc.hints) return no(sc.sub ?? sc.title, sc.hints);
       if (!quiet) x.openScreen(spec);
+      if (works) {
+        // Dates and money are read as they are shown, everything else keeps its number.
+        const block = (sc.views.find((v) => v.id === spec.view) ?? sc.views[0])?.blocks.find((b) => b.is !== "figures" && b.is !== "poster") ?? sc.views[0]?.blocks[0];
+        if (!block) return no("This window holds no rows.");
+        const t = blockTable(core, block);
+        const rows = block.is === "table" ? t.rows.map((r, j) => r.map((v, k) => (block.cols[k].f === "date" ? cellText(core, block.rows[j].v[k] ?? null, block.cols[k]) || null : v))) : t.rows;
+        return printed(work({ head: t.head, rows }, pipes), `${sc.title}${sc.sub ? `. ${sc.sub}` : ""}`);
+      }
       if (has("full")) desk.set((d) => { const w = front(d); return w && d.full !== w.id ? fill(d, w.id) : d; });
       if (has("csv")) exportCsv(core, sc, spec, (t) => say.push(t));
       if (has("copy")) copyText(screenText(core, sc, spec.view, head ?? 200), x.say, "Copied as text.");
@@ -181,6 +204,12 @@ export function useShell(x: ShellActs) {
       if (sc && has("csv")) exportCsv(core, sc, answer, (t) => say.push(t));
       if (sc && has("copy")) copyText(screenText(core, sc, undefined, head ?? 200), x.say, "Copied as text.");
     }
+    if (works && a.rows.length) {
+      // All rows of the question, not only those that are listed first.
+      const sc = screenOf(core, { id: "answer", q: line }, until);
+      const block = sc?.views.flatMap((v) => v.blocks).find((b) => b.is === "bars" || b.is === "table");
+      return printed(work(block ? blockTable(core, block) : { head: ["Name", "Value"], rows: a.rows.map((r) => [r.label, r.n ?? r.value]) }, pipes), `${a.title}. Read as ${a.read}`);
+    }
     if (quiet && !prints) return { say: say.join(" ") };
     if (a.kind === "node" && a.focus != null) return { say: `${core.nodes[a.focus].n}: ${KIND_LABEL[core.nodes[a.focus].k][0].toLowerCase()}, ${recordsUnder(core, a.focus).length.toLocaleString("en-GB")} records.${say.length ? ` ${say.join(" ")}` : ""}` };
     return { say: [`${a.title}${a.value ? `: ${a.value}` : ""}${a.lead ? `, ${a.lead}` : ""}.`, ...say, `Read as ${a.read}`].join(" "), rows: a.rows.slice(0, head ?? (has("text") ? 40 : 10)).map((r) => ({ label: r.label, sub: r.sub, value: r.value, node: r.node })) };
@@ -189,15 +218,15 @@ export function useShell(x: ShellActs) {
   const run = (input: string) => {
     const typed = input.trim();
     if (!typed) return;
-    const line = typed === "!!" ? (lines.at(-1) ?? "") : typed;
-    if (!line) return;
+    const line = typed === "!!" ? (lines.at(-1) ?? "") : /^![^!=\s]/.test(typed) ? (lines.findLast((l) => l.toLowerCase().startsWith(typed.slice(1).toLowerCase())) ?? "") : typed;
+    if (!line) return x.say("No earlier line begins so.");
     setLines([...lines.filter((l) => l !== line), line].slice(-200));
     const out: Log[] = [];
     const walk = (text: string, depth: number) => {
       for (const s of steps(text)) {
         const own = s.line.toLowerCase();
         if (Object.hasOwn(macros, own) && depth < 4 && !s.pipes.length) walk(macros[own], depth + 1);
-        else out.push({ id: ++count, line: [s.line, ...s.pipes.map((p) => (typeof p === "object" ? `head ${p.head}` : p)), ...(s.bad ? [s.bad] : [])].join(" | "), ...one(s.line, s.pipes, s.bad) });
+        else out.push({ id: ++count, line: [s.line, ...s.pipes.map(pipeText), ...(s.bad ? [s.bad] : [])].join(" | "), ...one(s.line, s.pipes, s.bad) });
       }
     };
     walk(line, 0);
@@ -207,7 +236,7 @@ export function useShell(x: ShellActs) {
     if (last?.bad && last.say && (last.silent || open || out.length > 1 || last.line.includes("|"))) x.say(last.tries?.length === 1 ? `${last.say} Try: ${last.tries[0]}` : last.say);
     else if (out.length === 1 && last?.say && line.includes("|")) x.say(last.say);
     // A list or a text has no other place than the terminal.
-    if (out.some((o) => o.text || (o.rows && shell(o.line)))) setOpen(true);
+    if (out.some((o) => o.text || o.shows || (o.rows && shell(o.line)))) setOpen(true);
   };
   return { run, lines, macros, log, open, setOpen, desk: deskOf };
 }

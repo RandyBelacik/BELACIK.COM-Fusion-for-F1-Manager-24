@@ -279,9 +279,12 @@ its value goes; what lies out of the plane the camera looks at opens into a soft
   (`secondsOf` in `components/core/reel.ts`). Every kind of scene has a shape that fits what it says, and a move of the camera of its own. `show shapes` goes through all shapes with their meaning; `ambient` does so without an end, with few words and each shape in a light of its own, for a screen nobody works at (the screen is kept awake while a show runs, where the browser allows it). `/core?show=career` and `?show=shapes` start either.
 - **Light, lens and film** (`lib/core/film.ts`): ten lights, three lenses, and for the show also camera, pace, frame and words, kept in the browser. They change colour and perspective, never a position. Under any light but *Plasma* a colour
   in the picture no longer names a constructor exactly; labels and windows keep theirs. The soft light on the wall behind a scene has the colour of whoever the scene is about and stands for nothing else.
-- **Sound** (`lib/core/score.ts` says what is played, `components/core/sound.ts` plays it): off until it is turned on in the show, under a duel or with `sound on`. Nothing is composed. In a duel every race is a
-  tone, the higher the larger the lead, from the side of whoever took more points; a win has a bell, a change of the lead a blow from below, the decision a chord. A scene plays the results it is about, the better
-  the place the higher the tone. A replay plays the lead of the championship. All tones are of one scale over three octaves and made in the browser; a recorded video carries them.
+- **Sound** (`lib/core/score.ts` and `components/core/cues.ts` say what is played and when, `components/core/sound.ts` plays it): off until it is turned on in the show, under a duel or with `sound on`; `volume 60` or the slider set how loud.
+  Picture and sound read one list of moments and one clock: a light comes on in the picture at the second its tone is planned for, minus the delay the browser reports for the speakers. `use-sound.ts` looks 0.22 s ahead and forgets what was planned when
+  the scene is held or moved. `tests/logic.test.ts` compares the moments of both. With real speakers it was not measured. Nothing is composed: in a duel the five lamps, every race (the higher the larger the lead, from the side of whoever took more points), a win,
+  a change of the lead, the decision and every ray of the wheel have a sound; a scene plays the results it is about as they light up, the better the place the higher the tone; a replay plays the lead of the championship.
+  All tones are of one scale and made in the browser; a recorded video carries them.
+- **Listen** (`listen Hamilton`, or the menu of a point): every race of a driver or constructor as one tone and one light. With the sound on, a result that is pointed at has its tone too.
 - **Duels** (`lib/core/run.ts`, `components/core/reel.ts`): two drivers, constructors or seasons run against each other, race by race. The guided show tells every season this way, an answer to
   `Verstappen vs Norris` and a window that compares two run beside their figures, and *Run it* or `duel Verstappen Antonelli` puts one in front, with a year for one season, `duel 2027` for the first
   two of a table and `duel 2026 2027` for two seasons. The address of a duel can be shared inside the workspace.
@@ -291,7 +294,7 @@ its value goes; what lies out of the plane the camera looks at opens into a soft
   apart; the distance between them is the lead in points, the threads between have the colour of whoever leads, and where they cross the lead changes hands. An upright light at every round is the points of that
   weekend, white where one of the two won it. A gold line marks the round that decided the title. The lead that is written is always the difference of the two figures beside it. The strip below holds the
   lead of every round and jumps to any of them, also by keyboard; *In the Core* takes the arena away and lets the same two run along their own lines in the Core, and so does taking the Core by hand. Lead
-  changes, the decision and the last race pass more slowly. Reduced motion shows the end. With a window over the whole width, as on a phone, the arena waits until the Core is seen again.
+  changes, the decision and the last race pass more slowly. Reduced motion shows the end. It opens with five lamps while the camera flies in and both arrive; results of the others pass as streaks; at the end the rays come one after the other, each with its tone, and the circuits won stand at their tips. With a window over the whole width, as on a phone, the arena waits until the Core is seen again.
 - **Picture and video** are made in the browser from the canvas, with the name of the career, the date and what is open written on
   them. The video needs `MediaRecorder`; the format is the one that the browser offers, MP4 first.
 
@@ -360,6 +363,10 @@ Some lines are commands (`lib/core/commands.ts`): `globe`, `only 2025`, `from 20
 | `standings 2026 teams` | Opens a window |
 | `race control` | Opens a set |
 | `most wins \| chart` | Hands on what a line gave: `table`, `chart`, `text`, `csv`, `copy`, `count`, `pin`, `isolate`, `full`, `head 5` |
+| `standings \| sort wins \| head 5` | Works on the rows: `sort <column> up`, `where wins > 3` (also `<`, `=`, `!=`, `has`), `last 5`, `reverse` |
+| `results \| where grid > 10 \| average` | Adds up what is left: `sum`, `average`, `median`, `highest`, `lowest`, or prints `bars` and `spark`. A missing value is left out and counted, never zero |
+| `!!`, `!stand` | The last line again, or the last one that began so |
+| `secrets` | How many of the hidden lines were found (`lib/core/secrets.ts`). They joke, but every figure in them is read from the save |
 | `standings; race; grid` | One line after the other |
 | `let rivals = compare <name> <name>` | Keeps a line under a name; `rivals` runs it, `drop rivals` forgets it |
 | `tile columns`, `close all`, `reopen`, `core` | Arranges, closes, brings back or puts down the windows |

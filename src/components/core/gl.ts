@@ -625,6 +625,9 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   /** How long after a change of light each point waits, so that an answer can come on in the order of its dates. */
   let waits: Float32Array | null = null;
   let since = 0;
+  /** The clock of a scene, when points come on by it: they wait while it waits. And the last second at which one of them comes on. */
+  let watch: (() => number) | null = null;
+  let longest = 0;
   let slow = 0;
   let quick = 0;
   /** Frames and milliseconds since they were last weighed. */
@@ -748,10 +751,18 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     const fadeTo = FADE[current] ?? 1;
     threadFade += (fadeTo - threadFade) * k;
     if (settle > 0) {
-      settle = live ? Math.max(0, settle - dt) : 0;
-      since += dt;
+      const was = since;
+      since = watch ? watch() : since + dt;
+      settle = !live ? 0 : watch && since < longest ? settle : Math.max(0, settle - dt);
       const e = settle > 0 ? 1 - Math.exp(-dt * 9) : 1;
-      for (let i = 0; i < count; i++) if (!waits || waits[i] <= since || e === 1) info[i * 4 + 1] += (goal[i] - info[i * 4 + 1]) * e;
+      // By the clock of a scene a point is struck at its second: it flares up and falls back to the light it keeps.
+      const fall = watch ? 1 - Math.exp(-dt * 3.2) : e;
+      for (let i = 0; i < count; i++) {
+        const [at, now] = [waits ? waits[i] : 0, info[i * 4 + 1]];
+        if (at > since && e < 1) { if (watch) info[i * 4 + 1] += (goal[i] * 0.14 - now) * e; continue; }
+        if (watch && live && at > was && at <= since) { info[i * 4 + 1] = goal[i] * 2.6; continue; }
+        info[i * 4 + 1] = now + (goal[i] - now) * (e === 1 ? 1 : now > goal[i] ? fall : e);
+      }
       for (let i = 0; i < threads.count; i++) lineInfo[i * 2] += (lineGoal[i] - lineInfo[i * 2]) * e;
       write(b.info, info);
       if (threads.count) write(lb.info, lineInfo);
@@ -1036,6 +1047,8 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     morphing: () => mix < 1 || grow < GROWN,
     /** How much of the career has come in, 0 to 1. */
     grown: () => Math.min(1, grow),
+    /** Works out a shape before it is needed, so that the way into it begins at once. */
+    ready(id: FormationId) { crowdOf(id); return layout.threads.positions[id].length; },
     /** Glides into a shape. `anew`: the places of the shape have changed since it was drawn. */
     formation(id: FormationId, anew = false) {
       const same = id === current;
@@ -1079,14 +1092,16 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       write(lb.color, lineColors);
       wake();
     },
-    /** How bright each point and thread is: 0 hidden, about 0.1 in the background, 1 as it is, 2 lit. `wait`: seconds before each point follows. */
-    light(state: Float32Array, thread: Float32Array, wait: Float32Array | null = null) {
+    /** How bright each point and thread is: 0 hidden, about 0.1 in the background, 1 as it is, 2 lit. `wait`: seconds before each point follows, by `clock` when a scene has one. */
+    light(state: Float32Array, thread: Float32Array, wait: Float32Array | null = null, clock: (() => number) | null = null) {
       told.set(state);
       lineTold.set(thread.subarray(0, threads.count));
       aimLight();
       waits = live ? wait : null;
       since = 0;
-      settle = 0.7 + (waits ? waits.reduce((a, x) => Math.max(a, x), 0) : 0);
+      longest = waits ? waits.reduce((a, x) => Math.max(a, x), 0) : 0;
+      watch = waits ? clock : null;
+      settle = watch ? 1.6 : 0.7 + longest;
       wake();
     },
     /** From close up one thing is in focus: each point and thread keeps this share of its light. Null: all of it. */
@@ -1095,6 +1110,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       lean = to;
       aimLight();
       waits = null;
+      watch = null;
       since = 0;
       settle = 0.7;
       wake();

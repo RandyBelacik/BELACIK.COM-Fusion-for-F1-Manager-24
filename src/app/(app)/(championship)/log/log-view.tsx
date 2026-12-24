@@ -8,6 +8,7 @@ import { nameSeason, Sheet, useGraph, useOpenPage } from "@/components/core/shee
 import { copyText } from "@/components/core/windows";
 import { FilmLight, type FilmData } from "@/components/stage/film-light";
 import { Stage } from "@/components/stage/stage";
+import { Weekends } from "@/components/stage/weekends";
 import { ButtonLink, EmptyState, buttonClass } from "@/components/ui/misc";
 import { classified } from "@/lib/analytics/patterns";
 import { fmtDate } from "@/lib/format";
@@ -46,6 +47,9 @@ function filmOf(core: Core, team: number, year?: string): FilmData {
   return { frames, color: core.nodes[team].c ?? null, most: Math.max(0, ...frames.map((f) => f.points)), field: Math.max(2, ...all.map((r) => Math.max(r.gridPosition ?? 0, r.finishPosition ?? 0))) };
 }
 
+const cents = (n: number) => Math.round(n * 100) / 100;
+const summed = (film: FilmData) => film.frames.map((f, i) => ({ key: `${f.date} ${f.name}`, code: f.code, name: f.name, href: f.href, points: f.run ? f.points : null, total: cents(film.frames.slice(0, i + 1).reduce((n, x) => n + x.points, 0)) }));
+
 function Log({ core, year }: { core: Core; year?: string }) {
   const first = core.career.playerTeam ?? standings(core, seasonsRun(core).at(-1)!, "team")[0]?.key ?? raced(core, "team")[0];
   const [spec, setSpec] = useState<Spec>({ id: "log", ...(year ? { year } : { opt: { span: "all" } }), keys: [keyOf(core, first)] });
@@ -73,6 +77,7 @@ function Log({ core, year }: { core: Core; year?: string }) {
         reads={`One frame is one weekend, the newest in front. In it each car runs from its place on the grid to its place at the flag, first place at the top. The strong lines scored, the orange ones stopped early, and a frame is as strong as its points.${film.frames.length > run.length ? " Empty frames are still to come." : ""}`}
         meta={[{ label: "Weekends", value: run.length }, { label: "Points", value: points }, ...(best ? [{ label: "Best weekend", value: <>{best.points}<small>{best.name}</small></> }] : [])]}
       />
+      {film.frames.length <= 30 && <Weekends color={film.color} label={`Points of ${core.nodes[team].n}, weekend by weekend`} list={summed(film)} />}
       <Sheet core={core} sc={sc} spec={spec} set={(s) => { setSpec(s); nameSeason(core, s.year); }} open={open} say={say} label={sc.title} link={`/core?open=${encodeURIComponent(sayScreen(core, spec))}`} />
       <Notes key={at ?? "all"} core={core} year={at} notes={notes} setNotes={setNotes} post={() => copyText([screenMarkdown(core, sc, "log", Infinity), ...written(core, at, notes).map(([r, t]) => `**${plainMd(core.nodes[r].n)}**  \n${t}`)].join("\n\n"), say, "The log and your notes are copied as a post.")} />
       <p role="status" className="versus-note">{said}</p>

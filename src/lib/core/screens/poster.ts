@@ -5,7 +5,7 @@ import type { ScreenDef } from "./types";
 
 /** The career, a season, a race, a driver or a constructor as one picture to keep. */
 export const POSTER: ScreenDef = {
-  id: "poster", words: ["poster", "portrait"], label: "Poster", about: "The entire career, a season, a race, a driver or a constructor as one picture, in ten designs, to print, save and share", group: "Championship", season: true, size: "tall", takes: { kinds: ["driver", "team", "race"], max: 1 },
+  id: "poster", words: ["poster", "portrait"], label: "Poster", about: "The entire career, a season, a race, a driver or a constructor as one picture, in fourteen designs, to print, save and share", group: "Championship", season: true, size: "tall", takes: { kinds: ["driver", "team", "race"], max: 1 },
   words2: { ...SPANS, ...Object.fromEntries(DESIGNS.map((d): [string, [string, string]] => [d.id, ["design", d.id]])) }, views: [["poster", "Poster"]],
   has: (c) => results(c).some((r) => r.session === "race"),
   build(c, x) {

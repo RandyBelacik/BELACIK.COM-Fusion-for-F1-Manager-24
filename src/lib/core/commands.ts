@@ -24,6 +24,9 @@ export type Command =
   | { do: "real"; on: boolean }
   /** `of`: a driver or a constructor; without it the whole career is told. */
   | { do: "show"; of?: number }
+  /** One tone for every race of a driver or constructor. */
+  | { do: "listen"; of: number }
+  | { do: "volume"; to: number }
   /** Two drivers, constructors or seasons race each other through the Core. */
   | { do: "duel"; match: Match }
   /** The Core can be heard, or is silent. */
@@ -43,7 +46,7 @@ export const STYLES: { id: string; label: string; tune: { glow: number; size: nu
   { id: "blaze", label: "Blaze", tune: { glow: 2.2, size: 1.35, lines: 1.7, turn: 1.6, scan: 0 } },
 ];
 
-const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "colour" | "axes" | "style" | "real" | "duel" | "film" | "sound" | "follow">, string[]][] = [
+const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "colour" | "axes" | "style" | "real" | "duel" | "film" | "sound" | "volume" | "listen" | "follow">, string[]][] = [
   ["clear", ["clear", "deselect", "nothing"]],
   ["drift", ["drift", "surprise me", "random"]],
   ["replay", ["replay", "play"]],
@@ -110,6 +113,14 @@ export function command(c: Core, line: string): Command | null {
     const { found, rest } = takeNames(c, star[2]);
     const of = found.length === 1 && !rest ? found[0].filter((n) => c.nodes[n].k === "driver" || c.nodes[n].k === "team") : [];
     if (of.length) return { do: "follow", of: of[0], on: star[1] === "follow" };
+  }
+  const level = /^volume (\d{1,3})(?: ?%)?$/.exec(q);
+  if (level && Number(level[1]) <= 100) return { do: "volume", to: Number(level[1]) / 100 };
+  const ear = /^(?:listen(?: to)?|hear|play) (.+)$/.exec(q);
+  if (ear) {
+    const { found, rest } = takeNames(c, ear[1]);
+    const of = found.length === 1 && !rest ? found[0].filter((n) => c.nodes[n].k === "driver" || c.nodes[n].k === "team") : [];
+    if (of.length === 1) return { do: "listen", of: of[0] };
   }
   const told = /^(?:(?:guided )?show|story|tour)(?: of| about)? (.+)$/.exec(q);
   if (told) {
@@ -181,6 +192,8 @@ export const COMMANDS: [string, string][] = [
   ["table", "What is open, as a table with every field"],
   ["show", "The career as a guided show"],
   ["story of Hamilton", "The same for one driver or one constructor"],
+  ["listen Hamilton", "One tone for every race of a driver or constructor, the higher the better the place"],
+  ["volume 60", "How loud the sound is, 0 to 100"],
   ["duel Hamilton Leclerc", "Two race each other through the career; a year after them limits it to that season, two years set seasons against each other"],
   ["replay", "The career in time, with the championship"],
   ["grow", "Builds the Core again, record by record"],

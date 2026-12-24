@@ -121,6 +121,31 @@ export function retirementRate(starts: ResultFact[]): Rate | null {
   return wilson(main.filter((r) => r.status === "dnf").length, main.length);
 }
 
+/** The longest runs of main-race starts of one driver that all ended in a classified finish. `order` holds the races, oldest first. */
+export function longestFinishing(results: ResultFact[], order: number[]): { n: number; runs: { driverId: number; from: number; to: number }[] } | null {
+  const at = new Map(order.map((id, i) => [id, i]));
+  let n = 0;
+  let runs: { driverId: number; from: number; to: number }[] = [];
+  for (const [driverId, starts] of Map.groupBy(results.filter((r) => r.session === "race" && r.status !== "dns" && at.has(r.raceId)), (r) => r.driverId)) {
+    let run: ResultFact[] = [];
+    for (const r of starts.sort((a, b) => at.get(a.raceId)! - at.get(b.raceId)!)) {
+      run = r.finishPosition != null ? [...run, r] : [];
+      if (!run.length || run.length < n) continue;
+      const found = { driverId, from: run[0].raceId, to: r.raceId };
+      runs = run.length > n ? [found] : [...runs, found];
+      n = run.length;
+    }
+  }
+  return n ? { n, runs } : null;
+}
+
+/** Stops sorted into ten equal parts of the race distance, by the share of it that was completed. */
+export function stopTenths<T extends { share: number }>(stops: T[]): T[][] {
+  const parts: T[][] = Array.from({ length: 10 }, () => []);
+  for (const s of stops) parts[Math.min(9, Math.floor(s.share * 10 + 1e-9))].push(s);
+  return parts;
+}
+
 const FORM_LAST = 5;
 const FORM_EARLIER = 3;
 /** Mean race points of the last five starts minus the mean of the earlier starts of the season. Not a forecast. */

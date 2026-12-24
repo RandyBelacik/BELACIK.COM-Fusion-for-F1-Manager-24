@@ -1,5 +1,6 @@
 "use client";
 
+import { secret } from "@/lib/core/secrets";
 import { AppWindow, PanelLeft, SquareTerminal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -25,7 +26,7 @@ const parseTall = (raw: unknown, fallback: number) => (typeof raw === "number" &
 const nothing = () => {};
 
 /** The windows are those of the Core, kept in one place: what is opened here is open there, and the other way round. */
-export default function DeckLive({ core, year, every, pathname, start, focus, behind }: { core: Core; year: number | null; every: boolean; pathname: string; start: string; focus: boolean; behind: boolean }) {
+export default function DeckLive({ core, year, every, pathname, start, send, focus, behind }: { /** A line that was sent before the records were there. */ send: string; core: Core; year: number | null; every: boolean; pathname: string; start: string; focus: boolean; behind: boolean }) {
   const router = useRouter();
   const to = useSeasonHref();
   const wm = useWindows(core);
@@ -52,7 +53,7 @@ export default function DeckLive({ core, year, every, pathname, start, focus, be
   const take = () => { try { sessionStorage.setItem(TAKEN, line.current); } catch { /* without storage the Core only opens */ } router.push(to("/core")); };
   const shell = useShell({
     core, desk: wm, until: Infinity, openScreen, openNode: open, say,
-    act: (c) => { if (c.do === "clear") setUpAt(null); else if (c.do === "follow") { setStarred(withFollowed(starred, whoOf(core, c.of), c.on)); say(c.on ? `You follow ${core.nodes[c.of].n}.` : `${core.nodes[c.of].n} is no longer followed.`); } else take(); },
+    act: (c) => { if (c.do === "clear") setUpAt(null); else if (c.do === "follow") { setStarred(withFollowed(starred, whoOf(core, c.of), c.on)); say(c.on ? `You follow ${core.nodes[c.of].n}.` : `${core.nodes[c.of].n} is no longer followed.`); } else { if (secret(core, line.current)) line.current = c.do === "style" ? `style ${c.style}` : c.do; take(); } },
     showAnswer: (a, l) => { if (a.kind === "miss") { say(a.read || a.title); shell.setOpen(true); } else openScreen({ id: "answer", q: l }); },
     pin: () => take(), isolate: () => take(),
     menu: () => setMenuAt(pathname),
@@ -73,6 +74,12 @@ export default function DeckLive({ core, year, every, pathname, start, focus, be
     return () => window.removeEventListener("keydown", onKey);
   });
   useEffect(() => () => brush(null), [pathname]);
+  const first = useRef({ send, run });
+  useEffect(() => {
+    if (!first.current.send) return;
+    const t = setTimeout(() => { first.current.run(first.current.send); first.current.send = ""; });
+    return () => clearTimeout(t);
+  }, []);
   // The windows end where the bar begins, however high the terminal makes it.
   const over = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
