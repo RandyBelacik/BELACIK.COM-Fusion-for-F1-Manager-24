@@ -1,6 +1,6 @@
 /* The guided show: the career as a film. Wide bars above and below, a year as large as the window, words that rise, figures that count. */
 @layer components {
-  .core-show { --bar: clamp(2.75rem, 6.5dvh, 4.25rem); --side-a: var(--fam-track); --side-b: var(--color-second); position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 clamp(1rem, 4vw, 4rem); overflow: hidden; outline: none; pointer-events: none; }
+  .core-show { --bar: clamp(2.75rem, 6.5dvh, 4.25rem); position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 clamp(1rem, 4vw, 4rem); overflow: hidden; outline: none; pointer-events: none; }
   .core-show::before, .core-show::after { content: ""; position: absolute; inset: 0 0 auto; z-index: 1; height: var(--bar); background: #000; animation: film-bar 0.9s var(--ease-stage) both; transform-origin: 0 0; }
   .core-show::after { inset: auto 0 0; transform-origin: 0 100%; }
   html[data-look="light"] .core-show::before, html[data-look="light"] .core-show::after { background: var(--color-fg); }
@@ -25,42 +25,37 @@
   .core-show[data-over="true"] .core-scene[data-duel]:has([data-round]) .film-word > span { animation-name: film-rise-again; }
   @keyframes film-rise-again { from { transform: translateY(112%) rotate(4deg); } }
   .core-show[data-over="true"] .film-text { animation: film-in 0.8s 0.5s var(--ease-stage) both; }
-  .film-figure { margin-top: 0.5rem; margin-left: -0.04em; font-size: clamp(3.5rem, 1.5rem + 8.5vw, 10rem); line-height: 0.92; font-weight: 850; font-stretch: 125%; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; color: var(--color-accent); animation: film-in 0.8s 0.3s var(--ease-stage) both; }
+  .film-figure { margin-top: 0.5rem; margin-left: -0.04em; font-size: clamp(3.5rem, 1.5rem + 8.5vw, 10rem); line-height: 0.92; font-weight: 850; font-stretch: 125%; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; color: var(--hue, var(--color-accent)); animation: film-in 0.8s 0.3s var(--ease-stage) both; }
   .film-figure small { font-size: 0.36em; letter-spacing: -0.035em; }
-  .film-text { margin-top: 1rem; max-width: 36rem; font-size: 1rem; line-height: 1.45; color: var(--color-fg-2); animation: film-in 0.9s 0.55s var(--ease-stage) both; }
+  .film-who { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; margin-top: 0.75rem; font-size: clamp(1.25rem, 0.8rem + 1.4vw, 2.25rem); line-height: 1.1; font-weight: 800; font-stretch: 118%; letter-spacing: -0.03em; color: var(--color-fg); animation: film-in 0.8s 0.45s var(--ease-stage) both; }
+  .film-who > span::before { content: ""; display: inline-block; width: 0.16em; height: 0.72em; margin-right: 0.3em; background: var(--hue); }
+  .film-text { margin-top: 0.75rem; max-width: 36rem; font-size: 1rem; line-height: 1.45; color: var(--color-fg-2); animation: film-in 0.9s 0.55s var(--ease-stage) both; }
 
-  /* The year a season is told in, as an outline behind everything that is said. */
-  .film-year { position: absolute; top: calc(var(--bar) + 1vh); left: clamp(0.5rem, 3.4vw, 3.5rem); font-size: min(27vw, 46dvh); line-height: 0.8; font-weight: 900; font-stretch: 125%; letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: 1.25px color-mix(in oklab, var(--color-fg) 34%, transparent); mask: linear-gradient(180deg, #000 30%, transparent 96%); transform-origin: 0 0; animation: film-year 15s linear both; }
-  @keyframes film-year { from { opacity: 0; transform: translateX(-3%) scale(0.97); } 6% { opacity: 1; } to { opacity: 1; transform: translateX(1.5%) scale(1.05); } }
+  /* The arena: two strands of light over the Core, which steps back to be the room they are in */
+  .core-arena { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: screen; opacity: 0; transition: opacity 0.7s; }
+  .core-arena[data-on] { opacity: 1; }
+  html[data-look="light"] .core-arena { mix-blend-mode: multiply; }
+  .core-stage > .core-canvas { transition: opacity 0.7s; }
+  .core-stage[data-arena] > .core-canvas { opacity: 0.3; }
+  .core-stage[data-arena] > .core-canvas + .core-canvas { opacity: 0; }
+  .arena-bar { position: absolute; left: var(--room, 0); bottom: calc(var(--room-b, 9rem) + 0.75rem); z-index: 2; display: flex; width: var(--room-w, 100%); align-items: center; justify-content: center; gap: 0.75rem; padding-inline: 1.25rem; }
+  .arena-bar > .core-tool { background: var(--glass); }
+  .arena-course { --way: 1; display: flex; flex: 1; align-items: center; gap: 0.75rem; min-width: 0; pointer-events: auto; }
+  .arena-bar > .arena-course { max-width: 44rem; }
+  .arena-course > .core-play { width: 2rem; height: 2rem; border-color: transparent; background: none; }
+  .arena-course > .core-val { min-width: 4.5rem; text-align: right; color: var(--color-fg-2); }
+  .arena-strip { position: relative; flex: 1; height: 3rem; min-width: 0; }
+  .arena-strip svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .arena-strip path { stroke: var(--side-a); stroke-width: calc(62% / var(--n)); opacity: 0.26; }
+  .arena-strip path[data-side="b"] { stroke: var(--side-b); }
+  .arena-strip .is-run { clip-path: inset(-10% calc((1 - var(--way)) * 100%) -10% 0); }
+  .arena-strip .is-run path { opacity: 0.8; }
+  .arena-strip .is-run path[data-won] { opacity: 1; }
+  .arena-strip::after { content: ""; position: absolute; inset: -0.125rem auto -0.125rem calc(var(--way) * 100%); width: 2px; background: var(--color-fg); }
+  .arena-strip input { position: absolute; inset: 0 auto 0 0; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+  .arena-strip:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 4px; }
 
-  /* The duel */
-  .film-duel { --share: 0.5; --way: 1; margin-top: 1.125rem; animation: film-in 0.9s 0.35s var(--ease-stage) both; }
-  .film-duel ul { display: grid; grid-template-rows: auto auto auto; }
-  .film-duel li[data-k] { display: grid; grid-template-columns: minmax(4.6ch, auto) minmax(0, 1fr) auto; align-items: end; gap: 0.25rem 1.25rem; --hue: var(--side-a); }
-  .film-duel li[data-k="0"] { order: 0; }
-  .film-duel li[data-k="1"] { order: 2; --hue: var(--side-b); }
-  .film-points { font-size: clamp(2.75rem, 1.5rem + 3.4vw, 5rem); line-height: 0.86; font-weight: 850; font-stretch: 122%; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; color: var(--hue); }
-  .film-points > b { font-weight: inherit; }
-  .film-who { display: grid; min-width: 0; font-size: 12px; line-height: 1rem; color: var(--color-fg-3); }
-  .film-who > b { overflow: hidden; font-size: clamp(1.125rem, 0.8rem + 1.1vw, 1.75rem); line-height: 1.15; font-weight: 800; font-stretch: 118%; letter-spacing: -0.02em; text-overflow: ellipsis; white-space: nowrap; color: var(--color-fg); }
-  .film-who > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .film-place { min-width: 3.25rem; text-align: right; font-family: var(--font-mono); font-size: 1.125rem; font-weight: 700; line-height: 1.3; color: var(--color-fg); }
-  .film-duel li[data-hot] :is(.film-points, .film-place) { color: var(--color-fg); }
-  .film-duel li[data-k] :is(.film-points, .film-place) { transition: color 0.35s; }
-  .film-duel li[data-hot] :is(.film-points, .film-place) { transition: none; }
-  /* Who holds how much of what both have together: the seam moves. */
-  .film-pull { order: 1; position: relative; height: 2.25rem; }
-  .film-pull > i { position: absolute; top: calc(50% - 2px); height: 4px; background: var(--side-a); left: 0; width: calc(var(--share) * 100%); }
-  .film-pull > i + i { left: auto; right: 0; width: calc((1 - var(--share)) * 100%); background: var(--side-b); }
-  .film-pull > em { position: absolute; top: 50%; left: calc(var(--share) * 100%); translate: -50% -50%; padding: 0.125rem 0.625rem 0.1875rem; background: var(--color-bg); font-size: 1.125rem; line-height: 1.5rem; font-style: normal; font-weight: 850; font-stretch: 118%; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-fg); }
-  .film-course { margin-top: 1rem; }
-  .film-course svg { display: block; width: 100%; height: clamp(3.5rem, 11dvh, 6.5rem); overflow: visible; }
-  .film-course path { fill: none; stroke: var(--side-a); stroke-width: 2.25; vector-effect: non-scaling-stroke; }
-  .film-course path[data-side="b"] { stroke: var(--side-b); }
-  .film-course path.film-axis { stroke: var(--color-line-strong); stroke-width: 1; }
-  .film-course path.film-win { stroke-width: 1; opacity: 0.55; }
-  .film-course svg { clip-path: inset(-10% calc((1 - var(--way)) * 100%) -10% 0); }
-  .film-course figcaption { display: flex; justify-content: space-between; gap: 1rem; margin-top: 0.375rem; font-family: var(--font-mono); font-size: 11px; line-height: 1rem; color: var(--color-fg-3); }
+  .film-duel { margin-top: 1rem; animation: film-in 0.9s 0.35s var(--ease-stage) both; }
 
   /* The controls stand in the lower bar and go while nobody touches anything. */
   .core-show-bar { position: absolute; inset: auto 0 0; z-index: 2; display: flex; align-items: center; gap: 1px; height: var(--bar); padding-inline: clamp(0.75rem, 4vw, 4rem); pointer-events: auto; color: #fff; transition: opacity 0.6s; }
@@ -84,15 +79,11 @@
   @media (width < 48rem) {
     .core-scene { padding-bottom: calc(var(--bar) + 0.875rem); }
     .core-scene::before { inset: -4rem -2rem 0; background: linear-gradient(transparent, color-mix(in oklab, var(--color-bg) 86%, transparent) 30%); }
-    .film-chapters { gap: 2px; }
-    .film-who > span { display: none; }
-    .film-duel li[data-k] { gap: 0.125rem 0.75rem; }
+    .film-chapters { gap: 1px; min-width: 0; margin-right: 0.25rem; }
+    .film-chapters > button { min-width: 2px; }
+    .core-show-bar > .core-val { margin-inline: 0.25rem 0.5rem; }
     .film-text { font-size: 0.875rem; }
-    .film-course svg { height: 3rem; }
-    .film-course figcaption > span:first-child { display: none; }
-    .film-year { font-size: 31vw; }
   }
-  @media (height < 42rem) { .film-course { display: none; } }
 }
 
 /* A film takes the whole window: nothing of the application stands beside it. */

@@ -14,7 +14,7 @@ import { CAREER, posterOf, posterText } from "@/lib/core/poster";
 import { buildScreen, readScreen, sayScreen, screenOf, whyNone } from "@/lib/core/screens";
 import { plainMd, screenMarkdown } from "@/lib/core/screens/text";
 import type { Block } from "@/lib/core/screens/types";
-import { lengthOf, runAt, runOf, runOfSeasons, shortOf } from "@/lib/core/run";
+import { leaders, lengthOf, runAt, runOf, runOfSeasons, shareAt, shortOf, stepsBy, type Run } from "@/lib/core/run";
 import { duelLink, hasStory, matchScene, readMatch, story, storyOf } from "@/lib/core/story";
 import type { CoreGraph } from "@/lib/core/types";
 import { parseDiary } from "@/lib/core/diary";
@@ -113,11 +113,21 @@ describe("a duel through the Core", () => {
   it("adds the points of a race with the flag, stays inside of the run, and takes a few breaths", () => {
     const run = runOf(core, "driver", [a.key, b.key], season)!;
     expect(runAt(run, 0).points).toEqual([0, 0]);
-    expect(runAt(run, 0.5).points).toEqual([0, 0]);
+    expect(runAt(run, 0.2).points).toEqual([0, 0]);
     expect(runAt(run, 1).points).toEqual(run.steps[0].points);
     expect(runAt(run, 999).points).toEqual(run.steps.at(-1)!.points);
     expect(lengthOf(run)).toBeGreaterThanOrEqual(4);
-    expect(lengthOf(run)).toBeLessThanOrEqual(15);
+    expect(lengthOf(run)).toBeLessThanOrEqual(18);
+  });
+  it("takes its time where the lead changes hands, and any race can be gone to", () => {
+    const step = (a: number, b: number) => ({ race: a, label: "", t: [0, 0], at: [null, null], place: [null, null], points: [a, b], won: -1 }) as Run["steps"][number];
+    const run: Run = { kind: "driver", sides: [0, 1], names: ["A", "B"], short: ["A", "B"], steps: [step(25, 18), step(25, 43), step(50, 43), step(50, 50), step(75, 60)], decided: null };
+    expect(leaders(run)).toEqual([0, 1, 0, 0, 0]);
+    for (let u = 0; u <= 5; u += 0.25) expect(stepsBy(run, shareAt(run, u))).toBeCloseTo(u, 6);
+    const lasts = (i: number) => shareAt(run, i + 1) - shareAt(run, i);
+    expect(lasts(1)).toBeGreaterThan(lasts(0));
+    expect(lasts(3)).toBeCloseTo(lasts(0), 6);
+    expect(lasts(4)).toBeGreaterThan(lasts(3));
   });
   it("compares two seasons only over the rounds that both have run", () => {
     if (seasons.length < 2) return;

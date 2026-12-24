@@ -5,15 +5,10 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { fmtPoints } from "@/lib/format";
 import { runAt } from "@/lib/core/run";
 import type { Duel, Scene } from "@/lib/core/story";
-import { counted, secondsOf, type Reel } from "./reel";
+import { Course, useReel } from "./arena-view";
+import { secondsOf, type Reel } from "./reel";
 
 const times = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
-/** Follows the reel without a render for every frame. */
-function useReel(reel: Reel, f: () => void) {
-  const now = useRef(f);
-  useEffect(() => { now.current = f; });
-  useEffect(() => { now.current(); return reel.hear(() => now.current()); }, [reel]);
-}
 const put = (el: Element | null | undefined, text: string) => { if (el && el.textContent !== text) el.textContent = text; };
 
 /** Words that rise out of the line they stand on, one after the other. */
@@ -36,59 +31,22 @@ function Figure({ text, reel, seconds }: { text: string; reel: Reel; seconds: nu
   return <><span className="sr-only">{text}</span><span aria-hidden>{text.slice(0, m.index)}<span ref={el}>{m[0]}</span><small>{text.slice(m.index + m[0].length)}</small></span></>;
 }
 
-const [W, H] = [1000, 120];
-/** The two at the top of a season: what both have after every round, in step with their lights in the picture. */
-export function Rivals({ duel, name, reel }: { duel: Duel; name: (node: number) => string; reel: Reel }) {
+/** The two at the top of a season, under their picture: every round of it, to be taken by hand. The race that is on stands where the verdict will be. */
+export function Rivals({ duel, name, reel, seek, still }: { duel: Duel; name: (node: number) => string; reel: Reel; /** Without it the page itself moves the picture on. */ seek?: (u: number) => void; still?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const run = duel.run;
-  const steps = duel.sides[0].course.length;
-  const top = Math.max(1, ...duel.sides.flatMap((x) => x.course));
-  const rounds = Math.max(duel.rounds, steps);
-  const line = (v: number[]) => v.map((p, i) => `L${((i + 1) / rounds) * W} ${H - (p / top) * (H - 8)}`).join("");
   useReel(reel, () => {
     const el = root.current;
     if (!el || !run) return;
     const x = runAt(run, reel.run === run ? (reel.u ?? run.steps.length) : run.steps.length);
-    const over = x.done >= run.steps.length;
-    const sum = x.points[0] + x.points[1];
-    el.style.setProperty("--share", String(sum ? x.points[0] / sum : 0.5));
-    el.style.setProperty("--way", String((x.done + x.part) / rounds));
-    el.closest<HTMLElement>("[data-film]")!.dataset.over = String(over);
-    [0, 1].forEach((k) => {
-      put(el.querySelector(`[data-points="${k}"]`), counted(x.points[k], x.to.points[k]));
-      const place = over ? null : x.from?.place[k];
-      put(el.querySelector(`[data-place="${k}"]`), run.kind === "season" ? "" : over ? (duel.sides[k].place ? `P${duel.sides[k].place}` : "") : place ? `P${place}` : x.from ? "—" : "");
-      const li = el.querySelector<HTMLElement>(`li[data-k="${k}"]`)!;
-      const hot = !over && x.from?.won === k && x.part < 0.6;
-      if ("hot" in li.dataset !== hot) { if (hot) li.dataset.hot = ""; else delete li.dataset.hot; }
-    });
-    const gap = x.points[0] - x.points[1];
-    put(el.querySelector("[data-gap]"), Math.abs(gap) < 0.05 ? "level" : `+${counted(Math.abs(gap), Math.abs(x.to.points[0] - x.to.points[1]))}`);
-    put(el.closest("[data-film]")!.querySelector("[data-round]"), over ? "" : x.done ? run.steps[x.done - 1].label : name(duel.sides[0].node) + " against " + name(duel.sides[1].node));
-    put(el.querySelector("[data-no]"), `${x.done} / ${rounds}`);
+    const film = el.closest<HTMLElement>("[data-film]")!;
+    film.dataset.over = String(x.done >= run.steps.length);
+    put(film.querySelector("[data-round]"), x.done >= run.steps.length ? "" : x.part > 0.35 ? x.to.label : x.from ? x.from.label : `${name(duel.sides[0].node)} against ${name(duel.sides[1].node)}`);
   });
   return (
     <div ref={root} className="film-duel">
-      <ul>
-        {duel.sides.map((x, k) => (
-          <li key={x.node} data-k={k} data-side={k ? "b" : "a"}>
-            <span className="film-points"><span className="sr-only">{fmtPoints(x.points)} points</span><b aria-hidden data-points={k}>{fmtPoints(x.points)}</b></span>
-            <span className="film-who"><b>{name(x.node)}</b><span>{x.team}, {times(x.wins, "win")}, {times(x.podiums, "podium")}</span></span>
-            <span className="film-place">{x.place != null && <span className="sr-only">P{x.place}</span>}<span aria-hidden data-place={k}>{x.place != null && `P${x.place}`}</span></span>
-          </li>
-        ))}
-        <li className="film-pull" aria-hidden><i /><i /><em data-gap>{duel.gap ? `+${fmtPoints(duel.gap)}` : "level"}</em></li>
-      </ul>
-      {steps > 1 && (
-        <figure className="film-course">
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Points after each round: ${duel.sides.map((x) => `${name(x.node)} ${fmtPoints(x.points)}`).join(", ")}`}>
-            <path className="film-axis" d={`M0 ${H - 0.5}H${W}`} />
-            {run?.steps.map((x, i) => x.won >= 0 && <path key={x.race} className="film-win" data-side={x.won ? "b" : "a"} d={`M${((i + 1) / rounds) * W} ${H}V${H - (duel.sides[x.won].course[i] / top) * (H - 8)}`} />)}
-            {[1, 0].map((k) => <path key={k} data-side={k ? "b" : "a"} d={`M0 ${H}${line(duel.sides[k].course)}`} />)}
-          </svg>
-          <figcaption aria-hidden><span>Points round by round, upright lines: races won</span><span data-no>{steps} / {rounds}</span></figcaption>
-        </figure>
-      )}
+      <p className="sr-only">{duel.sides.map((x) => `${name(x.node)}: ${x.place != null ? `P${x.place}, ` : ""}${fmtPoints(x.points)} points, ${times(x.wins, "win")}, ${times(x.podiums, "podium")}`).join(". ")}.</p>
+      {run && seek && <Course run={run} reel={reel} rounds={duel.rounds} seek={seek} playing={false} still={!!still} />}
     </div>
   );
 }
@@ -113,7 +71,7 @@ function Chapters({ scenes, at, go, reel, run }: { scenes: Scene[]; at: number; 
  * in step with its lights. It waits while paused, and under reduced motion it is a row of still pictures. The controls go while nobody
  * touches anything, and come back with the pointer, a finger or the keyboard.
  */
-export function Show({ reel, scenes, name, at, go, close, playing, setPlaying, still }: { reel: Reel; scenes: Scene[]; name: (node: number) => string; at: number; go: (i: number) => void; close: () => void; playing: boolean; setPlaying: (on: boolean) => void; still: boolean }) {
+export function Show({ reel, scenes, name, at, go, close, playing, setPlaying, still, seek, who }: { reel: Reel; /** Whom the scene is about. */ who: { name: string; color: string }[]; /** Goes to a step of the run of this scene. */ seek: (u: number) => void; scenes: Scene[]; name: (node: number) => string; at: number; go: (i: number) => void; close: () => void; playing: boolean; setPlaying: (on: boolean) => void; still: boolean }) {
   const s = scenes[at];
   const root = useRef<HTMLElement>(null);
   const [idle, setIdle] = useState(false);
@@ -145,17 +103,16 @@ export function Show({ reel, scenes, name, at, go, close, playing, setPlaying, s
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [at, go, close, scenes.length]);
-  const year = s.duel ? /^\d{4}/.exec(s.head)?.[0] : undefined;
   return (
     <section ref={root} tabIndex={-1} data-film className="core-show" aria-label="Guided show" data-idle={idle || undefined} data-over={still ? "true" : undefined}>
-      {year && <p key={year} aria-hidden className="film-year">{year}</p>}
-      <div key={s.id} className="core-scene" data-duel={s.duel ? "" : undefined} aria-live="polite">
+      <div key={s.id} className="core-scene" data-duel={s.duel ? "" : undefined} style={who[0] && ({ "--hue": who[0].color } as CSSProperties)} aria-live="polite">
         <p className="film-kind">{s.head}</p>
         <div className="film-title">
           <h2><Rising text={s.title} /></h2>
           {s.duel?.run && !still && <p aria-hidden data-round />}
         </div>
-        {s.duel ? <Rivals duel={s.duel} name={name} reel={reel} /> : s.figure && <p className="film-figure"><Figure text={s.figure} reel={reel} seconds={s.id === "start" ? 6 : 1.9} /></p>}
+        {s.duel ? <Rivals duel={s.duel} name={name} reel={reel} seek={seek} still={still} /> : s.figure && <p className="film-figure"><Figure text={s.figure} reel={reel} seconds={s.id === "start" ? 6 : 1.9} /></p>}
+        {who.length > 0 && !who.some((x) => s.title.includes(x.name)) && <p className="film-who">{who.map((x) => <span key={x.name} style={{ "--hue": x.color } as CSSProperties}>{x.name}</span>)}</p>}
         <p className="film-text">{s.text}</p>
       </div>
       <div className="core-show-bar">

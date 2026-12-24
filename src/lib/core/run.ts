@@ -62,9 +62,48 @@ export function runOfSeasons(c: Core, a: number, b: number): Run | null {
   return steps.length > 1 ? { kind: "season", sides: [a, b], names: [yearOf(c, a), yearOf(c, b)], short: [yearOf(c, a), yearOf(c, b)], steps, decided: null } : null;
 }
 
+/** Who leads after each step: 0 or 1. Level keeps whoever led before; the first side leads at the start. */
+export function leaders(run: Run): (0 | 1)[] {
+  let now: 0 | 1 = 0;
+  return run.steps.map(({ points: [a, b] }) => (now = a > b ? 0 : b > a ? 1 : now));
+}
+type Pace = { /** Weight added up before each step, and all of it. */ sum: number[]; seconds: number };
+const paces = new WeakMap<Run, Pace>();
+/** Most weekends pass at one pace. Where the lead changes hands, where it is decided and at the end the run takes its time. */
+function paceOf(run: Run): Pace {
+  const known = paces.get(run);
+  if (known) return known;
+  const lead = leaders(run);
+  const n = run.steps.length;
+  // In a long career the lead can change often: together these moments take no more than half of the time.
+  const turns = lead.filter((x, i) => i > 0 && x !== lead[i - 1]).length;
+  const more = turns ? Math.min(1.5, (n * 0.5) / turns) : 0;
+  const sum = [0];
+  for (let i = 0; i < n; i++) sum.push(sum[i] + 1 + (i > 0 && lead[i] !== lead[i - 1] ? more : 0) + (i === run.decided ? 1.2 : 0) + (i === n - 1 ? 1.2 : 0));
+  const pace = { sum, seconds: Math.min(run.kind === "season" ? 12 : 18, Math.max(4, sum[n] * 0.55)) };
+  paces.set(run, pace);
+  return pace;
+}
 /** Seconds a run takes: a season is told in a few breaths, a career does not go on for ever. */
-export const lengthOf = (run: Run) => Math.min(run.kind === "season" ? 9 : 15, Math.max(4, run.steps.length * 0.43));
+export const lengthOf = (run: Run) => paceOf(run).seconds;
+/** Steps that have passed at a share of its time. */
+export function stepsBy(run: Run, share: number): number {
+  const { sum } = paceOf(run);
+  const x = Math.min(1, Math.max(0, share)) * sum.at(-1)!;
+  let i = 0;
+  while (i < run.steps.length - 1 && sum[i + 1] <= x) i++;
+  return i + Math.min(1, (x - sum[i]) / (sum[i + 1] - sum[i]));
+}
+/** The share of its time at which so many steps have passed. */
+export function shareAt(run: Run, u: number): number {
+  const { sum } = paceOf(run);
+  const x = Math.min(run.steps.length, Math.max(0, u));
+  const i = Math.min(run.steps.length - 1, Math.floor(x));
+  return (sum[i] + (sum[i + 1] - sum[i]) * (x - i)) / sum.at(-1)!;
+}
 
+/** The points of a race come in towards the flag, not at its start. */
+export const landed = (part: number) => { const t = Math.min(1, Math.max(0, (part - 0.2) / 0.8)); return t * t * (3 - 2 * t); };
 /** Where the run is after `u` steps (0 to their number): between which two, how far, and what has been added up. */
 export function runAt(run: Run, u: number) {
   const n = run.steps.length;
@@ -72,8 +111,7 @@ export function runAt(run: Run, u: number) {
   const done = Math.floor(x + 1e-9);
   const part = x - done;
   const [from, to] = [run.steps[done - 1] ?? null, run.steps[Math.min(done, n - 1)]];
-  // The points of a race come in with the flag: over the last third of the way to it.
-  const late = done >= n ? 0 : Math.max(0, (part - 0.66) / 0.34);
+  const late = done >= n ? 0 : landed(part);
   const points = ([0, 1] as const).map((k) => { const p = from?.points[k] ?? 0; return p + (to.points[k] - p) * late; }) as [number, number];
   const t = ([0, 1] as const).map((k) => { const a = from?.t[k] ?? to.t[k] - 0.002; return a + (to.t[k] - a) * part; }) as [number, number];
   return { done, part, from, to, points, t };

@@ -1,5 +1,5 @@
 import type { FormationId, Layout } from "@/lib/core/layout";
-import { lengthOf, runAt, type Run } from "@/lib/core/run";
+import { lengthOf, runAt, shareAt, stepsBy, type Run } from "@/lib/core/run";
 import type { Scene } from "@/lib/core/story";
 import { FRONT, HOME, type Renderer } from "./gl";
 
@@ -7,7 +7,7 @@ type P3 = [number, number, number];
 
 /** Seconds before the first race of a duel, and after its last one. */
 const BEFORE = 1.7;
-const AFTER = 5;
+const AFTER = 6.5;
 /** How long a scene of the guided show stands. */
 export const secondsOf = (s: Scene) => (s.duel?.run ? BEFORE + lengthOf(s.duel.run) + AFTER : s.id === "start" ? 9 : 7.5);
 
@@ -18,25 +18,23 @@ export type Reel = {
   s: number;
   /** Steps of the run that have passed; null without a run. */
   u: number | null;
+  /** How far the camera of the arena has stepped back to show the whole run, 0 to 1. */
+  back: number;
   run: Run | null;
   hear: (f: () => void) => () => void;
   tell: () => void;
 };
 export function createReel(): Reel {
   const ears = new Set<() => void>();
-  const reel: Reel = { share: 0, s: 0, u: null, run: null, hear: (f) => { ears.add(f); return () => void ears.delete(f); }, tell: () => ears.forEach((f) => f()) };
+  const reel: Reel = { share: 0, s: 0, u: null, back: 1, run: null, hear: (f) => { ears.add(f); return () => void ears.delete(f); }, tell: () => ears.forEach((f) => f()) };
   return reel;
 }
-/** Steps of a run after so many seconds of its scene. The last round takes its time. */
-export function stepsAt(run: Run, s: number, before = BEFORE): number {
-  const n = run.steps.length;
-  const x = Math.min(1, Math.max(0, (s - before) / lengthOf(run)));
-  const slow = Math.min(0.5, 1.6 / n);
-  // Even until just before the end, then half as fast.
-  const k = 1 / (1 + slow);
-  const cut = (1 - slow) * k;
-  return n * (x < cut ? x / k : 1 - slow + (x - cut) / (2 * k));
-}
+/** Steps of a run after so many seconds of its scene, and the second at which so many steps have passed. */
+export const stepsAt = (run: Run, s: number, before = BEFORE) => stepsBy(run, (s - before) / lengthOf(run));
+export const secondAt = (run: Run, u: number, before = BEFORE) => before + shareAt(run, u) * lengthOf(run);
+
+/** A breath after the last race the camera steps back. */
+export const backAt = (run: Run, s: number, before = BEFORE) => Math.min(1, Math.max(0, (s - before - lengthOf(run) - 0.7) / 2.4));
 
 /** The way of one side through a shape, by the dates of its records. */
 type Track = { t: number[]; p: P3[] };
@@ -190,23 +188,6 @@ export function shoot(r: NonNullable<Renderer>, form: FormationId, at: number, s
   const near = about ? 0.5 * e : 0;
   r.camera.target = home.target.map((v, i) => v + ((about?.[i] ?? 0) - v) * near) as P3;
 }
-/** Follows the two lights of a run, close behind, and steps back once they are through. */
-export function chase(r: NonNullable<Renderer>, form: FormationId, heads: [P3 | null, P3 | null], share: number, end: number) {
-  const home = HOME[form];
-  const both = heads.filter((p): p is P3 => !!p);
-  if (!both.length) return;
-  const mid = [0, 1, 2].map((i) => both.reduce((a, p) => a + p[i], 0) / both.length) as P3;
-  const apart = both.length > 1 ? Math.hypot(...[0, 1, 2].map((i) => both[0][i] - both[1][i])) : 0;
-  const near = ease(Math.min(1, share * 6)) * (1 - ease(end));
-  const flat = FRONT.has(form);
-  r.camera.target = home.target.map((v, i) => v + (mid[i] - v) * (0.22 + 0.5 * near)) as P3;
-  r.camera.dist = home.dist * (0.96 - (flat ? 0.34 : 0.4) * near + Math.min(0.2, apart * 0.1) * near);
-  r.camera.pitch = home.pitch + (flat ? 0 : 0.1) * near;
-  const out = Math.hypot(mid[0], mid[2]);
-  if (flat) r.camera.yaw = face(home.yaw + 0.16 * near * Math.sin(share * 3), r.camera.yaw);
-  else if (out > 0.2) r.camera.yaw = face(Math.atan2(mid[0], mid[2]) - 0.42 + 0.3 * share, r.camera.yaw);
-}
-
 /** The middle of what a scene lights, in a shape: null when it is spread over all of it. */
 export function middleOf(l: Layout, form: FormationId, points: readonly number[]): P3 | null {
   if (!points.length || points.length > 400) return null;

@@ -24,7 +24,7 @@ import { signals, type Signal } from "@/lib/core/signals";
 import { besideOf, DETAILS, holdFocus, holdNames, mainThings, pointsOf, ROOM, stepAt, threadsOf, weightOf, type Detail } from "@/lib/core/near";
 import { captionOf, factsOf, recordLines, seasonAt, type Line } from "@/lib/core/captions";
 import { sense, type Sense } from "@/lib/core/sense";
-import { lengthOf, runAt } from "@/lib/core/run";
+import { lengthOf, runAt, runOf, type Run } from "@/lib/core/run";
 import { hasStory, matchScene, readMatch, story, storyOf, type Match, type Scene } from "@/lib/core/story";
 import { FAMILY_LABEL, KIND_LABEL, type Family } from "@/lib/core/types";
 import { arrange, closeAll, closeWindow, cycle, fill, front, lowerAll, openWindow, raiseAll, reopen, shown, WAYS, type Rect } from "@/lib/core/windows";
@@ -47,7 +47,9 @@ import { PickFile } from "./pick-view";
 import { brush } from "./plot";
 import { ScreenMenu } from "./screen-menu";
 import { listen, TAKEN } from "./seek";
-import { chase, counted, createReel, drawRun, headsAt, middleOf, secondsOf, shoot as aimAt, stepsAt, type RunNow } from "./reel";
+import { tonesOf } from "./arena";
+import { Arena, ArenaBar, sayRun, type Room } from "./arena-view";
+import { backAt, counted, createReel, drawRun, headsAt, middleOf, secondAt, secondsOf, shoot as aimAt, stepsAt, type RunNow } from "./reel";
 import { Show } from "./show";
 import { Terminal } from "./terminal";
 import { useShell, useWindows } from "./use-shell";
@@ -267,6 +269,28 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   const until = raceDay == null ? Infinity : (days.findLast((d) => d <= raceDay) ?? 0);
   const inFront = many && lamp && !views.length ? front(wm.state) : null;
   const shining = useMemo(() => (inFront ? screenOf(core, inFront.spec, until) : null), [core, inFront, until]);
+  /** Two that were asked for in one line, through the races the answer counted. */
+  const asked = useMemo(() => {
+    if (answer?.a.kind !== "versus") return null;
+    const [a, b] = answer.a.nodes;
+    const kind = core.nodes[a].k;
+    if (kind !== "driver" && kind !== "team") return null;
+    const counts = new Set(answer.a.refs.map((r) => r.join()));
+    return runOf(core, kind, [a, b], results(core).filter((r) => counts.has(r.ref.join())));
+  }, [core, answer]);
+  /** Whom a scene is about, with their colours. */
+  const whose = useMemo(() => {
+    if (!scene || scene.duel) return [];
+    const lit = new Set(scene.refs.map((r) => r.join()));
+    /** The constructor of a driver at that time, or the last one. */
+    const teamOf = (i: number) => (core.nodes[i].k === "team" ? i : (results(core).findLast((r) => r.driverId === i && lit.has(r.ref.join())) ?? results(core).findLast((r) => r.driverId === i))?.teamId ?? i);
+    return scene.nodes.filter((i) => core.nodes[i].k === "driver" || core.nodes[i].k === "team").slice(0, 2).map((i) => ({ name: core.nodes[i].n, color: (tone === "light" ? onLight : onDark)(core.nodes[teamOf(i)].c) }));
+  }, [core, scene, tone]);
+  /** The two that race each other now: those of the scene, of the window in front, or of the answer. */
+  const duel = scene ? (scene.duel?.run ?? null) : hint ? null : (shining?.run ?? asked);
+  const tones = useMemo(() => (duel ? tonesOf(core, duel) : null), [core, duel]);
+  const tonesNow = useRef(tones);
+  useEffect(() => { tonesNow.current = tones; }, [tones]);
 
   const stage = useRef<HTMLDivElement>(null);
   const forms = useRef<HTMLDivElement>(null);
@@ -286,6 +310,17 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   /** What the show, or a duel in front, has come to, moment by moment. */
   const [reel] = useState(createReel);
   const runNow = useRef<RunNow | null>(null);
+  /** The arena over the Core, the place on the stage that nothing else takes, and whether the two are watched in the Core itself instead. */
+  const arena = useRef<HTMLCanvasElement>(null);
+  const room = useRef<Room | null>(null);
+  const [inCore, setInCore] = useState(false);
+  /** A duel in front stands still, because it was stopped, is over, or a race of it was chosen. */
+  const [stopped, setStopped] = useState<Run | null>(null);
+  const held = !!duel && stopped === duel;
+  const inArena = !!duel && !inCore && !sharing && (!!scene || !buried);
+  /** Taking the Core by hand while two race over it brings the Core back. */
+  const grab = useRef<(() => void) | null>(null);
+  useEffect(() => { grab.current = inArena && !scene ? () => setInCore(true) : null; }, [inArena, scene]);
   /** Whether the show runs on, and whether the camera was taken by hand in this scene. */
   const film_ = useRef({ on: false, playing: true, hand: false });
   /** Draws names and lines without regard to the panels, for a saved picture. */
@@ -479,16 +514,18 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     renderer.current?.grow(7, 1, true);
   }, []);
   const fileName = `${core.career.name}-${form}`.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-");
+  /** The arena as a layer over the Core, for a picture or a video of both. */
+  const over = useCallback(() => (stage.current && "arena" in stage.current.dataset && arena.current ? { canvas: arena.current, paper: document.documentElement.dataset.look === "light" } : undefined), []);
   const shoot = useCallback(() => {
     const r = renderer.current;
     if (!r) return say("Without WebGL there is no picture to save.");
     const ink = inkOf(stage.current!);
-    picture(r, caption.current, ink, (ctx) => clean.current(ctx)).then((b) => {
+    picture(r, caption.current, ink, (ctx) => clean.current(ctx), over()).then((b) => {
       if (!b) return say("The browser could not write the picture.");
       save(b, `fusion-${fileName}.png`);
       say("Picture saved.");
     });
-  }, [say, fileName]);
+  }, [say, fileName, over]);
   const shootFilm = useCallback(() => {
     if (recording.current) return recording.current.stop();
     const r = renderer.current;
@@ -848,7 +885,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     /** The two lights of a duel, over everything else. */
     const race = (to: CanvasRenderingContext2D) => {
       const tone = ink.light ? "light" : "dark";
-      if (runNow.current && r) drawRun(to, r, layout, formRef.current, runNow.current, ink, [FAMILY_COLOR[tone].track, SECOND_COLOR[tone]], { mono: `${font}, monospace`, sans }, performance.now());
+      if (runNow.current && r) drawRun(to, r, layout, formRef.current, runNow.current, ink, tonesNow.current?.[tone] ?? [FAMILY_COLOR[tone].track, SECOND_COLOR[tone]], { mono: `${font}, monospace`, sans }, performance.now());
     };
     const guideNow = () => (formRef.current === "space" ? spaceRef.current : null) ?? shapes[formRef.current];
     let r: Renderer;
@@ -866,7 +903,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
           }
           if (drawMarks(ctx, r!, core, layout, guideNow(), marked.current, ink, words, font, performance.now(), memory)) r!.wake();
           race(ctx);
-          recording.current?.frame(c, m, caption.current);
+          recording.current?.frame(c, m, caption.current, over());
         },
       });
     } catch {
@@ -902,6 +939,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     };
     const zoom = (f: number, p: { x: number; y: number }) => {
       zoomed.current = film_.current.hand = true;
+      grab.current?.();
       anchor = f < 1 || anchor ? p : null;
       r!.zoom(f, p.x, p.y);
     };
@@ -957,7 +995,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
         cam.target[1] += dy * k * 0.75;
       } else r!.turn(dx * 0.0055, dy * 0.0055);
       // Turned or moved by hand: what stands in the middle now is looked at.
-      if (moved > 24) anchor = null;
+      if (moved > 24) { anchor = null; grab.current?.(); }
       r!.wake();
     };
     const up = (e: PointerEvent) => {
@@ -1019,7 +1057,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       r!.destroy();
       renderer.current = null;
     };
-  }, [core, layout, shapes, words, life]);
+  }, [core, layout, shapes, words, life, over]);
 
   /** What can be done with a point: a thing, a record, or empty space. */
   const menuOf = (i: number): Omit<MenuAt, "x" | "y"> => {
@@ -1129,18 +1167,18 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   useEffect(() => {
     const p = paint(core, layout, by, tone === "light");
     const sides = shining?.second ? ([new Set(shining.nodes), new Set(shining.second)] as const) : null;
-    const pair = scene ? scene.duel?.run : shining?.run;
-    const two = pair && pair.kind !== "season" ? pair.sides : undefined;
-    const q = two ? rivals(core, layout, p, two, tone === "light") : sides ? tint(core, layout, p, [...sides], tone === "light") : p;
+    const two = duel && duel.kind !== "season" ? duel.sides : undefined;
+    const q = two ? rivals(core, layout, p, two, tone === "light", tones![tone]) : sides ? tint(core, layout, p, [...sides], tone === "light") : p;
     renderer.current?.paint(q.color, p.size, q.thread);
     renderer.current?.theme(tone === "light" ? { light: true, bg: [0.953, 0.945, 0.933] } : { light: false, bg: [0.022, 0.016, 0.03] });
-  }, [core, layout, by, tone, life, shining, scene]);
+  }, [core, layout, by, tone, life, shining, duel, tones]);
   useEffect(() => renderer.current?.motion(pace === "live"), [pace, layout, life]);
   useEffect(() => { detailRef.current = detail; seasonNow.current = inSeason; renderer.current?.wake(); }, [detail, inSeason, life]);
   // Behind windows that cover it the picture rests.
   useEffect(() => renderer.current?.calm(!turning || (buried && !sharing)), [turning, buried, life, sharing]);
   // A picture is looked at smaller than the window it was made in, so its light is stronger.
-  useEffect(() => renderer.current?.tune(sharing ? { ...tune, glow: tune.glow * 1.3, lines: tune.lines * 1.6, size: tune.size * 1.15 } : tune), [tune, life, sharing]);
+  const cinema = !!sharing || (!!scene && !scene.duel);
+  useEffect(() => renderer.current?.tune(cinema ? { ...tune, glow: tune.glow * 1.3, lines: tune.lines * 1.6, size: tune.size * (sharing ? 1.15 : 1) } : tune), [tune, life, cinema]);
   useEffect(() => renderer.current?.until(span ? Math.min(now, span[1]) : now, span?.[0]), [now, span, life]);
   /** The area of the windows is gone with the last of them, and with it the word on what it covers. */
   const some = wm.state.list.length > 0;
@@ -1161,7 +1199,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       // Between the panels there is less room than in the window: the shape shrinks to it, down to about three quarters.
       // The wall is read from edge to edge, so it is fitted to the free width, with a margin for the names on its left.
       const free = told ? (b.width >= 900 ? b.width * 0.6 : b.width - 24) : across - (taken.length ? 40 : 24);
-      const room = form === "wall"
+      const fill = form === "wall"
         ? Math.min(1.25, free / (drawnWidth("wall", layout.wall.width + 1.15) * b.height * Math.min(1, b.width / b.height / 0.95)))
         : wide && taken.length ? Math.min(1, Math.max(many ? 0.42 : 0.76, across / (b.height * 0.95))) : 1;
       // On a phone the shape stands in the middle between the words above it and whatever comes up from below.
@@ -1169,7 +1207,12 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       const above = Math.max(0, ...edge(".core-top", "bottom"));
       const below = Math.min(b.height, ...edge(".core-deck, .core-side, .core-float", "top"));
       const up = below - above > 40 ? 1 - (above + below) / b.height : 0.18;
-      renderer.current?.shift(told && b.width >= 900 ? 0.34 : wide ? (seenAt[0] - (b.width - seenAt[1])) / b.width : 0, told ? (b.width >= 900 ? 0.02 : 0.24) : wide || bare ? 76 / b.height : up, room);
+      renderer.current?.shift(told && b.width >= 900 ? 0.34 : wide ? (seenAt[0] - (b.width - seenAt[1])) / b.width : 0, told ? (b.width >= 900 ? 0.02 : 0.24) : wide || bare ? 76 / b.height : up, fill);
+      const foot = Math.min(b.height, ...edge(".core-deck", "top"));
+      room.current = told ? (b.width >= 760 ? [b.width * 0.02, b.height * 0.07, b.width * 0.96, b.height * 0.68] : [0, b.height * 0.08, b.width, b.height * 0.56]) : [seenAt[0] + 8, above + 4, across - 16, Math.max(120, (wide ? foot - 56 : below - 48) - above)];
+      stage.current.style.setProperty("--room", `${seenAt[0]}px`);
+      stage.current.style.setProperty("--room-w", `${across}px`);
+      stage.current.style.setProperty("--room-b", `${b.height - (wide ? foot : below)}px`);
       marked.current.covered = [...stage.current.querySelectorAll(".core-top > *, .core-side, .core-deck, .core-show > *, .core-float, .core-tune, .core-win, .core-tabs, .core-term")].flatMap((e) => {
         const r = e.getBoundingClientRect();
         return r.width && getComputedStyle(e).visibility !== "hidden" ? [[r.left - b.left, r.top - b.top, r.width, r.height] as [number, number, number, number]] : [];
@@ -1184,7 +1227,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       clearTimeout(later);
       window.removeEventListener("resize", fit);
     };
-  }, [bare, told, wideOpen, tuning, sheet, form, layout, inView, life, cover, some, many, leftOn, rightOn, shell.open, tall, sharing]);
+  }, [bare, told, wideOpen, tuning, sheet, form, layout, inView, life, cover, some, many, leftOn, rightOn, shell.open, tall, sharing, duel]);
 
   // On a phone the row of shapes is wider than the window: the chosen one is moved into it.
   useEffect(() => {
@@ -1235,6 +1278,11 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       const drivers = new Set(own.filter((n) => core.nodes[n].k === "driver"));
       const teams = new Set(own.filter((n) => core.nodes[n].k === "team"));
       for (let i = 0; i < layout.threads.count; i++) if (drivers.has(layout.threads.driver[i]) || (teams.has(layout.threads.team[i]) && (layout.threads.driver[i] >= 0 || FIELD_LINES.has(form)))) thread[i] = drivers.size + teams.size > 6 ? 0.8 : scene?.duel ? 3 : 2.4;
+      // A scene about a few races lights their part of the line, not the whole life of the driver.
+      if (scene && !scene.duel && lights.length > 0 && drivers.size) {
+        const told = new Set(lights.map(([s, i]) => layout.first[s] + i));
+        for (let i = 0; i < layout.threads.count; i++) if (drivers.has(layout.threads.driver[i])) thread[i] = told.has(layout.threads.to[i]) ? 3.4 : 0.7;
+      }
       // A season, or two of them: the lines of everyone who raced in it.
       const weekends = shining?.second && !hint && !scene ? new Set([...(shining.nodes ?? []), ...shining.second]) : !hint && !scene && !noted && selected >= 0 && core.nodes[selected].k === "season" ? new Set(core.below[selected]) : null;
       if (weekends) for (let i = 0; i < layout.threads.count; i++) if (layout.threads.driver[i] >= 0 && weekends.has(raceAt(core, layout, layout.threads.to[i]))) thread[i] = 0.7;
@@ -1257,7 +1305,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     const subjects = quiet && !focused ? [...Map.groupBy(ofKind(core, "table"), (i) => core.nodes[i].d ?? "").values()].map((l) => l.reduce((a, b) => (core.touching[b].length > core.touching[a].length ? b : a))) : [];
     const from = hint?.from ?? null;
     // Two that race each other carry their names with them.
-    const racing = scene ? !!scene.duel?.run : !hint && !!shining?.run;
+    const racing = !!duel;
     // Of two seasons only the seasons are named: the names of their races would hide them.
     const named = shining?.second && own === shining.nodes ? [...new Set([shining.nodes[0], shining.second[0]].flatMap((r) => core.nodes[r]?.up?.filter((u) => core.nodes[u].k === "season") ?? []))] : own;
     marked.current = { ...marked.current, hovered: -1, beam: from && hint!.best >= 0 && pace === "live" ? { ...from, to: hint!.best, since: marked.current.beam?.to === hint!.best ? marked.current.beam.since : performance.now() } : null, selected: scene || hint ? -1 : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected, lit: racing ? [] : named.slice(0, 12), labels: focused ? near.filter((n) => core.nodes[n].k !== "table").slice(0, 9) : quiet ? subjects : form === "wall" || form === "dial" || form === "ridge" || form === "collider" || form === "tracks" ? [] : form === "globe" ? heavy("circuit", 24) : [...heavy("team", 11), ...(form === "reactor" ? [] : heavy("driver", 6))], brief: !focused && !quiet, tones: scene?.duel ? new Map(scene.duel.sides.map((x, k) => [x.node, k ? SECOND_COLOR[tone] : FAMILY_COLOR[tone].track])) : undefined, old: !off.has("before") && !scene && part == null, links: record ? own : near.slice(0, 60) };
@@ -1290,82 +1338,93 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     }
     clicked.current = false;
     r.wake();
-  }, [core, layout, form, off, selected, answer, record, signal, picked, noted, board, pinNodes, refs, scene, alone, part, life, shining, hint, inFront, inView, pace, tone, sharing]);
+  }, [core, layout, form, off, selected, answer, record, signal, picked, noted, board, pinNodes, refs, scene, alone, part, life, shining, hint, inFront, inView, pace, tone, sharing, duel]);
 
   // The show, and every duel in front: two lights run through the same races, the camera goes with them.
-  useEffect(() => { Object.assign(film_.current, { on: !!told, playing: told?.playing ?? true }); }, [told]);
-  const duel = scene ? (scene.duel?.run ?? null) : hint ? null : (shining?.run ?? null);
+  useEffect(() => { Object.assign(film_.current, { on: !!told, playing: told ? told.playing : !held }); }, [told, held]);
   const sceneAt = told?.at ?? -1;
+  /** Seconds before the first race: a scene says first what it is about. */
+  const lead = scene ? undefined : 0.8;
+  const seek = useCallback((u: number) => {
+    if (!duel) return;
+    const over = u >= duel.steps.length;
+    Object.assign(reel, { s: secondAt(duel, u, lead) + (over ? 4 : 0), u, back: over ? 1 : 0 });
+    if (told) setTold((t) => t && { ...t, playing: false });
+    else setStopped(duel);
+    reel.tell();
+  }, [duel, reel, lead, told]);
+  const again = () => {
+    if (held && reel.back >= 1) reel.s = 0;
+    setStopped(held ? null : duel);
+  };
   useEffect(() => {
     const r = renderer.current;
     if (scene || reel.run !== duel) reel.s = 0;
-    Object.assign(reel, { run: duel, share: 0, u: duel ? duel.steps.length : null });
+    Object.assign(reel, { run: duel, share: 0, u: duel ? duel.steps.length : null, back: 1 });
     film_.current.hand = false;
     if (!scene && !duel) return reel.tell();
     const live = pace === "live" && (scene ? true : turning && !buried);
-    if (!r || !live) {
+    if (!live || (!r && !inArena)) {
       // Nothing may move: the end of it, as a picture.
-      runNow.current = duel && { run: duel, u: duel.steps.length, rings: [], a: 1 };
+      runNow.current = duel && !inArena ? { run: duel, u: duel.steps.length, rings: [], a: 1 } : null;
       reel.tell();
       r?.wake();
       return () => { runNow.current = null; r?.wake(); };
     }
     const n = duel?.steps.length ?? 0;
-    const lead = scene ? undefined : 0.8;
     const whole = scene ? secondsOf(scene) : 0;
     const tail = duel ? Math.min(0.05, Math.max(0.004, (duel.steps[n - 1].t[0] - duel.steps[0].t[0]) * 0.12)) : 0;
     const about = scene && !duel ? middleOf(layout, form, [...scene.nodes, ...scene.refs.map(([s, i]) => layout.first[s] + i)]) : null;
     const rings: RunNow["rings"] = [];
     let done = duel ? Math.floor(stepsAt(duel, reel.s, lead)) : 0;
     let [raf, last] = [0, 0];
-    if (scene?.id === "start") r.grow(6.5, 1, true);
+    if (scene?.id === "start") r?.grow(6.5, 1, true);
     const step = (at: number) => {
       raf = requestAnimationFrame(step);
       const dt = last ? Math.min(0.1, (at - last) / 1000) : 0;
       last = at;
-      const goes = film_.current.playing || !scene;
+      const goes = film_.current.playing;
       if (goes) reel.s += dt;
       if (scene) reel.share = Math.min(1, reel.s / whole);
-      else if (duel && reel.s > lengthOf(duel) + 6) [reel.s, done] = [0, 0];
+      else if (duel && !inArena && reel.s > lengthOf(duel) + 6) [reel.s, done] = [0, 0];
       if (duel) {
         const u = stepsAt(duel, reel.s, lead);
         const x = runAt(duel, u);
-        const heads = headsAt(layout, form, duel, u);
-        for (; done < x.done; done++) {
-          const { won, at: ref } = duel.steps[done];
-          const [p, record] = won === -1 ? [null, null] : [heads[won], ref[won]];
-          if (won !== -1 && p) rings.push({ side: won, at: p, since: performance.now(), big: false });
-          if (scene && record) r.wave(layout.first[record[0]] + record[1], 0.45);
-          if (done === duel.decided && heads[0]) {
-            rings.push({ side: 0, at: heads[0], since: performance.now(), big: true });
-            if (scene) r.flare(0.7);
+        Object.assign(reel, { u, back: backAt(duel, reel.s, lead) });
+        // Beside the strands of light the Core is only the room they are in; without them its own lines carry the two.
+        if (!inArena && r) {
+          const heads = headsAt(layout, form, duel, u);
+          for (; done < x.done; done++) {
+            const { won } = duel.steps[done];
+            const p = won === -1 ? null : heads[won];
+            if (won !== -1 && p) rings.push({ side: won, at: p, since: performance.now(), big: false });
+            if (done === duel.decided && heads[0]) rings.push({ side: 0, at: heads[0], since: performance.now(), big: true });
           }
-        }
-        while (rings.length && performance.now() - rings[0].since > 1800) rings.shift();
-        reel.u = u;
-        const out = scene ? 0 : Math.max(0, (reel.s - lengthOf(duel) - 5.2) / 0.8);
-        runNow.current = { run: duel, u, rings, a: Math.min(1, Math.max(0, (reel.s - (scene ? 1 : 0.2)) / 0.6)) * (1 - Math.min(1, out)) };
-        // Two seasons run on days of their own, so no light can run through both at once.
-        r.comet(duel.kind === "season" ? -1 : x.t[0], tail);
+          while (rings.length && performance.now() - rings[0].since > 1800) rings.shift();
+          const gone = Math.max(0, (reel.s - lengthOf(duel) - 5.2) / 0.8);
+          runNow.current = { run: duel, u, rings, a: Math.min(1, Math.max(0, (reel.s - 0.2) / 0.6)) * (1 - Math.min(1, gone)) };
+          // Two seasons run on days of their own, so no light can run through both at once.
+          r.comet(duel.kind === "season" ? -1 : x.t[0], tail);
+        } else if (!scene && goes && reel.back >= 1) setStopped(duel);
         if (scene) {
-          // The career up to that day stands around them; what comes later is still dark.
-          r.until(Math.min(1, x.t[0] + 1e-4), 0);
-          if (!film_.current.hand) chase(r, form, heads, u / n, (reel.s - 1.7 - lengthOf(duel)) / 2.4);
+          // The career up to that day stands behind them; what comes later is still dark.
+          r?.until(Math.min(1, x.t[0] + 1e-4), 0);
+          if (r && goes) aimAt(r, form, sceneAt, reel.share, dt, null);
           caption.current = { ...caption.current, figure: x.done ? `${counted(x.points[0], x.to.points[0])} : ${counted(x.points[1], x.to.points[1])}` : undefined };
         }
-      } else if (scene && !film_.current.hand && goes) aimAt(r, form, scene.id === "start" ? -1 : sceneAt, reel.share, dt, about);
+      } else if (scene && r && !film_.current.hand && goes) aimAt(r, form, scene.id === "start" ? -1 : sceneAt, reel.share, dt, about);
       reel.tell();
-      r.wake();
+      r?.wake();
     };
     raf = requestAnimationFrame(step);
     return () => {
       cancelAnimationFrame(raf);
       runNow.current = null;
-      r.comet(null);
-      if (scene) r.until(2);
-      r.wake();
+      r?.comet(null);
+      if (scene) r?.until(2);
+      r?.wake();
     };
-  }, [scene, sceneAt, duel, reel, layout, form, pace, turning, buried, life]);
+  }, [scene, sceneAt, duel, lead, inArena, reel, layout, form, pace, turning, buried, life]);
 
   // The words of a saved picture or film.
   useEffect(() => {
@@ -1530,10 +1589,11 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     else toggle(id as Family);
   };
   return (
-    <div ref={stage} className={clsx("core-stage", wideOpen && "is-bare", told && "is-show", many && "has-windows", framing && "is-framing", leftOn && "has-left", rightOn && "has-right")} data-sheet={sheet ?? undefined} style={shell.open ? ({ "--term": `${tall}dvh` } as CSSProperties) : undefined}>
+    <div ref={stage} className={clsx("core-stage", wideOpen && "is-bare", told && "is-show", many && "has-windows", framing && "is-framing", leftOn && "has-left", rightOn && "has-right")} data-sheet={sheet ?? undefined} data-arena={inArena || undefined} style={{ ...(shell.open && { "--term": `${tall}dvh` }), ...(tones && { "--side-a": tones[tone][0], "--side-b": tones[tone][1] }) } as CSSProperties}>
       <h1 className="sr-only">The Core: {core.career.name}</h1>
       <canvas ref={canvas} className="core-canvas" aria-hidden />
       <canvas ref={marks} className="core-canvas pointer-events-none" aria-hidden />
+      {duel && inArena && <Arena core={core} run={duel} reel={reel} rounds={scene?.duel?.rounds ?? duel.steps.length} room={room} canvas={arena} />}
       <div ref={boxed} hidden className="core-frame" aria-hidden />
       {!drawn && <p className="core-nogl">This browser has no WebGL 2, so the picture is missing. The index, the files and the console work all the same.</p>}
 
@@ -1625,8 +1685,14 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
         </div>
       </section>
 
+      {duel && !scene && !buried && !sharing && (
+        <>
+          <p className="sr-only">{sayRun(duel)}</p>
+          <ArenaBar core={inCore} setCore={setInCore} run={duel} reel={reel} rounds={duel.steps.length} seek={seek} playing={!held} play={again} still={pace !== "live" || !turning} />
+        </>
+      )}
       {live && !told && <div className="core-float"><Live core={core} at={today} light={tone === "light"} brief /></div>}
-      {told && <Show reel={reel} scenes={scenes} at={told.at} playing={told.playing} still={pace !== "live"} name={(i) => core.nodes[i].n} go={(at) => { setForm(scenes[at].form); setTold({ ...told, at }); }} setPlaying={(playing) => setTold({ ...told, playing })} close={endShow} />}
+      {told && <Show reel={reel} scenes={scenes} at={told.at} playing={told.playing} still={pace !== "live"} name={(i) => core.nodes[i].n} who={whose} go={(at) => { setForm(scenes[at].form); setTold({ ...told, at }); }} setPlaying={(playing) => setTold({ ...told, playing })} close={endShow} seek={seek} />}
       {tuning && (
         <section className="core-tune" aria-label="Tune the picture">
           <span role="group" aria-label="Styles" className="core-styles">{STYLES.map((x) => <button key={x.id} type="button" aria-pressed={TUNES.every(([k]) => tune[k] === x.tune[k])} onClick={() => setTune(x.tune)}>{x.label}</button>)}</span>

@@ -53,11 +53,11 @@ export function halo({ c, ink }: Pen, x: number, y: number, r: number, color: st
   c.fillRect(x - r, y - r, r * 2, r * 2);
 }
 
-/** A tube of light along a path: a wide dim skirt, a body in its colour, a white-hot core. `heat` 0 to 1. */
-export function tube({ c, ink }: Pen, path: () => void, color: string | CanvasGradient, width: number, heat = 1, core: string | CanvasGradient = "#ffffff") {
+/** A tube of light along a path: a wide dim skirt, a body in its colour, a white-hot core. `heat` 0 to 1; `all` weakens the whole of it. */
+export function tube({ c, ink }: Pen, path: () => void, color: string | CanvasGradient, width: number, heat = 1, core: string | CanvasGradient = "#ffffff", all = 1) {
   c.lineCap = "round";
   c.lineJoin = "round";
-  const pass = (w: number, a: number, s: string | CanvasGradient) => { if (a <= 0.003) return; c.globalAlpha = a; c.lineWidth = w; c.strokeStyle = s; c.beginPath(); path(); c.stroke(); };
+  const pass = (w: number, a: number, s: string | CanvasGradient) => { if (a * all <= 0.003) return; c.globalAlpha = a * all; c.lineWidth = w; c.strokeStyle = s; c.beginPath(); path(); c.stroke(); };
   if (ink.paper) { pass(width * 1.5, 0.3 + 0.6 * heat, color); c.globalAlpha = 1; return; }
   pass(width * 7, 0.045 * heat, color);
   pass(width * 3.2, 0.11 * heat, color);

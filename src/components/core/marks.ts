@@ -116,12 +116,11 @@ export function tint(core: Core, l: Layout, p: { color: Float32Array; thread: Fl
 }
 
 /** Two rivals in two colours, drivers or constructors: their points, their results and their lines through the races. */
-export function rivals(core: Core, l: Layout, p: { color: Float32Array; thread: Float32Array }, sides: [number, number], light: boolean): { color: Float32Array; thread: Float32Array } {
+export function rivals(core: Core, l: Layout, p: { color: Float32Array; thread: Float32Array }, sides: [number, number], light: boolean, tones: readonly [string, string] = [FAMILY_COLOR[light ? "light" : "dark"].track, SECOND_COLOR[light ? "light" : "dark"]]): { color: Float32Array; thread: Float32Array } {
   const out = p.color.slice();
   const thread = p.thread.slice();
-  const tone = light ? "light" : "dark";
   const kind = core.nodes[sides[0]].k === "team" ? "team" : "driver";
-  const hues = [FAMILY_COLOR[tone].track, SECOND_COLOR[tone]].map(rgb);
+  const hues = tones.map(rgb);
   const put = (i: number, side: number) => { for (let k = 0; k < 3; k++) out[i * 3 + k] = hues[side][k]; };
   core.sets.forEach((s, si) => {
     const at = s.links.indexOf(kind);

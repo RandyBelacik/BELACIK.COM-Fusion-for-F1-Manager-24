@@ -48,6 +48,7 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const marks = useRef<HTMLCanvasElement>(null);
+  const arena = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<Renderer>(null);
   const chosen = useRef<FormationId>("vortex");
   const pick = useRef<(f: FormationId) => void>(() => {});
@@ -57,9 +58,9 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
     let off = () => {};
     let gone = false;
     (async () => {
-      const [{ createCore, isoDay, ofKind }, { layoutCore }, { createRenderer, HOME }, { drawMarks, FAMILY_COLOR, guides, paint, rivals, SECOND_COLOR, UNMARKED }, { chase, drawRun, headsAt }, { matchScene }, { finished, standings }, { ask }, graph] = await Promise.all([
-        import("@/lib/core/model"), import("@/lib/core/layout"), import("@/components/core/gl"), import("@/components/core/marks"), import("@/components/core/reel"),
-        import("@/lib/core/story"), import("@/lib/core/facts"), import("@/lib/core/ask"),
+      const [{ createCore, isoDay, ofKind }, { layoutCore }, { createRenderer, HOME }, { drawMarks, guides, paint, rivals, UNMARKED }, { drawArena, tonesOf }, { matchScene }, { finished, standings }, { ask }, { inkNow }, { stepsBy }, graph] = await Promise.all([
+        import("@/lib/core/model"), import("@/lib/core/layout"), import("@/components/core/gl"), import("@/components/core/marks"), import("@/components/core/arena"),
+        import("@/lib/core/story"), import("@/lib/core/facts"), import("@/lib/core/ask"), import("../stage/canvas"), import("@/lib/core/run"),
         fetch("/demo/core.json").then((r) => r.json() as Promise<CoreGraph>),
       ]);
       if (gone) return;
@@ -76,8 +77,9 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
       const v = (k: string) => css.getPropertyValue(k).trim();
       const ink = { fg: v("--color-fg"), mute: v("--color-fg-3"), line: v("--color-line-strong"), plate: v("--color-accent"), plateInk: v("--color-plate-ink"), box: v("--color-bg") };
       const mono = `${v("--font-code") || "monospace"}, monospace`;
-      const fonts = { mono, sans: `${v("--font-ui") || "Archivo"}, sans-serif` };
-      const tones = [FAMILY_COLOR.dark.track, SECOND_COLOR.dark] as const;
+      const tones = tonesOf(core, run).dark;
+      const light = inkNow(c);
+      let far = 0;
       const teams = ofKind(core, "team");
       const circuits = ofKind(core, "circuit");
       const marked = { ...UNMARKED, labels: teams };
@@ -92,13 +94,19 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
           const dpr = Math.min(2, window.devicePixelRatio || 1);
           if (m.width !== Math.round(width * dpr) || m.height !== Math.round(height * dpr)) Object.assign(m, { width: Math.round(width * dpr), height: Math.round(height * dpr) });
           drawMarks(ctx, r!, core, layout, shapes[form], marked, ink, words, mono);
-          if (steps != null) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawRun(ctx, r!, layout, form, { run, u: steps, rings: [], a: 1 }, ink, tones, fonts, performance.now()); }
+          const over = arena.current!;
+          over.toggleAttribute("data-on", steps != null);
+          if (steps == null) return;
+          const k = Math.min(dpr, Math.sqrt(2_600_000 / (width * height)));
+          if (over.width !== Math.round(width * k) || over.height !== Math.round(height * k)) Object.assign(over, { width: Math.round(width * k), height: Math.round(height * k) });
+          const wide = width >= 1024;
+          drawArena(over, [width, height], light, [0, 0], calm() ? 0 : performance.now() / 1000, { core, run, tones, u: steps, back: far, rounds: run.steps.length, box: wide ? [width * 0.3, height * 0.08, width * 0.68, height * 0.84] : [0, height * 0.08, width, height * 0.46] });
         },
       });
       if (!r) return setDead(true);
       renderer.current = r;
       const plain = paint(core, layout, "team", false);
-      const pair = rivals(core, layout, plain, run.sides, false);
+      const pair = rivals(core, layout, plain, run.sides, false, tones);
       /** The field lines are the skin of the reactor; in the other shapes the lines of the drivers take over. */
       const field = (f: FormationId) => Float32Array.from(layout.threads.driver, (d) => (d < 0 ? (FIELD_LINES.has(f) ? (LINE_LIGHT[f]?.[0] ?? 1) : 0) : (LINE_LIGHT[f]?.[1] ?? 1)));
       const all = new Float32Array(layout.count).fill(1);
@@ -150,15 +158,10 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
           cam.pitch = home.pitch + mix(0.3, 0.06, ease(k));
           cam.yaw += dt * 0.1;
         } else if (id === "duel") {
-          const n = run.steps.length;
-          steps = n * clamp((k - 0.06) / 0.76);
-          const x = Math.max(0, (k - 0.84) / 0.16);
+          steps = stepsBy(run, (k - 0.06) / 0.76);
+          far = Math.max(0, (k - 0.84) / 0.13);
           Object.assign(reel, { run, u: steps, share: k });
           reel.tell();
-          const day = steps >= n ? run.steps[n - 1].t[0] : (steps < 1 ? run.steps[0].t[0] * steps : mix(run.steps[Math.floor(steps) - 1].t[0], run.steps[Math.floor(steps)].t[0], steps % 1));
-          r.until(Math.min(1, day + 1e-4), 0);
-          r.comet(day, 0.03);
-          chase(r, form, headsAt(layout, form, run, steps), steps / n, x);
         } else if (id === "world") { cam.yaw = home.yaw - 0.7 + k * 2.1; cam.dist = home.dist * mix(0.74, 0.9, ease(k)); cam.pitch = home.pitch + mix(0.28, 0.02, ease(k)); }
         else if (id === "ask") {
           const part = Math.min(LINES.length - 1e-6, k * LINES.length);
@@ -245,6 +248,7 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
       <div className="reel-stage">
         <canvas ref={canvas} className="reel-canvas" aria-hidden />
         <canvas ref={marks} className="reel-canvas is-marks" aria-hidden />
+        <canvas ref={arena} className="core-arena" aria-hidden />
         <span className="reel-year" aria-hidden data-put="year" />
         {film && (
           <>
