@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { DevelopmentChart } from "@/components/car/development-chart";
 import { FieldStrip } from "@/components/car/field-strip";
 import { GAME_PARTS, OTHER_AREAS, type CarArea, type CarView, type GamePart } from "@/components/car/car-drawing";
@@ -12,7 +12,7 @@ import { PartIcon } from "@/components/car/part-icon";
 import { conditionColor, plainColor, rampColor } from "@/components/car/scale";
 import { Layer, OriginTag } from "@/components/car/tags";
 import { SERIES_COLORS } from "@/components/charts/palette";
-import { CarLight, type CarLightData } from "@/components/stage/car-light";
+import { CarLight, type CarBand, type CarLightData } from "@/components/stage/car-light";
 import { Stage } from "@/components/stage/stage";
 import { EmptyState, TeamSwatch } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
@@ -57,6 +57,12 @@ function fmtStat(info: StatInfo, d: CarDesign, stat: string): { text: string; ra
 const lower = (s: string) => (/^[A-Z]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1));
 const rankText = (s: FieldStanding) => `${s.tied ? "joint " : ""}P${s.rank}`;
 
+type Cell = { part: GamePart; stat: string; info: StatInfo; design: CarDesign; standing: FieldStanding | null };
+type Ranked = Cell & { standing: FieldStanding };
+type Near = { area?: CarArea; stat?: string } | null;
+/** Best placed first; of two equal ranks the one with fewer beside it. */
+const byRank = (a: Ranked, b: Ranked) => a.standing.rank - b.standing.rank || Number(a.standing.tied) - Number(b.standing.tied) || (b.standing.at ?? 0) - (a.standing.at ?? 0);
+
 export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits, head }: { data: CarData; use: PowerUnitUse[]; teams: Team[]; ownTeam: number | null; asOf: string | null; season: { id: number; year: number }; limits: Limits; /** What stands around the title. */ head: { title: string; kicker?: string; badge?: ReactNode } }) {
   const pathname = usePathname();
   const params = useSearchParams();
@@ -71,9 +77,8 @@ export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits, 
   const car = pick("car", [1, 2], Number, 1);
   const vs = pick<number | null>("vs", [...ids.filter((i) => i !== teamId), null], Number, null);
   const view = pick("view", VIEWS.map((v) => v.id), (r) => r as CarView, "bodywork");
-  /** Without `part`, or with `part=none`, it is the car as a whole: nothing is picked on it. */
-  const area = pick<CarArea | null>("part", [...AREAS, null], (r) => (r === "none" ? null : (r as CarArea)), null);
-  const lens = pick("lens", ["livery", "condition", ...STAT_ORDER], String, "livery");
+  /** The part that was picked. Without one the picture shows the whole car and the desk its best placed part. */
+  const picked = pick<CarArea | null>("part", [...AREAS, null], (r) => (r === "none" ? null : (r as CarArea)), null);
 
   // The view lives in the address, so it can be shared; all data is already here.
   const set = useCallback(
@@ -90,7 +95,7 @@ export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits, 
 
   const team = byId.get(teamId)!;
   const cells = useMemo(() => {
-    const out: { part: GamePart; stat: string; info: StatInfo; design: CarDesign; standing: FieldStanding | null }[] = [];
+    const out: Cell[] = [];
     for (const part of GAME_PARTS) {
       const design = designOn(data, teamId, car, part);
       if (!design) continue;
@@ -98,52 +103,70 @@ export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits, 
     }
     return out;
   }, [data, teamId, car]);
+  const ranked = useMemo(() => cells.filter((c): c is Ranked => !!c.standing && canRank(c.info)).sort(byRank), [cells]);
+  /** What the colours of the car stand for. Where nothing can be ranked it keeps its livery. */
+  const lens = pick("lens", ["ranks", "livery", "condition", ...STAT_ORDER], String, "ranks");
+  const best = ranked.length > 0 ? ranked[0] : cells[0];
+  const area: CarArea = picked ?? best?.part ?? "front_wing";
   const statsHere = [...new Set(cells.map((c) => c.stat))].sort(byStatOrder);
   const ownStats = cells.filter((c) => c.part === area).map((c) => c.stat);
   const statParam = params.get("stat");
-  const stat = statParam && ownStats.includes(statParam) ? statParam : ownStats.includes(lens) ? lens : (ownStats[0] ?? null);
+  const stat = [statParam, lens, ranked.find((c) => c.part === area)?.stat].find((x) => x != null && ownStats.includes(x)) ?? ownStats[0] ?? null;
+  /** What is pointed at on the page lights in the picture, and the other way round. */
+  const [near, setNear] = useState<Near>(null);
+  const [under, setUnder] = useState<CarArea | null>(null);
 
   const lensInfo = STAT_INFO[lens];
-  const { tint, values } = useMemo(() => {
+  const { tint, bands, values } = useMemo(() => {
     const values: Partial<Record<CarArea, string>> = {};
-    if (lens === "livery" || lens === "condition") {
-      const tint: Partial<Record<CarArea, string>> = {};
+    const tint: Partial<Record<CarArea, string>> = {};
+    const bands: Partial<Record<CarArea, CarBand[]>> = {};
+    if (lens === "ranks" && ranked.length) {
+      for (const part of GAME_PARTS) {
+        const own = ranked.filter((c) => c.part === part);
+        if (!own.length) continue;
+        const [top, low] = [own[0].standing, own[own.length - 1].standing];
+        values[part] = top.rank === low.rank ? `${own.length > 1 ? "all " : ""}P${top.rank}` : `P${top.rank} to P${low.rank}`;
+        bands[part] = [...own].sort((a, b) => byStatOrder(a.stat, b.stat)).map((c) => ({ stat: c.stat, color: rampColor(c.standing.at ?? 0.5), heat: c.standing.at ?? 0.5 }));
+      }
+      return { tint: null, bands, values };
+    }
+    if (lens === "livery" || lens === "condition" || lens === "ranks") {
       for (const part of GAME_PARTS) {
         const fit = fitOf(data, teamId, car, part);
         const design = designOn(data, teamId, car, part);
         if (fit?.condition != null) tint[part] = conditionColor(fit.condition);
         values[part] = lens === "condition" ? (fit?.condition == null ? "not stored" : `${fmtNumber(fit.condition * 100)} %`) : design ? `Design ${design.number}` : "not stored";
       }
-      return { tint: lens === "condition" ? tint : null, values };
+      return { tint: lens === "condition" ? tint : null, bands: null, values };
     }
-    const tint: Partial<Record<CarArea, string>> = {};
     for (const part of GAME_PARTS) values[part] = "no such value";
     for (const c of cells.filter((x) => x.stat === lens)) {
       const at = c.standing?.at ?? 0.5;
       tint[c.part] = canRank(c.info) ? rampColor(at) : plainColor(at);
       values[c.part] = `${fmtStat(c.info, c.design, c.stat).text}${canRank(c.info) && c.standing ? `, ${rankText(c.standing)}` : ""}`;
     }
-    return { tint, values };
-  }, [lens, cells, data, teamId, car]);
+    return { tint, bands: null, values };
+  }, [lens, cells, ranked, data, teamId, car]);
 
   // The panel follows the colour: a part that has the value, the best placed one unless the open part has it.
   const colourBy = (next: string) => {
     const having = cells.filter((c) => c.stat === next).sort((a, b) => (a.standing?.rank ?? 99) - (b.standing?.rank ?? 99));
     const part = having.find((c) => c.part === area)?.part ?? having[0]?.part;
-    set({ lens: next === "livery" ? null : next, ...(part ? { part, stat: next } : {}) });
+    set({ lens: next === "ranks" ? null : next, ...(part ? { part, stat: next } : {}) });
   };
   // A second press lets the part go.
-  const select = useCallback((id: CarArea) => set({ part: id === area ? null : id, stat: null }), [set, area]);
-
-  // On a narrow screen the row of parts is longer than the screen: the chosen one is brought into it.
-  const row = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const [box, on] = [row.current, row.current?.querySelector<HTMLElement>("[aria-pressed=true]")];
-    if (box && on && box.scrollWidth > box.clientWidth) box.scrollTo({ left: on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2 });
-  }, [area]);
+  const select = useCallback((id: CarArea) => set({ part: id === picked ? null : id, stat: null }), [set, picked]);
+  // What is opened from the ranks stands below them: it is brought into the picture when it is not there.
+  const desk = useRef<HTMLDivElement>(null);
+  const open = (part: CarArea, s: string | null) => {
+    set({ part, stat: s });
+    const top = desk.current!.getBoundingClientRect().top;
+    if (top > window.innerHeight * 0.72) window.scrollBy({ top: top - window.innerHeight * 0.4, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off" ? "auto" : "smooth" });
+  };
   const picture = useMemo<CarLightData>(
-    () => ({ color: team.color, view, on: area, tinted: tint != null, tags: AREAS.map((id) => ({ area: id, name: areaInfo(id).short, value: values[id] ?? "nothing stored", color: tint?.[id] })) }),
-    [team.color, view, area, tint, values],
+    () => ({ color: team.color, view, on: picked, near, middle: true, tinted: bands ? "ranks" : tint ? "value" : false, tags: AREAS.map((id) => ({ area: id, name: areaInfo(id).short, value: values[id] ?? "nothing stored", color: tint?.[id], bands: bands?.[id] })) }),
+    [team.color, view, picked, near, tint, bands, values],
   );
 
   return (
@@ -152,8 +175,8 @@ export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits, 
         {...head}
         color={team.color}
         tall
-        art={<CarLight data={picture} onPick={select} label={`Car ${car} of ${team.name}${area ? `, ${areaInfo(area).label.toLowerCase()} picked` : ""}. The buttons under the picture hold its parts and their values.`} />}
-        reads={<LensLegend lens={lens} info={lensInfo} />}
+        art={<CarLight data={picture} onPick={select} onPoint={setUnder} label={`Car ${car} of ${team.name}${picked ? `, ${areaInfo(picked).label.toLowerCase()} picked` : ""}. The buttons under the picture hold its parts and their values.`} />}
+        reads={<LensLegend lens={bands || lens !== "ranks" ? lens : "livery"} info={lensInfo} />}
       >
         <div className="car-choice no-print">
           <select aria-label="Constructor" className="field display" value={teamId} onChange={(e) => set({ team: e.target.value, vs: Number(e.target.value) === vs ? null : vs })}>
@@ -169,9 +192,10 @@ export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits, 
           <label className="flex items-center gap-2 text-xs text-fg-2">
             Colour
             <select className="field field-sm w-44" value={lens} onChange={(e) => colourBy(e.target.value)}>
+              <option value="ranks">rank of every value</option>
               <option value="livery">the livery</option>
               <option value="condition">condition of the parts</option>
-              <optgroup label="Rank in the field">
+              <optgroup label="Rank of one value">
                 {statsHere.map((s) => (
                   <option key={s} value={s}>
                     {STAT_INFO[s]?.label ?? s}
@@ -182,48 +206,32 @@ export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits, 
           </label>
         </div>
       </Stage>
-      <div ref={row} className="car-picks" role="group" aria-label="Part of the car" data-scroll>
-        {AREAS.map((id) => (
-          <button key={id} type="button" aria-pressed={id === area} onClick={() => select(id)}>
-            <PartIcon id={id} size={20} />
-            <span className="car-pick-name">{areaInfo(id).short}</span>
-            <span className="num car-pick-value" style={tint?.[id] ? { boxShadow: `inset 0 -3px 0 ${tint[id]}` } : undefined}>{values[id] ?? "Not stored"}</span>
-          </button>
-        ))}
-      </div>
-      <div className="car-desk">
-        {area ? (
-          <Inspector
-            data={data} area={area} stat={stat} team={team} teams={byId} car={car} vs={vs} asOf={asOf} onStat={(s) => set({ stat: s })} onClose={() => set({ part: null, stat: null })}
-            against={
-              <label className="flex items-center gap-2 text-xs text-fg-3">
-                against
-                <select className="field field-sm w-40" value={vs ?? ""} onChange={(e) => set({ vs: e.target.value || null })}>
-                  <option value="">the field</option>
-                  {teams
-                    .filter((t) => t.id !== teamId)
-                    .map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-            }
-          />
-        ) : (
-          <WholeCar data={data} cells={cells} team={team} car={car} onSelect={select} />
-        )}
+      <Unrolled ranked={ranked} values={bands ? null : values} area={picked} stat={params.get("stat") ? stat : null} team={team} car={car} under={under} near={near} onPoint={setNear} onPick={open} onPart={(id) => (id === picked ? select(id) : open(id, null))} />
+      <div ref={desk} className="car-desk">
+        <Inspector
+          data={data} area={area} stat={stat} team={team} teams={byId} car={car} vs={vs} asOf={asOf} onStat={(s) => set({ part: area, stat: s })} onClose={picked ? () => set({ part: null, stat: null }) : undefined}
+          against={
+            <label className="flex items-center gap-2 text-xs text-fg-3">
+              against
+              <select className="field field-sm w-40" value={vs ?? ""} onChange={(e) => set({ vs: e.target.value || null })}>
+                <option value="">the field</option>
+                {teams
+                  .filter((t) => t.id !== teamId)
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          }
+        />
         {isPart(area) && stat && <Meaning info={statInfo(area, stat)} />}
       </div>
 
       <div className="space-y-10">
-        <Profile cells={cells} area={area} stat={stat} team={team} car={car} onPick={(part, s) => set({ part, stat: s })} />
-
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <Development data={data} area={area} stat={stat} team={team} other={vs == null ? null : byId.get(vs)!} asOf={asOf} year={season.year} />
-          <Condition data={data} use={use} limits={limits} team={team} car={car} onPick={(c, part) => set({ car: c, part, stat: null })} />
-        </div>
+        <Development data={data} area={area} stat={stat} team={team} other={vs == null ? null : byId.get(vs)!} asOf={asOf} year={season.year} />
+        <Condition data={data} use={use} limits={limits} team={team} under={under} onPoint={setNear} onPick={(c, part) => set({ car: c, part, stat: null })} />
 
         <Panel title="What a save cannot tell about a car" source="More on the values and their sources in the documentation.">
           <dl className="grid gap-x-8 gap-y-3 pt-1 sm:grid-cols-2 xl:grid-cols-5">
@@ -252,6 +260,7 @@ export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits, 
 function LensLegend({ lens, info }: { lens: string; info?: StatInfo }) {
   const same = "The same drawing for every constructor, to the 2022 to 2025 rules: the save holds no shapes.";
   if (lens === "livery") return <>Press a part to see its values. {same}</>;
+  if (lens === "ranks") return <>Every band of a part is one of its values, by its rank among the constructors: pink and bright is first, blue and dark is last. {same}</>;
   const ranked = lens === "condition" || (info && canRank(info));
   const steps = Array.from({ length: 9 }, (_, i) => (lens === "condition" ? conditionColor(i / 8) : ranked ? rampColor(i / 8) : plainColor(i / 8)));
   return (
@@ -271,7 +280,7 @@ function LensLegend({ lens, info }: { lens: string; info?: StatInfo }) {
   );
 }
 
-function Inspector({ data, area, stat, team, teams, car, vs, asOf, against, onStat, onClose }: { data: CarData; area: CarArea; stat: string | null; team: Team; teams: Map<number, Team>; car: number; vs: number | null; asOf: string | null; against: ReactNode; onStat: (s: string) => void; onClose: () => void }) {
+function Inspector({ data, area, stat, team, teams, car, vs, asOf, against, onStat, onClose }: { data: CarData; area: CarArea; stat: string | null; team: Team; teams: Map<number, Team>; car: number; vs: number | null; asOf: string | null; against: ReactNode; onStat: (s: string) => void; /** Only what was picked can be let go. */ onClose?: () => void }) {
   const about = areaInfo(area);
   const part = isPart(area) ? area : null;
   const fit = part && fitOf(data, team.id, car, part);
@@ -289,9 +298,11 @@ function Inspector({ data, area, stat, team, teams, car, vs, asOf, against, onSt
           <h2 className="display car-title">{about.label}</h2>
           <p className="mt-2 max-w-[44rem] text-[13px] leading-5 text-fg-2">{about.does}</p>
         </div>
-        <button type="button" className="icon-btn shrink-0" aria-label="Let go of the part" title="Let go of the part" onClick={onClose}>
-          <X className="size-4" />
-        </button>
+        {onClose && (
+          <button type="button" className="icon-btn shrink-0" aria-label="Let go of the part" title="Let go of the part" onClick={onClose}>
+            <X className="size-4" />
+          </button>
+        )}
       </div>
 
       {design ? (
@@ -353,36 +364,6 @@ function Inspector({ data, area, stat, team, teams, car, vs, asOf, against, onSt
   );
 }
 
-/** Nothing is picked: every part of the car in one list, with its condition and its best placed value. */
-function WholeCar({ data, cells, team, car, onSelect }: { data: CarData; cells: { part: GamePart; info: StatInfo; standing: FieldStanding | null }[]; team: Team; car: number; onSelect: (id: CarArea) => void }) {
-  return (
-    <aside className="inspector is-whole" aria-label="The whole car, details">
-      <h2 className="display car-title">Car {car} of {team.name}</h2>
-      <p className="mt-2 text-[13px] leading-5 text-fg-2">Every part with its best placed value in the field. Press one to open it; a second press lets it go.</p>
-      <ul className="whole-list">
-        {GAME_PARTS.map((p) => {
-          const fit = fitOf(data, team.id, car, p);
-          const design = designOn(data, team.id, car, p);
-          const best = cells.filter((c) => c.part === p && c.standing && canRank(c.info)).sort((a, b) => a.standing!.rank - b.standing!.rank)[0];
-          return (
-            <li key={p}>
-              <button type="button" className="whole-row" onClick={() => onSelect(p)}>
-                <PartIcon id={p} />
-                <span className="min-w-0 text-left">
-                  <span className="block font-semibold">{PART_INFO[p].short}</span>
-                  <span className="block truncate text-[11px] text-fg-3">{best ? `${rankText(best.standing!)} for ${lower(best.info.label)}` : design ? "No value to rank" : "No design stored"}</span>
-                </span>
-                <span className={clsx("num text-right", fit?.fault ? "text-warn" : "")}>{fit?.condition == null ? "—" : `${fmtNumber(fit.condition * 100)} %`}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="pt-1.5 text-[11px] leading-4 text-fg-3">Condition on the right. The line under a part names its best placed value in the field, calculated from the stored values.</p>
-    </aside>
-  );
-}
-
 function Fact({ label, value, note, warn }: { label: string; value: string; note?: string; warn?: boolean }) {
   return (
     <div className="min-w-0">
@@ -423,78 +404,102 @@ function Meaning({ info }: { info: StatInfo }) {
   );
 }
 
-/** Rank of every value on the car. One row per value, one column per part. */
-function Profile({ cells, area, stat, team, car, onPick }: { cells: { part: GamePart; stat: string; info: StatInfo; design: CarDesign; standing: FieldStanding | null }[]; area: CarArea | null; stat: string | null; team: Team; car: number; onPick: (part: GamePart, stat: string) => void }) {
-  const ranked = cells.filter((c) => c.standing && canRank(c.info));
-  if (!ranked.length) return <EmptyState title="No values to rank">A rank needs the same value from at least three constructors.</EmptyState>;
-  const stats = [...new Set(ranked.map((c) => c.stat))].sort(byStatOrder);
-  const parts = GAME_PARTS.filter((p) => ranked.some((c) => c.part === p));
-  const of = Math.max(...ranked.map((c) => c.standing!.of));
-  const byRank = [...ranked].sort((a, b) => a.standing!.rank - b.standing!.rank || (b.standing!.at ?? 0) - (a.standing!.at ?? 0));
-  const name = (c: (typeof ranked)[number]) => `${PART_INFO[c.part].short.toLowerCase()} ${lower(c.info.label)} (${rankText(c.standing!)})`;
-  return (
-    <Panel
-      level="primary"
-      title={`Where car ${car} of ${team.name} stands`}
-      subtitle={`Rank of each stored value among ${of} constructors`}
-      flush
-      source="Calculated from the designs on car 1 or car 2 of every constructor. The ranks are not added up: how much a part or value counts is not published."
-    >
-      <p className="px-3 pb-2 text-[13px] leading-5 text-fg-2">
-        Strongest: <b className="font-semibold text-fg">{byRank.slice(0, 3).map(name).join(", ")}</b>. Weakest: <b className="font-semibold text-fg">{byRank.slice(-3).reverse().map(name).join(", ")}</b>.
-      </p>
-      <div data-scroll className="cq relative overflow-x-auto" tabIndex={0} role="region" aria-label="Ranks by part and value">
-        <table className="table-data profile pin-first">
-          <thead>
-            <tr>
-              <th scope="col">Value</th>
-              {parts.map((p) => (
-                <th key={p} scope="col" className="text-center!" title={PART_INFO[p].short}>
-                  <span className="inline-flex items-center gap-1.5">
-                    <PartIcon id={p} size={14} />
-                    <span className="part-name">{PART_INFO[p].short}</span>
-                  </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {stats.map((s) => (
-              <tr key={s}>
-                <th scope="row">{STAT_INFO[s]?.label ?? s}</th>
-                {parts.map((p) => {
-                  const c = ranked.find((x) => x.part === p && x.stat === s);
-                  if (!c) return <td key={p} />;
-                  const on = p === area && s === stat;
-                  return (
-                    <td key={p} className="p-0.5!">
-                      <button
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => onPick(p, s)}
-                        title={`${PART_INFO[p].short}, ${c.info.label}: ${fmtStat(c.info, c.design, s).text}`}
-                        className={clsx("rank-cell num", on && "is-on")}
-                        style={{ background: c.standing!.at == null ? undefined : `color-mix(in oklab, ${rampColor(c.standing!.at)} 62%, var(--color-panel))` }}
-                      >
-                        {c.standing!.tied && <span className="sr-only">joint </span>}
-                        {c.standing!.rank}
-                      </button>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <ul className="part-key" aria-hidden>
-          {parts.map((p) => (
-            <li key={p} className="flex items-center gap-1.5">
-              <PartIcon id={p} size={14} /> {PART_INFO[p].short}
-            </li>
+/** The car unrolled: under each part its values, the best placed first. The same ranks as the bands of the picture. */
+function Unrolled({ ranked, values, area, stat, team, car, under, near, onPoint, onPick, onPart }: { ranked: Ranked[]; /** What the picture says of each part when its colours are not the ranks. */ values: Partial<Record<CarArea, string>> | null; area: CarArea | null; stat: string | null; team: Team; car: number; under: CarArea | null; near: Near; onPoint: (n: Near) => void; onPick: (part: GamePart, stat: string) => void; onPart: (id: CarArea) => void }) {
+  if (!ranked.length)
+    return (
+      <section className="unroll">
+        <EmptyState title="No values to rank">A rank needs the same value from at least three constructors.</EmptyState>
+        <div className="unroll-rest">
+          {AREAS.map((id) => (
+            <button key={id} type="button" aria-pressed={id === area} onClick={() => onPart(id)}>
+              <PartIcon id={id} /> {areaInfo(id).short}
+            </button>
           ))}
-        </ul>
+        </div>
+      </section>
+    );
+  const of = Math.max(...ranked.map((c) => c.standing.of));
+  const ends = ranked.length > 1 ? [ranked[0], ranked[ranked.length - 1]] : [];
+  const lit = (id: CarArea) => under === id || undefined;
+  return (
+    <section className="unroll" onPointerLeave={() => onPoint(null)}>
+      <h2 className="sr-only">
+        Where car {car} of {team.name} stands among {of} constructors
+      </h2>
+      {ends.length > 0 && (
+        <div className="unroll-ends">
+          {ends.map((c, i) => {
+            const same = ranked.filter((x) => x.standing.rank === c.standing.rank).length;
+            return (
+            <button key={i} type="button" data-row onPointerEnter={() => onPoint({ area: c.part, stat: c.stat })} onFocus={() => onPoint({ area: c.part, stat: c.stat })} onBlur={() => onPoint(null)} onClick={() => onPick(c.part, c.stat)} style={{ "--rank": rampColor(c.standing.at ?? 0.5) } as CSSProperties}>
+              <span className="unroll-big num">P{c.standing.rank}</span>
+              <span className="min-w-0">
+                <span className="unroll-end-name">
+                  {PART_INFO[c.part].short}, {lower(c.info.label)}
+                </span>
+                <span className="unroll-end-note">
+                  {i ? "Lowest" : "Best"} place of car {car} among {of} constructors
+                  {same > 1 && `, one of ${same} values there`}
+                </span>
+              </span>
+            </button>
+            );
+          })}
+        </div>
+      )}
+      <div className="unroll-parts" onPointerLeave={() => onPoint(null)}>
+        {GAME_PARTS.map((p) => {
+          const own = ranked.filter((c) => c.part === p);
+          return (
+            <div key={p} className="unroll-part" data-lit={lit(p)}>
+              <button type="button" className="unroll-head" aria-pressed={p === area} onPointerEnter={() => onPoint({ area: p })} onFocus={() => onPoint({ area: p })} onBlur={() => onPoint(null)} onClick={() => onPart(p)}>
+                <PartIcon id={p} size={20} />
+                <span>{PART_INFO[p].short}</span>
+                {values && <small className="num">{values[p]}</small>}
+              </button>
+              <ul>
+                {own.map((c) => (
+                  <li key={c.stat}>
+                    <button
+                      type="button"
+                      data-row
+                      data-lit={(near?.stat === c.stat && near.area === p) || undefined}
+                      aria-pressed={p === area && c.stat === stat}
+                      onPointerEnter={() => onPoint({ area: p, stat: c.stat })}
+                      onFocus={() => onPoint({ area: p, stat: c.stat })}
+                      onBlur={() => onPoint(null)}
+                      onClick={() => onPick(p, c.stat)}
+                      style={{ "--rank": rampColor(c.standing.at ?? 0.5), "--at": c.standing.at ?? 0 } as CSSProperties}
+                    >
+                      <span className="unroll-rank num">
+                        <span className="sr-only">{rankText(c.standing)}</span>
+                        <span aria-hidden>{c.standing.rank}</span>
+                      </span>
+                      <span className="unroll-stat">
+                        {c.info.short}
+                        <span className="num">{fmtStat(c.info, c.design, c.stat).text}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+                {!own.length && <li className="unroll-none">No value to rank</li>}
+              </ul>
+            </div>
+          );
+        })}
       </div>
-    </Panel>
+      <p className="unroll-foot">
+        <span>
+          Calculated from the designs on car {car} of every constructor. The ranks are not added up: how much a part or value counts is not published. Nothing is stored for
+        </span>
+        {OTHER_AREAS.map((id) => (
+          <button key={id} type="button" aria-pressed={id === area} onPointerEnter={() => onPoint({ area: id })} onClick={() => onPart(id)}>
+            <PartIcon id={id} /> {areaInfo(id).short}
+          </button>
+        ))}
+      </p>
+    </section>
   );
 }
 
@@ -509,62 +514,60 @@ function Development({ data, area, stat, team, other, asOf, year }: { data: CarD
   const own = useMemo(() => ({ id: team.id, name: team.name, color: colors[0] }), [team, colors]);
   const rival = useMemo(() => (other ? { id: other.id, name: other.name, color: colors[1] } : null), [other, colors]);
   const title = info && part ? `${PART_INFO[part].short}, ${lower(info.label)}, ${year}` : "Development";
+  // Without a second design there is nothing to draw, and what the part is says so already.
+  if (!series || series.days.length < 2) return null;
   return (
-    <Panel title={info ? `Development: ${title}` : "Development"} source="Each step is a finished design. A finished design is not always on the car; the inspector shows the one that is.">
-      {series && series.days.length > 1 ? (
-        <DevelopmentChart series={series} own={own} other={rival} title={title} unit={shown ? "Game value in percent" : "Game value on its own scale"} format={format} />
-      ) : (
-        <p className="py-6 text-[13px] text-fg-2">{bought ? "The power unit and gearbox are bought for the whole season. The save holds one specification, so there is no development to draw." : "Select a part with stored values to see its development over the season."}</p>
-      )}
+    <Panel title={`Development: ${title}`} source="Each step is a finished design. A finished design is not always on the car; the part above shows the one that is.">
+      <DevelopmentChart series={series} own={own} other={rival} title={title} unit={shown ? "Game value in percent" : "Game value on its own scale"} format={format} />
     </Panel>
   );
 }
 
-function Condition({ data, use, limits, team, car, onPick }: { data: CarData; use: PowerUnitUse[]; limits: Limits; team: Team; car: number; onPick: (car: number, part: GamePart) => void }) {
+function Condition({ data, use, limits, team, under, onPoint, onPick }: { data: CarData; use: PowerUnitUse[]; limits: Limits; team: Team; under: CarArea | null; onPoint: (n: Near) => void; onPick: (car: number, part: GamePart) => void }) {
   const units: { key: keyof Limits; label: string }[] = [
     { key: "engines", label: "Engines" },
     { key: "ers", label: "Energy recovery" },
     { key: "gearboxes", label: "Gearboxes" },
   ];
+  const worn = (x: { fits: ReturnType<typeof fitOf>[] }) => Math.min(...x.fits.map((f) => f?.condition ?? Infinity));
+  const rows = GAME_PARTS.map((part) => ({ part, fits: [1, 2].map((c) => fitOf(data, team.id, c, part)) })).sort((a, b) => worn(a) - worn(b) || 0);
   return (
-    <div className="space-y-8">
-      <Panel title="Condition of both cars" subtitle={team.name} flush source="Stored for the parts on each car on the date of the save.">
-        <table className="table-data">
+    <div className="car-pair">
+      <Panel title="Condition of both cars" subtitle={`${team.name}, the most worn part first`} flush source="Stored for the parts on each car on the date of the save.">
+        <table className="wear" onPointerLeave={() => onPoint(null)}>
           <thead>
             <tr>
-              <th scope="col">Part</th>
               <th scope="col">Car 1</th>
+              <th scope="col">Part</th>
               <th scope="col">Car 2</th>
             </tr>
           </thead>
           <tbody>
-            {GAME_PARTS.map((p) => (
-              <tr key={p}>
-                <th scope="row">
-                  <span className="flex items-center gap-2">
-                    <PartIcon id={p} className="text-fg-3" /> {PART_INFO[p].short}
-                  </span>
-                </th>
-                {[1, 2].map((c) => {
-                  const fit = fitOf(data, team.id, c, p);
-                  const v = fit?.condition;
-                  return (
-                    <td key={c}>
-                      {v == null ? (
-                        <span className="text-fg-3">—</span>
-                      ) : (
-                        <button type="button" onClick={() => onPick(c, p)} aria-label={`Car ${c}, ${PART_INFO[p].short}: ${Math.round(v * 100)} %${fit?.fault ? `, ${fit.fault} fault` : ""}`} className="flex w-full items-center gap-2 hover:text-accent">
-                          <span aria-hidden className="relative h-2 min-w-10 flex-1 bg-elevated">
-                            <span className="absolute inset-y-0 left-0" style={{ width: `${v * 100}%`, background: rampColor(v) }} />
-                          </span>
-                          <span className={clsx("num w-9 text-right text-xs", fit?.fault ? "text-warn" : c === car ? "font-semibold" : "text-fg-2")}>{Math.round(v * 100)} %</span>
-                        </button>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
+            {rows.map(({ part: p, fits }) => {
+              const cell = (c: number) => {
+                const fit = fits[c - 1];
+                const v = fit?.condition;
+                if (v == null) return <td className="wear-none">—</td>;
+                return (
+                  <td>
+                    <button type="button" onClick={() => onPick(c, p)} onFocus={() => onPoint({ area: p })} onBlur={() => onPoint(null)} aria-label={`Car ${c}, ${PART_INFO[p].short}: ${Math.round(v * 100)} %${fit?.fault ? `, ${fit.fault} fault` : ""}`} style={{ "--at": v, "--rank": conditionColor(v) } as CSSProperties}>
+                      <span className="num">{Math.round(v * 100)} %</span>
+                      {fit?.fault && <small>{fit.fault} fault</small>}
+                    </button>
+                  </td>
+                );
+              };
+              return (
+                <tr key={p} data-lit={under === p || undefined} onPointerEnter={() => onPoint({ area: p })}>
+                  {cell(1)}
+                  <th scope="row">
+                    <PartIcon id={p} />
+                    {PART_INFO[p].short}
+                  </th>
+                  {cell(2)}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </Panel>
