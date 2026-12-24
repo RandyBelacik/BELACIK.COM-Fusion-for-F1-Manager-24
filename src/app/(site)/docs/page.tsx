@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DocSection, DocTitle } from "@/components/site/prose";
+import "@/components/site/site-art.css";
+import { PathLight, type PathData } from "@/components/stage/path-light";
+import { loadRegistry } from "@/ingestion/registry";
+import { LINEAGE, LINEAGE_PAGES } from "@/ingestion/registry/lineage";
+import { DOMAINS } from "@/ingestion/registry/types";
 import { WORKSPACE_RETENTION_DAYS } from "@/ingestion/workspaces";
 
 export const metadata: Metadata = {
@@ -16,10 +21,30 @@ const STORED: [string, string][] = [
   ["Not imported", "The name and logos you typed, in-game mail, and seasons before your career."],
 ];
 
-export default function DocsIndexPage() {
+/** Every field that is read, from the subject it belongs to to the pages that show it, as the register of the adapter names them. */
+async function pathOfFields(): Promise<PathData> {
+  const registry = await loadRegistry();
+  const shown = LINEAGE.filter((l) => l.pages.length);
+  const by = <T,>(list: T[]) => [...Map.groupBy(list, (x) => x)].sort((a, b) => b[1].length - a[1].length).map(([x]) => x);
+  const domain = (raw: string) => registry[raw.split(".")[0]].domain;
+  const [from, to] = [by(shown.map((l) => domain(l.raw))), by(shown.flatMap((l) => l.pages))];
+  return {
+    from: from.map((d) => DOMAINS[d]),
+    to: to.map((page) => ({ name: LINEAGE_PAGES[page].label, href: LINEAGE_PAGES[page].href })),
+    threads: shown.flatMap((l) => l.pages.map((page): [number, number] => [from.indexOf(domain(l.raw)), to.indexOf(page)])).sort((a, b) => a[0] - b[0] || a[1] - b[1]),
+  };
+}
+
+export default async function DocsIndexPage() {
+  const path = await pathOfFields();
+  const fields = LINEAGE.filter((l) => l.pages.length).length;
   return (
     <article>
       <DocTitle title="Getting started" lead="Bring a career into Fusion and keep it up to date." />
+      <figure className="site-art is-path">
+        <PathLight data={path} label={`How ${fields} fields of a save reach the pages of Fusion. Subjects of the save: ${path.from.join(", ")}. Pages: ${path.to.map((t) => t.name).join(", ")}.`} />
+        <figcaption>From the save to the page: {fields} fields that are read, each a thread from its subject through the database to every page that shows it.</figcaption>
+      </figure>
       <DocSection title="1. Find the save">
         <p>
           On Windows, F1 Manager 24 usually keeps careers in <code className="break-all">%LOCALAPPDATA%\F1Manager24\Saved\SaveGames\</code> as files ending in <code>.sav</code>. The mapping is checked on game version 1.11.0. Another version may
