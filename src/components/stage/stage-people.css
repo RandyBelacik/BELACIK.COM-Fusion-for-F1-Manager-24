@@ -243,7 +243,7 @@
 .people-room .core-sheet { border: 0; background: none; }
 .people-room .core-sheet .core-win-bar { padding-inline: 0; border-color: var(--color-line); }
 .people-room .core-sheet .core-win-body { padding-inline: 0; }
-.people-room .core-poster > canvas { border: 0; max-height: min(84dvh, 66rem); }
+.people-room .core-poster { --high: calc(100dvh - 9.5rem); --stick: 4rem; }
 .people-room .core-seals { margin-top: 4rem; border: 0; background: none; }
 .people-room .core-seals > header { margin-bottom: 1.5rem; padding: 1rem 0 0; border-top: 1px solid var(--color-line-strong); border-bottom: 0; }
 .people-room .core-seals h2 { font-size: 24px; font-weight: 800; font-stretch: 125%; letter-spacing: -0.03em; }

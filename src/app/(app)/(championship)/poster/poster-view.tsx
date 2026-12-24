@@ -7,22 +7,22 @@ import { nameSeason, Sheet, useGraph, useOpenPage } from "@/components/core/shee
 import { ButtonLink, EmptyState, buttonClass } from "@/components/ui/misc";
 import { results } from "@/lib/core/facts";
 import { findNode, type Core } from "@/lib/core/model";
-import { CAREER } from "@/lib/core/poster";
+import { CAREER, DESIGNS } from "@/lib/core/poster";
 import { sayScreen, screenOf, type Spec } from "@/lib/core/screens";
 import { keyOf, yearOf } from "@/lib/core/screens/base";
 
 const Seals = dynamic(() => import("@/components/core/poster").then((m) => m.Seals), { ssr: false });
 
-export function PosterView({ career, year, of }: { career: number; /** Left out: the entire career. */ year?: string; of?: string }) {
+export function PosterView({ career, year, of, design }: { career: number; /** Left out: the entire career. */ year?: string; of?: string; design?: string }) {
   const { core, failed, again } = useGraph(career);
   if (failed) return <p className="core-sheet-wait">The records could not be read. <button type="button" className={buttonClass("secondary", "sm")} onClick={again}>Try again</button></p>;
   if (!core) return <Waiting>Reading the career…</Waiting>;
   if (!results(core).length) return <div className="panel-secondary"><EmptyState title="No race has been run" action={<ButtonLink href="/races">Open the calendar</ButtonLink>}>A poster is drawn from races.</EmptyState></div>;
-  return <One core={core} year={year} of={of} />;
+  return <One core={core} year={year} of={of} design={design} />;
 }
 
-function One({ core, year, of }: { core: Core; year?: string; of?: string }) {
-  const [spec, setSpec] = useState<Spec>({ id: "poster", ...(year ? { year } : {}), ...(of && /^(driver|team):/.test(of) && findNode(core, of) >= 0 ? { keys: [of] } : {}) });
+function One({ core, year, of, design }: { core: Core; year?: string; of?: string; design?: string }) {
+  const [spec, setSpec] = useState<Spec>({ id: "poster", ...(year ? { year } : {}), ...(design && DESIGNS.some((d) => d.id === design) ? { opt: { design } } : {}), ...(of && /^(driver|team|race):/.test(of) && findNode(core, of) >= 0 ? { keys: [of] } : {}) });
   const [said, say] = useState("");
   const top = useRef<HTMLDivElement>(null);
   const open = useOpenPage(core);
@@ -37,12 +37,13 @@ function One({ core, year, of }: { core: Core; year?: string; of?: string }) {
   };
   const drawn = sc.views[0].blocks[0];
   const active = drawn.is === "poster" ? drawn.node : CAREER;
-  const pick = (i: number) => { set(i === CAREER ? { id: "poster", opt: { span: "all" } } : core.nodes[i].k === "season" ? { id: "poster", year: yearOf(core, i) } : { ...spec, keys: [keyOf(core, i)] }); top.current?.scrollIntoView({ block: "start" }); };
+  const kept: Record<string, string> = spec.opt?.design ? { design: spec.opt.design } : {};
+  const pick = (i: number) => { set(i === CAREER ? { id: "poster", opt: { ...kept, span: "all" } } : core.nodes[i].k === "season" ? { id: "poster", year: yearOf(core, i), opt: kept } : { ...spec, keys: [keyOf(core, i)] }); top.current?.scrollIntoView({ block: "start" }); };
   return (
     <div ref={top} className="scroll-mt-14">
       <Sheet core={core} sc={sc} spec={spec} set={set} open={open} say={say} label={sc.title} link={`/core?open=${encodeURIComponent(sayScreen(core, spec))}`} />
       <p role="status" className="versus-note">{said}</p>
-      <Seals core={core} active={active} pick={pick} />
+      <Seals core={core} active={active} asked={design} pick={pick} />
     </div>
   );
 }

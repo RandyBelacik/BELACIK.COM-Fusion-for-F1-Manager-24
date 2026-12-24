@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Aperture, ChevronLeft, ChevronRight } from "lucide-react";
 import { BarRows } from "@/components/charts/rows";
 import { CoreNotes } from "@/components/core/core-notes";
 import { CoreLink } from "@/components/layout/core-link";
@@ -86,6 +86,7 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
           <>
             {circuit && <TrackChoice id={circuit.id} name={circuit.name} saved={found.saved} />}
             <CoreLink node={`race:${race.id}`} />
+            {main.length > 0 && <ButtonLink href={`/poster?of=race:${race.id}`} variant="ghost"><Aperture aria-hidden className="size-4" />Poster</ButtonLink>}
             {nav.prev && (
               <ButtonLink href={`/races/${nav.prev.id}`} variant="ghost" aria-label={`R${nav.prev.round}, previous: ${nav.prev.name}`}>
                 <ChevronLeft className="size-4" /> R{nav.prev.round}

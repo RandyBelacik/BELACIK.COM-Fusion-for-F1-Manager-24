@@ -518,7 +518,7 @@ export function Plot({ b, find, numbers, ...p }: Props & { b: Block; find: strin
       case "radar": return <Radar b={b} {...p} />;
       case "matrix": return <Matrix b={b} {...p} />;
       case "spread": return <Spread b={b} {...p} />;
-      case "poster": return <Poster core={p.core} node={b.node} until={b.until} open={p.open} />;
+      case "poster": return <Poster core={p.core} node={b.node} until={b.until} asked={b.design} open={p.open} />;
     }
   })();
   return <>{body}{"note" in b && b.note && <p className="core-plot-note">{b.note}</p>}</>;

@@ -35,6 +35,10 @@ const LAYOUTS = {
   "zeltweg-1": "Zeltweg Airfield", "zolder-2": "Circuit Zolder",
   "bahrain-3": "Bahrain Outer Circuit", "nurburgring-1": "Nordschleife", "hockenheimring-3": "Hockenheimring until 2001", "spielberg-1": "Österreichring", "spa-francorchamps-1": "Spa-Francorchamps until 1970",
 };
+/** Drawn against the way they are driven, by the directions in F1DB (https://github.com/f1db/f1db): cars run along the outline, so it is turned round. */
+const AGAINST = new Set(["fr-1969", "sg-2008", "nurburgring-1", "caesars-palace-1", "avus-1", "montjuic-1", "phoenix-2", "yeongam-1", "detroit-2", "porto-1", "dallas-1"]);
+/** The same ring from the same place, the other way. */
+const driven = (id, path) => (AGAINST.has(id) ? [path[0], ...path.slice(1).reverse()] : path);
 const out = {};
 /** Points in a square of 200, with those left out that lie on the line between their neighbours. */
 const keep = (p, near = 0.7) => {
@@ -61,7 +65,7 @@ for (const f of JSON.parse(readFileSync(circuitFile, "utf8")).features) {
   const flat = line.map(([x, y]) => [(x - mid[0]) * Math.cos((mid[1] * Math.PI) / 180), mid[1] - y]);
   const span = Math.max(...[0, 1].map((k) => Math.max(...flat.map((p) => p[k])) - Math.min(...flat.map((p) => p[k]))));
   const path = flat.map(([x, y]) => `${Math.round((x / span) * 188 + 100)} ${Math.round((y / span) * 188 + 100)}`).filter((p, i, a) => p !== a[i - 1]);
-  for (const n of names) out[n] = { at: mid.map((v) => Number(v.toFixed(3))), path: `M${path.join("L")}z` };
+  for (const n of names) out[n] = { at: mid.map((v) => Number(v.toFixed(3))), path: `M${driven(f.properties.id, path).join("L")}z` };
 }
 const places = new Map(JSON.parse(readFileSync(join(svgFolder, "circuits.json"), "utf8")).flatMap((c) => c.layouts.map((l) => [l.layoutId, [c.longitude, c.latitude]])));
 for (const [id, name] of Object.entries(LAYOUTS)) {
@@ -80,7 +84,7 @@ for (const [id, name] of Object.entries(LAYOUTS)) {
   const half = line.length >> 1;
   const thin = boxed(line);
   const path = [...keep(thin.slice(0, half + 1)), ...keep(thin.slice(half)).slice(1)].map(([x, y]) => `${Math.round(x)} ${Math.round(y)}`).filter((p, i, a) => p !== a[i - 1]);
-  out[name] = { at: places.get(id).map((v) => Number(v.toFixed(3))), path: `M${path.join("L")}z`, cc: true };
+  out[name] = { at: places.get(id).map((v) => Number(v.toFixed(3))), path: `M${driven(id, path).join("L")}z`, cc: true };
 }
 const missing = Object.values(NAMES).flat().filter((n) => !out[n]);
 if (missing.length) throw new Error(`No circuit for ${missing.join(", ")}`);

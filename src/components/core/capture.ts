@@ -78,6 +78,23 @@ export function picture(r: NonNullable<Renderer>, caption: Caption, ink: ReturnT
 
 const TYPES = ["video/mp4;codecs=avc1.42E01E", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
 export const canRecord = () => typeof MediaRecorder !== "undefined" && typeof HTMLCanvasElement.prototype.captureStream === "function";
+/** Films a picture that draws itself: `draw` gets the seconds since it began. Null where the browser cannot film. */
+export function drawnFilm(out: HTMLCanvasElement, draw: (t: number) => void, seconds: number): Promise<{ blob: Blob; end: string } | null> {
+  const type = canRecord() ? TYPES.find((t) => MediaRecorder.isTypeSupported(t)) : undefined;
+  if (!type) return Promise.resolve(null);
+  const rec = new MediaRecorder(out.captureStream(30), { mimeType: type, videoBitsPerSecond: 14_000_000 });
+  const parts: Blob[] = [];
+  rec.ondataavailable = (e) => void (e.data.size && parts.push(e.data));
+  return new Promise((done, failed) => {
+    rec.onstop = () => done({ blob: new Blob(parts, { type: type.split(";")[0] }), end: type.includes("mp4") ? "mp4" : "webm" });
+    rec.onerror = () => failed(new Error("no film"));
+    draw(0);
+    rec.start(500);
+    const t0 = performance.now();
+    // A timer and not the frames of the screen: those stop when the tab goes to the back.
+    const beat = setInterval(() => { const t = (performance.now() - t0) / 1000; draw(Math.min(t, seconds)); if (t >= seconds) { clearInterval(beat); rec.stop(); } }, 1000 / 30);
+  });
+}
 export type Recording = { frame: (gl: HTMLCanvasElement, marks: HTMLCanvasElement, caption: Caption, over?: Over) => void; stop: () => void };
 
 /** Films the picture as it is drawn, with its words. The file never leaves the browser. */

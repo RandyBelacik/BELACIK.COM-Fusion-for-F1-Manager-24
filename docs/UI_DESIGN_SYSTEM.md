@@ -245,7 +245,7 @@ Shown at the bottom of the application rail and in the site footer.
 | `layout/drop-save` | A save dropped on any page opens the import with the file chosen; nothing is imported by itself |
 | `core/side-picker`, `core/mini-core`, `core/beside` | Two saves: choice of a career or a file, a small still Core of each side, reading a file without storing it |
 | `core/deck`, `core/deck-live`, `core/backdrop` | The line at the lower edge of a page with windows over it, and the Core behind the page. Loaded after the page |
-| `core/shape-gallery`, `core/poster`, `core/life-view`, `core/wait` | All formations as small pictures; a poster drawn on a canvas and saved as PNG; the entire career on driver and constructor pages; what is shown while the career is read |
+| `core/shape-gallery`, `core/poster`, `core/life-view`, `core/wait` | All formations as small pictures; the posters: `poster-designs` and `poster-wheel` draw, `poster-kit` holds grounds, colours and words, `poster-draw` puts them together for a format, `poster` is the page around it; the entire career on driver and constructor pages; what is shown while the career is read |
 | `before/*`, `ui/span-links`, `data/save-tip` | How far back a table counts, the switch for the real history, *Career / Since / All time*, the advice to keep one save per season |
 | `core/sheet` | A window as part of a page: tabs, choices, CSV, copy, *In the Core* |
 | `core/seek` | What a line in the console or the search means, told to the picture while it is typed |

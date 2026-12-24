@@ -120,8 +120,19 @@ said, and a board on which more than three are level is left out. The definition
 
 - **Season log** (`screens/log.ts`, page `/log`): a season or the career of one constructor weekend by weekend, with start and finish of its cars, points and its place in the table afterwards. The page has room for an own note to each weekend; notes stay in the browser.
 - **Post** copies a window as Markdown tables for forums, *Copy* as text for a message.
-- **Poster** (`lib/core/poster.ts`, page `/poster`): a driver, a constructor, a season or the career as one picture, drawn from its races. Each ray is a race, its length the finishing place. Four
-  formats, a dark and a paper version, saved as PNG. The foot names the save and its date.
+- **Poster** (`lib/core/poster.ts`, page `/poster`): a driver, a constructor, a race, a season or the career as one picture. `poster Hamilton city` names whom it is about and the design. The foot names the save
+  and its date; the demo career stays labelled when the words are left out. What can be changed: design, format (4:5, 1:1, 9:16, 16:9, A series, 21:9, 3:1), ground, colour, size of the name, the line under it and up
+  to six figures. Saved as PNG at twice or four times its size, or filmed while it draws itself; nothing is uploaded.
+
+| Design | What a mark means |
+| --- | --- |
+| Wheel | A ray for each race, clockwise by date, its length the finishing place. Season and career: a line for each driver, the winners at the rim |
+| City | A tower for each race with a storey for every place it was ahead of. Season and career: a storey for every win its winner had by then |
+| Letters | A stripe for each race, read like text; the higher it fills the letters, the better the finish |
+| Circuits | Each race as its circuit. One race: a line around the circuit for every lap, and the cars of the winner's lap where they were at the flag |
+| Pulse | A line for each driver, best scorer in front, a peak for each good finish |
+| Duel | Two through the same races; the distance is the lead in points. The rival can be chosen, teammates first |
+| Climb | Points added up from race to race, sprints included |
 
 ### Patterns
 

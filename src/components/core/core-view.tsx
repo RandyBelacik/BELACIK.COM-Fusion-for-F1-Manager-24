@@ -1089,6 +1089,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       { label: "Open the file", do: () => open(i) },
       { label: "Open as a window", hint: "Double click", do: () => openScreen(screenFor(core, i)) },
       ...(hasStory(core, i) ? [{ label: "Its story as a guided show", do: () => tell(i) }, { label: "Share it as a card", do: () => share(i) }, { label: "Its poster", do: () => openScreen({ id: "poster", keys: [nodeKey(core.nodes[i])] }) }] : []),
+      ...(n.k === "race" && results(core).some((r) => r.raceId === i && r.session === "race") ? [{ label: "Its poster", do: () => openScreen({ id: "poster", keys: [nodeKey(n)] }) }] : []),
       ...(recordsUnder(core, i).length ? [{ label: `Table of ${recordsUnder(core, i).length.toLocaleString("en-GB")} records`, do: () => openScreen({ id: "records", q: `node:${nodeKey(n)}` }) }] : []),
       { label: "Only this", hint: "I", do: () => { if (selected !== i) open(i); setAlone(true); } },
       null, add, pinIt(nodePin(core, i)),

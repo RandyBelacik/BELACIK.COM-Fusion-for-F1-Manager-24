@@ -369,18 +369,9 @@
 }
 @keyframes window { from { opacity: 0; transform: translateY(6px) scale(0.985); } }
 
-/* A picture made of races. The canvas keeps its shape and takes the room there is. */
-.core-poster { display: flex; flex-direction: column; align-items: center; gap: 0.625rem; }
-.core-poster > canvas { display: block; max-width: 100%; height: auto; max-height: min(78dvh, 60rem); border: 1px solid var(--color-line); }
-.core-poster[data-format="phone"] > canvas { max-height: min(86dvh, 66rem); }
-.core-poster > figcaption { width: 100%; max-width: 46rem; }
-.core-poster-says { min-height: 2.25rem; text-align: center; font-size: 12px; line-height: 1.125rem; color: var(--color-fg-2); text-wrap: balance; }
-.core-poster-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; }
-.core-poster-tools .core-styles > button { padding-inline: 0.625rem; }
-.core-poster-said { min-height: 1.125rem; text-align: center; font-size: 11.5px; color: var(--color-fg-3); }
-.core-poster-said:empty { min-height: 0; }
+/* Everyone side by side below a poster (poster.css). */
 .core-seals { margin-top: 1.5rem; border: 1px solid var(--color-line); background: var(--color-panel); }
-.core-seals > header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--color-line); }
+.core-seals > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--color-line); }
 .core-seals h2 { font-size: 13px; font-weight: 700; font-stretch: 112%; }
 .core-seals .core-styles > button { padding-inline: 0.625rem; }
 .core-seals > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); overflow: hidden; }

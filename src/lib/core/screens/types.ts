@@ -56,13 +56,13 @@ export type Block =
   | { is: "scatter"; title?: string; x: Axis; y: Axis; points: { label: string; node: number; color?: string | null; x: number; y: number }[]; note?: string }
   | { is: "radar"; title?: string; axes: { label: string; max: number }[]; series: { name: string; node?: number; color?: string | null; dash?: boolean; v: (number | null)[] }[]; note?: string }
   | { is: "matrix"; title?: string; corner: string; cols: { label: string; short: string; node?: number; stop?: string }[]; rows: { label: string; node?: number; color?: string | null }[]; cells: (MatrixCell | null)[][]; legend?: [Tone, string][]; note?: string }
-  /** A picture made of the races of a driver, a constructor or a season (`lib/core/poster.ts`), up to a day. */
-  | { is: "poster"; node: number; until: number }
+  /** A picture made of a driver, a constructor, a race, a season or the career (`lib/core/poster.ts`), up to a day. */
+  | { is: "poster"; node: number; until: number; /** One of `DESIGNS`; left out: whatever was chosen last. */ design?: string }
   | { is: "spread"; title?: string; y: Axis; items: { label: string; node: number; color?: string | null; v: { v: number; tip: string }[] }[]; note?: string };
 
 /** One of the forms a screen can take: the table, the course, the picture. */
 export type View = { id: string; label: string; blocks: Block[] };
-export type Control = { id: string; label: string; value: string; options: [value: string, label: string][]; /** Several can be chosen; the values are keys of things. */ many?: number; /** Tabs in which the choice does something. Left out: all of them. */ only?: string[] };
+export type Control = { id: string; label: string; value: string; options: [value: string, label: string, /** Heading it stands under. */ group?: string][]; /** Several can be chosen; the values are keys of things. */ many?: number; /** Tabs in which the choice does something. Left out: all of them. */ only?: string[] };
 export type Screen = {
   title: string;
   sub?: string;

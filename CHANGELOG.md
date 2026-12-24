@@ -4,7 +4,7 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
-## Light on every page, and a Core to share (Build 0.1.406)
+## Light on every page, and a Core to share (Build 0.1.412)
 
 Added
 - **Stages**: every page opens with a picture from edge to edge, painted from its own data, with a sentence that says how it is read; as ink on paper in the light look, as its last frame under reduced motion.
@@ -63,6 +63,12 @@ Added
 - A choice of the circuit that really stands in a place, for mods that keep the name of the old one in the save.
 - Calendar of a career: every circuit in the colour of whoever won there most.
 - A circuit nobody has an outline of is drawn as a ring, and its race runs on it.
+- **Posters in seven designs**: Wheel, City (a tower for every race on the rim of a dark world), Letters (the name filled with races), Circuits, Pulse (a line for every driver), Duel (against anybody you choose) and Climb (points added up).
+- **Posters of a race**: its circuit with a line around it for every lap and the cars where they were at the flag, or as wheel, city and letters.
+- Posters on four grounds, in the colours of the constructors or in one of eight others, the name large, small or left out, with a line of your own and up to six figures of your choice.
+- Posters in three more formats: for the A series of paper, for a wide screen and as the head of a page.
+- A poster saved large enough to print on A3, as a video in which it draws itself, or sent from a phone.
+- *Surprise me* on the posters: another design, ground and colour.
 
 Changed
 - The guided show is told as a film: moves of the camera, large words, figures that are counted, and the title fight run race by race.

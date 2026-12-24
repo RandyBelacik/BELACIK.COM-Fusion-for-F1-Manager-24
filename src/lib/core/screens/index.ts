@@ -121,7 +121,7 @@ export function sayScreen(c: Core, s: Spec): string {
   const words = Object.entries(def.words2 ?? {});
   const opts = Object.entries(s.opt ?? {}).filter(([k, v]) => v !== "" && !(k === def.second && s.year)).map(([k, v]) => words.find(([, o]) => o[0] === k && o[1] === v)?.[0] ?? `${k}=${/\s/.test(v) ? `"${v}"` : v}`);
   const view = s.view && s.view !== def.views[0][0] ? [`view=${s.view}`] : [];
-  const year = def.season && !def.free && s.year && !(def.takes?.kinds.includes("race")) ? [s.year] : def.free && def.season && s.year && !s.q?.includes(s.year) ? [`year=${s.year}`] : [];
+  const year = def.season && !def.free && s.year && !s.keys?.some((k) => k.startsWith("race:")) ? [s.year] : def.free && def.season && s.year && !s.q?.includes(s.year) ? [`year=${s.year}`] : [];
   const second = def.second && s.year && s.opt?.[def.second] ? [s.opt[def.second]] : [];
   return [def.words[0], ...(s.q ? [s.q] : []), ...names, ...year, ...second, ...opts, ...view].join(" ");
 }

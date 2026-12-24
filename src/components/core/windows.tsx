@@ -77,7 +77,7 @@ async function exportPng(el: HTMLElement, sc: Screen, view: string, name: string
 export function Choice({ c, set }: { c: Control; set: (v: string) => void }) {
   if (c.many) {
     const on = c.value ? c.value.split(",") : [];
-    const name = new Map(c.options);
+    const name = new Map(c.options.map(([v, l]) => [v, l]));
     return (
       <span className="core-choice is-many" role="group" aria-label={c.label}>
         {on.map((v) => <button key={v} type="button" className="core-chip" title="Take out" onClick={() => set(on.filter((x) => x !== v).join(","))}>{name.get(v) ?? v}<X aria-hidden className="size-3" /><span className="sr-only">, take out</span></button>)}
@@ -104,7 +104,7 @@ export function Choice({ c, set }: { c: Control; set: (v: string) => void }) {
       {walk && <button type="button" aria-label={`${c.label} before`} disabled={at < 0 || !c.options[at + prev]} onClick={() => step(prev)}><ChevronLeft aria-hidden className="size-3.5" /></button>}
       <select aria-label={c.label} title={c.label} value={at < 0 ? "" : c.value} onChange={(e) => set(e.target.value)}>
         {at < 0 && <option value="">{c.label}</option>}
-        {c.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        {[...Map.groupBy(c.options, ([, , group]) => group)].map(([group, l]) => { const items = l.map(([v, n]) => <option key={v} value={v}>{n}</option>); return group ? <optgroup key={group} label={group}>{items}</optgroup> : items; })}
       </select>
       {walk && <button type="button" aria-label={`${c.label} after`} disabled={at < 0 || !c.options[at + next]} onClick={() => step(next)}><ChevronRight aria-hidden className="size-3.5" /></button>}
     </span>
