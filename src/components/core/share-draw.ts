@@ -122,7 +122,7 @@ export function drawCard(ctx: CanvasRenderingContext2D, w: number, h: number, ca
   x += put(".COM ", x, head, `italic 400 28px ${ink.cut}`, t.fg);
   put("Fusion", x, head, `700 28px ${ink.sans}`, ink.paper ? "#a3278f" : "#e056c8");
   c.textAlign = "right";
-  put(card.demo ? "Demonstration career" : "F1 Manager 24", w - left, head, `500 22px ${ink.mono}`, t.mute);
+  put(card.demo ? "Demo career" : "F1 Manager 24", w - left, head, `500 22px ${ink.mono}`, t.mute);
   c.textAlign = "left";
 
   // From the ground up: address, figures, races, name.

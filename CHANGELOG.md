@@ -4,7 +4,7 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
-## Light on every page, and a Core to share (Build 0.1.380)
+## Light on every page, and a Core to share (Build 0.1.402)
 
 Added
 - **Stages**: every page opens with a picture from edge to edge, painted from its own data, with a sentence that says how it is read; as ink on paper in the light look, as its last frame under reduced motion.
@@ -26,19 +26,30 @@ Added
 - Compare seasons and saves: two dark suns made of every weekend, joined where the calendars meet.
 - Patterns: the Elo ratings as strands of light.
 - Qualifying: pole as a wire of light, every driver as far off it as the median gap.
+- Every qualifying session hung from a wire by the margin of the first to the second, the closest pole named.
+- Analysis: the chosen lines themselves are the opening, with one cursor for picture, figures and chart.
 - Reliability: a hall of threads, one for each start, cut and glowing where a car stopped.
 - Before the career: every real season as a layer of light, 1950 far away.
 - The title fight of any real season on the same page.
 - Season log: the weekends as a film on a coil.
 - Career states: two dated plates on which only what changed is lit.
-- Contracts and market: a lamp for every contract, as low as the attributes are high.
-- Finances: the ledger as lights over dark water.
+- Contracts and market: a lamp for every contract in the band of the year it ends, as high as the attributes and as strong as the salary.
+- Everyone who is out of contract next, in large type.
+- Finances: a post of light for every constructor and month over dark water.
+- Money that came in and money that went out as two streams, over all constructors and for each.
 - Facilities: every headquarters from the air at night.
+- What every constructor has built, as a skyline of its levels.
 - Pit crews: every usual stop, run in real time.
-- Car development: the car apart, with a sheet of light for every design.
+- The fastest stop of the season at full size, cut into its stages, nine more on the same scale.
+- Car development: the car apart, with a sheet of light for every design in the colour of its age.
+- The season of a car as one band for each part.
 - **A solid car** in WebGL on *Car engineering*: body, cutaway and exploded view that can be turned, and parts that are chosen on it.
+- The car painted by the rank of every value, a band for each, with all ranks beside it; pointing at a rank lights it on the car.
 - Import: a reactor of seven rings that light with the steps of the import; a save can be dropped on the picture.
 - Field coverage: every field of the save on a floor of light.
+- Import history as layers, workspaces as a ring for every career, the data explorer as a line for every table of the save.
+- Documentation and *About*: the way of every field to its pages, and every change of this list as a ray.
+- Settings: the accents as rings of light that can be pressed.
 - **Share my Core**: the live Core as a picture in four formats with up to four figures of the career; turned by hand, any shape, everything lit or only one driver or constructor.
 - Send, save or copy the picture, and a **link that carries the card itself**. Nothing is uploaded.
 - **Beside each other**: a page where a card somebody sent stands beside your own career, after the same number of races or over whole careers.
