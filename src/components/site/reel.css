@@ -1,7 +1,7 @@
 /* The opening of the site: a picture that stands still while the words are scrolled over it. */
 @layer components {
   .reel { --side-a: var(--fam-track); --side-b: var(--color-second); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); margin-top: -3.5rem; background: var(--color-bg); }
-  .reel-stage { grid-area: 1 / 1; position: sticky; top: 0; height: 100svh; overflow: hidden; }
+  .reel-stage { grid-area: 1 / 1 / span 6; position: sticky; top: 0; height: 100svh; overflow: hidden; }
   .reel-stage::after { content: ""; position: absolute; inset: auto 0 0; height: 22%; background: linear-gradient(transparent, var(--color-bg)); opacity: 0.7; pointer-events: none; }
   .reel-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: ew-resize; opacity: 0; transition: opacity 1.4s var(--ease-stage); }
   .reel-canvas.is-marks { pointer-events: none; }

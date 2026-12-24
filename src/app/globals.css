@@ -92,6 +92,9 @@
   --row-hover: color-mix(in oklab, var(--color-fg) 3.5%, var(--color-panel));
   --matrix-base: var(--color-panel);
   --grid-paper: rgb(18 14 20 / 0.1);
+  --beam-fill: 16%;
+  --beam-hot: 30%;
+  --beam-tip: var(--color-fg);
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23665c66' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
 }
 
@@ -149,6 +152,9 @@
     /* Variables built from other variables resolve where declared, so they are re-declared per surface. */
     --section: var(--color-accent);
     --row-hover: color-mix(in oklab, var(--color-fg) 5%, #07060a);
+    --beam-fill: 26%;
+    --beam-hot: 46%;
+    --beam-tip: #fff;
     --matrix-base: #07060a;
     --grid-paper: rgb(200 170 215 / 0.075);
     --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239d91a4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
@@ -198,6 +204,8 @@
     scrollbar-width: thin;
   }
 }
+
+@keyframes beam { from { background-size: 0% 100%; } }
 
 @layer components {
   /* A save held over any page. */
@@ -401,9 +409,39 @@
     border-bottom: 0;
   }
   .table-data tbody tr { transition: background-color 0.16s; }
-  .table-data tbody tr:hover {
-    background: var(--row-hover);
+  .table-data tbody tr:is(:hover, [data-lit]) {
+    background-color: var(--row-hover);
   }
+  .table-data tbody tr[data-lit] > :first-child { box-shadow: inset 2px 0 0 var(--color-accent); }
+  /*
+   * Sorted by an amount, each row carries it as light: a line in the colour of the constructor, white where it ends,
+   * and its shine behind the figures. Drawn from the cell of the amount:
+   * an element of the row itself would become a cell of its own.
+   */
+  .beams tbody tr[style*="--beam"] { position: relative; isolation: isolate; }
+  .beams tbody tr[style*="--beam"] > * { border-bottom-color: transparent; }
+  .beams tbody tr[style*="--beam"] > .carried::before,
+  .beams tbody tr[style*="--beam"] > .carried::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent 10%, color-mix(in oklab, var(--beam-hue) var(--beam-fill), transparent)) 0 0 / calc(var(--beam) * 100%) 100% no-repeat;
+    transition: background-size 0.7s var(--ease-stage);
+    animation: beam 0.9s var(--ease-stage) calc(var(--beam-i) * 22ms) backwards;
+  }
+  .beams tbody tr[style*="--beam"] > .carried::after {
+    inset: auto 0 0;
+    z-index: 2;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--beam-hue) calc(100% - 0.75rem), var(--beam-tip)) 0 0 / calc(var(--beam) * 100%) 100% no-repeat;
+  }
+  /* The column whose amount it is. */
+  .beams thead th.carried { color: var(--color-fg); }
+  .beams thead th.carried::before { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: linear-gradient(90deg, transparent, var(--color-fg-3) calc(100% - 0.75rem), var(--beam-tip)); }
+  .beams tbody tr[style*="--beam"]:is(:hover, [data-lit]) { --beam-fill: var(--beam-hot); }
+  @media print { .beams tbody tr > .carried::before { display: none; } }
   /* The next round of a calendar. */
   .table-data tbody tr.row-next > * {
     border-top: 1px solid var(--color-control);
@@ -457,7 +495,7 @@
     background: var(--color-elevated);
   }
   .pin-first tbody tr:hover > :first-child {
-    background: var(--row-hover);
+    background-color: var(--row-hover);
   }
   /* Column priority: in a narrow pane the least important columns go first. Identity and value always stay. */
   .cq {

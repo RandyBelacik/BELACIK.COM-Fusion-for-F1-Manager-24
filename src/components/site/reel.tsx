@@ -238,7 +238,8 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
   }, [life, reel]);
   useEffect(() => renderer.current?.calm(!turning), [turning, film, life]);
 
-  const len = (id: Id) => ({ "--len": SCENES.find((s) => s.id === id)!.len }) as CSSProperties;
+  // Every scene names its row: placed by itself, the first would stand below the picture instead of over it.
+  const len = (id: Id) => { const i = SCENES.findIndex((s) => s.id === id); return { "--len": SCENES[i].len, gridRow: i + 1 } as CSSProperties; };
   return (
     <div ref={root} className="reel" data-ready={film != null} data-dead={dead || undefined} data-at={SCENES[at].id}>
       <div className="reel-stage">

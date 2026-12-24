@@ -46,6 +46,31 @@ export const inkNow = (el: Element): Ink => {
   };
 };
 
+const pathOf = (href: string | null | undefined): string | null => (href?.startsWith("/") ? href.split(/[?#]/)[0] : null);
+
+/** Which thing of a picture opens which page. A picture answers for as many as it has, so it is asked until it has none left. */
+function paths(href: (i: number) => string | null): Map<string, number> {
+  const out = new Map<string, number>();
+  // Some pictures number a second kind of thing from 1000.
+  for (const from of [0, 1000]) for (let i = from; i < from + 500; i++) {
+    let p: string | null;
+    try { p = pathOf(href(i)); } catch { break; }
+    if (p && !out.has(p)) out.set(p, i);
+  }
+  return out;
+}
+
+/** The rows and tiles of the page that lead to the same place. */
+function mark(path: string | null): () => void {
+  const lit: Element[] = [];
+  if (path)
+    for (const a of document.querySelectorAll<HTMLAnchorElement>(`main a[href^="${CSS.escape(path).replaceAll("\\/", "/")}"]`)) {
+      const box = pathOf(a.getAttribute("href")) === path ? a.closest("tbody tr, [data-row], li") : null;
+      if (box && !box.closest("nav") && lit.length < 24) { box.setAttribute("data-lit", ""); lit.push(box); }
+    }
+  return () => { for (const x of lit) x.removeAttribute("data-lit"); };
+}
+
 /** The picture of a stage. `says` names what is pointed at and `href` opens it; both are also in the page below. */
 export function Light<T>({ data, art, label, says, href, className = "stage-art" }: { data: T; art: Art<T>; /** What the picture shows, for those who do not see it. */ label: string; says?: (i: number) => string; href?: (i: number) => string | null; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -53,6 +78,28 @@ export function Light<T>({ data, art, label, says, href, className = "stage-art"
   const now = useRef({ data, at });
   const again = useRef<() => void>(() => {});
   const router = useRouter();
+  // The picture and the page are one instrument: a row pointed at lights its thing, a thing pointed at marks its rows.
+  const [own, setOwn] = useState(false);
+  const opens = useRef(href);
+  useEffect(() => { opens.current = href; });
+  useEffect(() => (own && at >= 0 ? mark(pathOf(opens.current?.(at))) : undefined), [own, at]);
+  useEffect(() => {
+    if (!art.hit || !opens.current) return;
+    let map: Map<string, number> | null = null;
+    let was = -1;
+    const over = (e: Event) => {
+      const el = e.target instanceof Element && e.target !== canvas.current ? e.target.closest("main a[href], main tbody tr") : null;
+      const links = el instanceof HTMLAnchorElement ? [el, ...(el.closest("tbody tr")?.querySelectorAll("a[href]") ?? [])] : [...(el?.querySelectorAll("a[href]") ?? [])];
+      if (links.length) map ??= paths(opens.current!);
+      const i = links.reduce((found, a) => (found >= 0 ? found : (map!.get(pathOf(a.getAttribute("href")) ?? "") ?? -1)), -1);
+      if (i === was) return;
+      if (e.target !== canvas.current) { setOwn(false); setAt(i); }
+      was = i;
+    };
+    document.addEventListener("pointerover", over, { passive: true });
+    document.addEventListener("focusin", over);
+    return () => { document.removeEventListener("pointerover", over); document.removeEventListener("focusin", over); };
+  }, [art, data]);
   useEffect(() => { now.current = { data, at }; again.current(); }, [data, at]);
   useEffect(() => {
     const el = canvas.current!;
@@ -158,7 +205,7 @@ export function Light<T>({ data, art, label, says, href, className = "stage-art"
     <>
       <canvas
         ref={canvas} className={className} role="img" aria-label={label} style={to ? { cursor: "pointer" } : undefined}
-        onPointerMove={(e) => { const i = over(e); if (i !== at) setAt(i); }} onPointerLeave={() => setAt(-1)}
+        onPointerMove={(e) => { const i = over(e); if (!own) setOwn(true); if (i !== at) setAt(i); }} onPointerLeave={() => setAt(-1)}
         onClick={(e) => { const i = over(e); const go = i >= 0 ? href?.(i) : null; if (go) router.push(go); }}
       />
       {says && at >= 0 && <p aria-hidden className="stage-says">{says(at)}</p>}

@@ -29,6 +29,8 @@ export type GridColumn<R> = {
   /** The identifying column cannot be hidden. */
   locked?: boolean;
   defaultHidden?: boolean;
+  /** An amount from zero up: while the table is sorted by it, a line of light under each row is as long as its value. */
+  beam?: boolean;
   /** 1 always visible, 2 and 3 go first when the table gets narrow. */
   priority?: 1 | 2 | 3;
 };
@@ -64,6 +66,7 @@ export function DataGrid<R>({
   rowKey,
   rowHref,
   rowClass,
+  tint,
   initialSort = null,
   tiebreak,
   search,
@@ -88,6 +91,8 @@ export function DataGrid<R>({
   /** Where a row leads; the link itself is rendered by the identifying column with class `row-main`. */
   rowHref?: (r: R) => string | undefined;
   rowClass?: (r: R) => string | undefined;
+  /** Colour of the constructor of a row. */
+  tint?: (r: R) => string | null;
   initialSort?: Sort;
   tiebreak?: (a: R, b: R) => number;
   search?: { label: string; placeholder: string; text: (r: R) => string };
@@ -141,6 +146,23 @@ export function DataGrid<R>({
     }
     return out;
   }, [rows, query, search, filters, filterValues, toggles, toggleValues, sortCol, sortDir, tiebreak]);
+
+  // The amount the table is sorted by, or already stands in the order of, as light under the rows.
+  const amount = useMemo(() => {
+    for (const c of sortCol ? [sortCol] : visible.toReversed()) {
+      if (!c.beam || !c.sort) continue;
+      const values = shown.map(c.sort);
+      const known = values.filter((v) => typeof v === "number");
+      if (known.length < 2 || known.some((v) => v !== known[0]) === false || values.some((v) => v != null && typeof v !== "number")) continue;
+      if (!sortCol && (typeof values[0] !== "number" || known.some((v, i) => i > 0 && v > known[i - 1]))) continue;
+      return { key: c.key, of: c.sort, most: Math.max(...known.map(Math.abs)) };
+    }
+    return null;
+  }, [shown, visible, sortCol]);
+  const beamOf = (r: R, i: number) => {
+    const v = amount ? (amount.of(r) as number | null) : null;
+    return v ? ({ "--beam": Math.abs(v) / amount!.most, "--beam-i": Math.min(i, 24), "--beam-hue": v < 0 ? "var(--color-neg)" : (tint?.(r) ?? "var(--color-data)") } as CSSProperties) : undefined;
+  };
 
   const onSort = (key: string) =>
     setSort((s) => {
@@ -351,7 +373,7 @@ export function DataGrid<R>({
         onKeyDown={onKeyDown}
         onBlur={() => setActive(null)}
       >
-        <table className={clsx("table-data", density !== "default" && density, pinFirst && "pin-first")}>
+        <table className={clsx("table-data", amount && "beams", density !== "default" && density, pinFirst && "pin-first")}>
           <thead>
             <tr>
               {actions.length > 0 && (
@@ -361,7 +383,7 @@ export function DataGrid<R>({
               )}
               {visible.map((c) =>
                 c.sort ? (
-                  <SortHeader key={c.key} label={c.label} k={c.key} sort={sort} onSort={onSort} align={c.align} title={c.title} className={cellClass(c)} style={widthStyle(c.key)}>
+                  <SortHeader key={c.key} label={c.label} k={c.key} sort={sort} onSort={onSort} align={c.align} title={c.title} className={clsx(cellClass(c), amount?.key === c.key && "carried")} style={widthStyle(c.key)}>
                     {resizer(c)}
                   </SortHeader>
                 ) : (
@@ -378,14 +400,14 @@ export function DataGrid<R>({
               const key = rowKey(r);
               const on = picked.includes(key);
               return (
-                <tr key={key} aria-selected={actions.length ? on : undefined} data-active={i === active || undefined} className={clsx(rowHref?.(r) && "row-link", rowClass?.(r))}>
+                <tr key={key} aria-selected={actions.length ? on : undefined} data-active={i === active || undefined} style={beamOf(r, i)} className={clsx(rowHref?.(r) && "row-link", rowClass?.(r))}>
                   {actions.length > 0 && (
                     <td className="w-8 pr-0!">
                       <input type="checkbox" checked={on} onChange={() => toggle(key)} aria-label="Select row" className="block size-3.5 accent-[var(--color-accent)]" />
                     </td>
                   )}
                   {visible.map((c) => (
-                    <td key={c.key} className={cellClass(c, r)} style={widthStyle(c.key)}>
+                    <td key={c.key} className={clsx(cellClass(c, r), amount?.key === c.key && "carried")} style={widthStyle(c.key)}>
                       {c.render(r)}
                     </td>
                   ))}

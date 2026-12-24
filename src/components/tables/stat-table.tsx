@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { PositionCell, TeamSwatch } from "@/components/ui/misc";
 import type { PanelLevel } from "@/components/ui/panel";
 import { fmtDate, fmtGap, fmtLapTime, fmtMoney, fmtNumber, fmtPercent, fmtPoints, fmtSeconds, fmtSigned } from "@/lib/format";
+import { teamColor } from "@/lib/color";
 import { standsOut } from "@/lib/analytics/best";
 import { DataGrid, type GridAction, type GridColumn } from "./data-grid";
 import type { Sort, SortDir } from "./sortable";
@@ -119,6 +120,10 @@ export type StatColumn = {
 export type StatRow = { id: string | number; href?: string; cells: Record<string, StatCell>; className?: string };
 
 const LEADING = ["pos", "round"];
+/** What can be shown as a length, and what is a number without being an amount. */
+const BEAMS = new Set<CellFormat>(["int", "dec1", "dec2", "dec3", "points", "pct", "pct1", "money", "signed", "signed1", "signed2", "signed3", "signedMoney"]);
+const UNMEASURED = new Set(["number", "no", "age", "year", "season", "until", "round", "laps"]);
+const tintOf = (r: StatRow) => { for (const c of Object.values(r.cells)) { const color = rich(c).color; if (color) return teamColor(color); } return null; };
 const rich = (c: StatCell): RichCell => (c !== null && typeof c === "object" ? c : { v: c });
 const TONE = { pos: "text-pos", neg: "text-neg", warn: "text-warn", best: "best", mute: "text-fg-3", strong: "font-semibold" } as const;
 const DIV = ["div-neg2", "div-neg1", "div-mid", "div-pos1", "div-pos2"];
@@ -178,6 +183,7 @@ export function StatTable({
           title: c.title,
           align,
           priority: c.priority,
+          beam: c.better !== "low" && BEAMS.has(format) && !UNMEASURED.has(c.key),
           locked: ci <= identity,
           defaultHidden: c.hidden,
           firstDir: c.firstDir ?? (c.better === "low" || format === "pos" ? "asc" : undefined),
@@ -288,6 +294,7 @@ export function StatTable({
       rowHref={rowLink}
       rowClass={rowClassName}
       initialSort={sort}
+      tint={tintOf}
       search={text}
       filters={filters}
       toggles={togs}
