@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import type { CSSProperties, ReactNode } from "react";
-import { Figures, type MetaItem } from "@/components/layout/page-header";
+import { Figures, type MetaItem } from "@/components/layout/figures";
 import { teamColor } from "@/lib/color";
 
 /** The longest word decides how large a title can be set. */

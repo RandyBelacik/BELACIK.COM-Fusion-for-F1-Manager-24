@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Welcome } from "@/components/layout/welcome";
 import { Stage } from "@/components/stage/stage";
-import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { buildChannels, joinChannels } from "@/lib/analytics";
 import { careerView } from "@/lib/context";
 import { driverCode, driverName } from "@/lib/format";
@@ -25,14 +26,7 @@ async function Analysis({ searchParams }: { searchParams: PageProps<"/analysis">
   await connection();
   const sp = await searchParams;
   const { season, whole, run } = await resolveSeason(sp.season, "/analysis");
-  if (!season) {
-    return (
-      <>
-        <Stage title="Analysis" />
-        <EmptyState title="Nothing to analyse yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
-      </>
-    );
-  }
+  if (!season) return <Welcome />;
 
   // Over a career each season is worked out by itself and the seasons follow one another.
   const [ov, coverage, seasons] = await Promise.all([seasonOverview(season, whole), whole ? null : seasonCoverage(season.id), whole ? Promise.all(run.map((s) => seasonOverview(s))) : []]);

@@ -5,6 +5,7 @@ import { Suspense, type CSSProperties } from "react";
 import { BeforeSwitch, ShowChosen } from "@/components/before/before-switch";
 import { RealSwitch } from "@/components/before/real-switch";
 import { FinalTable, PastRacesTable, PastMatrix, PastTotalsTable } from "@/components/before/tables";
+import { Welcome } from "@/components/layout/welcome";
 import { BeforeLight } from "@/components/stage/before-light";
 import { rootsOf } from "@/components/stage/people";
 import { Stage } from "@/components/stage/stage";
@@ -33,14 +34,7 @@ async function Before({ searchParams }: Pick<PageProps<"/before">, "searchParams
   await connection();
   const sp = await searchParams;
   const { season: context, view } = await resolveSeason(sp.season, "/before");
-  if (!context) {
-    return (
-      <>
-        <Stage title="Before the career" />
-        <EmptyState title="No career yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
-      </>
-    );
-  }
+  if (!context) return <Welcome />;
   const career = context.sourceId;
   const [finals, results, totals, earlier, people, crews, all] = await Promise.all([listFinals(career), listPastResults(career), listPastTotals(career), listEarlier(career), listDriversOfSource(career), listTeamsOfSource(career), listSeasons()]);
   const own = all.filter((s) => s.sourceId === career).sort((a, b) => a.year - b.year);

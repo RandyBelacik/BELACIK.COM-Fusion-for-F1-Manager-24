@@ -377,21 +377,11 @@
   @media (width < 64rem) { .core-strip[data-count="3"] > :last-child { grid-column: 1 / -1; } }
 
   /* A save becoming the Core, on the import page */
-  .import-core { position: relative; height: clamp(20rem, 46vh, 30rem); overflow: hidden; font-size: 12px; line-height: 1.125rem; }
-  .import-core canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .import-core[data-over] canvas { opacity: 0.35; }
-  .import-says { position: absolute; left: 1rem; top: 0.875rem; display: grid; max-width: 17rem; color: var(--color-fg-2); }
-  .import-says > b { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 12.5px; color: var(--color-accent); }
   /* The whole table stands beside the growing career, so the stage makes room for it. */
-  .import-core { transition: height 0.45s var(--ease-move); }
-  .import-core:has(.is-live) { height: clamp(30rem, 64vh, 40rem); }
-  .import-says.is-live { width: 16rem; max-height: calc(100% - 1.5rem); overflow-y: auto; scrollbar-width: thin; }
   .is-live .core-live { --line: 1.1875rem; }
   .is-live .core-row { min-height: 1.125rem; }
-  .import-end { position: absolute; right: 1rem; bottom: 0.875rem; display: grid; justify-items: end; gap: 0.25rem; color: var(--color-fg-2); }
   .import-enter { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; padding: 0.5rem 0.875rem; background: var(--color-plate); color: var(--color-plate-ink); font-size: 14px; font-weight: 700; }
   .import-enter:hover { background: var(--color-fg); color: var(--color-bg); }
-  @media (width < 40rem) { .import-core { height: 26rem; } .import-core:has(.is-live) { height: 37rem; } .import-says.is-live { width: 12.5rem; } }
 
   /* The opening of the public site. */
 

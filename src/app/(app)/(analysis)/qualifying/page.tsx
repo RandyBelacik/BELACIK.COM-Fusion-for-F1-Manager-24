@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { DumbbellRows } from "@/components/charts/rows";
+import { Welcome } from "@/components/layout/welcome";
 import { PoleLight, type PoleCar } from "@/components/stage/pole-light";
 import { Stage } from "@/components/stage/stage";
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
@@ -37,14 +38,7 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
   await connection();
   const sp = await searchParams;
   const { season, whole: every, view, run } = await resolveSeason(sp.season, "/qualifying");
-  if (!season) {
-    return (
-      <>
-        <Stage title="Qualifying" />
-        <EmptyState title="No qualifying sessions" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
-      </>
-    );
-  }
+  if (!season) return <Welcome />;
   const tab = pickTab(TABS, sp.tab);
   // A save holds the qualifying of its own season; several saves of one career add up.
   const stored = new Set((await loadFacts({ sourceId: season.sourceId })).qualifying.map((q) => q.seasonId)).size;

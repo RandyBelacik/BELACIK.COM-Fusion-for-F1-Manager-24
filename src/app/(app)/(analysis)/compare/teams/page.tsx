@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { RoundChart } from "@/components/charts/round-chart";
 import { SERIES_COLORS, seriesCss } from "@/components/charts/palette";
+import { Welcome } from "@/components/layout/welcome";
 import { Duel } from "@/components/stage/versus";
 import { VersusLight } from "@/components/stage/versus-light";
 import { spanText, teamDuel } from "@/components/stage/people";
@@ -11,7 +12,7 @@ import { Stage } from "@/components/stage/stage";
 import { MetricMatrix, type MetricDef } from "@/components/tables/metric-matrix";
 import { StatTable } from "@/components/tables/stat-table";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { ButtonLink, EmptyState, PageSkeleton, TeamSwatch } from "@/components/ui/misc";
+import { EmptyState, PageSkeleton, TeamSwatch } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { bothCars, circuitTypeEffect, computeTeamStats, constructorStandings, countThrough, mean, medianGap, pointsProgression, qualifyingTrend, retirementRate } from "@/lib/analytics";
 import { resolveSeriesColors } from "@/lib/color";
@@ -35,14 +36,7 @@ const int = (v: number | null) => fmtNumber(v);
 async function Compare({ searchParams }: { searchParams: PageProps<"/compare/teams">["searchParams"] }) {
   await connection();
   const { season, seasons, whole, view, ids: requested } = await resolveCompareScope(await searchParams);
-  if (!season) {
-    return (
-      <>
-        <Stage title="Compare constructors" />
-        <EmptyState title="Nothing to compare yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
-      </>
-    );
-  }
+  if (!season) return <Welcome />;
   const [allTeams, facts, layouts] = await Promise.all([listTeamsOfSource(season.sourceId), loadFacts({ sourceId: season.sourceId }), layoutByRace(season.sourceId)]);
   const inScope = <T extends { seasonId: number }>(rows: T[]) => (whole ? rows : rows.filter((r) => r.seasonId === season.id));
   const results = inScope(facts.results);

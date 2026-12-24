@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Welcome } from "@/components/layout/welcome";
 import { DriversLight } from "@/components/stage/drivers-light";
 import { spanText, spectraOf } from "@/components/stage/people";
 import { Stage } from "@/components/stage/stage";
@@ -36,6 +37,7 @@ async function Drivers({ searchParams }: { searchParams: PageProps<"/drivers">["
   const earlier = scope === "since" || scope === "ever";
   const rows = (await driverDirectory(every ? undefined : season?.sourceId, { ...(scope === "season" ? { seasonId: season?.id } : {}), span: SPAN[scope] }))
     .sort((a, b) => (b.tally.v.points ?? -1) - (a.tally.v.points ?? -1) || a.lastName.localeCompare(b.lastName));
+  if (!season) return <Welcome />;
   if (!rows.length) {
     return (
       <>

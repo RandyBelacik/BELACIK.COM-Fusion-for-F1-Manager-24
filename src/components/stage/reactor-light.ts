@@ -14,24 +14,6 @@ export type Reactor = {
   read: (table: number) => number;
 };
 
-/** The colours of the look the page has now. */
-export function inkOf(el: Element): Ink {
-  const s = getComputedStyle(el);
-  const v = (k: string, d: string) => s.getPropertyValue(k).trim() || d;
-  const hex = (k: string, d: string) => { const x = v(k, d); return /^#[0-9a-f]{6}$/i.test(x) ? x : d; };
-  const paper = document.documentElement.dataset.look === "light";
-  const probe = document.createElement("i");
-  probe.style.color = "var(--color-accent)";
-  el.parentElement!.append(probe);
-  const rgb = getComputedStyle(probe).color.match(/[\d.]+/g)?.slice(0, 3).map(Number) ?? [255, 74, 141];
-  probe.remove();
-  return {
-    paper, bg: hex("--color-bg", paper ? "#f1eeea" : "#07060a"), fg: hex("--color-fg", "#f5eff6"), mute: hex("--color-fg-3", "#9d91a4"), line: hex("--color-line-strong", "#453a53"),
-    accent: `#${rgb.map((n) => Math.round(n).toString(16).padStart(2, "0")).join("")}`, second: hex("--color-second", "#6fd0ff"), gold: paper ? "#8a6a00" : "#ffcf5c",
-    sans: `${v("--font-ui", "Archivo")}, sans-serif`, mono: `${v("--font-code", "monospace")}, monospace`,
-  };
-}
-
 const LOSS = "#ff6a3c";
 const PARTS = 40;
 /** The rings stand above one another around the save, the narrowest in the middle. */

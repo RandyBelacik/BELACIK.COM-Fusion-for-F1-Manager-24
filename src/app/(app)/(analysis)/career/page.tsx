@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { StatePicker } from "@/components/analysis/state-picker";
 import { DumbbellRows, FactGrid } from "@/components/charts/rows";
+import { Welcome } from "@/components/layout/welcome";
 import { BlinkLight, type BlinkData } from "@/components/stage/blink-light";
 import { Stage } from "@/components/stage/stage";
 import { StatTable } from "@/components/tables/stat-table";
@@ -29,12 +30,13 @@ async function Career({ searchParams }: { searchParams: PageProps<"/career">["se
   await connection();
   const sp = await searchParams;
   const { season } = await resolveSeason(sp.season);
-  const states = season ? await listSnapshots(season.sourceId) : [];
-  if (!season || states.length < 2) {
+  if (!season) return <Welcome />;
+  const states = await listSnapshots(season.sourceId);
+  if (states.length < 2) {
     return (
       <>
         <Stage title="Career states" />
-        <EmptyState title={season ? "This career has fewer than two dated states" : "No career imported yet"} action={<ButtonLink href="/data/import">Import a save</ButtonLink>}>
+        <EmptyState title="This career has fewer than two dated states" action={<ButtonLink href="/data/import">Import a save</ButtonLink>}>
           Every import adds the state of the save at its in-game date, and the backups the game keeps inside the file. Import a save from another date of the same career to see what changed in between.
         </EmptyState>
       </>

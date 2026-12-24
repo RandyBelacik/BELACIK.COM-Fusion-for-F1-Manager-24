@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Welcome } from "@/components/layout/welcome";
 import { fieldOf, spanText } from "@/components/stage/people";
 import { Stage } from "@/components/stage/stage";
 import { TeamsLight } from "@/components/stage/teams-light";
@@ -38,6 +39,7 @@ async function Teams({ searchParams }: { searchParams: PageProps<"/teams">["sear
   // A save also names teams of lower series; only those with results are constructors here.
   const rows = all.filter((r) => r.stats.raceWeekends || r.tally.seasons.length).sort((a, b) => (b.tally.v.points ?? -1) - (a.tally.v.points ?? -1) || a.name.localeCompare(b.name));
   const at = (q: { scope?: string | null; career?: string }) => `/teams?${new URLSearchParams({ ...(season ? { season: view } : {}), ...(q.career ? { career: q.career } : {}), ...(q.scope ? { scope: q.scope } : {}) })}`;
+  if (!season) return <Welcome />;
   if (!rows.length) {
     return (
       <>

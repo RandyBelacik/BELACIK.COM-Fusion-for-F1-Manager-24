@@ -251,7 +251,7 @@ Shown at the bottom of the application rail and in the site footer.
 | `site/reel` | The film of the landing page: one canvas of the Core that stays in place while its scenes are scrolled through (reactor, the career growing, title fight, globe, questions, shapes), from the graph of the demo career |
 | `stage/*` | Opening of a page: frame with the title, canvas, brushes of light and one picture for each page. See *Stages* |
 | `core/reel` | A duel on the Core: two heads of light with their trail, points and position beside them, and the camera that follows |
-| `layout/PageHeader` | Title without a picture: title, one line of scope, figures, actions. For pages without data to draw |
+| `layout/figures` | Headline figures under a title, facts in one line |
 | `layout/FormChips` | Form as a row of positions (win in purple, retirement in red, no fills) |
 | `analysis/LinkedStandings` | Season page: drivers' standings table linked to the points chart (tick a row to draw it, hover a row to emphasise its line) |
 | `race/race-summary` | Top three as a short classification list (no podium steps), race facts (pole, fastest lap, most places gained) and headline numbers, shared by the overview and the race page |

@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PART_ORDER } from "@/components/extended/labels";
+import { Welcome } from "@/components/layout/welcome";
 import { Stage } from "@/components/stage/stage";
 import { ThreadLight, type ThreadData } from "@/components/stage/thread-light";
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
-import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { pickTab, Tabs } from "@/components/ui/tabs";
 import { retirementRate, type ResultFact } from "@/lib/analytics";
 import { driverName, fmtDate, fmtPercent, humanize } from "@/lib/format";
@@ -35,14 +36,7 @@ async function Reliability({ searchParams }: { searchParams: PageProps<"/reliabi
   await connection();
   const sp = await searchParams;
   const { season, whole: every, view, run } = await resolveSeason(sp.season, "/reliability");
-  if (!season) {
-    return (
-      <>
-        <Stage title="Reliability" />
-        <EmptyState title="Nothing to show yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
-      </>
-    );
-  }
+  if (!season) return <Welcome />;
   const tab = pickTab(TABS, sp.tab);
   // Parts and power units are kept for the current season; retirements can be counted over the career.
   const whole = every && tab === "retirements";

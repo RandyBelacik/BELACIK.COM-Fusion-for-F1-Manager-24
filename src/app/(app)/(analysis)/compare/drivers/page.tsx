@@ -5,13 +5,14 @@ import { Suspense } from "react";
 import { RoundChart } from "@/components/charts/round-chart";
 import { StripRows, VersusBar } from "@/components/charts/rows";
 import { SERIES_COLORS, seriesCss } from "@/components/charts/palette";
+import { Welcome } from "@/components/layout/welcome";
 import { Duel } from "@/components/stage/versus";
 import { VersusLight } from "@/components/stage/versus-light";
 import { driverDuel, spanText } from "@/components/stage/people";
 import { Stage } from "@/components/stage/stage";
 import { MetricMatrix, type MetricDef } from "@/components/tables/metric-matrix";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import {
   bandGains,
@@ -57,14 +58,7 @@ const pct2 = (v: number | null) => (v == null ? "—" : `${fmtNumber(v, 2)} %`);
 async function Compare({ searchParams }: { searchParams: PageProps<"/compare/drivers">["searchParams"] }) {
   await connection();
   const { season, seasons, whole, view, ids: requested } = await resolveCompareScope(await searchParams);
-  if (!season) {
-    return (
-      <>
-        <Stage title="Compare drivers" />
-        <EmptyState title="Nothing to compare yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
-      </>
-    );
-  }
+  if (!season) return <Welcome />;
   const [allDrivers, facts] = await Promise.all([listDriversOfSource(season.sourceId), loadFacts({ sourceId: season.sourceId })]);
   const inScope = <T extends { seasonId: number }>(rows: T[]) => (whole ? rows : rows.filter((r) => r.seasonId === season.id));
   const results = inScope(facts.results);

@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { BeforeSwitch } from "@/components/before/before-switch";
-import { PageHeader } from "@/components/layout/page-header";
+import { Welcome } from "@/components/layout/welcome";
 import { SeasonRows, type SeasonRow } from "@/components/race/season-rows";
 import { Stage } from "@/components/stage/stage";
 import { YearsLight, type YearsData } from "@/components/stage/years-light";
 import { StatTable } from "@/components/tables/stat-table";
-import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { PageSkeleton } from "@/components/ui/misc";
 import { constructorStandings, driverStandings, effectiveNumber } from "@/lib/analytics";
 import { driverName } from "@/lib/format";
 import { listPastStandings } from "@/services/before";
@@ -30,14 +30,7 @@ const noteOf = (r: SeasonRow) => (r.leader ? `${r.leader.name} ${r.finished ? "c
 async function Seasons() {
   await connection();
   const seasons = await listSeasons();
-  if (!seasons.length) {
-    return (
-      <>
-        <PageHeader title="Seasons" />
-        <EmptyState title="No seasons" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
-      </>
-    );
-  }
+  if (!seasons.length) return <Welcome />;
   const careers = new Set(seasons.map((s) => s.sourceId)).size;
   const entries = await Promise.all(
     seasons.map(async (s) => {

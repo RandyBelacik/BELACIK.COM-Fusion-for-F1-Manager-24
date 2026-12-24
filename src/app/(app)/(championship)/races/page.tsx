@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/layout/page-header";
+import { Welcome } from "@/components/layout/welcome";
 import { CalendarLight, type CalendarData } from "@/components/stage/calendar-light";
 import { Stage } from "@/components/stage/stage";
 import { RoundList, type Round } from "@/components/race/round-list";
 import { StatTable, type StatColumn } from "@/components/tables/stat-table";
-import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { PageSkeleton } from "@/components/ui/misc";
 import { CIRCUITS } from "@/lib/core/geo";
 import { orderFromStages, placesChanged, type ResultFact } from "@/lib/analytics";
 import { driverName, fmtDate, humanize } from "@/lib/format";
@@ -26,14 +26,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
   await connection();
   const sp = await searchParams;
   const { season, whole, view, all } = await resolveSeason(sp.season, "/races");
-  if (!season) {
-    return (
-      <>
-        <PageHeader title="Calendar and results" />
-        <EmptyState title="No races" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
-      </>
-    );
-  }
+  if (!season) return <Welcome />;
   const career = all.filter((s) => s.sourceId === season.sourceId).sort((a, b) => a.year - b.year);
   const [lists, { results, qualifying, stages }] = await Promise.all([
     Promise.all((whole ? career : [season]).map(async (s) => (await listRaces(s.id)).map((r) => ({ ...r, year: s.year })))),

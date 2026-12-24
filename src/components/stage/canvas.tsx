@@ -27,7 +27,8 @@ const AWAKE = 20_000;
 /** More pixels than this are not worth their time. */
 const MOST = 2_600_000;
 
-const inkNow = (el: Element): Ink => {
+/** The colours of the look the page has now. */
+export const inkNow = (el: Element): Ink => {
   const s = getComputedStyle(el);
   const v = (k: string, d: string) => s.getPropertyValue(k).trim() || d;
   const hex = (k: string, d: string) => { const x = v(k, d); return /^#[0-9a-f]{6}$/i.test(x) ? x : d; };

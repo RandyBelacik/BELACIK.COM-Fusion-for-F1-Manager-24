@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Welcome } from "@/components/layout/welcome";
 import { Stage } from "@/components/stage/stage";
 import { FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState } from "@/components/ui/misc";
@@ -20,16 +21,7 @@ export type PaddockContext = {
  */
 export async function loadPaddock(title: string, requested: string | string[] | undefined): Promise<{ ctx: PaddockContext } | { page: ReactNode }> {
   const { season, whole } = await resolveSeason(requested);
-  if (!season) {
-    return {
-      page: (
-        <>
-          <Stage title={title} />
-          <EmptyState title="No career imported yet" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
-        </>
-      ),
-    };
-  }
+  if (!season) return { page: <Welcome /> };
   const snapshot = await getSnapshot(season.sourceId);
   if (!snapshot) {
     return {

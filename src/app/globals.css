@@ -1112,34 +1112,9 @@ html[data-motion="off"] *::after {
   .foot { position: sticky; bottom: 0; z-index: 32; }
 }
 
-/* Page head: a band from edge to edge. Tabs that follow stand on its lower edge. */
+/* Tabs under the opening of a page. */
 @layer components {
-  .page-band {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 0.5rem 1.75rem;
-    margin: -1.25rem -1rem 1.25rem;
-    border-bottom: 1px solid var(--color-line);
-    background: linear-gradient(90deg, color-mix(in oklab, var(--color-accent) 7%, var(--color-bg-2)), var(--color-bg-2) 55%);
-    padding: 1.375rem 1rem 1.125rem;
-  }
-  /* With the Core behind the page the head is a window onto it. */
-  html[data-behind] .page-band { background: linear-gradient(90deg, color-mix(in oklab, var(--color-bg-2) 92%, transparent) 20%, transparent 62%); }
   html[data-behind] .tabs { background: linear-gradient(90deg, color-mix(in oklab, var(--color-bg-2) 92%, transparent) 20%, color-mix(in oklab, var(--color-bg-2) 40%, transparent) 62%); }
-  /* A page about one thing carries its field: the ring of the reactor with its own races as loops. */
-  /* The title is written in by a block that runs across it. The text stands in the page from the start. */
-  .page-band h1 { position: relative; width: fit-content; max-width: 100%; animation: title-in 0.42s steps(14) both; }
-  .page-band h1::after { content: ""; position: absolute; inset: 0.12em auto 0.12em 0; width: 0.5em; opacity: 0; background: var(--color-accent); animation: title-block 0.42s steps(14) both; pointer-events: none; }
-  @keyframes title-in { from { clip-path: inset(-0.2em 100% -0.2em 0); } to { clip-path: inset(-0.2em -0.6em -0.2em 0); } }
-  @keyframes title-block { from { left: 0; opacity: 1; } 99% { left: 100%; opacity: 1; } to { left: 100%; opacity: 0; } }
-  .page-band.is-profile {
-    overflow: hidden;
-    padding-left: 3.75rem;
-  }
-  /* The constructor's colour as a slab cut at the angle of the wordmark. */
   .tabs {
     display: flex;
     gap: 2px;
@@ -1149,11 +1124,6 @@ html[data-motion="off"] *::after {
     border-bottom: 1px solid var(--color-line-strong);
     background: var(--color-bg-2);
     padding-inline: 1rem;
-  }
-  .page-band:has(+ .tabs) {
-    margin-bottom: 0;
-    border-bottom: 0;
-    padding-bottom: 0.625rem;
   }
   .tab {
     position: relative;
@@ -1173,13 +1143,7 @@ html[data-motion="off"] *::after {
   .tab-plate { position: absolute; inset: auto 0 0; height: 2px; background: var(--color-accent); }
   @media (pointer: coarse) { .tab { height: 2.75rem; } }
   @media (width >= 64rem) {
-    .page-band { margin-inline: -1.5rem; padding-inline: 1.5rem; }
-    .page-band.is-profile { padding-left: 4.5rem; }
     .tabs { margin-inline: -1.5rem; padding-inline: 1.5rem; }
-  }
-  @media print {
-    .page-band { margin: 0 0 0.75rem; padding: 0; background: none; }
-    .page-band.is-profile { padding-left: 1rem; }
   }
 
   /* Season strip: one cell per round. A raced one carries the winner in the colour of the car. */

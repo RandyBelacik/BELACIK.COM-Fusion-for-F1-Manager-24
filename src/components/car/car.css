@@ -33,7 +33,6 @@
 .car .car-tyre { fill: #100d13; stroke: #61566d; stroke-width: 1; }
 .car .car-tread { fill: #1e1a24; }
 .car .car-tyre-mark { stroke: #e3b341; stroke-opacity: 0.85; stroke-width: 1.6; fill: none; }
-.car .car-rim { fill: #312a3b; stroke: #61566d; }
 .car .car-metal { fill: #645a70; stroke: #b6abc0; stroke-width: 0.9; stroke-opacity: 0.7; }
 .car .car-metal-hi { fill: #857a92; stroke: #cdc5d3; stroke-width: 0.9; stroke-opacity: 0.7; }
 .car .car-cell { fill: #8a5a12; stroke: #e2a54a; stroke-width: 1; }
