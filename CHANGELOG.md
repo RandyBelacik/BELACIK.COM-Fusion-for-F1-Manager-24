@@ -4,7 +4,7 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
-## Light on every page, and a Core to share (Build 0.1.412)
+## Light on every page, and a Core to share (Build 0.1.413)
 
 Added
 - **Stages**: every page opens with a picture from edge to edge, painted from its own data, with a sentence that says how it is read; as ink on paper in the light look, as its last frame under reduced motion.
@@ -23,7 +23,7 @@ Added
 - A constructor: two strands, one for each car, through all of its races.
 - Seasons of a constructor with both cars mirrored, designs in its colour, buildings as steps, the balance as a headline.
 - Two drivers or constructors: a front of light that every race pushes to one side, the names in its corners, their figures as beams that push against each other, their finishes mirrored.
-- Compare seasons and saves: two dark suns made of every weekend, joined where the calendars meet.
+- Compare seasons and saves: two dark suns made of every weekend, joined where the calendars meet; with one season, the empty place of the next beside it.
 - Patterns: the Elo ratings as strands of light.
 - Qualifying: pole as a wire of light, every driver as far off it as the median gap.
 - Every qualifying session hung from a wire by the margin of the first to the second, the closest pole named.
@@ -84,6 +84,7 @@ Changed
 
 Fixed
 - The globe stayed away under reduced motion until something moved.
+- Figures in a saved picture of rows stood in another typeface than on the page.
 
 Removed
 - Rings and drawings of the pages before, which the stages replace.

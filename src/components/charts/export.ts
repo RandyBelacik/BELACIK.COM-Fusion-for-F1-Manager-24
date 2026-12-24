@@ -214,6 +214,49 @@ export const fileName = (title: string) =>
     .replace(/^-|-$/g, "")
     .toLowerCase() || "chart";
 
+/** The parts of a CSS list, split at commas outside of brackets. */
+const parts = (css: string, at: RegExp = /,/) => {
+  const out = [""];
+  let deep = 0;
+  for (const ch of css) {
+    if (ch === "(") deep++;
+    if (ch === ")") deep--;
+    if (!deep && at.test(ch)) out.push(""); else out[out.length - 1] += ch;
+  }
+  return out.map((x) => x.trim()).filter(Boolean);
+};
+
+const SIDES: Record<string, number> = { "to top": 0, "to right": 90, "to bottom": 180, "to left": 270 };
+/** The straight gradients of a computed `background-image`, the lowest first. The line of each is in pixels of the box. */
+export function gradientsOf(css: string, box: { width: number; height: number }): { line: [number, number, number, number]; stops: [color: string, at: number][] }[] {
+  return parts(css).reverse().flatMap((layer) => {
+    const inside = /^linear-gradient\((.*)\)$/.exec(layer)?.[1];
+    if (!inside) return [];
+    const list = parts(inside);
+    const turned = /^(-?[\d.]+)deg$/.exec(list[0])?.[1];
+    const angle = turned != null ? +turned : SIDES[list[0]];
+    if (angle != null) list.shift();
+    else if (/^(to|in|from) /.test(list[0])) return [];
+    const [sin, cos] = [Math.sin(((angle ?? 180) * Math.PI) / 180), Math.cos(((angle ?? 180) * Math.PI) / 180)];
+    const long = Math.abs(box.width * sin) + Math.abs(box.height * cos);
+    // A colour may have two places, between which it stays the same.
+    const stops = list.flatMap((x): [string, number | null][] => {
+      const [color, ...at] = parts(x, /\s/);
+      return at.length ? at.map((v) => [color, v.endsWith("%") ? parseFloat(v) / 100 : long ? parseFloat(v) / long : 0]) : [[color, null]];
+    });
+    if (stops.length < 2 || stops.some(([, v]) => Number.isNaN(v))) return [];
+    stops[0][1] ??= 0;
+    stops[stops.length - 1][1] ??= 1;
+    for (let i = 1; i < stops.length; i++) {
+      if (stops[i][1] != null) continue;
+      const next = stops.findIndex(([, v], j) => j > i && v != null);
+      stops[i][1] = stops[i - 1][1]! + (stops[next][1]! - stops[i - 1][1]!) / (next - i + 1);
+    }
+    const [cx, cy, dx, dy] = [box.width / 2, box.height / 2, (sin * long) / 2, (-cos * long) / 2];
+    return [{ line: [cx - dx, cy - dy, cx + dx, cy + dy], stops: stops as [string, number][] }];
+  });
+}
+
 /**
  * Draws a chart made of HTML (bars, dots and text from the server) as SVG, from the positions the browser gave it. The
  * copy is laid out outside the application shell in the colours of the chosen ground.
@@ -227,6 +270,8 @@ export function drawHtml(source: HTMLElement, ground: Ground, width: number): Sh
   copy.removeAttribute("id");
   copy.style.setProperty("max-height", "none");
   copy.style.setProperty("overflow", "visible");
+  // What grows into place on the page stands in the picture from the start.
+  for (const e of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) e.style?.setProperty("animation", "none", "important");
   host.append(copy);
   document.body.append(host);
   try {
@@ -245,6 +290,13 @@ export function drawHtml(source: HTMLElement, ground: Ground, width: number): Sh
         const i = ring ? bw / 2 : 0;
         out.push(`<rect x="${x + i}" y="${y + i}" width="${Math.max(0, b.width - 2 * i)}" height="${Math.max(0, b.height - 2 * i)}" rx="${Math.max(0, r - i)}" fill="${seen(cs.backgroundColor) ? cs.backgroundColor : "none"}" opacity="${cs.opacity}"${ring ? ` stroke="${cs.borderTopColor}" stroke-width="${bw}"` : ""}/>`);
       }
+      if (cs.backgroundImage !== "none" && cs.backgroundClip !== "text" && b.width && b.height) {
+        for (const g of gradientsOf(cs.backgroundImage, b)) {
+          const id = `g${out.length}`;
+          const [x1, y1, x2, y2] = g.line.map((v, i) => v + (i % 2 ? y : x));
+          out.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${g.stops.map(([c, v]) => `<stop offset="${v}" style="stop-color:${c}"/>`).join("")}</linearGradient><rect x="${x}" y="${y}" width="${b.width}" height="${b.height}" rx="${Math.min(parseFloat(cs.borderTopLeftRadius) || 0, b.width / 2, b.height / 2)}" fill="url(#${id})" opacity="${cs.opacity}"/>`);
+        }
+      }
       const under = parseFloat(cs.borderBottomWidth) || 0;
       if (!ring && under && seen(cs.borderBottomColor)) out.push(`<rect x="${x}" y="${y + b.height - under}" width="${b.width}" height="${under}" fill="${cs.borderBottomColor}"/>`);
       for (const n of el.childNodes) {
@@ -256,7 +308,7 @@ export function drawHtml(source: HTMLElement, ground: Ground, width: number): Sh
           if (!t) continue;
           const size = parseFloat(cs.fontSize);
           // Baseline of a line box: middle plus a third of the font size is within half a pixel for Archivo.
-          out.push(`<text x="${t.left - at.left}" y="${t.top - at.top + t.height / 2 + size * 0.35}" font-size="${size}" font-weight="${cs.fontWeight}" fill="${cs.color}" style="font-variant-numeric:${cs.fontVariantNumeric}">${esc(n.textContent.trim())}</text>`);
+          out.push(`<text x="${t.left - at.left}" y="${t.top - at.top + t.height / 2 + size * 0.35}" font-size="${size}" font-weight="${cs.fontWeight}" fill="${cs.color}" opacity="${cs.opacity}" style="${/mono/i.test(cs.fontFamily) ? "font-family:var(--font-mono);" : ""}font-variant-numeric:${cs.fontVariantNumeric};font-stretch:${cs.fontStretch}${cs.letterSpacing === "normal" ? "" : `;letter-spacing:${cs.letterSpacing}`}">${esc(n.textContent.trim())}</text>`);
         }
       }
     };

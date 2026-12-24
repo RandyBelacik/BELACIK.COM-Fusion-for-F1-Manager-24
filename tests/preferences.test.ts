@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { visibleColor } from "@/components/charts/export";
+import { gradientsOf, visibleColor } from "@/components/charts/export";
 import { roundOption } from "@/components/charts/round-chart";
 import { CHART_THEMES } from "@/components/charts/theme";
 import { DEFAULT_APPEARANCE, parseAppearance, parseDensity } from "@/lib/appearance";
@@ -53,5 +53,24 @@ describe("exported pictures", () => {
   it("keeps colours without blue and drops only what is transparent", () => {
     for (const c of ["rgb(255, 128, 0)", "rgb(0, 0, 0)", "rgba(1, 2, 3, 0.5)", "oklab(0.5 0 0)", "color(srgb 1 0.5 0 / 0.4)", "rgb(255 128 0 / 50%)"]) expect(visibleColor(c), c).toBe(true);
     for (const c of ["", "transparent", "rgba(0, 0, 0, 0)", "rgb(255 128 0 / 0)", "color(srgb 1 0.5 0 / 0)", "rgb(255 128 0 / 0%)"]) expect(visibleColor(c), c).toBe(false);
+  });
+});
+
+describe("gradients of the page in a picture", () => {
+  const box = { width: 100, height: 200 };
+  it("reads angle, colours with commas inside and places left open", () => {
+    const [g] = gradientsOf("linear-gradient(0deg, rgba(1, 2, 3, 0.08), oklab(0.6 0.1 0.2 / 0.5) 78%, rgb(255, 255, 255))", box);
+    expect(g.stops).toEqual([["rgba(1, 2, 3, 0.08)", 0], ["oklab(0.6 0.1 0.2 / 0.5)", 0.78], ["rgb(255, 255, 255)", 1]]);
+    expect(g.line.map(Math.round)).toEqual([50, 200, 50, 0]);
+  });
+  it("spreads open places, takes pixels, sides and two places of one colour", () => {
+    expect(gradientsOf("linear-gradient(red, lime, blue)", box)[0].stops.map((s) => s[1])).toEqual([0, 0.5, 1]);
+    const [g] = gradientsOf("linear-gradient(to right, red 25px, lime 50% 75%, blue)", box);
+    expect(g.stops.map(([c, v]) => [c, +v.toFixed(6)])).toEqual([["red", 0.25], ["lime", 0.5], ["lime", 0.75], ["blue", 1]]);
+    expect(g.line.map((v) => Math.round(v) + 0)).toEqual([0, 100, 100, 100]);
+  });
+  it("draws the lowest layer first and leaves out what it cannot read", () => {
+    expect(gradientsOf("linear-gradient(red, blue), linear-gradient(lime, lime)", box).map((g) => g.stops[0][0])).toEqual(["lime", "red"]);
+    for (const css of ["none", "radial-gradient(red, blue)", "url(\"a.png\")", "linear-gradient(in oklab, red, blue)"]) expect(gradientsOf(css, box)).toEqual([]);
   });
 });
