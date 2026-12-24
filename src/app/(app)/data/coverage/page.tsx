@@ -74,7 +74,7 @@ async function Coverage({ searchParams }: { searchParams: PageProps<"/data/cover
         description={stored ? undefined : "Import a save to count your own."}
         tall
         art={<TableLight data={blocks} label={`Every field of the save as a place on a floor, by subject. ${read} of ${fields} are read and stand up as light: ${blocks.filter((b) => b.read.length).map((b) => `${b.name} ${b.read.length} of ${b.fields}`).join(", ")}.`} />}
-        reads="Every place is a field of the save, grouped by subject. One that is read stands up as light, and one step higher each when it is also stored, shown on a page or calculated with."
+        reads="Every place is a field of the save. One that is read stands up as light, higher when it is also stored, shown or calculated with."
         meta={[{ label: "Fields", value: fields.toLocaleString("en-GB") }, { label: "Read", value: read.toLocaleString("en-GB") }, { label: "Tables with rows", value: <>{tables.length}{stored && <small>{empty.length} more are empty in this save</small>}</> }]}
         actions={<ButtonLink href="/data/explorer">Open a save in the explorer</ButtonLink>}
       />
