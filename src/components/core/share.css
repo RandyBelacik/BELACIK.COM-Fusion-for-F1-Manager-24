@@ -49,6 +49,7 @@
 .share-do > button:hover:not(:disabled) { background: color-mix(in oklab, var(--color-fg) 16%, transparent); }
 .share-do > button.is-main { grid-column: 1 / -1; min-height: 3.25rem; background: var(--color-plate); font-size: 16px; font-weight: 800; font-stretch: 112%; color: var(--color-plate-ink); }
 .share-do > button.is-main:hover:not(:disabled) { background: var(--color-plate); filter: brightness(1.1); }
+.share-do b { font-weight: inherit; }
 .share-do > button:disabled { opacity: 0.55; }
 .share-said { margin-top: -0.75rem; font-size: 13px; font-weight: 600; color: var(--color-fg); }
 .share-said:empty { display: none; }
@@ -74,7 +75,7 @@
   .share-do { grid-template-columns: 1fr; grid-auto-flow: column; grid-auto-columns: 4.25rem; }
   .share-do > button { flex-direction: column; gap: 0.1875rem; min-height: 3.25rem; font-size: 11.5px; }
   .share-do > button.is-main { grid-column: auto; flex-direction: row; gap: 0.5rem; }
-  .share-do > button:not(.is-main) > span { display: none; }
+  .share-do > button:not(.is-main) span { display: none; }
   .share-side > footer { order: 1; padding-bottom: 1rem; }
   .share-do { order: 2; }
   .share-said { order: 3; position: fixed; inset: auto 0 calc(4.5rem + env(safe-area-inset-bottom)); z-index: 2; margin: 0; padding: 0.5rem 1.125rem; background: var(--color-plate); color: var(--color-plate-ink); }

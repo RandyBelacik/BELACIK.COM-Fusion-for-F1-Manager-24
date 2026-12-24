@@ -169,7 +169,8 @@ export function ShareStudio({ core, about, renderer, paper, form, setForm, by, s
         <div className="share-two">
           <label>About
             <select className="field" value={node} onChange={(e) => setNode(Number(e.target.value))}>
-              {(["team", "driver"] as const).map((k) => <optgroup key={k} label={k === "team" ? "Constructors" : "Drivers"}>{lists[k].map((i) => <option key={i} value={i}>{core.nodes[i].n}{i === core.career.playerTeam ? " (own)" : ""}</option>)}</optgroup>)}
+              {core.career.playerTeam != null && lists.team.includes(core.career.playerTeam) && <optgroup label="Own constructor"><option value={core.career.playerTeam}>{core.nodes[core.career.playerTeam].n}</option></optgroup>}
+              {(["team", "driver"] as const).map((k) => <optgroup key={k} label={k === "team" ? "Constructors" : "Drivers"}>{lists[k].filter((i) => i !== core.career.playerTeam).map((i) => <option key={i} value={i}>{core.nodes[i].n}</option>)}</optgroup>)}
             </select>
           </label>
           <label>Line above the name
@@ -198,9 +199,9 @@ export function ShareStudio({ core, about, renderer, paper, form, setForm, by, s
         </fieldset>
         <div className="share-do">
           {sends && <button type="button" className="is-main" disabled={busy || !code} onClick={send}><Send aria-hidden className="size-4" />Share</button>}
-          <button type="button" className={clsx(!sends && "is-main")} disabled={busy || !code} onClick={keep}><Download aria-hidden className="size-4" />Save<span> picture</span></button>
+          <button type="button" className={clsx(!sends && "is-main")} disabled={busy || !code} onClick={keep}><Download aria-hidden className="size-4" /><b>Save<span> picture</span></b></button>
           <button type="button" disabled={busy || !code} onClick={copyLink}><Link2 aria-hidden className="size-4" />Copy link</button>
-          <button type="button" disabled={busy || !code} onClick={copy}><Copy aria-hidden className="size-4" />Copy<span> picture</span></button>
+          <button type="button" disabled={busy || !code} onClick={copy}><Copy aria-hidden className="size-4" /><b>Copy<span> picture</span></b></button>
         </div>
         <p role="status" className="share-said">{said}</p>
         <footer>

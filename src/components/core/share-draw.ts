@@ -26,10 +26,10 @@ export function drawStrip(c: CanvasRenderingContext2D, x: number, y: number, w: 
   const n = card.races.length;
   const winters = card.seasons.length - 1;
   const gap = winters ? Math.min(14, (w * 0.12) / winters) : 0;
-  const step = Math.min(34, (w - gap * winters) / n);
-  const thick = Math.max(1.2, Math.min(9, step * 0.56));
+  const step = Math.min(120, (w - gap * winters) / n);
+  const thick = Math.max(1.2, Math.min(14, step * 0.56));
   const top = Math.max(1, ...card.races.map((r) => r.points));
-  const glow = Math.max(12, thick * 4.5);
+  const glow = Math.max(12, Math.min(44, thick * 4.5));
   const often = card.races.filter((r) => r.places[0] === 1).length / n;
   const share = Math.min(1, 1.4 / Math.max(1, (often * glow * 2) / step));
   const hue = (paper ? onLight : onDark)(card.color, t.accent);
