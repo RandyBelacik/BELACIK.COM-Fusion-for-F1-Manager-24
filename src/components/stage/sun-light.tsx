@@ -57,8 +57,11 @@ function paint(p: Pen, d: SunData) {
       if (q <= 0) return;
       const [x0, y0, ax, ay] = root(place[0], A, l.a, top);
       const [x1, y1, bx, by] = root(place[1], B, l.b, top);
-      const pull = far * 0.2;
-      const path = () => { c.moveTo(x0, y0); c.bezierCurveTo(x0 + ax * pull, y0 + ay * pull, x1 + bx * pull, y1 + by * pull, x1, y1); };
+      // A thread that leaves upwards turns before it reaches the bar above the picture.
+      const reach = Math.min(far * 0.2, Math.hypot(x1 - x0, y1 - y0) * 0.4);
+      const pull = (y: number, up: number) => (up < 0 ? Math.min(reach, Math.max(8, (52 - y) / up)) : reach);
+      const [q0, q1] = [pull(y0, ay), pull(y1, by)];
+      const path = () => { c.moveTo(x0, y0); c.bezierCurveTo(x0 + ax * q0, y0 + ay * q0, x1 + bx * q1, y1 + by * q1, x1, y1); };
       const chosen = p.at === l.a || p.at === A.races.length + l.b;
       const quiet = p.at >= 0 && !chosen ? 0.25 : 1;
       c.setLineDash([far * 4 * q, far * 4]);

@@ -107,7 +107,7 @@ function tags(p: Pen, d: StrandData): Tag[] {
     if (i >= (p.narrow ? 3 : HOT) && i !== p.at) return [];
     const [x, y, k] = at(i, s.from + s.v.length - 2, s.v.at(-1)!);
     return [{ i, x, y, k, ty: y }];
-  }).sort((a, b) => a.y - b.y);
+  }).sort((a, b) => a.i - b.i);
   const room = p.narrow ? 28 : 40;
   list.forEach((l, i) => { if (i) l.ty = Math.max(l.ty, list[i - 1].ty + room); });
   const over = list.length ? Math.max(0, list.at(-1)!.ty - p.h * (p.narrow ? 0.8 : 0.72)) : 0;

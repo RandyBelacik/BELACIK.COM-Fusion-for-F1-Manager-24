@@ -41,7 +41,7 @@ function sky(d: BlinkData) {
 function space(p: Pen) {
   const eye = eyeOf({
     yaw: 0.74 + p.look[0] * 0.1 + Math.sin(p.t * 0.12) * 0.03, pitch: 0.1 + p.look[1] * 0.05, far: 3.6,
-    zoom: p.narrow ? p.w * 0.235 : Math.min(p.h * 0.3, p.w * 0.19), x: p.narrow ? p.w * 0.5 : p.w * 0.685, y: p.narrow ? p.h * 0.5 : p.h * 0.455,
+    zoom: p.narrow ? p.w * 0.195 : Math.min(p.h * 0.275, p.w * 0.18), x: p.narrow ? p.w * 0.47 : p.w * 0.685, y: p.narrow ? p.h * 0.56 : p.h * 0.475,
   });
   // The plates are pulled apart as they come out of their box.
   const gap = 0.2 + 1.05 * out(p.grow * 1.4);
@@ -108,11 +108,11 @@ function words(p: Pen, d: BlinkData) {
   const { stars, far, named } = sky(d);
   const a = smooth(p.grow * 3 - 2);
   const swing = p.grow < 1 ? 1 : 0.5 - 0.5 * Math.cos((p.t / 5) * TAU);
-  // The dates, on the rim of their plate.
+  // The dates, at the head of their plate: below stand the title and the legend.
   for (const [at, date, side] of [[then, d.dates[0], 0], [now, d.dates[1], 1]] as const) {
-    const [x, y, k] = at(0, -1.04);
+    const [x, y, k] = at(0, 1.04);
     const strong = side ? swing : 1 - swing;
-    word(p, date, x, Math.min(y + 16 * k, p.h * (p.narrow ? 0.9 : 0.8)), { size: clamp(13 * k, 11, 17), align: "center", weight: 600, a: a * (0.6 + 0.4 * strong) });
+    word(p, date, x, Math.max(y - 14 * k, 58), { size: clamp(13 * k, 11, 17), align: "center", weight: 600, a: a * (0.6 + 0.4 * strong) });
   }
   const list = p.at >= 0 ? [p.at] : named;
   const taken: number[][] = [];

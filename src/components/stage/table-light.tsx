@@ -98,7 +98,8 @@ function words(p: Pen, d: FieldBlock[]) {
   const a = smooth(p.grow * 3 - 2);
   if (a <= 0) return;
   const taken: [number, number, number][] = [];
-  const size = p.narrow ? 11 : 12;
+  const size = p.narrow ? 11 : clamp(p.w / 140, 12, 17);
+  const small = Math.max(11, size * 0.86);
   const list = lay.blocks.filter((b) => d[b.i].read.length && !(p.narrow && b.z > 0)).sort((x, y) => Number(y.i === p.at) - Number(x.i === p.at) || y.wide - x.wide);
   for (const b of list) {
     const [x, y] = front(see, b);
@@ -106,17 +107,17 @@ function words(p: Pen, d: FieldBlock[]) {
     const count = `${d[b.i].read.length} of ${d[b.i].fields}`;
     c.font = `700 ${size}px ${ink.sans}`;
     const long = c.measureText(text).width * 1.24 + 6;
-    const [lx, ly] = [x + 2, y + 12];
-    if (lx + long > p.w - 8 || lx < 8 || taken.some(([tx, ty, tw]) => Math.abs(ty - ly) < 28 && lx < tx + tw + 8 && lx + Math.max(long, 60) > tx - 8)) continue;
+    const [lx, ly] = [x + 2, y + size];
+    if (lx + long > p.w - 8 || lx < 8 || taken.some(([tx, ty, tw]) => Math.abs(ty - ly) < size * 2.35 && lx < tx + tw + 8 && lx + Math.max(long, 60) > tx - 8)) continue;
     taken.push([lx, ly, Math.max(long, 60)]);
     // A name keeps its contrast over the light behind it.
     c.strokeStyle = ink.bg; c.lineWidth = 5; c.lineJoin = "round"; c.globalAlpha = 0.75 * a; c.textBaseline = "middle"; c.textAlign = "left";
     if ("fontStretch" in c) (c as unknown as { fontStretch: string }).fontStretch = "expanded";
     c.font = `700 ${size}px ${ink.sans}`; c.strokeText(text, lx, ly);
     if ("fontStretch" in c) (c as unknown as { fontStretch: string }).fontStretch = "normal";
-    c.font = `500 11px ${ink.mono}`; c.strokeText(count, lx, ly + 14);
+    c.font = `500 ${small}px ${ink.mono}`; c.strokeText(count, lx, ly + size * 1.17);
     word(p, text, lx, ly, { face: "sans", size, weight: 700, a, color: p.at < 0 || p.at === b.i ? ink.fg : ink.mute });
-    word(p, count, lx, ly + 14, { size: 11, a, color: ink.paper ? ink.mute : "#cfc4dc" });
+    word(p, count, lx, ly + size * 1.17, { size: small, a, color: ink.paper ? ink.mute : "#cfc4dc" });
   }
 }
 function hit(x: number, y: number, w: number, h: number, d: FieldBlock[]) {
