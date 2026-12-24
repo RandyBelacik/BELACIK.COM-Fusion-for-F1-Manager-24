@@ -145,7 +145,7 @@ function words(p: Pen, d: WheelData) {
 
 function hit(x: number, y: number, _w: number, _h: number, d: WheelData) {
   let best = -1;
-  let near = 13;
+  let near = 20;
   kept.get(d)?.tips.forEach(([x0, y0, x1, y1], i) => {
     const l = (x1 - x0) ** 2 + (y1 - y0) ** 2 || 1;
     const k = clamp(((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / l);
@@ -161,4 +161,3 @@ const art: Art<WheelData> = { paint, words, hit, alive: true, takes: 2.6, rest: 
 export function DriverLight({ data, label }: { data: WheelData; label: string }) {
   return <Light data={data} art={art} label={label} says={(i) => data.rays[i].says} href={(i) => `/races/${data.rays[i].race}`} />;
 }
-export { art as driverArt };

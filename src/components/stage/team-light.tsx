@@ -14,7 +14,7 @@ type Spot = [x: number, y: number, k: number, front: number];
 /** The two strands wind around a line that comes from far on the left towards the reader: one place on it for every race. */
 function scene(p: Pen, d: RopeData) {
   const n = d.races.length;
-  const eye = eyeOf({ yaw: p.look[0] * 0.05, pitch: 0.1 + p.look[1] * 0.05, far: 3.2, zoom: p.narrow ? p.w * 0.4 : Math.min(p.w * 0.28, p.h * 0.58), x: p.narrow ? p.w * 0.5 : p.w * 0.66, y: p.narrow ? p.h * 0.5 : p.h * 0.465 });
+  const eye = eyeOf({ yaw: p.look[0] * 0.05, pitch: 0.1 + p.look[1] * 0.05, far: 3.2, zoom: p.narrow ? p.w * 0.37 : Math.min(p.w * 0.28, p.h * 0.58), x: p.narrow ? p.w * 0.5 : p.w * 0.66, y: p.h * (p.narrow ? 0.58 : 0.465) });
   const turns = clamp(n / 9, 0.6, 8);
   const back = (1 - out(p.grow)) * 1.2;
   const roll = p.t * 0.12 + 0.6 - back;
@@ -125,7 +125,7 @@ function words(p: Pen, d: RopeData) {
     let top: Spot = [0, Infinity, 1, 0];
     for (let i = 0; i < 24; i++) { const x = at(u(s.at), wide(1), (i / 24) * TAU); if (x[1] < top[1]) top = x; }
     const size = clamp(17 * top[2], 11, 28);
-    const [x, y] = [top[0], Math.max(p.narrow ? 14 : 58, top[1] - size * 0.8)];
+    const [x, y] = [top[0], Math.max(p.narrow ? 53 : 58, top[1] - size * 0.8)];
     if (x < 20 || x > p.w - 40 || !free(x - size * 1.4, y, size * 2.8, size)) continue;
     taken.push([x - size * 1.4, y, size * 2.8, size]);
     word(p, String(s.year), x, y, { face: "sans", weight: 850, size, align: "center", a: smooth(p.grow * 3 - (s.at / n) * 2) });
@@ -145,7 +145,7 @@ function words(p: Pen, d: RopeData) {
       const dir = y <= my ? -1 : 1;
       let ty = y + dir * size * 1.2;
       for (let t = 0; t < 6 && !free(x, ty, w, size); t++) ty += dir * size * 1.1;
-      if (x < 6 || x + w > p.w - 6 || ty > p.h * 0.86 || ty < (p.narrow ? 10 : 54)) return;
+      if (x < 6 || x + w > p.w - 6 || ty > p.h * 0.86 || ty < (p.narrow ? 52 : 54)) return;
       taken.push([x, ty, w, size]);
       const a = smooth(p.grow * 2.4 - (i / n) * 1.2 - 0.2);
       p.c.globalAlpha = 0.6 * a; p.c.strokeStyle = p.ink.fg; p.c.lineWidth = 1; p.c.beginPath(); p.c.moveTo(x, y); p.c.lineTo(x, ty - dir * size * 0.5); p.c.stroke();
@@ -166,4 +166,3 @@ const said = (car: RopeCar, names: string[]) => (car ? `${names[car[0]]} ${car[1
 export function TeamLight({ data, label }: { data: RopeData; label: string }) {
   return <Light data={data} art={art} label={label} says={(i) => `${data.races[i].name}: ${data.races[i].cars.map((x) => said(x, data.drivers)).filter(Boolean).join(", ")}`} href={(i) => `/races/${data.races[i].id}`} />;
 }
-export { art as teamArt };

@@ -123,9 +123,9 @@ function words(p: Pen, d: RootsData) {
     const year = s.years[i];
     const [x, y, k] = s.eye(1.09, 0, s.z(i));
     const round = i === s.n - 1 || s.n < 12 || year % 10 === 0;
-    if (!round || low - y < 15) continue;
-    low = y;
     const size = clamp(13 * k, 11, 17);
+    if (!round || low - y < size + 3) continue;
+    low = y;
     word(p, String(year), Math.min(x + 6, p.w - size * 3 - 4), y, { face: "sans", weight: 800, size, a: shown * mix(0.6, 1, i / s.n) });
   }
   // The names stand at the foot of the nearest layer, the strongest first.
@@ -165,4 +165,3 @@ export function BeforeLight({ data, label }: { data: RootsData; label: string })
   );
 }
 
-export { art as beforeArt };

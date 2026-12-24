@@ -138,4 +138,3 @@ const art: Art<DuelData> = { paint, words, hit, alive: true, takes: 2.8, rest: 2
 export function DuelLight({ data, label }: { data: DuelData; label: string }) {
   return <Light data={data} art={art} label={label} says={(i) => data.rows[i].says} href={(i) => `/races/${data.rows[i].race}`} />;
 }
-export { art as duelArt };

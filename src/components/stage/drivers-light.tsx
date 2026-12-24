@@ -121,4 +121,3 @@ export function DriversLight({ data, label, view }: { data: SpectraData; label: 
   const says = (i: number) => { const m = data.drivers[i].marks; const n = (f: (place: number) => boolean) => m.filter((x) => f(x[1])).length; return `${data.drivers[i].name}: ${n((x) => x === 1)} won, ${n((x) => x > 0 && x <= 3)} on the podium, ${n((x) => x > 0)} of ${m.length} finished`; };
   return <Light data={data} art={art} label={label} says={says} href={(i) => `/drivers/${data.drivers[i].id}?season=${view}`} />;
 }
-export { art as driversArt };

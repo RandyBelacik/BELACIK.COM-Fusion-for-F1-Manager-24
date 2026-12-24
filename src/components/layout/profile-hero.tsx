@@ -1,47 +1,5 @@
 import clsx from "clsx";
-import type { CSSProperties, ReactNode } from "react";
 import { podiumChip } from "@/components/ui/misc";
-import { teamColor } from "@/lib/color";
-import { Figures, type MetaItem } from "./page-header";
-
-/** Identity band of one driver or constructor: team rule, name, facts, form, actions. */
-export function ProfileHero({
-  title,
-  color,
-  badge,
-  meta,
-  actions,
-  field,
-  children,
-}: {
-  title: ReactNode;
-  /** Team colour as stored; adjusted for contrast. Null: no team. */
-  color: string | null | undefined;
-  badge?: ReactNode;
-  meta?: MetaItem[];
-  actions?: ReactNode;
-  /** Its shape in the Core. */
-  field?: ReactNode;
-  /** Right-hand content, e.g. recent form. */
-  children?: ReactNode;
-}) {
-  return (
-    <header className="page-band is-profile" style={{ "--slab": color ? teamColor(color) : "var(--color-line-strong)" } as CSSProperties}>
-      <span aria-hidden className="page-slab" />
-      {field}
-      <div className={clsx("relative min-w-0 flex-1", field ? "basis-full" : "max-sm:basis-full")}>
-        <h1 className="display flex flex-wrap items-center gap-x-3 gap-y-1 text-[32px] leading-9 sm:text-[40px] sm:leading-[44px]">
-          {title} {badge}
-        </h1>
-        <div className="mt-2">
-          <Figures items={meta} />
-        </div>
-      </div>
-      {children}
-      {actions && <div className="no-print flex flex-wrap items-center gap-2">{actions}</div>}
-    </header>
-  );
-}
 
 export type FormResult = { raceId: number; round: number; status: string; finishPosition: number | null; points: number };
 

@@ -148,4 +148,3 @@ const art: Art<FieldData> = { paint, words, hit, alive: true, takes: 2.4, rest: 
 export function TeamsLight({ data, label, view }: { data: FieldData; label: string; view: string }) {
   return <Light data={data} art={art} label={label} says={(i) => { const t = data.teams[i]; return `${t.name}: ${fmtPoints(t.points)} points, ${t.won.length} ${t.won.length === 1 ? "win" : "wins"}`; }} href={(i) => `/teams/${data.teams[i].id}?season=${view}`} />;
 }
-export { art as teamsArt };
