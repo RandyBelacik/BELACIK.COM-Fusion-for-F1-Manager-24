@@ -12,17 +12,23 @@ Added
 - Seasons: the years written along a wall of light, a blade for each round.
 - A season: the championship as a crown, gold from the round that decided it.
 - Calendar: every circuit standing on one wire, the next round in front.
-- A race: where every car was on the circuit as the winner took the flag, from the stored times; the new figure is defined and tested.
+- **A race as a film**: from the lights to the flag in 17 seconds on the outline of its circuit, with the order, the laps, the stored stops and a line to move along. Between grid and finish every car keeps its average pace, and the page says so.
+- Overview: one light through all winners, from race to race and from one name to the next.
+- Seasons: how every title was won, the lead of the champion after each round.
+- Calendar: how close the races were, from the closest win to the clearest.
 - Drivers: a wall of spectra, a line for every finish.
-- A driver: a wheel with a ray for every race and the seasons round its rim.
+- A driver: a wheel with a ray for every race, the name in its dark middle.
+- Below it every season as a skyline of its races; places won and lost, attributes as columns and the salary in tabs of their own.
 - Constructors: a thread for every race, as long as the points after it.
 - A constructor: two strands, one for each car, through all of its races.
-- Two drivers or constructors: a front of light that every race pushes to one side, their score between them.
+- Seasons of a constructor with both cars mirrored, designs in its colour, buildings as steps, the balance as a headline.
+- Two drivers or constructors: a front of light that every race pushes to one side, the names in its corners, their figures as beams that push against each other, their finishes mirrored.
 - Compare seasons and saves: two dark suns made of every weekend, joined where the calendars meet.
 - Patterns: the Elo ratings as strands of light.
 - Qualifying: pole as a wire of light, every driver as far off it as the median gap.
 - Reliability: a hall of threads, one for each start, cut and glowing where a car stopped.
 - Before the career: every real season as a layer of light, 1950 far away.
+- The title fight of any real season on the same page.
 - Season log: the weekends as a film on a coil.
 - Career states: two dated plates on which only what changed is lit.
 - Contracts and market: a lamp for every contract, as low as the attributes are high.
@@ -36,7 +42,12 @@ Added
 - **Share my Core**: the live Core as a picture in four formats with up to four figures of the career; turned by hand, any shape, everything lit or only one driver or constructor.
 - Send, save or copy the picture, and a **link that carries the card itself**. Nothing is uploaded.
 - **Beside each other**: a page where a card somebody sent stands beside your own career, after the same number of races or over whole careers.
+- Up to four cards in one comparison, with a link and a picture of it.
 - **Duels in the Core**: two rivals run through the same races as two lights, with the camera, the gap and the score of every round. `duel Hamilton Leclerc` starts one, and every title fight and comparison has it.
+- **The arena**: comparisons, title fights and the show as two strands of light whose distance is the lead, in the colour of whoever leads. A strip of all rounds jumps to any of them, and *In the Core* shows the same on the Core itself.
+- Two in a comparison window stand against each other in large figures.
+- Tables carry the amount they are sorted by as light in the colour of the row.
+- Pictures and rows light each other: pointing at one shows the other.
 
 Changed
 - The guided show is told as a film: moves of the camera, large words, figures that are counted, and the title fight run race by race.

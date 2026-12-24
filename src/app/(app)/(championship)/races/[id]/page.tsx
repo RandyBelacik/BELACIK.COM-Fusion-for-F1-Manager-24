@@ -138,7 +138,7 @@ function runOf(path: string, lengthKm: number | null, laps: number, ms: number, 
       const gap = r.finishPosition === 1 ? "Winner" : down > 0 ? `+${down} ${down === 1 ? "lap" : "laps"}` : r.totalTimeMs != null ? fmtGap(r.totalTimeMs - ms) : "—";
       return {
         id: driver.id, name: driverName(driver), short: driver.lastName, color: team.color, grid: r.gridPosition, place: r.finishPosition, laps: r.lapsCompleted ?? 0, ms: r.totalTimeMs, gap,
-        out: r.finishPosition != null ? null : r.status === "dnf" ? `out, lap ${(r.lapsCompleted ?? 0) + 1}` : formText({ status: r.status, finishPosition: null }),
+        out: r.finishPosition != null ? null : r.status === "dnf" ? r.lapsCompleted != null ? `out, lap ${r.lapsCompleted}` : "out" : formText({ status: r.status, finishPosition: null }),
         stops: stops.filter((x) => x.driver.id === driver.id && x.s.lap != null).map((x): [number, number] => [x.s.lap!, x.s.durationMs]),
       };
     }),
