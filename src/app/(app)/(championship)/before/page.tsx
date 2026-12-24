@@ -13,8 +13,9 @@ import "@/components/stage/stage-people.css";
 import { StatTable } from "@/components/tables/stat-table";
 import { FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
+import { Rivals } from "@/components/stage/versus";
 import { teamColor } from "@/lib/color";
-import { driverName } from "@/lib/format";
+import { driverName, fmtPoints } from "@/lib/format";
 import { countCell, EARLIER_NOTE } from "@/components/ui/span-links";
 import { priorOf, reachBack, ZERO } from "@/lib/analytics/earlier";
 import { listEarlier, listFinals, listPastResults, listPastTotals } from "@/services/before";
@@ -44,6 +45,9 @@ async function Before({ searchParams }: Pick<PageProps<"/before">, "searchParams
   const champion = (y: number, of: string) => finals.find((f) => f.season === y && f.championship === of && f.position === 1);
   const inYear = results.filter((r) => r.season === year);
   const table = (of: "driver" | "constructor") => finals.filter((f) => f.season === year && f.championship === of);
+
+  const [first, second] = [1, 2].map((p) => table("driver").find((f) => f.position === p));
+  const rival = (f: (typeof finals)[number]) => { const cut = f.name.lastIndexOf(" "); const car = inYear.findLast((r) => r.name === f.name); return { first: cut > 0 ? f.name.slice(0, cut) : undefined, name: f.name.slice(cut + 1), color: car?.teamColor ?? f.teamColor, note: car?.teamName ?? f.teamName ?? undefined }; };
 
   // Everyone still in the save, up to the first race of the career: the real results, or the totals of the save.
   const life = (of: "drivers" | "teams", names: Map<number, { v: string; color?: string | null }>, href: (id: number) => string) =>
@@ -129,6 +133,9 @@ async function Before({ searchParams }: Pick<PageProps<"/before">, "searchParams
         </EmptyState>
       ) : (
         <div className="space-y-14">
+          {first && second && first.points != null && second.points != null && (
+            <Rivals title={`The championship of ${year}`} a={rival(first)} b={rival(second)} score={{ label: "points", a: first.points, b: second.points, text: fmtPoints, note: first.points > second.points ? `${fmtPoints(first.points - second.points)} apart` : undefined }} />
+          )}
           {year != null && (
             <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 gap-y-14 xl:grid-cols-2">
               <FinalTable year={year} of="driver" rows={table("driver")} />

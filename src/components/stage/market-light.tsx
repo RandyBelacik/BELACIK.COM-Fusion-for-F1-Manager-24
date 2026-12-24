@@ -2,153 +2,138 @@
 
 import { fmtMoney } from "@/lib/format";
 import { Light, type Art } from "./canvas";
-import { alpha, clamp, eyeOf, halo, mix, plain, shine, smooth, TAU, tint, turn, word, type Pen } from "./light";
+import { alpha, clamp, halo, mix, out, plain, shine, smooth, tint, word, type Pen } from "./light";
 import { hush, mark, nearest, type Spot } from "./ops";
+import "./stage-people.css";
 
 /** One contract: the driver, the mean of the attributes and the salary of a year. */
 export type Lamp = { id: number; name: string; short: string; team: string; color: string | null; mean: number; salary: number | null; until: number };
 export type MarketLightData = { lamps: Lamp[] };
 
-type Place = { x: number; y: number; z: number; i: number; size: number };
-type Room = { places: Place[]; rows: { year: number; z: number; from: number; count: number }[]; named: number[] };
+type Place = { /** Place in its band, -1 to 1. */ x: number; i: number; /** Share of the highest salary, as an area. */ size: number };
+type Room = { bands: { year: number; from: number; to: number; places: Place[] }[]; lo: number; hi: number; order: number[] };
 const rooms = new WeakMap<MarketLightData, Room>();
-/** Where every lamp hangs: a chandelier for each year, the first to end in front; in the middle of it the best rated. */
+/** A band for each year a contract ends, as wide as it has drivers; the best rated stands in the middle of it. */
 function room(d: MarketLightData): Room {
   const known = rooms.get(d);
   if (known) return known;
   const means = d.lamps.map((l) => l.mean);
-  const [lo, hi] = [Math.min(...means), Math.max(...means)];
+  const [lo, hi] = [Math.floor(Math.min(...means) / 5) * 5, Math.ceil(Math.max(...means) / 5) * 5];
   const top = Math.max(1, ...d.lamps.map((l) => l.salary ?? 0));
   const years = [...new Set(d.lamps.map((l) => l.until))].sort((a, b) => a - b);
-  const most = Math.max(...years.map((y) => d.lamps.filter((l) => l.until === y).length));
-  const step = Math.min(0.2, 2.9 / Math.max(1, most - 1));
-  const gap = Math.min(1.3, 4 / Math.max(1, years.length - 1));
-  const places: Place[] = [];
-  const rows = years.map((year, r) => {
+  const sizes = years.map((y) => 15 + d.lamps.filter((l) => l.until === y).length);
+  const all = sizes.reduce((a, b) => a + b, 0);
+  let run = 0;
+  const bands = years.map((year, r) => {
     const mine = d.lamps.map((l, i) => ({ l, i })).filter((q) => q.l.until === year).sort((a, b) => b.l.mean - a.l.mean);
-    // A year with few contracts hangs a little wider, so that its lamps can be told apart.
-    const wide = Math.max(step, Math.min(0.17, 1.5 / Math.max(1, mine.length - 1)));
-    const z = 0.55 - r * gap;
-    // The first in the middle, the next to its right and left in turn.
-    mine.forEach(({ l, i }, n) => places.push({ x: (n % 2 ? 1 : -1) * Math.ceil(n / 2) * wide, y: mix(1.36, 0.42, hi > lo ? (l.mean - lo) / (hi - lo) : 0.5), z, i, size: Math.sqrt(Math.max(0, l.salary ?? 0) / top) }));
-    return { year, z, from: -Math.ceil((mine.length - 1) / 2) * wide, count: mine.length };
+    const half = Math.max(1, Math.ceil((mine.length - 1) / 2));
+    const places = mine.map(({ l, i }, n) => ({ x: ((n % 2 ? 1 : -1) * Math.ceil(n / 2)) / half, i, size: Math.sqrt(Math.max(0, l.salary ?? 0) / top) }));
+    const from = run / all;
+    run += sizes[r];
+    return { year, from, to: run / all, places };
   });
-  const named = [...places].sort((a, b) => b.size - a.size).slice(0, 5).map((q) => q.i);
-  const made = { places: places.sort((a, b) => a.z - b.z || a.x - b.x), rows, named };
+  // Named are the best rated and the best paid, in turn.
+  const by = (f: (l: Lamp) => number) => d.lamps.map((_, i) => i).sort((a, b) => f(d.lamps[b]) - f(d.lamps[a]));
+  const [rated, paid] = [by((l) => l.mean), by((l) => l.salary ?? 0)];
+  const order = [...new Set(rated.flatMap((i, n) => [i, paid[n]]))].slice(0, 40);
+  const made = { bands, lo, hi: Math.max(hi, lo + 5), order };
   rooms.set(d, made);
   return made;
 }
 
-const viewOf = (p: Pen) => eyeOf({
-  yaw: -0.5 + p.look[0] * 0.06 + Math.sin(p.t * 0.11) * 0.02, pitch: 0.2 + p.look[1] * 0.03, far: 4.6,
-  zoom: p.narrow ? p.w * 0.27 : Math.min(p.w * 0.215, p.h * 0.55), x: p.w * (p.narrow ? 0.42 : 0.655), y: p.h * (p.narrow ? 0.76 : 0.765),
-});
-/** The way a lamp comes down and settles. */
-const drop = (x: number) => (x <= 0 ? 0 : 1 - Math.exp(-5.2 * x) * Math.cos(x * 7));
-
-function lampAt(p: Pen, eye: ReturnType<typeof viewOf>, q: Place, n: number): { head: [number, number, number]; roof: [number, number, number]; under: [number, number, number]; come: number } {
-  const come = turn(p.grow, 1.7 - Math.abs(q.x), 1.7, 0.6);
-  const sway = Math.sin(p.t * 0.8 + q.i * 1.7) * 0.006 * (p.at === q.i ? 4 : 1);
-  const y = mix(2.3, q.y, n > 0 ? drop(come) : 1);
-  return { head: eye(q.x + sway, y, q.z), roof: eye(q.x, 2.3, q.z), under: eye(q.x + sway, 0, q.z), come };
-}
-
-const radius = (p: Pen, q: Place, k: number) => (1.4 + 7.5 * q.size) * k * (p.narrow ? 0.62 : 1);
-/** The burning end of a line. */
-function head({ c, ink }: Pen, x: number, y: number, r: number, col: string, a: number, white = true) {
-  c.globalAlpha = a;
-  c.fillStyle = ink.paper || !white ? col : "#ffffff";
-  c.beginPath(); c.ellipse(x, y, r * (ink.paper ? 0.95 : 0.72), r * (ink.paper ? 1.25 : 1.05), 0, 0, TAU); c.fill();
+/** Where a band, a place in it and a mean stand. Height means the same everywhere in the picture. */
+function scene(p: Pen, r: Room) {
+  const [left, right] = p.narrow ? [0.09 * p.w, 0.97 * p.w] : [0.44 * p.w, 0.985 * p.w];
+  const [top, foot] = p.narrow ? [0.24 * p.h, 0.86 * p.h] : [Math.max(112, 0.23 * p.h), 0.8 * p.h];
+  const x = (b: Room["bands"][number], at: number) => { const [a, z] = [mix(left, right, b.from), mix(left, right, b.to)]; return mix(a, z, 0.5 + at * 0.33) + p.look[0] * 3; };
+  const y = (mean: number) => mix(foot, top, (mean - r.lo) / (r.hi - r.lo));
+  return { left, right, top, foot, x, y };
 }
 
 function paint(p: Pen, d: MarketLightData) {
   const { c, ink, grow } = p;
-  const { places, rows } = room(d);
-  const eye = viewOf(p);
+  const r = room(d);
+  const s = scene(p, r);
   const spot: Spot[] = [];
   shine(p);
-  // The floor: one line under every row, so that the depth can be read.
-  for (const r of rows) {
-    const [a, b] = [eye(-3.4, 0, r.z), eye(3.4, 0, r.z)];
-    c.strokeStyle = ink.line; c.lineWidth = 1; c.globalAlpha = 0.5 * smooth(grow * 3) * Math.min(1, a[2]);
-    c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+  c.lineCap = "round";
+  // The scale: a line for every ten.
+  for (let v = Math.ceil(r.lo / 10) * 10; v <= r.hi; v += 10) {
+    c.globalAlpha = 0.55 * smooth(grow * 3); c.strokeStyle = ink.line; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(s.left - 10, s.y(v)); c.lineTo(s.right + 8, s.y(v)); c.stroke();
   }
-  for (const q of places) {
-    const l = d.lamps[q.i];
-    const col = tint(l.color, ink);
-    const { head: [x, y, k], roof, under, come } = lampAt(p, eye, q, grow < 1 ? 1 : 0);
-    if (come <= 0) continue;
-    const hot = p.at === q.i;
-    const near = p.at < 0 || hot ? 1 : 0.4;
-    const fog = clamp(k ** 1.5, 0.25, 1.1);
-    const lit = smooth(come * 2.4 - 1.1);
-    spot.push([x, y, q.i]);
-    // The line it hangs on takes the light of its lamp.
-    const g = c.createLinearGradient(0, roof[1], 0, y);
-    g.addColorStop(0, alpha(col, 0.04)); g.addColorStop(0.55, alpha(col, 0.22)); g.addColorStop(1, col);
-    c.strokeStyle = g; c.lineWidth = (hot ? 1.8 : 0.9) * Math.max(0.7, k); c.globalAlpha = (ink.paper ? 0.75 : 0.55) * near * fog;
-    c.beginPath(); c.moveTo(roof[0], roof[1]); c.lineTo(x, y); c.stroke();
-    const r = radius(p, q, k);
-    // Its pool of light on the floor.
-    if (!ink.paper) { c.save(); c.translate(under[0], under[1]); c.scale(1, 0.24); halo(p, 0, 0, (30 + 130 * q.size) * k, col, 0.34 * lit * near * fog * (0.2 + q.size)); c.restore(); }
-    if (ink.paper) { head(p, x, y, r, col, (0.35 + 0.6 * lit) * near * Math.min(1, fog)); continue; }
-    halo(p, x, y, (r * 7 + 60 * q.size ** 2 * k) * (p.narrow ? 0.6 : 1), col, (0.16 + 0.6 * q.size) * lit * near * fog * (p.narrow ? 0.6 : 1));
-    halo(p, x, y, r * 2.4, col, 0.9 * lit * near * fog);
-    head(p, x, y, r, col, Math.min(1, (0.55 + 0.6 * q.size) * near * fog) * Math.max(0.35, lit), q.size > 0.12 || hot);
-  }
-  c.globalAlpha = 1;
+  r.bands.forEach((b, n) => {
+    for (const q of b.places) {
+      const l = d.lamps[q.i];
+      const col = tint(l.color, ink);
+      const come = out(clamp(grow * 1.7 - n * 0.12 - Math.abs(q.x) * 0.35));
+      if (come <= 0) continue;
+      const hot = p.at === q.i;
+      const near = p.at < 0 || hot ? 1 : 0.25;
+      const x = s.x(b, q.x);
+      const y = mix(s.foot, s.y(l.mean), come);
+      spot.push([x, y, q.i]);
+      const wide = mix(1.1, p.narrow ? 4 : 8, q.size);
+      const g = c.createLinearGradient(0, s.foot, 0, y);
+      g.addColorStop(0, alpha(col, 0)); g.addColorStop(0.5, alpha(col, 0.18 + 0.2 * q.size)); g.addColorStop(1, alpha(col, 0.55 + 0.45 * q.size));
+      c.strokeStyle = g;
+      if (!ink.paper && q.size > 0.2) { c.globalAlpha = 0.16 * near; c.lineWidth = wide * 4; c.beginPath(); c.moveTo(x, s.foot); c.lineTo(x, y); c.stroke(); }
+      c.globalAlpha = near; c.lineWidth = wide * (hot ? 1.4 : 1);
+      c.beginPath(); c.moveTo(x, s.foot); c.lineTo(x, y); c.stroke();
+      const rad = mix(1.8, p.narrow ? 4 : 7.5, q.size);
+      if (!ink.paper) { halo(p, x, y, rad * 2 + 95 * q.size ** 1.6 * (p.narrow ? 0.4 : 1), col, (0.3 + 0.5 * q.size) * near); halo(p, x, y, rad * 2.6, col, 0.8 * near); }
+      c.globalAlpha = near * (0.65 + 0.35 * q.size); c.fillStyle = ink.paper ? col : q.size > 0.12 || hot ? "#ffffff" : col;
+      c.beginPath(); c.arc(x, y, rad * (hot ? 1.3 : 1), 0, 7); c.fill();
+    }
+  });
   plain(p);
   mark(d, spot);
 }
 
 function words(p: Pen, d: MarketLightData) {
-  const { ink } = p;
-  const { places, rows, named } = room(d);
-  const eye = viewOf(p);
+  const { c, ink } = p;
+  const r = room(d);
+  const s = scene(p, r);
   const a = smooth(p.grow * 3 - 2);
-  const show = p.at >= 0 ? [p.at] : p.narrow ? named.slice(0, 1) : named;
-  /** What is written already: the middle of it, half its width and half its height. */
-  const taken: [number, number, number, number][] = [];
-  const free = (x: number, y: number, w: number, h: number) => !taken.some(([tx, ty, tw, th]) => Math.abs(tx - x) < tw + w && Math.abs(ty - y) < th + h);
-  for (const i of show) {
-    const q = places.find((z) => z.i === i)!;
+  const boxes: [number, number, number, number][] = [];
+  const free = (b: [number, number, number, number]) => !boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+  const where = new Map(r.bands.flatMap((b) => b.places.map((q): [number, { x: number; y: number; size: number; at: number }] => [q.i, { x: s.x(b, q.x), y: s.y(d.lamps[q.i].mean), size: q.size, at: q.x }])));
+  const heads = [...where];
+  const size = p.narrow ? 11 : 14;
+  for (const i of p.at >= 0 ? [p.at] : r.order) {
+    const q = where.get(i)!;
     const l = d.lamps[i];
-    const { head: [x, y, k] } = lampAt(p, eye, q, 0);
-    const wide = Math.max(28, l.short.length * 4.8);
-    const at = clamp(x, wide + 6, p.w - wide - 6);
-    // Under its lamp, and lower until it stands free.
-    let low = y + (3 + 9 * q.size) * k + 25;
-    while (!free(at, low, wide, 16) && low < p.h) low += 3;
-    taken.push([at, low, wide, 16]);
-    hush(p, at, low, wide * 2 + 34, 44, a);
-    word(p, l.short, at, low - 7, { face: "sans", weight: 800, size: 13, align: "center", a });
-    word(p, fmtMoney(l.salary), at, low + 8, { size: 11, color: ink.mute, align: "center", a });
-    // The dark place behind a name must not put out its lamp.
-    const [col, r] = [tint(l.color, ink), radius(p, q, k)];
-    shine(p);
-    if (!ink.paper) { halo(p, x, y, r * 6, col, 0.55 * a); halo(p, x, y, r * 2.4, col, 0.8 * a); }
-    head(p, x, y, r, col, a);
-    plain(p);
+    const note = `${l.mean.toFixed(1)} · ${fmtMoney(l.salary)}`;
+    c.font = `800 ${size}px ${ink.sans}`;
+    const wide = Math.max(c.measureText(l.short).width * 1.2, note.length * 6.7) + 6;
+    const gap = 9 + 7 * q.size;
+    // Over its light, or beside it on the side where the lights are lower.
+    const over: [number, number] = [clamp(q.x, wide / 2 + 4, p.w - wide / 2 - 4) - wide / 2, q.y - gap - size - 20];
+    const side = q.at < 0 ? -1 : 1;
+    const spots: [number, number, CanvasTextAlign][] = [[...over, "center"], [side < 0 ? q.x - gap - wide : q.x + gap, q.y - size - 3, side < 0 ? "right" : "left"]];
+    const fit = spots.find(([x, y]) => {
+      const box: [number, number, number, number] = [x, y, x + wide, y + size + 18];
+      return p.at >= 0 || (free(box) && x > (p.narrow ? 4 : p.w * (y > p.h * 0.3 ? 0.47 : 0.36)) && x + wide < p.w - 4 && y > 54 && !heads.some(([k, o]) => k !== i && o.x > x - 4 && o.x < x + wide + 4 && o.y < y + size + 20));
+    });
+    if (!fit) continue;
+    const [x, y, align] = fit;
+    boxes.push([x, y, x + wide, y + size + 18]);
+    const at = align === "center" ? x + wide / 2 : align === "right" ? x + wide : x;
+    hush(p, x + wide / 2, y + size / 2 + 9, wide * 1.35, size * 3.4, a * 0.9);
+    word(p, l.short, at, y + size / 2 + 1, { face: "sans", weight: 800, size, align, a });
+    word(p, note, at, y + size + 10, { size: 11, align, a: a * 0.85 });
   }
-  // The year stands on the floor line of its row, moved along it until it is free.
-  for (const r of rows) {
-    const size = (k: number) => Math.max(12, (p.narrow ? 16 : 27) * k);
-    for (let n = 0; n < 40; n++) {
-      const [x, y, k] = eye((n % 2 ? -1 : 1) * Math.ceil(n / 2) * 0.12, 0, r.z);
-      const s = size(k);
-      if (x < p.w * (p.narrow ? 0.06 : 0.52) || x > p.w - s * 1.6 || !free(x, y, s * 1.5, s * 0.6)) continue;
-      taken.push([x, y, s * 1.5, s * 0.6]);
-      hush(p, x, y, s * 4, s * 1.6, a * 0.8);
-      word(p, String(r.year), x, y, { face: "sans", weight: 850, size: s, align: "center", a: a * clamp(k * 0.9, 0.6, 0.95) });
-      break;
-    }
+  for (const b of r.bands) {
+    const big = clamp((s.x(b, 1) - s.x(b, -1)) * 0.34, 12, p.narrow ? 15 : 30);
+    word(p, String(b.year), s.x(b, 0), s.foot + big * 0.5 + 9, { face: "sans", weight: 850, size: big, align: "center", a });
   }
+  for (let v = Math.ceil(r.lo / 10) * 10; v <= r.hi; v += 10) word(p, String(v), s.left - 14, s.y(v), { align: "right", color: ink.mute, a: a * 0.9 });
 }
 
-const art: Art<MarketLightData> = { paint, words, hit: (x, y, _w, _h, d) => nearest(d, x, y, 26), alive: true, takes: 2.6, rest: 0, bloom: 0.6 };
+const art: Art<MarketLightData> = { paint, words, hit: (x, y, _w, _h, d) => nearest(d, x, y, 26), takes: 2.2, bloom: 0.5 };
 
-/** Every contract as a lamp in a dark hall. */
+/** Every contract as a light: as high as the driver is rated, as strong as the salary, in the band of the year it ends. */
 export function MarketLight({ data, label }: { data: MarketLightData; label: string }) {
   const says = (i: number) => { const l = data.lamps[i]; return `${l.name}, ${l.team}: ${l.salary == null ? "salary not stored" : `${fmtMoney(l.salary)} a year`} until ${l.until}, mean of attributes ${l.mean.toFixed(1)}`; };
-  return <Light data={data} art={art} label={label} says={says} href={(i) => `/drivers/${data.lamps[i].id}?tab=contract`} />;
+  return <Light data={data} art={art} label={label} says={says} href={(i) => `/drivers/${data.lamps[i].id}?tab=contract`} className="stage-art market-art" />;
 }

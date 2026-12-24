@@ -67,8 +67,8 @@ function Two({ core, a, b, view }: { core: Core; a?: string; b?: string; view?: 
         title={TITLE}
         kicker={<>{ya} and {yb}</>}
         tall
-        art={<SunLight data={suns} links label={`Two seasons side by side: ${said1}. The same driver won again at ${again} of ${suns.links.length} circuits that both visited.`} />}
-        reads={`Every ray is what a driver brought home from a weekend, in the colour of the constructor. Both years begin at the top and turn towards each other. A thread joins the races at one circuit; it takes colour where the same driver won again, ${again} of ${suns.links.length} over all races run.`}
+        art={<SunLight data={suns} links label={`Two seasons side by side: ${said1}. The same driver won again at ${again} of ${suns.links.length} circuits that both visited, over all races run so far.`} />}
+        reads="Each ray is a weekend of a driver, over all races run so far. A thread joins the races both years held at one circuit, lit where the same driver won again."
         meta={facts}
         actions={<>{choose("a")}<button type="button" className="icon-btn" aria-label="Swap the two" title="Swap the two" onClick={() => put(yb, ya)}><ArrowLeftRight aria-hidden className="size-4" /></button>{choose("b")}</>}
       />

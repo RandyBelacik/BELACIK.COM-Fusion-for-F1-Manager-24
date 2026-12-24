@@ -51,6 +51,19 @@ export function Duel({ a, b, score, kicker, art, reads }: { a: DuelSide; b: Duel
   );
 }
 
+/** Two names against each other in the middle of a page, with what they reached as two beams. */
+export function Rivals({ a, b, score, title }: { a: DuelSide & { note?: string }; b: DuelSide & { note?: string }; score: Push; title: string }) {
+  const long = Math.max(...[a, b].flatMap((s) => [s.name.length * 0.56, ...s.name.split(" ").map((w) => w.length)]));
+  const side = (s: DuelSide & { note?: string }, right?: boolean) => <span className={clsx("match-side", right && "is-right")}>{s.first && <small>{s.first}</small>}<span>{s.name}</span>{s.note && <small className="rivals-note">{s.note}</small>}</span>;
+  return (
+    <section className="rivals" aria-label={title} style={{ "--long": long, ...sides(a, b) } as CSSProperties}>
+      <h2>{title}</h2>
+      <div className="match-names">{side(a)}{side(b, true)}</div>
+      <PushRow {...score} />
+    </section>
+  );
+}
+
 /** The amounts of two sides under each other, each as large as a headline. */
 export function Pushes({ a, b, rows }: { a: { color: string | null }; b: { color: string | null }; rows: Push[] }) {
   const shown = rows.filter((r) => r.a != null && r.b != null && r.a + r.b > 0);

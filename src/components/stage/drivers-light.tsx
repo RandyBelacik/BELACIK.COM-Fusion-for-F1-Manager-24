@@ -3,11 +3,12 @@
 import { Light, type Art } from "./canvas";
 import { alpha, clamp, halo, mix, out, plain, shine, smooth, tint, turn, word, type Pen } from "./light";
 import type { SpectraData } from "./people";
+import "./stage-people.css";
 
 /** On a phone the wall ends after this many drivers. */
 const FEW = 12;
-/** Share of its room a column fills; the rest is for the name. */
-const FULL = 0.6;
+/** Share of its room a column fills. */
+const FULL = 0.74;
 /** Every place has a band of the wall, the first ones a little more of it. */
 const level = (place: number, last: number) => 1 - (place / last) ** 0.82;
 
@@ -17,7 +18,7 @@ function wall(p: Pen, d: SpectraData) {
   const deep = p.narrow ? 1.5 : 2.3;
   const [far, near] = p.narrow ? [-0.3 * p.w, 0.985 * p.w] : [0.2 * p.w, 0.98 * p.w];
   const eye = p.h * (0.4 + p.look[1] * 0.02);
-  const [top, foot] = p.narrow ? [0.1 * p.h, 0.93 * p.h] : [Math.max(60, 0.1 * p.h), 0.9 * p.h];
+  const [top, foot] = p.narrow ? [0.16 * p.h, 0.62 * p.h] : [Math.max(60, 0.09 * p.h), 0.735 * p.h];
   const slide = p.look[0] * 0.012 + Math.sin(p.t * 0.11) * 0.006 + (1 - out(p.grow)) * 0.1;
   const at = (u: number, v: number): [number, number, number] => {
     const k = 1 / (1 + Math.max(-0.2, u + slide) * deep);
@@ -101,15 +102,18 @@ function words(p: Pen, d: SpectraData) {
     const [x, y] = at(end, (level(place, d.last) + level(place - 1, d.last)) / 2);
     if (!p.narrow) word(p, text, x - 10, y, { align: "right", color: ink.mute, a: smooth(p.grow * 2 - 0.6) });
   }
+  // Every name hangs from the foot of its own column.
   for (let i = 0; i < n; i++) {
-    const [a, b] = [at((i + FULL) * step, p.narrow ? 0.3 : 0.13), at((i + 1) * step, p.narrow ? 0.3 : 0.13)];
-    const room = a[0] - b[0];
-    const size = clamp(room * 0.86, 0, 24);
+    const [a, b] = [at(i * step, -0.06), at((i + FULL) * step, -0.06)];
+    const [x, y] = [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 6];
+    const name = d.drivers[i].short;
+    c.font = `800 20px ${ink.sans}`;
+    const size = Math.min((a[0] - b[0]) * 0.72, 23, (20 * (p.h * (p.narrow ? 0.985 : 0.965) - y)) / (c.measureText(name).width * 1.24));
     if (size < 11 && p.at !== i) continue;
     c.save();
-    c.translate((a[0] + b[0]) / 2, a[1]);
+    c.translate(x, y);
     c.rotate(-Math.PI / 2);
-    word(p, d.drivers[i].short, 0, 0, { face: "sans", weight: 800, size: Math.max(11, size), a: smooth(turn(p.grow, i, n) * 1.5) * (p.at < 0 || p.at === i ? 1 : 0.4) });
+    word(p, name, 0, 0, { face: "sans", weight: 800, size: Math.max(11, size), align: "right", a: smooth(turn(p.grow, i, n) * 1.5) * (p.at < 0 || p.at === i ? 1 : 0.4) });
     c.restore();
   }
 }
@@ -119,5 +123,5 @@ const art: Art<SpectraData> = { paint, words, hit: (x, y, _w, _h, d) => seen.get
 /** The field as a wall of spectra: a line for every classified finish, at the height of the place. */
 export function DriversLight({ data, label, view }: { data: SpectraData; label: string; view: string }) {
   const says = (i: number) => { const m = data.drivers[i].marks; const n = (f: (place: number) => boolean) => m.filter((x) => f(x[1])).length; return `${data.drivers[i].name}: ${n((x) => x === 1)} won, ${n((x) => x > 0 && x <= 3)} on the podium, ${n((x) => x > 0)} of ${m.length} finished`; };
-  return <Light data={data} art={art} label={label} says={says} href={(i) => `/drivers/${data.drivers[i].id}?season=${view}`} />;
+  return <Light data={data} art={art} label={label} says={says} href={(i) => `/drivers/${data.drivers[i].id}?season=${view}`} className="stage-art wall-art" />;
 }
