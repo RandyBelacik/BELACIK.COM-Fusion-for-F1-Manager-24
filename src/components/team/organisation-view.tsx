@@ -1,20 +1,39 @@
+import type { CSSProperties } from "react";
 import { ROLE_LABEL, seatLabel } from "@/components/extended/labels";
 import { StatTable } from "@/components/tables/stat-table";
 import { attributeAverage } from "@/lib/analytics";
-import { ageAt, humanize } from "@/lib/format";
+import { teamColor } from "@/lib/color";
+import { ageAt, fmtPercent, humanize } from "@/lib/format";
 import type { getTeamExtended, listFacilityHistory } from "@/services/extended";
+import "@/components/stage/stage-people.css";
 
 type Extended = Awaited<ReturnType<typeof getTeamExtended>>;
 
 /** People under contract and the headquarters buildings. */
-export function TeamOrganisation({ people, staffAttrs, facilities, history, asOf }: Pick<Extended, "people" | "staffAttrs" | "facilities"> & { history: Awaited<ReturnType<typeof listFacilityHistory>>; asOf: string | null }) {
+export function TeamOrganisation({ people, staffAttrs, facilities, history, asOf, color }: Pick<Extended, "people" | "staffAttrs" | "facilities"> & { history: Awaited<ReturnType<typeof listFacilityHistory>>; asOf: string | null; color: string | null }) {
   const attrs = Map.groupBy(staffAttrs, (a) => a.staffId);
   const roles = [...new Set(staffAttrs.map((a) => a.attribute))].sort();
   const staff = people.filter((p) => p.staff);
   const drivers = people.filter((p) => p.driver).sort((a, b) => a.c.positionInTeam - b.c.positionInTeam);
   const lastUpgrade = new Map<string, string>();
   for (const h of history) if (!lastUpgrade.has(h.facility)) lastUpgrade.set(h.facility, h.completedDate);
+  const built = facilities.filter((f) => f.level).sort((a, b) => b.level! - a.level! || (b.condition ?? 0) - (a.condition ?? 0));
   return (
+    <div className="space-y-16">
+    {built.length > 0 && (
+      <section aria-label="Level and condition of every building">
+        <ol className="levels" style={{ "--c": teamColor(color), "--count": built.length } as CSSProperties}>
+          {built.map((f) => (
+            <li key={f.facility} style={{ "--level": f.level, "--fit": f.condition ?? 1 } as CSSProperties}>
+              <b><span className="sr-only">Level </span>{f.level}</b>
+              <i aria-hidden />
+              <span>{f.facility}<small>{f.condition == null ? "—" : fmtPercent(f.condition, 0)}</small></span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-4 text-xs text-fg-3">A step for every level. The brighter, the better its state of repair, which stands under the name.</p>
+      </section>
+    )}
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-2">
       <div className="space-y-14">
         <StatTable
@@ -22,6 +41,7 @@ export function TeamOrganisation({ people, staffAttrs, facilities, history, asOf
           level="primary"
           title="Drivers"
           noun={["driver", "drivers"]}
+          sort={{ key: "salary", dir: "desc" }}
           source="Stored contracts. Positions above 3 are shown as stored; their meaning is not verified."
           columns={[
             { key: "name", label: "Driver" },
@@ -33,13 +53,14 @@ export function TeamOrganisation({ people, staffAttrs, facilities, history, asOf
           rows={drivers.map(({ c, driver }) => ({
             id: c.id,
             href: `/drivers/${driver!.id}?tab=contract`,
-            cells: { name: `${driver!.firstName} ${driver!.lastName}`, seat: seatLabel(c.positionInTeam), age: ageAt(driver!.dateOfBirth, asOf), salary: c.salary, end: c.endSeason },
+            cells: { name: { v: `${driver!.firstName} ${driver!.lastName}`, color }, seat: seatLabel(c.positionInTeam), age: ageAt(driver!.dateOfBirth, asOf), salary: c.salary, end: c.endSeason },
           }))}
         />
         <StatTable
           id="team-staff"
           title="Key staff"
           noun={["person", "people"]}
+          sort={{ key: "salary", dir: "desc" }}
           source="The mean of the attributes is our own summary, not the rating shown in the game. Single attributes are in the column menu."
           columns={[
             { key: "name", label: "Name" },
@@ -54,7 +75,7 @@ export function TeamOrganisation({ people, staffAttrs, facilities, history, asOf
             const own = attrs.get(s!.id) ?? [];
             return {
               id: c.id,
-              cells: { name: `${s!.firstName} ${s!.lastName}`, role: ROLE_LABEL[s!.role], mean: attributeAverage(own), age: ageAt(s!.dateOfBirth, asOf), salary: c.salary, end: c.endSeason, ...Object.fromEntries(own.map((a) => [a.attribute, a.value])) },
+              cells: { name: { v: `${s!.firstName} ${s!.lastName}`, color }, role: ROLE_LABEL[s!.role], mean: attributeAverage(own), age: ageAt(s!.dateOfBirth, asOf), salary: c.salary, end: c.endSeason, ...Object.fromEntries(own.map((a) => [a.attribute, a.value])) },
             };
           })}
         />
@@ -72,9 +93,10 @@ export function TeamOrganisation({ people, staffAttrs, facilities, history, asOf
         ]}
         rows={facilities.map((f) => ({
           id: f.facility,
-          cells: { name: f.facility, level: f.level || null, condition: f.level && f.condition != null ? { v: f.condition, bar: f.condition } : null, upgraded: lastUpgrade.get(f.facility) ?? null },
+          cells: { name: { v: f.facility, color }, level: f.level || null, condition: f.level && f.condition != null ? { v: f.condition, bar: f.condition } : null, upgraded: lastUpgrade.get(f.facility) ?? null },
         }))}
       />
+    </div>
     </div>
   );
 }

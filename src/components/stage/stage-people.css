@@ -76,23 +76,23 @@
   .sky-bars a { display: block; padding-inline: 1px; }
   .sky-pair { display: block; }
   .sky-bar { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: calc(var(--tall) + 1.125rem); padding-bottom: 1.125rem; }
-  .sky-bar > i { --b: calc(3px + var(--q) * (var(--tall) - 3px)); width: 78%; max-width: 1.5rem; height: var(--b); background: linear-gradient(0deg, color-mix(in oklab, var(--c) 14%, transparent), var(--c)); transform-origin: 0 100%; animation: sky 0.9s var(--ease-stage) both; }
+  .sky-bar > i { --b: calc(3px + var(--q) * (var(--tall) - 3px)); width: 78%; max-width: 1.5rem; height: var(--b); background: linear-gradient(var(--to, 0deg), color-mix(in oklab, var(--c) 14%, transparent), var(--c)); transform-origin: 0 100%; animation: sky 0.9s var(--ease-stage) both; }
   .sky-bar > b { position: absolute; bottom: 0; font-size: 11px; font-weight: 500; line-height: 1rem; font-variant-numeric: tabular-nums; color: var(--color-fg-3); }
   .sky-bar > u { position: absolute; bottom: calc(1.125rem + 3px + var(--q) * (var(--tall) - 3px)); width: 100%; height: 2px; background: var(--color-fg); opacity: 0.55; }
-  .sky-bar.is-podium > i { background: linear-gradient(0deg, color-mix(in oklab, var(--c) 18%, transparent), var(--c) 70%, color-mix(in oklab, var(--c) 45%, #fff)); }
+  .sky-bar.is-podium > i { background: linear-gradient(var(--to, 0deg), color-mix(in oklab, var(--c) 18%, transparent), var(--c) 70%, color-mix(in oklab, var(--c) 45%, #fff)); }
   .sky-bar.is-podium > b { color: var(--color-fg-2); }
-  .sky-bar.is-win > i { background: linear-gradient(0deg, color-mix(in oklab, var(--c) 30%, transparent), var(--c) 40%, #fff 92%); box-shadow: 0 -0.25rem 1.5rem color-mix(in oklab, var(--c) 65%, transparent); }
+  .sky-bar.is-win > i { background: linear-gradient(var(--to, 0deg), color-mix(in oklab, var(--c) 30%, transparent), var(--c) 40%, #fff 92%); box-shadow: 0 0 1.5rem color-mix(in oklab, var(--c) 65%, transparent); }
   .sky-bar.is-win > b { color: var(--color-fg); font-weight: 800; }
   .sky-bar.is-out > i { background: var(--color-neg); }
   .sky-bar.is-out > b { color: var(--color-neg); }
   .sky-bar.is-under { flex-direction: column; justify-content: flex-start; padding: 1.125rem 0 0; }
-  .sky-bar.is-under > i { transform-origin: 0 0; scale: 1 -1; }
+  .sky-bar.is-under > i { --to: 180deg; transform-origin: 0 0; }
   .sky-bar.is-under > b { inset: 0 auto auto; }
   .sky-bar.is-under > u { inset: calc(1.125rem + 3px + var(--q) * (var(--tall) - 3px)) auto auto; }
   .sky-row.is-double .sky-bars { --tall: 5rem; }
   .sky-row.is-double .sky-year, .sky-row.is-double .sky-facts { align-self: center; }
-  :root[data-look="light"] .sky-bar.is-win > i { background: linear-gradient(0deg, color-mix(in oklab, var(--c) 30%, transparent), var(--c) 45%, color-mix(in oklab, var(--c) 55%, #000)); box-shadow: none; }
-  :root[data-look="light"] .sky-bar.is-podium > i { background: linear-gradient(0deg, color-mix(in oklab, var(--c) 18%, transparent), var(--c)); }
+  :root[data-look="light"] .sky-bar.is-win > i { background: linear-gradient(var(--to, 0deg), color-mix(in oklab, var(--c) 30%, transparent), var(--c) 45%, color-mix(in oklab, var(--c) 55%, #000)); box-shadow: none; }
+  :root[data-look="light"] .sky-bar.is-podium > i { background: linear-gradient(var(--to, 0deg), color-mix(in oklab, var(--c) 18%, transparent), var(--c)); }
   .sky-bars li[data-lit] a, .sky-bars a:hover { background: linear-gradient(0deg, transparent, color-mix(in oklab, var(--color-fg) 14%, transparent)); }
   .sky-facts { display: grid; grid-template-columns: repeat(2, auto); justify-content: end; gap: 0.5rem 1.25rem; text-align: right; }
   .sky-facts > div { display: flex; flex-direction: column-reverse; }
@@ -182,6 +182,23 @@
   @media (prefers-reduced-motion: reduce) { .column > i, .headline > i::before { animation: none; } }
   html[data-motion="off"] :is(.column > i, .headline > i::before) { animation: none; }
 
+  /* The designs of a car: what is on the car shines. */
+  .design-bar { position: absolute; top: 0.625rem; display: flex; align-items: center; height: 2rem; padding-inline: 0.5rem; overflow: hidden; font-size: 14px; font-weight: 700; color: var(--color-fg); background: linear-gradient(90deg, color-mix(in oklab, var(--c) 6%, transparent), color-mix(in oklab, var(--c) 42%, transparent)); box-shadow: inset -2px 0 var(--c); }
+  .design-bar.is-fitted { background: linear-gradient(90deg, color-mix(in oklab, var(--c) 30%, transparent), var(--c) 75%, #fff); box-shadow: 0 0 1.75rem color-mix(in oklab, var(--c) 45%, transparent); }
+  .design-bar.is-open { background: repeating-linear-gradient(90deg, color-mix(in oklab, var(--c) 40%, transparent) 0 6px, transparent 6px 11px); box-shadow: none; }
+  li > .design-bar { position: static; width: 1.75rem; height: 0.75rem; padding: 0; }
+  :root[data-look="light"] .design-bar.is-fitted { background: linear-gradient(90deg, color-mix(in oklab, var(--c) 22%, transparent), color-mix(in oklab, var(--c) 70%, transparent)); box-shadow: inset -3px 0 var(--c); }
+
+  /* Buildings: a step for every level, as bright as the building is in repair. */
+  .levels { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); align-items: end; gap: 0 clamp(0.25rem, 0.8vw, 0.875rem); }
+  .levels li { display: grid; grid-template-rows: auto auto 5.5rem; }
+  .levels b { font-size: clamp(1.75rem, 3.4vw, 3.5rem); font-weight: 850; font-stretch: 125%; letter-spacing: -0.05em; line-height: 1; }
+  .levels i { height: calc(var(--level) * 2.75rem); margin-top: 0.375rem; opacity: calc(0.28 + 0.72 * var(--fit)); background: linear-gradient(0deg, color-mix(in oklab, var(--c) 35%, transparent), var(--c) 80%, #fff); mask: repeating-linear-gradient(0deg, #000 0 calc(2.75rem - 4px), transparent 0 2.75rem); }
+  :root[data-look="light"] .levels i { background: var(--c); }
+  .levels li > span:last-child { margin-top: 0.625rem; font-size: 12px; font-weight: 650; line-height: 1rem; overflow-wrap: break-word; hyphens: auto; }
+  .levels small { display: block; font-size: 12px; font-weight: 400; color: var(--color-fg-2); }
+  @media (width < 64rem) { .levels { grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: 1rem 0.75rem; } .levels i { height: calc(var(--level) * 1.25rem); mask: repeating-linear-gradient(0deg, #000 0 calc(1.25rem - 3px), transparent 0 1.25rem); } }
+
   /* A name stands in two lines, so that the picture beside it stays free. */
   @container (width >= 52rem) { .stage:has(.stage-numbers) .stage-title > span { max-width: 50cqi; } }
   .stage-numbers { display: flex; flex-wrap: wrap; gap: 0.5rem 2.25rem; margin-top: 1.25rem; }
@@ -229,4 +246,6 @@ html:not([data-density="compact"]) .roster { --row: 2.5rem; }
   .person-eye .stage-numbers { justify-content: space-around; margin: 0.75rem 0 1.25rem; }
   .person-eye .stage-numbers dd { font-size: 2.25rem; }
   .person-foot > p { text-align: left; max-width: none; }
+  .pushes > .push { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.375rem 1rem; }
+  .pushes > .push > span { grid-area: 1 / 1 / auto / -1; }
 }

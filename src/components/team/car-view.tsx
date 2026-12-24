@@ -4,6 +4,7 @@ import { StatTable, type StatCell } from "@/components/tables/stat-table";
 import { EmptyState } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { pitCrew, type PitStopFact } from "@/lib/analytics";
+import { teamColor } from "@/lib/color";
 import { fmtDate, fmtNumber, fmtPercent, fmtSeconds, humanize } from "@/lib/format";
 import type { SeasonRulesJson } from "@/db/schema";
 import type { listCarParts, listDesigns, listExpertise, listPowertrain } from "@/services/extended";
@@ -21,6 +22,7 @@ export function TeamCar({
   races,
   asOf,
   rules,
+  color,
 }: {
   designs: Designs;
   parts: Awaited<ReturnType<typeof listCarParts>>;
@@ -30,6 +32,7 @@ export function TeamCar({
   races: { round: number; name: string; date: string | null; completed: boolean }[];
   asOf: string | null;
   rules: SeasonRulesJson | null;
+  color: string | null;
 }) {
   if (!designs.length && !parts.length) return <EmptyState title="No car data stored for this constructor" />;
   const year = asOf?.slice(0, 4);
@@ -51,7 +54,7 @@ export function TeamCar({
           flush
           source={`Stored start and completion dates up to ${fmtDate(asOf)}. The number is the design number.${undated ? ` ${undated} designs have no start date and are not drawn.` : ""} The effect of a single design on results cannot be isolated and is not shown.`}
         >
-          <DesignTimeline designs={designs} races={races} from={`${year}-01-01`} to={asOf} />
+          <DesignTimeline designs={designs} races={races} from={`${year}-01-01`} to={asOf} color={teamColor(color)} />
         </Panel>
       )}
       <StatTable

@@ -10,7 +10,8 @@ import { CoreLink, ShareLink } from "@/components/layout/core-link";
 import { RecordVisit } from "@/components/layout/record-visit";
 import { SeasonInView } from "@/components/layout/season-in-view";
 import { Numbers } from "@/components/stage/numbers";
-import { ropeOf, spanText } from "@/components/stage/people";
+import { ropeOf, skyOf, spanText } from "@/components/stage/people";
+import { Skyline } from "@/components/stage/skyline";
 import { Stage } from "@/components/stage/stage";
 import { TeamLight } from "@/components/stage/team-light";
 import { TeamCar } from "@/components/team/car-view";
@@ -23,9 +24,9 @@ import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { pickTab, Tabs } from "@/components/ui/tabs";
 import { computeTeamStats, constructorStandings, nextInTable, NONE } from "@/lib/analytics";
 import { careerView } from "@/lib/context";
-import { fmtDate, fmtPoints } from "@/lib/format";
+import { fmtDate, fmtNumber, fmtPoints } from "@/lib/format";
 import { listEarlier, listFinals, listPastTotals } from "@/services/before";
-import { getRacesByIds, getTeam, layoutByRace, listDriversOfSource, listRaces, listSeasons, loadFacts, resolveSeason } from "@/services/data";
+import { getRacesByIds, getTeam, layoutByRace, listDriversOfSource, listTeamsOfSource, listRaces, listSeasons, loadFacts, resolveSeason } from "@/services/data";
 import { getSnapshot, getTeamExtended, listBudgets, listCarParts, listExpertise, listFacilityHistory, listObjectives, listPowertrain, listSeasonPitStops, listTeamBalances } from "@/services/extended";
 import { seasonOverview, shortNames } from "@/services/views";
 
@@ -87,6 +88,21 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
   const rope = ropeOf(facts, id, (d) => names.get(d) ?? "", (r) => `${yearOf.get(r) ?? ""} ${races.get(r) ?? ""}`, years, team.color);
   const dated = tab === "car" || tab === "money" || tab === "organisation";
 
+  const skyline = shown.map((s) => {
+    const own = results.filter((r) => r.seasonId === s.id);
+    const st = computeTeamStats(id, own);
+    const standings = constructorStandings(own);
+    const place = standings.find((x) => x.key === id)?.position ?? null;
+    return {
+      key: s.id, title: String(s.year), href: life ? `/teams/${id}?season=${s.id}` : undefined, place: life ? place : undefined,
+      champion: place === 1 && s.totalRaces > 0 && s.completedRaces >= s.totalRaces,
+      facts: life
+        ? [{ label: "Points", value: fmtPoints(st.points) }, { label: "Wins", value: String(st.wins) }, { label: "Podiums", value: String(st.podiums) }]
+        : [{ label: "Wins", value: String(st.wins) }, { label: "Podiums", value: String(st.podiums) }, { label: "One-twos", value: String(st.oneTwos) }, { label: "Average finish", value: fmtNumber(st.avgFinish, 1) }],
+      races: skyOf(own, { team: id }, (r) => races.get(r) ?? "", () => team.color, (d) => names.get(d) ?? ""),
+    };
+  });
+
   return (
     <>
       <RecordVisit kind="team" label={team.name} detail={row.sourceName} href={`/teams/${id}`} />
@@ -134,6 +150,12 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
         )}
       </Stage>
       {tab && <Tabs items={tabs} current={tab} label="Constructor" href={(t) => `/teams/${id}?${new URLSearchParams({ season: view, ...(t === tabs[0].id ? {} : { tab: t }) })}`} />}
+      {tab === tabs[0]?.id && (
+        <div className="mt-10">
+          <Skyline rows={skyline} large={skyline.length === 1} label="Both cars in every race, season by season" />
+          <p className="mt-4 text-xs text-fg-3">The better placed car stands on the line, the other one hangs under it. Longer is better, white is a win.</p>
+        </div>
+      )}
       {tab === tabs[0]?.id && rope && <CoreNotes career={team.sourceId} view={view} node={`team:${id}`} without="rank-wins" />}
       <div className="mt-8">
         {!tab && <EmptyState title="Nothing stored for this constructor beyond the name" />}
@@ -159,16 +181,22 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
     );
   }
 
+  /** The highest newest balance of all constructors: where the scale of this one ends. */
+  function richest(balances: Awaited<ReturnType<typeof listTeamBalances>>, teams: Awaited<ReturnType<typeof listTeamsOfSource>>) {
+    const newest = [...Map.groupBy(balances, (b) => b.teamId)].map(([t, list]) => ({ team: t, balance: list.reduce((a, b) => (b.date > a.date ? b : a)).balance })).sort((a, b) => b.balance - a.balance);
+    return newest.length > 1 ? { ...newest[0], name: newest[0].team === id ? null : (teams.find((t) => t.id === newest[0].team)?.name ?? null), rank: 1 + newest.findIndex((x) => x.team === id), of: newest.length } : null;
+  }
+
   async function savedState() {
     const x = await getTeamExtended(id);
     const asOf = snapshot?.asOfDate ?? null;
     if (tab === "money") {
-      const [budgets, balances] = await Promise.all([listBudgets(team.sourceId), listTeamBalances(team.sourceId)]);
-      return <TeamMoney budgets={budgets.filter((b) => b.teamId === id)} balances={balances.filter((b) => b.teamId === id)} txns={x.txns} isPlayer={snapshot?.playerTeamId === id} />;
+      const [budgets, balances, teams] = await Promise.all([listBudgets(team.sourceId), listTeamBalances(team.sourceId), listTeamsOfSource(team.sourceId)]);
+      return <TeamMoney budgets={budgets.filter((b) => b.teamId === id)} balances={balances.filter((b) => b.teamId === id)} txns={x.txns} isPlayer={snapshot?.playerTeamId === id} color={team.color} richest={richest(balances, teams)} />;
     }
     if (tab === "organisation") {
       const history = await listFacilityHistory(team.sourceId);
-      return <TeamOrganisation {...x} history={history.filter((h) => h.teamId === id)} asOf={asOf} />;
+      return <TeamOrganisation {...x} history={history.filter((h) => h.teamId === id)} asOf={asOf} color={team.color} />;
     }
     const [parts, usage, expertise, races] = await Promise.all([listCarParts(team.sourceId), saved ? listPowertrain(saved.id) : [], listExpertise(team.sourceId), saved ? listRaces(saved.id) : []]);
     const inSeason = new Set(races.map((r) => r.race.id));
@@ -180,6 +208,7 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
         expertise={expertise.filter((e) => e.teamId === id)}
         stops={x.stops.filter((s) => inSeason.has(s.raceId))}
         races={races.map(({ race }) => ({ round: race.round, name: race.name, date: race.raceDate, completed: race.completed }))}
+        color={team.color}
         asOf={asOf}
         rules={saved?.rules ?? null}
       />

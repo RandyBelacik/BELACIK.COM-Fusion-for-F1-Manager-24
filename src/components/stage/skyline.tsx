@@ -7,7 +7,7 @@ import "./stage-people.css";
 /** One car in one race: how high it finished (1: won, 0: last, null: not classified), and from where it started. */
 export type SkyBar = { place: number | null; q: number | null; color: string | null; /** The place on the grid, on the same scale. */ from?: number | null };
 export type SkyRace = { id: number; says: string; short?: string; up: SkyBar | null; down?: SkyBar | null };
-export type SkyRow = { key: number; title: string; href?: string; place: number | null; champion?: boolean; facts: { label: string; value: string }[]; races: SkyRace[] };
+export type SkyRow = { key: number; title: string; href?: string; /** Left out: the place is not stated here. */ place?: number | null; champion?: boolean; facts: { label: string; value: string }[]; races: SkyRace[] };
 
 const Bar = ({ bar, under, large }: { bar: SkyBar | null; under?: boolean; large?: boolean }) =>
   bar && (
@@ -42,7 +42,7 @@ export function Skyline({ rows, large, label }: { rows: SkyRow[]; large?: boolea
             ))}
           </ol>
           <dl className="sky-facts">
-            <div className="sky-place"><dt>{r.champion ? "Champion" : "Championship"}</dt><dd>{r.place ? `P${r.place}` : "—"}</dd></div>
+            {r.place !== undefined && <div className="sky-place"><dt>{r.champion ? "Champion" : "Championship"}</dt><dd>{r.place ? `P${r.place}` : "—"}</dd></div>}
             {r.facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
           </dl>
         </div>
