@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/layout/page-header";
 import { DumbbellRows } from "@/components/charts/rows";
+import { PoleLight, type PoleCar } from "@/components/stage/pole-light";
+import { Stage } from "@/components/stage/stage";
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
@@ -35,11 +36,11 @@ export default function QualifyingPage(props: PageProps<"/qualifying">) {
 async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifying">["searchParams"] }) {
   await connection();
   const sp = await searchParams;
-  const { season, whole: every, view } = await resolveSeason(sp.season, "/qualifying");
+  const { season, whole: every, view, run } = await resolveSeason(sp.season, "/qualifying");
   if (!season) {
     return (
       <>
-        <PageHeader title="Qualifying" />
+        <Stage title="Qualifying" />
         <EmptyState title="No qualifying sessions" action={<ButtonLink href="/data/import">Import a save</ButtonLink>} />
       </>
     );
@@ -58,10 +59,30 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
   const at = (t: string, s: QualifyingSession) => `/qualifying?${new URLSearchParams({ season: view, ...(s === "sprint" ? { session: s } : {}), ...(t === "summary" ? {} : { tab: t }) })}`;
   const sessions = [...new Set(qualifying.map((q) => q.round))].sort((a, b) => a - b);
   const sprintRounds = new Set(sprints.map((q) => q.raceId)).size;
+  const drivers = driverTable.filter((d) => qualifying.some((q) => q.driverId === d.key));
+  // The picture: the median of every driver, and the gap of each session it comes from.
+  const cars = drivers
+    .flatMap((d): PoleCar[] => {
+      const each = poleGaps(d.key, qualifying);
+      const gap = medianGap(each);
+      return gap == null ? [] : [{ id: d.key, name: driverName(d.driver), short: short.get(d.key) ?? d.driver.lastName, color: d.team?.color ?? null, gap: +gap.toFixed(3), each: each.map((e) => +e.gapPct.toFixed(2)) }];
+    })
+    .sort((a, b) => a.gap - b.gap);
+  const poles = drivers.map((d) => ({ d, n: qualifying.filter((q) => q.driverId === d.key && q.position === 1).length })).sort((a, b) => b.n - a.n);
+  const most = poles.filter((x) => x.n === poles[0]?.n);
+  const years = run.filter((s) => qualifying.some((q) => q.seasonId === s.id)).map((s) => s.year);
   const header = (
-    <PageHeader
-      title={whole ? (isSprint ? "Sprint qualifying over the career" : "Qualifying over the career") : `${season.year} ${isSprint ? "sprint qualifying" : "qualifying"}`}
-      description={sessions.length ? `${sessions.length} ${sessions.length === 1 ? "session" : "sessions"}${isSprint ? ", setting the grid of a sprint each" : ""}` : undefined}
+    <Stage
+      title={isSprint ? "Sprint qualifying" : "Qualifying"}
+      kicker={<>{whole ? (years.length > 1 ? `${years[0]} to ${years.at(-1)}` : `${years[0]}`) : `Season ${season.year}`}{sessions.length > 0 && <span>{sessions.length} {sessions.length === 1 ? "session" : "sessions"}{isSprint ? ", each setting the grid of a sprint" : ""}</span>}</>}
+      color={cars[0]?.color}
+      tall
+      art={cars.length > 1 && <PoleLight key={session} data={{ cars }} view={String(season.id)} label={`Median gap to pole of ${cars.length} drivers. The quickest: ${cars.slice(0, 3).map((c) => `${c.name} ${c.gap.toFixed(2)} %`).join(", ")}. The slowest: ${cars.at(-1)!.name} ${cars.at(-1)!.gap.toFixed(2)} %.`} />}
+      reads={cars.length > 1 ? `The wire is ${isSprint ? "the quickest lap" : "pole"}. Each light stands as far off it as the driver's median gap, each spark is one session.` : undefined}
+      meta={sessions.length ? [
+        ...(cars.length ? [{ label: isSprint ? "Closest to first" : "Closest to pole", value: `${cars[0].short}, ${cars[0].gap.toFixed(2)} %` }] : []),
+        ...(most.length && most[0].n ? [{ label: isSprint ? "Most often first" : "Most poles", value: `${most.length > 2 ? `${most.length} drivers` : most.map((x) => short.get(x.d.key)).join(" and ")}, ${most[0].n}` }] : []),
+      ] : undefined}
       actions={sprints.length ? <SegmentLinks label="Session" current={session} href={(s) => at(tab, s as QualifyingSession)} items={[{ id: "race", label: "Qualifying" }, { id: "sprint", label: "Sprint qualifying", count: sprintRounds }]} /> : null}
     />
   );
@@ -76,7 +97,6 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
     );
   }
   const timed = qualifying.some((q) => q.bestLapMs);
-  const drivers = driverTable.filter((d) => qualifying.some((q) => q.driverId === d.key));
   const byStage = stagesOf(stages, session).length > 0;
   const nameOf = (round: number) => raceList.find((r) => r.race.round === round)?.race.name ?? `Round ${round}`;
   /** Column of a round; over a career with its year in front. */
