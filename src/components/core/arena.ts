@@ -203,7 +203,7 @@ function paintArena(p: Pen, { core, run, tones, u, back, rounds, box }: Bout): (
 
   // The words: names, points and the lead between them. Whoever takes the lead rises past the other.
   const order = (i: number) => (s.lead[Math.min(n, i)] ? -1 : 1);
-  const s_ = at.done >= n ? order(n) : mix(order(at.done), order(at.done + 1), landed(at.part));
+  const s_ = at.done >= n ? order(n) : mix(order(at.done), order(at.done + 1), smooth((landed(at.part) - 0.35) / 0.3));
   const { points, lead, gap } = counted(at);
   const ledBy = lead > 0 ? 0 : lead < 0 ? 1 : null;
   const hx = Math.max(heads[0][0], heads[1][0]);
@@ -246,7 +246,7 @@ function paintArena(p: Pen, { core, run, tones, u, back, rounds, box }: Bout): (
     for (const { side, v, y } of [...block].sort((x, q) => x.v - q.v)) {
       const above = v > 0;
       // Name outside, points next to the lead.
-      const o = above ? 1 : mix(0.35, 1, still);
+      const o = above ? 1 : still ** 2;
       const f = above ? -1 : 1;
       word(p, surname(run.short[side]), left, y + f * big * 0.52, { size: big, face: "sans", weight: 850, color: ink.fg, a: o });
       word(p, points[side], left, y - f * big * 0.42, { size: big * 0.86, face: "sans", weight: 850, color: tones[side], a: o });

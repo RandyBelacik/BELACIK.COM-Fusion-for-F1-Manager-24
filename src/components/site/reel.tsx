@@ -333,6 +333,7 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
             {film && (
               <div role="group" aria-label="Shape of the Core" className="reel-shapes">
                 {SHAPES.map((x) => <button key={x.id} type="button" aria-pressed={x.id === shape} onClick={() => { setShape(x.id); pick.current(x.id); }}>{x.label}</button>)}
+                <span>and {FORMATIONS.length - SHAPES.length} more in the app</span>
               </div>
             )}
             <div className="mt-8">{end}</div>

@@ -52,6 +52,7 @@
   .reel-shapes button { min-height: 2.25rem; font-size: 1.0625rem; font-weight: 700; font-stretch: 112%; color: var(--color-fg-3); cursor: pointer; transition: color 0.15s; }
   .reel-shapes button:hover { color: var(--color-fg); }
   .reel-shapes button[aria-pressed="true"] { color: var(--color-accent); }
+  .reel-shapes > span { align-self: center; font-size: 13px; color: var(--color-fg-3); }
 
   @media (width < 64rem) {
     .reel-words { justify-content: flex-end; padding-block: 48svh 3.75rem; }
