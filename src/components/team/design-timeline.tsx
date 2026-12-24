@@ -19,7 +19,7 @@ export function DesignTimeline({ designs, races, from, to }: { designs: Design[]
   }
   const ticks = races.filter((r) => r.completed && r.date && r.date >= from && r.date <= to);
   return (
-    <div data-scroll className="overflow-x-auto px-3 pb-2" tabIndex={0} role="region" aria-label="Design timeline">
+    <div data-scroll className="overflow-x-auto px-[var(--inset,0.75rem)] pb-2" tabIndex={0} role="region" aria-label="Design timeline">
       <div className="min-w-[44rem] text-[13px]">
         <div className="grid grid-cols-[7.5rem_1fr] gap-3" aria-hidden>
           <span />

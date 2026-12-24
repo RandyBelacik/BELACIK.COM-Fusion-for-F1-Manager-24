@@ -70,7 +70,6 @@ export function Backdrop({ core, glow }: { core: Core; glow: Glow | null }) {
         if (g && g.key !== last && g.nodes.length) r.wave(g.nodes[0], 0.5);
         last = g?.key ?? "";
       };
-      shine.current = draw;
       place();
       draw(wanted.current);
       const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -78,8 +77,10 @@ export function Backdrop({ core, glow }: { core: Core; glow: Glow | null }) {
       let on: boolean | null = null;
       const pace = () => {
         clearTimeout(asleep);
-        // Scrolled far down the panels cover it.
-        const go = !still.matches && document.documentElement.dataset.motion !== "off" && !document.hidden && window.scrollY < window.innerHeight * 1.5;
+        // Out of sight: scrolled far down, or under the picture of the page.
+        const root = document.documentElement;
+        const covered = !("seek" in root.dataset || "dive" in root.dataset) && !!document.querySelector(".stage:not(.is-bare)");
+        const go = !covered && !still.matches && document.documentElement.dataset.motion !== "off" && !document.hidden && window.scrollY < window.innerHeight * 1.5;
         if (go !== on) r.motion((on = go));
         if (go) asleep = setTimeout(() => r.motion((on = false)), AWAKE);
       };
@@ -103,11 +104,13 @@ export function Backdrop({ core, glow }: { core: Core; glow: Glow | null }) {
         const a = (e.target as Element).closest?.("a[href]");
         if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !a || a.getAttribute("target") || !/^\/core(\?|$)/.test(a.getAttribute("href")!)) return;
         document.documentElement.dataset.dive = "";
+        pace();
         r.shift(0, 0, 1);
         clearTimeout(diving);
         diving = setTimeout(() => { delete document.documentElement.dataset.dive; place(); }, 2500);
       };
       document.addEventListener("click", dive, true);
+      shine.current = (g) => { pace(); draw(g); };
       pace();
       c.dataset.on = "";
       document.documentElement.dataset.behind = "";
@@ -121,12 +124,18 @@ export function Backdrop({ core, glow }: { core: Core; glow: Glow | null }) {
         looks.disconnect();
         size.disconnect();
         delete document.documentElement.dataset.behind;
+        delete document.documentElement.dataset.seek;
         r.destroy();
       };
     })().catch(() => {});
     return () => { gone = true; shine.current = null; off(); };
   }, [core]);
-  useEffect(() => { wanted.current = now; shine.current?.(now); }, [now]);
+  useEffect(() => {
+    wanted.current = now;
+    if (hint) document.documentElement.dataset.seek = "";
+    else delete document.documentElement.dataset.seek;
+    shine.current?.(now);
+  }, [now, hint]);
   // What is typed into the search or the console shows where it leads.
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | undefined;

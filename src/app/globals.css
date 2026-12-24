@@ -2,6 +2,7 @@
 @import "../components/car/car.css";
 @import "../components/core/core.css";
 @import "../components/core/windows.css";
+@import "../components/stage/stage.css";
 
 /*
  * BELACIK.COM Fusion design tokens. See docs/UI_DESIGN_SYSTEM.md.
@@ -51,11 +52,11 @@
   /* Data marks without an identity, unselected context lines, sequential and diverging table fills. */
   --color-data: #6b606a;
   --color-context: #b8aeb0;
-  --color-heat-1: #fbe9ef;
-  --color-heat-2: #f6cfdc;
-  --color-heat-3: #efabc2;
-  --color-heat-4: #e584a5;
-  --color-heat-5: #db5f8a;
+  --color-heat-1: #ece7e2;
+  --color-heat-2: #e0d9d3;
+  --color-heat-3: #d0c7c1;
+  --color-heat-4: #bcb1ab;
+  --color-heat-5: #a69a96;
   --color-div-neg2: #e9a99d;
   --color-div-neg1: #f3d3cc;
   --color-div-mid: #e9e5e0;
@@ -76,6 +77,8 @@
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-move: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* A picture or a title that opens: fast at first, then a long way to rest. */
+  --ease-stage: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Surfaces are separated by 1 px rules, not shadows; only floating layers (menus, dialogs) cast one. */
   --shadow-raised: 0 12px 32px -8px rgb(18 14 20 / 0.3);
@@ -130,11 +133,11 @@
     --color-bronze: #d6925f;
     --color-data: #8e8198;
     --color-context: #574b63;
-    --color-heat-1: #1d0e18;
-    --color-heat-2: #351428;
-    --color-heat-3: #551a38;
-    --color-heat-4: #7c1f49;
-    --color-heat-5: #a9265d;
+    --color-heat-1: #110e17;
+    --color-heat-2: #1c1824;
+    --color-heat-3: #2a2434;
+    --color-heat-4: #3b3347;
+    --color-heat-5: #50465f;
     --color-div-neg2: #a3462a;
     --color-div-neg1: #5e2f25;
     --color-div-mid: #231c2b;
@@ -143,7 +146,7 @@
     --shadow-raised: 0 16px 48px -8px rgb(0 0 0 / 0.85);
     /* Variables built from other variables resolve where declared, so they are re-declared per surface. */
     --section: var(--color-accent);
-    --row-hover: color-mix(in oklab, var(--color-accent) 9%, #0d0b12);
+    --row-hover: color-mix(in oklab, var(--color-fg) 5%, #07060a);
     --matrix-base: #07060a;
     --grid-paper: rgb(200 170 215 / 0.075);
     --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239d91a4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
@@ -245,59 +248,49 @@
     text-decoration: underline;
   }
   /*
-   * Panels are plates of dark glass on a dotted floor, with two lit corners. Primary: the answer to the page's question,
-   * one per page, its corners in the accent. Secondary: what supports it. Well: plot areas and raw data.
+   * A part of a page stands on the page itself: one line over it, a title, and room. No box, no fill. The line begins with a short
+   * mark, in the accent for the answer to the question of the page (primary, one per page), and the mark grows under the pointer.
    */
   .panel {
     background: var(--color-panel);
   }
   .panel-primary,
   .panel-secondary {
-    --tick-c: var(--color-control);
+    --inset: 0px;
+    --mark: var(--color-control);
     position: relative;
-    border: 1px solid var(--color-line);
-    background: var(--color-panel);
+    border-top: 1px solid var(--color-line);
   }
   .panel-primary {
-    --tick-c: var(--color-accent);
-    border-color: var(--color-line-strong);
+    --mark: var(--color-accent);
+    border-top-color: var(--color-line-strong);
   }
-  :is(.panel-primary, .panel-secondary)::before,
-  :is(.panel-primary, .panel-secondary)::after {
+  :is(.panel-primary, .panel-secondary)::before {
     content: "";
     position: absolute;
-    z-index: 2;
-    width: 9px;
-    height: 9px;
+    inset: -1px auto auto 0;
+    width: 2.25rem;
+    height: 3px;
+    background: var(--mark);
     pointer-events: none;
-    border: 1px solid var(--tick-c);
+    transform-origin: 0 0;
+    transition: scale 0.6s var(--ease-stage);
   }
-  :is(.panel-primary, .panel-secondary)::before { inset: -1px auto auto -1px; border-right: 0; border-bottom: 0; }
-  :is(.panel-primary, .panel-secondary)::after { inset: auto -1px -1px auto; border-left: 0; border-top: 0; }
-  /* The corners reach out under the pointer. */
+  .panel-secondary::before { height: 1px; }
   @media (hover: hover) {
-    :is(.panel-primary, .panel-secondary)::before,
-    :is(.panel-primary, .panel-secondary)::after { transition: width 0.18s, height 0.18s, border-color 0.18s; }
-    :is(.panel-primary, .panel-secondary):hover::before,
-    :is(.panel-primary, .panel-secondary):hover::after { width: 22px; height: 22px; border-color: var(--color-accent); }
+    :is(.panel-primary, .panel-secondary):hover::before { scale: 2.6 1; }
+    /* What can be ticked waits quietly beside its row until the pointer or the keyboard is there. */
+    .table-data tbody tr:not(:hover, :focus-within) input[type="checkbox"]:not(:checked) { opacity: 0.28; }
   }
   .panel-title {
-    font-size: 13px;
-    line-height: 1.25rem;
-    font-weight: 700;
-    font-stretch: 112%;
+    font-size: 17px;
+    line-height: 1.375rem;
+    font-weight: 780;
+    font-stretch: 120%;
+    letter-spacing: -0.018em;
     color: var(--color-fg);
   }
-  .panel-title::before {
-    content: "";
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    margin-right: 0.5rem;
-    vertical-align: 1px;
-    background: var(--color-line-strong);
-  }
-  .panel-primary .panel-title::before { background: var(--color-accent); }
+  .panel-primary > * > * > .panel-title, .panel-primary > * > .panel-title { font-size: 24px; line-height: 1.75rem; letter-spacing: -0.028em; }
   .panel-well {
     background: var(--color-bg-2);
     border: 1px solid var(--color-line);
@@ -359,8 +352,8 @@
     z-index: 1;
     height: 1.75rem;
     border-bottom: 1px solid var(--color-line-strong);
-    background: var(--color-panel);
-    color: var(--color-fg-2);
+    background: var(--pane, var(--color-bg));
+    color: var(--color-fg-3);
     font-family: var(--font-mono);
     font-size: 11px;
     line-height: 1rem;
@@ -405,6 +398,7 @@
   .table-data tbody tr:last-child > * {
     border-bottom: 0;
   }
+  .table-data tbody tr { transition: background-color 0.16s; }
   .table-data tbody tr:hover {
     background: var(--row-hover);
   }
@@ -459,9 +453,6 @@
   .pin-first thead th:first-child {
     z-index: 2;
     background: var(--color-elevated);
-  }
-  .panel-primary .pin-first {
-    --pin-bg: var(--color-panel);
   }
   .pin-first tbody tr:hover > :first-child {
     background: var(--row-hover);
@@ -1084,19 +1075,16 @@ html[data-motion="off"] *::after {
   z-index: 35;
 }
 
-/* The dotted floor under the panes. */
+/* The page stands above the picture behind it. */
 @media screen {
-  [data-shell="app"] > div > main {
-    position: relative;
-    z-index: 1;
-    background: radial-gradient(circle at 1px 1px, var(--grid-paper) 1px, transparent 1.5px) 0 0 / 20px 20px;
-  }
+  [data-shell="app"] > div > main { position: relative; z-index: 1; }
 }
 
 /* The menu: icons at the edge, the words over the page while they are needed. */
 @layer components {
   .rail { position: sticky; top: 0; z-index: 40; display: none; width: 52px; height: 100dvh; flex: none; }
   .rail-in { position: absolute; inset: 0 auto 0 0; display: flex; width: 52px; flex-direction: column; overflow: hidden; border-right: 1px solid var(--color-line); background: var(--color-band); }
+  .rail-here { position: absolute; inset: 0.25rem auto 0.25rem -0.5rem; width: 3px; background: var(--color-accent); }
   @media (width >= 64rem) {
     .rail { display: block; }
     .rail-list { scrollbar-width: none; }

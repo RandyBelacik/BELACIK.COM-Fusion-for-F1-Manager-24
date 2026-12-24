@@ -286,9 +286,13 @@
   .versus-core { width: 9rem; height: 6.5rem; flex: none; align-self: center; margin-block: -0.25rem; }
   @media (width < 40rem) { .versus-core { display: none; } }
   /* The Core behind a page, and its console and windows on every page. */
-  .behind { position: fixed; inset: 2.75rem 0 0 52px; z-index: 0; width: calc(100vw - 52px); height: calc(100dvh - 2.75rem); opacity: 0; pointer-events: none; mask: linear-gradient(90deg, transparent 22%, #000 58%); }
+  .behind { position: fixed; inset: 2.75rem 0 0 52px; z-index: 0; width: calc(100vw - 52px); height: calc(100dvh - 2.75rem); opacity: 0; pointer-events: none; mask: linear-gradient(90deg, transparent 22%, #000 58%), linear-gradient(#000 12%, transparent 58%); mask-composite: intersect; }
   .behind[data-on] { opacity: 0.85; animation: behind 1.2s ease-out; }
   @keyframes behind { from { opacity: 0; } }
+  /* A page with a picture of its own keeps the Core dark, until something is typed or the way leads there. */
+  html:has(.stage:not(.is-bare)) .behind[data-on] { opacity: 0; animation: none; transition: opacity 0.4s; }
+  html:is([data-seek], [data-dive]):has(.stage:not(.is-bare)) .behind[data-on] { opacity: 0.85; }
+  html[data-seek] .stage-art { opacity: 0.12; }
   /* On the way to the Core the page steps aside. */
   html[data-dive] .behind { mask: none; }
   html[data-dive] [data-shell="app"] :is(main, .behind-says) { opacity: 0; transition: opacity 0.22s ease-out; }

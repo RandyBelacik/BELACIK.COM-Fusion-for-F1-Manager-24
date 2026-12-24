@@ -175,7 +175,7 @@ export function GridToFinish({ results, cars, color }: { results: (RoundResult |
   const at = (p: number) => pct((p - 1) / Math.max(1, cars - 1));
   const marks = [1, 5, 10, 15, 20].filter((p) => p <= cars);
   return (
-    <figure data-scroll className="relative overflow-x-auto px-3 pb-2 pt-3" tabIndex={0} aria-label="Grid and finishing position by round">
+    <figure data-scroll className="relative overflow-x-auto px-[var(--inset,0.75rem)] pb-2 pt-3" tabIndex={0} aria-label="Grid and finishing position by round">
       <div className="flex min-w-[36rem] gap-0">
         <div className="relative mr-1 h-[calc(11rem*var(--row,1))] w-7 shrink-0 text-[11px] text-fg-3" aria-hidden>
           {marks.map((p) => (

@@ -6,11 +6,11 @@ import { Suspense } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { BarRows } from "@/components/charts/rows";
 import { CoreNotes } from "@/components/core/core-notes";
-import { FieldFigure } from "@/components/core/field-figure";
 import { CoreLink } from "@/components/layout/core-link";
-import { PageHeader } from "@/components/layout/page-header";
 import { RecordVisit } from "@/components/layout/record-visit";
 import { SeasonInView } from "@/components/layout/season-in-view";
+import { RaceLight } from "@/components/stage/race-light";
+import { Stage } from "@/components/stage/stage";
 import { Classification } from "@/components/race/classification";
 import { RaceBrief } from "@/components/race/race-brief";
 import { conditions, FactLines, weekendFacts } from "@/components/race/race-summary";
@@ -20,8 +20,8 @@ import { Badge, FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { pickTab, Tabs, type TabItem } from "@/components/ui/tabs";
-import { driverStandings, orderFromStages, raceGaps, standingsMovement } from "@/lib/analytics";
-import { raceLoops } from "@/lib/core/field";
+import { atTheFlag, driverStandings, orderFromStages, raceGaps, standingsMovement } from "@/lib/analytics";
+import { CIRCUITS } from "@/lib/core/geo";
 import { driverName, fmtDate, fmtSigned } from "@/lib/format";
 import { getDriversByIds, getRace, getRaceNeighbours, getRaceResults, getTeamsByIds, loadFacts } from "@/services/data";
 import { getRaceExtended } from "@/services/extended";
@@ -60,19 +60,26 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
   const stopsOf = new Map<number, number>();
   for (const s of x.stops) stopsOf.set(s.driver.id, (stopsOf.get(s.driver.id) ?? 0) + 1);
   const name = `${season.year}-r${race.round}`;
+  const path = circuit && CIRCUITS[circuit.name]?.path;
+  const known = new Map(main.map((r) => [r.driver.id, r]));
+  const flag = main.length ? atTheFlag((await loadFacts({ seasonId: season.id })).results.filter((r) => r.raceId === id)).map((x) => {
+    const r = known.get(x.driverId)!;
+    const ms = r.result.totalTimeMs! - main.find((q) => q.result.finishPosition === 1)!.result.totalTimeMs!;
+    return { id: x.driverId, name: driverName(r.driver), short: r.driver.lastName, color: r.team.color, place: r.result.finishPosition!, behind: x.behind, laps: x.laps, gap: x.laps ? `+${x.laps} ${x.laps === 1 ? "lap" : "laps"}` : ms ? `+${(ms / 1000).toFixed(3)}` : "Winner" };
+  }) : [];
 
   return (
     <div>
       <RecordVisit kind="race" label={`${season.year} ${race.name}`} detail={`Round ${race.round}`} href={`/races/${id}`} />
       <SeasonInView view={String(season.id)} />
-      <PageHeader
-        title={
-          <span className="flex items-center gap-2">
-            R{race.round} {race.name} {race.hasSprint && <Badge>Sprint weekend</Badge>} <FixtureBadge kind={found.sourceKind} />
-          </span>
-        }
-        field={main.length > 0 && <FieldFigure loops={raceLoops(main.map((r) => ({ key: r.driver.id, name: driverName(r.driver), color: r.team.color, grid: r.result.gridPosition, place: r.result.finishPosition })))} label={`Grid and finish of the ${race.name}`} reads="One loop for each car: around the ring the grid, from the front clockwise, and the better the finish, the larger. Bright: the podium. Broken: not classified." />}
-        description={[circuit?.name, fmtDate(race.raceDate), laps ? `${laps} laps` : null].filter(Boolean).join(", ")}
+      <Stage
+        title={race.name}
+        kicker={<>Round {race.round} of {season.year}, {fmtDate(race.raceDate)}</>}
+        badge={<>{race.hasSprint && <Badge>Sprint weekend</Badge>} <FixtureBadge kind={found.sourceKind} /></>}
+        color={main.find((r) => r.result.finishPosition === 1)?.team.color}
+        art={flag.length > 0 && path && <RaceLight data={{ path, cars: flag }} label={`${circuit?.name}, with the first cars where they were when the winner finished: ${flag.slice(0, 3).map((x) => `${x.name} ${x.gap}`).join(", ")}.`} />}
+        reads={flag.length > 0 && path ? "Every car where it was on the circuit as the winner took the flag, worked out from the stored times and average laps." : undefined}
+        description={[circuit?.name, laps ? `${laps} laps` : null].filter(Boolean).join(", ")}
         actions={
           <>
             <CoreLink node={`race:${race.id}`} />

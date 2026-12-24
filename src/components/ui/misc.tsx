@@ -37,7 +37,7 @@ export function PositionCell({ position }: { position: number | null }) {
 /** Why there is nothing here, and one way on. */
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-3 py-4">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-[var(--inset,0.75rem)] py-4">
       <div className="min-w-0 max-w-2xl">
         <h3 className="text-[13px] font-semibold">{title}</h3>
         {children && <div className="mt-0.5 text-[13px] text-fg-2">{children}</div>}
@@ -77,11 +77,11 @@ export function Skeleton({ className, style }: { className?: string; style?: CSS
   return <div className={clsx("skeleton", className)} style={style} aria-hidden />;
 }
 
-/** Loading state shaped like a page: one title line, one large object, two supporting tables. */
-export function PageSkeleton() {
+/** Loading state shaped like a page: its opening with a title, one large object, two supporting tables. */
+export function PageSkeleton({ bare }: { /** The page opens without a picture. */ bare?: boolean } = {}) {
   const rows = (n: number) =>
     Array.from({ length: n }, (_, i) => (
-      <div key={i} className="flex h-7 items-center gap-3 border-b border-line px-3">
+      <div key={i} className="flex h-7 items-center gap-3 border-b border-line">
         <Skeleton className="h-2.5 w-5" />
         <Skeleton className="h-2.5" style={{ width: `${38 - ((i * 7) % 18)}%` }} />
         <Skeleton className="ml-auto h-2.5 w-10" />
@@ -89,20 +89,23 @@ export function PageSkeleton() {
     ));
   return (
     <div className="space-y-6" role="status" aria-label="Loading">
-      <div className="page-band">
-        <Skeleton className="my-1 h-7 w-72 max-w-full sm:h-8" />
+      <div className={clsx("stage is-wait", bare && "is-bare")}>
+        <div className="stage-copy">
+          <Skeleton className="mb-4 h-2.5 w-40" />
+          <Skeleton className="h-14 w-[26rem] max-w-full sm:h-20" />
+        </div>
       </div>
       <div className="panel-primary">
-        <div className="px-3 py-2.5">
-          <Skeleton className="h-3.5 w-40" />
+        <div className="pb-3 pt-4">
+          <Skeleton className="h-5 w-56" />
         </div>
         {rows(10)}
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         {[0, 1].map((i) => (
           <div key={i} className="panel-secondary">
-            <div className="px-3 py-2.5">
-              <Skeleton className="h-3 w-28" />
+            <div className="pb-3 pt-4">
+              <Skeleton className="h-4 w-36" />
             </div>
             {rows(6)}
           </div>

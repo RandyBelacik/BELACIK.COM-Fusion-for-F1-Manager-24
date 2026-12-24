@@ -50,10 +50,11 @@ function RailItem({ link, pathname, onNavigate, muted, to = same }: { link: NavL
         title={link.description ? `${link.label}: ${link.description}` : link.label}
         className={clsx(
           "relative flex h-9 items-center gap-2.5 lg:h-7 [@media(max-height:960px)]:lg:h-6.5 rounded-sm px-2.5 text-[13px] transition-colors duration-100",
-          here ? "bg-plate font-semibold text-plate-ink" : muted ? "text-fg-3 hover:bg-elevated/60 hover:text-fg-2" : "text-fg-2 hover:bg-elevated/60 hover:text-fg",
+          here ? "font-semibold text-fg" : muted ? "text-fg-3 hover:bg-elevated/60 hover:text-fg-2" : "text-fg-2 hover:bg-elevated/60 hover:text-fg",
         )}
       >
-        <Icon aria-hidden className={clsx("size-4 shrink-0", here ? "" : "text-fg-3", muted && !here && "opacity-50")} strokeWidth={1.75} />
+        {here && <span aria-hidden className="rail-here" />}
+        <Icon aria-hidden className={clsx("size-4 shrink-0", here ? "text-accent" : "text-fg-3", muted && !here && "opacity-50")} strokeWidth={1.75} />
         <span className="rail-word truncate">{link.label}</span>
         <PendingHint />
       </Link>
@@ -208,7 +209,7 @@ export function AppTopBarView({ pathname, ops, context, to }: { pathname: string
   }, [open]);
 
   return (
-    <header className="app-bar sticky top-0 z-30 border-b border-line bg-band">
+    <header className="app-bar sticky top-0 z-30" data-open={open || undefined}>
       <div className="flex h-11 items-center gap-2 px-3 sm:gap-3 lg:px-6">
         <button
           type="button"

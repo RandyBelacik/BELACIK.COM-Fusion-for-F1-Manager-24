@@ -382,11 +382,13 @@
   }
 
   /* Findings on the other pages */
-  .core-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin-top: 1rem; border: 1px solid var(--color-line); background: var(--color-line); }
-  .core-strip-item { display: flex; flex-direction: column; min-height: 6.25rem; padding: 0.625rem 0.75rem; background: var(--color-panel); font-size: 12px; line-height: 1.0625rem; color: var(--color-fg-2); transition: background-color 0.12s; }
-  span.core-strip-item { background: linear-gradient(100deg, transparent 35%, color-mix(in oklab, var(--color-accent) 9%, transparent) 50%, transparent 65%) 0 0 / 300% 100% var(--color-panel); animation: sweep 1.8s linear infinite; }
-  .core-strip-item > b { margin-block: 0.25rem 0.1875rem; font-size: 1.25rem; line-height: 1.5rem; font-weight: 800; font-stretch: 116%; font-variant-numeric: tabular-nums; color: var(--color-accent); }
-  a.core-strip-item:hover { background: var(--color-elevated); color: var(--color-fg); }
+  .core-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem 2rem; margin-top: 1.5rem; }
+  .core-strip-item { position: relative; display: flex; flex-direction: column; min-height: 7rem; padding-left: 1rem; font-size: 12px; line-height: 1.125rem; color: var(--color-fg-2); }
+  .core-strip-item::before { content: ""; position: absolute; inset: 0.125rem auto 0.125rem 0; width: 1px; background: var(--color-line-strong); transition: background-color 0.3s, width 0.3s; }
+  span.core-strip-item { background: linear-gradient(100deg, transparent 35%, color-mix(in oklab, var(--color-fg) 6%, transparent) 50%, transparent 65%) 0 0 / 300% 100%; animation: sweep 1.8s linear infinite; }
+  .core-strip-item > b { margin-block: 0.375rem 0.3125rem; font-size: clamp(1.75rem, 2.6vw, 2.5rem); line-height: 1; font-weight: 800; font-stretch: 122%; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--color-fg); }
+  a.core-strip-item:hover::before { width: 3px; background: var(--color-accent); }
+  a.core-strip-item:hover { color: var(--color-fg); }
   a.core-strip-item svg { color: var(--color-fg-3); }
   a.core-strip-item:hover svg { color: var(--color-accent); }
   @media (width >= 64rem) { .core-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } .core-strip[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } .core-strip[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

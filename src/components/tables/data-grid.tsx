@@ -269,7 +269,7 @@ export function DataGrid<R>({
         />
       )}
       {hasFilters && (
-        <div className="flex flex-wrap items-center gap-2 px-3 py-2" role="toolbar" aria-label={`${noun[1]} table tools`}>
+        <div className="flex flex-wrap items-center gap-2 px-[var(--inset,0.75rem)] py-2" role="toolbar" aria-label={`${noun[1]} table tools`}>
           {search && (
             <label className="relative min-w-40 flex-1 sm:max-w-64">
               <span className="sr-only">{search.label}</span>
@@ -407,7 +407,7 @@ export function DataGrid<R>({
           </tbody>
         </table>
       </div>
-      {source && <p className="px-3 pb-2 pt-1.5 text-[11px] leading-4 text-fg-3">{source}</p>}
+      {source && <p className="px-[var(--inset,0.75rem)] pb-2 pt-1.5 text-[11px] leading-4 text-fg-3">{source}</p>}
     </section>
   );
 }

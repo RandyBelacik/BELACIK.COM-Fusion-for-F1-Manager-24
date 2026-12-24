@@ -1,0 +1,71 @@
+/* The opening of a page: a picture from edge to edge, painted from its own data, with the title set into it. */
+@layer components {
+  .stage {
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: clamp(24rem, 62svh, 40rem);
+    margin: -4rem -1rem 1.5rem;
+    padding: 7.25rem 1rem 1.5rem;
+    overflow: hidden;
+    background: var(--color-bg);
+  }
+  .stage.is-tall { min-height: clamp(28rem, 78svh, 52rem); }
+  .stage.is-bare { min-height: 0; padding-top: 5.75rem; background: none; }
+  .stage-art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s; touch-action: pan-y; mask: linear-gradient(#000 78%, transparent); }
+  .stage-art[data-on] { opacity: 1; }
+  /* The words keep their contrast over whatever is painted. */
+  .stage:not(.is-bare)::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, color-mix(in oklab, var(--color-bg) 82%, transparent), transparent 52%), linear-gradient(0deg, var(--color-bg), transparent 34%); }
+  .stage-copy { position: relative; max-width: 54rem; pointer-events: none; }
+  .stage-copy :is(a, button, select, input, summary) { pointer-events: auto; }
+  .stage-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-bottom: 0.625rem; font-family: var(--font-mono); font-size: 12px; line-height: 1rem; color: var(--color-fg-2); }
+  .stage-kicker::before { content: ""; width: 1.75rem; height: 3px; background: var(--slab); }
+  .stage-title {
+    margin-left: -0.045em;
+    font-family: var(--font-sans);
+    font-size: clamp(2.5rem, min(6.6rem, 96cqi / (var(--n) * 0.8), 17cqi - var(--words) * 0.09cqi), 6.6rem);
+    font-stretch: 125%;
+    font-weight: 850;
+    letter-spacing: -0.045em;
+    line-height: 0.88;
+    text-wrap: balance;
+    color: var(--color-fg);
+  }
+  @container (width >= 52rem) { .stage-title { font-size: clamp(2.75rem, min(6.6rem, 52cqi / (var(--n) * 0.8), 9.5cqi - var(--words) * 0.09cqi), 6.6rem); } }
+  .stage-title > span { display: inline-block; transform-origin: 0 100%; animation: stage-title 0.9s var(--ease-stage) both; }
+  .stage-title > small { margin-left: 0.75rem; font-size: 12px; font-stretch: 100%; font-weight: 500; letter-spacing: 0; vertical-align: middle; }
+  @keyframes stage-title { from { opacity: 0.1; transform: scaleX(0.8) translateY(0.14em); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(-0.2em -0.2em -0.3em -0.2em); } }
+  .stage-text { margin-top: 0.75rem; max-width: 38rem; font-size: 14px; line-height: 1.375rem; color: var(--color-fg-2); }
+  .stage-copy > dl { margin-top: 1.125rem; }
+  .stage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1.125rem; }
+  .stage-reads { position: absolute; right: 1rem; bottom: 0.875rem; max-width: 24rem; text-align: right; font-size: 11px; line-height: 0.9375rem; color: var(--color-fg-3); text-wrap: balance; }
+  .stage-says { position: absolute; right: 1rem; top: 3.5rem; z-index: 1; background: var(--color-panel); border: 1px solid var(--color-line-strong); padding: 0.375rem 0.625rem; font-family: var(--font-mono); font-size: 12px; line-height: 1rem; color: var(--color-fg); pointer-events: none; }
+  .stage:has(+ .tabs) { margin-bottom: 0; }
+  @media (width >= 64rem) {
+    .stage { margin-inline: -1.5rem; padding: 7.75rem 1.5rem 1.75rem; }
+    .stage-reads { right: 1.5rem; bottom: 1.25rem; }
+    .stage-says { right: 1.5rem; }
+  }
+  /* A phone shows the picture first and the words under it. */
+  @media (width < 45rem) {
+    .stage:not(.is-bare) { min-height: 0; padding-top: min(74vw, 21rem); }
+    .stage-art { height: min(80vw, 23rem); }
+    .stage:not(.is-bare)::before { background: linear-gradient(0deg, var(--color-bg) 45%, transparent 75%); }
+    .stage-reads { position: static; margin-top: 1rem; max-width: none; text-align: left; }
+  }
+  @media print { .stage { min-height: 0; margin: 0 0 0.75rem; padding: 0; } .stage-art, .stage-reads, .stage::before { display: none; } }
+}
+/* Where a page opens with its own picture, the Core behind it steps back. */
+html:has(.stage:not(.is-bare)) .behind-says { display: none; }
+
+/* The bar lies over the picture of a page and takes a ground once the page has moved under it. */
+.app-bar { background: var(--color-band); box-shadow: inset 0 -1px var(--color-line); }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion="off"]):has(.stage:not(.is-bare)) .app-bar:not([data-open]) { animation: bar-ground 1ms linear both; animation-timeline: scroll(root); animation-range: 0 9rem; }
+  }
+}
+@keyframes bar-ground { from { background: transparent; box-shadow: inset 0 -1px transparent; } }

@@ -15,7 +15,7 @@ export function Podium({ rows }: { rows: RaceRow[] }) {
   return (
     <ol aria-label="Podium">
       {top.map(({ result, driver, team }) => (
-        <li key={result.id} className="flex h-9 items-center gap-3 border-b border-line px-3 text-[13px]">
+        <li key={result.id} className="flex h-9 items-center gap-3 border-b border-line px-[var(--inset,0.75rem)] text-[13px]">
           <PositionCell position={result.finishPosition} />
           <EntityLink href={`/drivers/${driver.id}`} color={team.color} className="flex-1 font-medium">
             {driver.lastName}
@@ -62,7 +62,7 @@ export function FactLines({ items }: { items: Fact[] }) {
   return (
     <dl className="text-[13px]">
       {items.map((f) => (
-        <div key={f.label} className="flex h-7 items-center justify-between gap-3 border-b border-line px-3 last:border-0">
+        <div key={f.label} className="flex h-7 items-center justify-between gap-3 border-b border-line px-[var(--inset,0.75rem)] last:border-0">
           <dt className="text-fg-3">{f.label}</dt>
           <dd className="num min-w-0">{f.value}</dd>
         </div>

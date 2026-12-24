@@ -92,7 +92,7 @@ export function ResultsMatrix({ rows, races, results, qualifying }: { rows: Row[
           </tbody>
         </table>
       </div>
-      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-3 py-2 text-xs text-fg-2" aria-label="Legend">
+      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-[var(--inset,0.75rem)] py-2 text-xs text-fg-2" aria-label="Legend">
         <Legend tone="m-p1" label="Winner" />
         <Legend tone="m-p2" label="Second" />
         <Legend tone="m-p3" label="Third" />
