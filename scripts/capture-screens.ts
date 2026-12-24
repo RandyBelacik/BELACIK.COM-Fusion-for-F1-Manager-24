@@ -18,7 +18,7 @@ import { buildSyntheticDb, wrapAsGvas } from "../tests/helpers/synthetic-save";
 import { VIEW_COOKIE } from "../src/lib/context";
 import { resolveBuildInfo } from "./build-number.mjs";
 
-type Shot = { path: string; size: [number, number]; phone: [number, number]; clip?: string; phoneClip?: boolean; readme?: string; /** Not shown on the site. */ readmeOnly?: boolean; explorer?: boolean; /** A key pressed once the page stands. */ key?: string; /** The Core: wait until the shape stands. */ core?: boolean };
+type Shot = { path: string; size: [number, number]; phone: [number, number]; clip?: string; phoneClip?: boolean; readme?: string; /** Not shown on the site. */ readmeOnly?: boolean; /** Scrolled to this part of the page. */ from?: string; explorer?: boolean; /** A key pressed once the page stands. */ key?: string; /** The Core: wait until the shape stands. */ core?: boolean };
 const SHOTS: Record<string, Shot> = {
   core: { path: "/core", size: [1440, 900], phone: [390, 700], readme: "core", readmeOnly: true, core: true },
   cortex: { path: "/core?form=cortex&node=driver", size: [1440, 900], phone: [390, 700], readme: "cortex", readmeOnly: true, core: true },
@@ -30,17 +30,19 @@ const SHOTS: Record<string, Shot> = {
   crown: { path: "/core?form=crown", size: [1440, 900], phone: [390, 700], readme: "crown", readmeOnly: true, core: true },
   shapes: { path: "/core", key: "v", size: [1440, 900], phone: [390, 700], readme: "shapes", readmeOnly: true, core: true },
   file: { path: "/core?form=wall&node=driver", size: [1440, 900], phone: [390, 700], readme: "file", core: true },
+  arena: { path: "/core?duel=driver:leader,driver:rival", size: [1440, 900], phone: [390, 700], readme: "arena", readmeOnly: true, core: true },
+  "poster-driver": { path: "/poster?of=driver:leader&design=city", size: [1440, 1040], phone: [390, 700], readme: "poster-driver", readmeOnly: true, from: ".core-poster" },
   driver: { path: "/drivers/leader", size: [1440, 1270], phone: [390, 700], readme: "driver" },
-  poster: { path: "/poster", size: [1440, 1040], phone: [390, 700], readme: "poster" },
-  dashboard: { path: "/dashboard", size: [1440, 900], phone: [390, 700], readme: "overview" },
+  poster: { path: "/poster", size: [1440, 1040], phone: [390, 700], readme: "poster", from: ".core-poster" },
+  dashboard: { path: "/dashboard", size: [1440, 1200], phone: [390, 700], readme: "overview" },
   car: { path: "/car?part=floor", size: [1440, 900], phone: [390, 700], readme: "car" },
   workspace: { path: "/analysis", size: [1440, 860], phone: [390, 660], readme: "analysis" },
-  patterns: { path: "/patterns?show=head+to+head", size: [1440, 900], phone: [390, 700], readme: "patterns" },
-  seasons: { path: "/compare/seasons", size: [1440, 900], phone: [390, 700], readme: "seasons" },
+  patterns: { path: "/patterns?show=head+to+head", size: [1440, 1500], phone: [390, 700], readme: "patterns" },
+  seasons: { path: "/compare/seasons", size: [1440, 1200], phone: [390, 700], readme: "seasons" },
   states: { path: "/career", size: [1100, 700], phone: [390, 620] },
   explorer: { path: "/data/explorer", size: [1180, 720], phone: [390, 620], explorer: true, readme: "explorer" },
   "results-grid": { path: "season?tab=results", size: [1440, 1000], phone: [390, 620], clip: "main .panel-primary" },
-  classification: { path: "race", size: [1100, 860], phone: [390, 660], readme: "race", readmeOnly: true },
+  classification: { path: "race", size: [1440, 1000], phone: [390, 660], readme: "race", readmeOnly: true },
   gap: { path: "team?tab=season", size: [1440, 1000], phone: [390, 900], clip: "#points-gap", phoneClip: true, readme: "gap" },
 };
 const OUT = "src/app/(site)/screens";
@@ -70,12 +72,12 @@ const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=sw
 const context = await browser.newContext({ deviceScaleFactor: 2, reducedMotion: "reduce" });
 const page = await context.newPage();
 await page.goto(`${base}/open/${openId}`);
-await page.goto(`${base}/dashboard`);
-await page.waitForSelector("main table");
-// The newest season holds the links to a race, a constructor and the results.
-await page.goto(base + (await page.getAttribute(".eras a", "href"))!);
-await page.waitForSelector("main table");
-const href = async (selector: string) => (await page.getAttribute(selector, "href"))!.split("?")[0];
+/** The addresses of one kind that a page links to, in its order. */
+const links = async (path: string, kind: string) => {
+  await page.goto(base + path);
+  await page.waitForSelector(`main a[href^="/${kind}/"]`);
+  return page.evaluate<string[]>(`[...new Set([...document.querySelectorAll('main a[href^="/${kind}/"]')].map((a) => a.getAttribute("href").split("?")[0]))]`);
+};
 
 // The reactor of the landing page is the graph of the demo career. A real career must never be written here.
 const career = await page.evaluate<string>(`fetch("/api/core?part=career").then((r) => r.text())`);
@@ -83,20 +85,27 @@ if ((JSON.parse(career) as { career?: { demo?: boolean } }).career?.demo !== tru
 mkdirSync("public/demo", { recursive: true });
 writeFileSync("public/demo/core.json", career);
 
-const season = await href('main a[href^="/seasons/"]');
-const race = await href('main section a[href^="/races/"], main a[href^="/races/"]:has-text("Race weekend")');
-
+// The newest season, the last race of it, and the two drivers at the top of the table.
+const [season] = await links("/seasons", "seasons");
+let race = "";
+for (const r of (await links(`${season}?tab=results`, "races")).reverse()) {
+  await page.goto(base + r);
+  await page.waitForSelector("main h1");
+  await page.waitForTimeout(800);
+  // Only a race that has been run has an order to play.
+  if (await page.evaluate<boolean>(`!!document.querySelector(".replay-bar")`)) { race = r; break; }
+}
+if (!race) throw new Error("No race of the newest season has been run");
+const [leader, rival] = (await links(season, "drivers")).map((d) => d.split("/").at(-1)!);
 // The constructor in the middle of the table: its gap has more to show than the leader's.
-const team = await page.evaluate<string>(`(() => { const ids = [...new Set([...document.querySelectorAll('main a[href^="/teams/"]')].map((a) => a.getAttribute("href").split("?")[0]))]; return ids[2]; })()`);
-
-const leader = (await href('main a[href^="/drivers/"]')).split("/").at(-1);
+const team = (await links(`${season}?tab=constructors`, "teams"))[2];
 
 const save = join(tmpdir(), "fusion-test-career.sav");
 writeFileSync(save, wrapAsGvas(await buildSyntheticDb({ withSprint: true })));
 
 mkdirSync(OUT, { recursive: true });
 for (const [name, s] of Object.entries(SHOTS).filter(([n]) => !only || only.split(",").includes(n))) {
-  const url = base + s.path.replace(/^season/, season).replace(/^race$/, race).replace(/^team(?=\?|$)/, team).replace(/node=driver$/, `node=driver:${leader}`).replace(/leader(?=\?|$)/, leader!);
+  const url = base + s.path.replace(/^season/, season).replace(/^race$/, race).replace(/^team(?=\?|$)/, team).replace(/node=driver$/, `node=driver:${leader}`).replace("rival", rival).replace(/leader(?=[?&,]|$)/, leader);
   const take = async ([width, height]: [number, number], clip?: string) => {
     await page.setViewportSize({ width, height });
     // Windows and colours of the picture before are kept in the browser and must not show in this one.
@@ -115,6 +124,7 @@ for (const [name, s] of Object.entries(SHOTS).filter(([n]) => !only || only.spli
     // The Core behind a page is drawn on wide windows only, and after the page itself.
     await page.waitForTimeout(s.core ? 6000 : width >= 1024 && !clip ? 5000 : 1500);
     if (s.key) { await page.keyboard.press(s.key); await page.waitForTimeout(3500); }
+    if (s.from) { await page.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(s.from)}); window.scrollBy({ top: e.getBoundingClientRect().top - 60, behavior: "instant" }); })()`); await page.waitForTimeout(1200); }
     return clip ? page.locator(clip).first().screenshot() : page.screenshot();
   };
   const desktop = await take(s.size, s.clip);

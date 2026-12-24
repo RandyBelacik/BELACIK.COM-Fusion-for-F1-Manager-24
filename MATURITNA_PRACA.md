@@ -1039,7 +1039,7 @@ takže overujú aj obmedzenia a transakcie databázy (tabuľka 12).
 | Celá kariéra a skutočná história | párovanie osôb a sezón s databázou F1DB, prvé víťazstvo a vek, neznáme sezóny, míľniky, rekordy, význam polohy v nových usporiadaniach, súboje v sprievodcovi, plagáty |
 | Farby a najlepšia hodnota | rozlíšiteľnosť farieb tímov aj po simulácii porúch farebného videnia, rôzne farby pre kolegov z tímu, určenie najlepšej hodnoty pri zhode |
 
-Stav k 24. 12. 2026: **385 automatických testov prešlo**, z toho tri na reálnej uloženej hre. Tieto testy sa spúšťajú
+Stav k 24. 12. 2026: **483 automatických testov prešlo**, z toho tri na reálnej uloženej hre. Tieto testy sa spúšťajú
 len lokálne cez premennú prostredia `F1M24_SAMPLE_SAV`, pretože uložená hra sa považuje za súkromné údaje používateľa
 a do repozitára sa neukladá. Pri každej verzii sa okrem toho kontrolujú typy (`tsc`), štýl kódu (ESLint) a produkčné
 zostavenie a pred vydaním sa stránky skontrolujú v prehliadači skriptom Playwright (mimo repozitára).
@@ -1108,7 +1108,7 @@ kariéry a zobrazí z nej overiteľné štatistiky. Tabuľka 14 sumarizuje splne
 | 3. Transakčný import s overením | splnený: schéma Zod, relačné kontroly, jedna transakcia, kontrola voči tabuľke šampionátu z hry |
 | 4. Štatistické ukazovatele | splnený: zdokumentované vzorce, rozlíšenie nameraných a vypočítaných hodnôt, chýbajúca hodnota nie je nula |
 | 5. Webové rozhranie | splnený: verejná aplikácia s analytickým pracovným priestorom, porovnaniami a prevádzkovými údajmi tímov |
-| 6. Oddelenie dát a testovanie | splnený: súkromné pracovné priestory, 385 automatických testov |
+| 6. Oddelenie dát a testovanie | splnený: súkromné pracovné priestory, 483 automatických testov |
 | 7. Strojové učenie a predikcie | čiastočne splnený: teória a návrh (1.6, 2.6, 2.7), implementácia zostáva na ďalší vývoj |
 
 Analýzou formátu sa zistilo, že uložená hra obsahuje komprimované databázy SQLite, z ktorých aplikácia číta

@@ -57,11 +57,11 @@ season, race, contract and car part in PostgreSQL.
 
 | Overview | Analysis workspace |
 |---|---|
-| ![Overview: calendar strip, title fight, constructors and your car](docs/screenshots/overview.png) | ![Analysis workspace: three drivers compared over a season on one round axis](docs/screenshots/analysis.png) |
+| ![Overview: a corridor with a gate for every race in the colour of its winner](docs/screenshots/overview.png) | ![Analysis workspace: three drivers compared over a season on one round axis](docs/screenshots/analysis.png) |
 
 | Race weekend | Data explorer |
 |---|---|
-| ![Race page: classification with gaps, places gained and overtakes](docs/screenshots/race.png) | ![Data explorer: tables by area, records with resolved names and the inspector of one record](docs/screenshots/explorer.png) |
+| ![Race page: the race on the outline of its circuit, the order beside it, and what decided it](docs/screenshots/race.png) | ![Data explorer: tables by area, records with resolved names and the inspector of one record](docs/screenshots/explorer.png) |
 
 | Car engineering | The Core, Cortex formation |
 |---|---|
@@ -69,7 +69,7 @@ season, race, contract and car part in PostgreSQL.
 
 | Entire career of a driver | The Core, Vortex formation |
 |---|---|
-| ![Driver page: the entire career with a poster made of every race](docs/screenshots/driver.png) | ![The Core: the answer to "most wins", with the wins lit at the tip of the vortex](docs/screenshots/vortex.png) |
+| ![Driver page: a wheel with a ray for every race and the name in its middle](docs/screenshots/driver.png) | ![The Core: the answer to "most wins", with the wins lit at the tip of the vortex](docs/screenshots/vortex.png) |
 
 | The Core, windows over the picture | The Core, City formation |
 |---|---|
@@ -85,7 +85,11 @@ season, race, contract and car part in PostgreSQL.
 
 | Poster of a career | Patterns: duels |
 |---|---|
-| ![Poster: every race of the career on one ring, the winners at the rim](docs/screenshots/poster.png) | ![Patterns page: every driver against every other](docs/screenshots/patterns.png) |
+| ![The poster studio with the career as a wheel](docs/screenshots/poster.png) | ![Patterns page: every driver against every other](docs/screenshots/patterns.png) |
+
+| Two drivers in the arena | Poster of a driver |
+|---|---|
+| ![The Core: two drivers as two lights through the same races, the gap between them as the ground they hold](docs/screenshots/arena.png) | ![The poster studio with a driver as a city, a tower for every race](docs/screenshots/poster-driver.png) |
 
 
 | | |

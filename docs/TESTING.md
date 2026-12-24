@@ -42,17 +42,19 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 
 ## Latest results
 
-24 December 2026, Build 0.1.338, on a production build. Rows marked with a build were last run for that one:
+24 December 2026, Build 0.1.413, on a production build. Rows marked with a build were last run for that one:
 
 | Check | Result |
 |---|---|
-| Tests with a real save | 385 of 385 passed in 32 files; the files that read a save or compare two also with save A, 65 of 65 |
+| Tests with a real save | 483 of 483 passed in 39 files; the files that read a save also with two further saves, 54 of 54 each |
+| Every page looked at | About 100 pictures: a real career of three seasons at 1440 and 390 px and in the light look, the demo career, and a career of one season. Six faults, among them a figure under its own light and an empty page for a career of one season; corrected |
+| Saved pictures | Every chart made of rows beside its picture: the columns of the driver attributes were missing, because gradients were not drawn. Corrected, with a test. A video of the arena, a picture of it, the poster studio (picture, print size, video) and two printed pages: as described |
 | Typecheck, ESLint, production build | No errors |
-| Independent review of the update | The changed logic and pages read by a second reviewer (not the style sheets), windows worked out on three real saves and on four dates: 20 findings, among them qualifying of seasons in which two were not teammates, Toro Rosso missing under AlphaTauri, and titles on an earlier day. All corrected, each wrong figure with a test |
+| Independent review (0.1.338) | The changed logic and pages read by a second reviewer (not the style sheets), windows worked out on three real saves and on four dates: 20 findings, among them qualifying of seasons in which two were not teammates, Toro Rosso missing under AlphaTauri, and titles on an earlier day. All corrected, each wrong figure with a test |
 | Real history (0.1.338) | Totals of the leading drivers and constructors compared with F1DB and with the totals the game keeps; *save data only* on 14 pages: nothing real shown |
-| Season in the bar | An address with an unknown season, a remembered season, a season chosen inside a window laid out as a page, back to the entire career, reload: the bar, the address and the page agree |
+| Season in the bar (0.1.338) | An address with an unknown season, a remembered season, a season chosen inside a window laid out as a page, back to the entire career, reload: the bar, the address and the page agree |
 | Sideways scrolling (0.1.338) | 38 pages at 390 px: none |
-| Console and Core on the pages | On a real career: everyday questions, two years, a line that nothing knows, a shape typed on a page and carried out in the Core, putting windows away, the menu kept open, the Core behind the page switched off, reduced motion: as described after two corrections (a crash on everyday words, and a picture that stayed invisible under reduced motion) |
+| Console and Core on the pages (0.1.338) | On a real career: everyday questions, two years, a line that nothing knows, a shape typed on a page and carried out in the Core, putting windows away, the menu kept open, the Core behind the page switched off, reduced motion: as described after two corrections (a crash on everyday words, and a picture that stayed invisible under reduced motion) |
 | axe-core on what was new in 0.1.286 | `/patterns`, `/compare/seasons`, the Collider, overview and settings at 1440 px in both looks and at 390 px: a switch lower than 24 px, corrected with more room around it; nothing else except links that lie half under the bottom line until the page is scrolled |
 | Import in the browser (0.1.131) | A file that is no save, cancelling, a lost connection, success and a duplicate each end as described |
 | Chart export (0.1.131) | 17 charts on 16 pages saved as PNG and looked at, on dark, light and transparent ground |
