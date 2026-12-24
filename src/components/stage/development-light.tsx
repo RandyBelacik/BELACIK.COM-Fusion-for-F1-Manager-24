@@ -99,7 +99,7 @@ function words(p: Pen, d: DevelopmentLightData) {
     const says = `${part.done} finished${part.open.length ? `, ${part.open.length} open` : ""}`;
     const wide = Math.max(part.name.length * 9, says.length * 6.7);
     const at = clamp(x + tip.side * (wide / 2 + 14), wide / 2 + 10, p.w - wide / 2 - 10);
-    const y = clamp(y0, 62, p.h - 110);
+    const y = clamp(y0, 62, p.h * 0.77);
     const dim = p.at >= 0 && p.at !== i ? 0.35 : 1;
     hush(p, at, y, wide + 34, 46, a * dim);
     word(p, part.name, at, y - 7, { face: "sans", weight: 800, size: 13, align: "center", a: a * dim });

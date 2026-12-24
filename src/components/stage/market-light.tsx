@@ -41,7 +41,7 @@ function room(d: MarketLightData): Room {
 
 const viewOf = (p: Pen) => eyeOf({
   yaw: -0.5 + p.look[0] * 0.06 + Math.sin(p.t * 0.11) * 0.02, pitch: 0.2 + p.look[1] * 0.03, far: 4.6,
-  zoom: p.narrow ? p.w * 0.27 : Math.min(p.w * 0.215, p.h * 0.55), x: p.w * (p.narrow ? 0.42 : 0.655), y: p.h * (p.narrow ? 0.76 : 0.8),
+  zoom: p.narrow ? p.w * 0.27 : Math.min(p.w * 0.215, p.h * 0.55), x: p.w * (p.narrow ? 0.42 : 0.655), y: p.h * (p.narrow ? 0.76 : 0.765),
 });
 /** The way a lamp comes down and settles. */
 const drop = (x: number) => (x <= 0 ? 0 : 1 - Math.exp(-5.2 * x) * Math.cos(x * 7));

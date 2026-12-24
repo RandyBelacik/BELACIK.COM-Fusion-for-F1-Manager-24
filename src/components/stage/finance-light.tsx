@@ -203,7 +203,7 @@ function words(p: Pen, d: TideData) {
   d.teams.forEach((t, i) => {
     if (!t.own && i !== last && (p.narrow || i !== 0)) return;
     const [x, y] = foot(d, v, i);
-    if (x < p.w * (p.narrow ? 0 : 0.36)) return;
+    if (x < p.w * (p.narrow ? 0 : 0.36) || (!p.narrow && x < p.w * 0.52 && y > p.h * 0.6)) return;
     const right = x > p.w - 130;
     const at = right ? Math.min(x + 8, p.w - 14) : x;
     const wide = t.short.length * (t.own ? 11 : 9);

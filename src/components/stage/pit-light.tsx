@@ -19,7 +19,7 @@ function strip(p: Pen, d: PitLightData) {
   const n = d.lanes.length;
   const [vx, vy] = [w * (narrow ? -0.12 : 0.13) - p.look[0] * 18, h * (narrow ? 0.42 : 0.33) + Math.sin(p.t * 0.2) * 3 - p.look[1] * 12];
   const x1 = w * (narrow ? 0.6 : 0.785);
-  const [y0, y1] = narrow ? [28, h * 0.67] : [h * 0.17, h * 0.79];
+  const [y0, y1] = narrow ? [62, h * 0.76] : [h * 0.17, h * 0.79];
   const end = (i: number) => (n > 1 ? mix(y0, y1, i / (n - 1)) : (y0 + y1) / 2);
   /** Where a crew is after a share of its stop, and how near that is. */
   const at = (i: number, u: number): [number, number, number] => { const s = 1 + (1 - u) * (FAR - 1); return [vx + (x1 - vx) / s, vy + (end(i) - vy) / s, 1 / s]; };
