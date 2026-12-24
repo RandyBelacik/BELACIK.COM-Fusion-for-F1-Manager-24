@@ -36,6 +36,47 @@
     .laid.lab .lab-group { padding-left: 0.875rem; }
   }
 }
+/* The opening of the analysis: the chosen lines from edge to edge, their figures under them. */
+@layer components {
+  .stage.lines { justify-content: space-between; min-height: clamp(32rem, 78svh, 56rem); margin-bottom: 0; padding-top: 5rem; padding-bottom: 0.75rem; }
+  .stage.lines::before { background: linear-gradient(0deg, var(--color-bg) 14%, transparent 30%); }
+  .lines .stage-title { font-size: clamp(2.5rem, 5.2cqi, 5.25rem); }
+  .lines-top, .lines-now { position: relative; pointer-events: none; }
+  .lines :is(button, input) { pointer-events: auto; }
+  .lines-pick { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 0.625rem; }
+  .lines-pick button { min-height: 2rem; font-size: 15px; font-weight: 600; font-stretch: 112%; color: var(--color-fg-2); cursor: pointer; }
+  .lines-pick button:hover { color: var(--color-fg); }
+  .lines-pick button[aria-pressed="true"] { box-shadow: inset 0 -2px var(--color-accent); font-weight: 800; color: var(--color-fg); }
+  .lines-now > p:first-child { font-size: 13px; color: var(--color-fg-2); }
+  .lines-now > p:first-child b { margin-right: 0.375rem; font-size: 15px; font-stretch: 112%; font-weight: 750; color: var(--color-fg); }
+  .lines-now dl { display: flex; flex-wrap: wrap; gap: 0.5rem clamp(1.5rem, 3.4cqi, 4rem); margin-top: 0.5rem; }
+  .lines-now dl > div { min-width: 7rem; border-top: 3px solid var(--line); padding-top: 0.375rem; }
+  .lines-now dt { font-size: 13px; font-weight: 600; line-height: 1rem; color: var(--color-fg-2); }
+  .lines-now dd { font-size: clamp(1.75rem, min(4.6cqi, 78cqi / var(--many) / (var(--long) * 0.68)), 4.5rem); font-stretch: 125%; font-weight: 850; letter-spacing: -0.045em; line-height: 1.02; font-variant-numeric: tabular-nums; }
+  .lines .stage-reads { right: 0; bottom: 3rem; max-width: 24rem; }
+  .lines-scrub { width: 100%; height: 2rem; margin-top: 0.375rem; appearance: none; background: none; cursor: ew-resize; }
+  .lines-scrub::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, var(--color-fg) var(--at), var(--color-line-strong) var(--at)); }
+  .lines-scrub::-moz-range-track { height: 2px; background: linear-gradient(90deg, var(--color-fg) var(--at), var(--color-line-strong) var(--at)); }
+  .lines-scrub::-webkit-slider-thumb { width: 0.625rem; height: 1.5rem; margin-top: calc(-0.75rem + 1px); appearance: none; border: 0; border-radius: 0; background: var(--color-fg); box-shadow: 0 0 0 4px var(--color-bg); }
+  .lines-scrub::-moz-range-thumb { width: 0.625rem; height: 1.5rem; border: 0; border-radius: 0; background: var(--color-fg); box-shadow: 0 0 0 4px var(--color-bg); }
+  .lines-scrub:focus-visible { outline: 0; }
+  .lines-scrub:focus-visible::-webkit-slider-thumb { background: var(--color-accent); box-shadow: 0 0 0 3px var(--color-bg), 0 0 0 5px var(--color-accent); }
+  .lines-scrub:focus-visible::-moz-range-thumb { background: var(--color-accent); box-shadow: 0 0 0 3px var(--color-bg), 0 0 0 5px var(--color-accent); }
+  @media (width < 45rem) {
+    .stage.lines { min-height: 0; padding-top: 4.25rem; }
+    .stage.lines .stage-art { height: 27rem; }
+    .stage.lines::before { background: linear-gradient(0deg, var(--color-bg) 32%, transparent 41%); }
+    .lines-pick { gap: 0 1rem; }
+    .lines-pick button { font-size: 13px; }
+    .lines-now { margin-top: 16.5rem; }
+    .lines-now dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.75rem; }
+    .lines-now dl > div { min-width: 0; }
+    .lines-now dd { font-size: clamp(1.25rem, 30cqi / (var(--long) * 0.74), 2.5rem); }
+    .lines-now dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lines .stage-reads { margin-top: 0.75rem; }
+  }
+  @media print { .stage.lines { min-height: 0; } }
+}
 /* The analysis: a scope from edge to edge, with its controls in one line of words. */
 @layer components {
   .scope { margin-inline: -1rem; padding: 0.75rem 1rem 0.875rem; border-block: 1px solid var(--color-line); background: color-mix(in oklab, var(--color-bg), #000 45%); }

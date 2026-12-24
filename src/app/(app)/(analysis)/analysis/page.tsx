@@ -56,17 +56,11 @@ async function Analysis({ searchParams }: { searchParams: PageProps<"/analysis">
   };
 
   return (
-    <>
-      <Stage
-        title="Analysis"
-        kicker={<>{whole ? span : `Season ${span}`}<span>{set.rounds.length} {set.rounds.length === 1 ? "race" : "races"}</span></>}
-        description={`Up to five drivers and four measures over ${whole ? "every season, each with its own table" : "the season"}, on one cursor and one range.`}
-      />
-      {set.rounds.length ? (
-        <AnalysisWorkspace key={data.view} data={data} />
-      ) : (
+    set.rounds.length ? <AnalysisWorkspace key={data.view} data={data} /> : (
+      <>
+        <Stage title="Analysis" kicker={whole ? span : `Season ${span}`} />
         <EmptyState title="No completed rounds">Measures appear after the first race of the season.</EmptyState>
-      )}
-    </>
+      </>
+    )
   );
 }
