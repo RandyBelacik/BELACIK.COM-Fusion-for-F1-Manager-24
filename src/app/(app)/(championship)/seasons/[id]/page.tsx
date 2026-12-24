@@ -74,7 +74,7 @@ async function Season({ params, searchParams }: Pick<PageProps<"/seasons/[id]">,
         }
       />
       <Tabs items={TABS} current={tab} label="Season" href={(t) => `/seasons/${id}${t === "drivers" ? "" : `?tab=${t}`}`} />
-      {tab === "drivers" && ov.results.length > 0 && <CoreNotes career={season.sourceId} node={`season:${id}`} />}
+      {tab === "drivers" && ov.results.length > 0 && <CoreNotes career={season.sourceId} node={`season:${id}`} without="gap clinch changes" />}
       <div className="mt-4">
         {!ov.results.length ? (
           <EmptyState title="No round has results yet" />
