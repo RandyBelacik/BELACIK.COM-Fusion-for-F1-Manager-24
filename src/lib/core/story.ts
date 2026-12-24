@@ -30,7 +30,7 @@ const count = (n: number) => n.toLocaleString("en-GB");
 const nameIn = (c: Core) => (i: number) => c.nodes[i].n;
 const times = (n: number, one: string) => `${count(n)} ${n === 1 ? one : `${one}s`}`;
 /** Shapes in which one driver or two can be followed race by race, in turn. */
-const TURN: FormationId[] = ["crown", "galaxy", "tunnel", "fountain"];
+const TURN: FormationId[] = ["crown", "ladder", "galaxy", "pyramid", "tunnel", "fountain"];
 
 /** Two entrants of one season side by side: places, points and wins as the table has them, and the points after every round. */
 function duelOf(c: Core, s: number, kind: "driver" | "team", a: StandingRow, b: StandingRow): Duel {
@@ -45,11 +45,14 @@ function duelOf(c: Core, s: number, kind: "driver" | "team", a: StandingRow, b: 
       course: held.map((round) => (sum = tidy(sum + own.reduce((n, r) => n + (r.round === round ? r.points : 0), 0)))),
     };
   };
-  const clinch = titleOf(c, s, kind)?.clinchRound ?? null;
+  const title = titleOf(c, s, kind);
+  const clinch = title?.clinchRound ?? null;
   const run = runOf(c, kind, [a.key, b.key], list);
+  const left = new Map(title?.rounds.map((r) => [r.round, r.available]));
+  const open = run?.steps.map((x) => left.get(list.find((r) => r.raceId === x.race)!.round) ?? NaN);
   // The round of the decision as a step of the run; only the leader of the table can have decided it.
   const decided = clinch == null || a.position !== 1 || !run ? null : run.steps.findIndex((x) => list.some((r) => r.raceId === x.race && r.round === clinch));
-  return { over: finished(c, s), gap: tidy(a.points - b.points), rounds: racesOf(c, s).length, sides: [side(a), side(b)], run: run && { ...run, decided: decided != null && decided >= 0 ? decided : null } };
+  return { over: finished(c, s), gap: tidy(a.points - b.points), rounds: racesOf(c, s).length, sides: [side(a), side(b)], run: run && { ...run, decided: decided != null && decided >= 0 ? decided : null, over: finished(c, s), ...(open?.every(Number.isFinite) ? { open } : {}) } };
 }
 
 /** What is set against each other: two drivers, two constructors or two seasons; `season` limits the first two to one year. */
@@ -159,7 +162,7 @@ export function story(c: Core): Scene[] {
   const raced = ofKind(c, "season").filter((s) => all.some((r) => r.seasonId === s));
   if (raced.length > 1) out.push({ id: "side", form: "collider", head: "Season against season", title: "The same day, the same angle", figure: `${raced.length} seasons`, text: "One disc for each on a common axis, winners in the middle. Write two years, such as " + `${c.nodes[raced.at(-2)!].a?.[0]} vs ${c.nodes[raced.at(-1)!].a?.[0]}, to set them against each other.`, nodes: [], refs: [] });
   // Findings that make a picture, each in the shape that shows it best.
-  const FORM: Record<string, FormationId> = { row: "fountain", streak: "tunnel", climb: "hourglass", back: "hourglass", wet: "globe", home: "tracks", close: "nova", mates: "city", moves: "orbits", attrition: "knot", passes: "hourglass", title: "crown", stop: "reactor", money: "cortex", cost: "cortex", unread: "archive", elo: "galaxy", early: "crown", shuffled: "vortex", share: "aurora", now: "bloom" };
+  const FORM: Record<string, FormationId> = { row: "pyramid", streak: "tunnel", climb: "pulse", back: "hourglass", wet: "globe", home: "tracks", close: "nova", mates: "balance", moves: "orbits", attrition: "funnel", passes: "hourglass", title: "ladder", stop: "reactor", money: "cortex", cost: "cortex", unread: "archive", elo: "balance", early: "crown", shuffled: "pulse", share: "sun", now: "bloom" };
   const found = signals(c);
   for (const id of ["row", "streak", "climb", "back", "close", "wet", "home", "mates", "title", "early", "share", "elo", "shuffled", "now", "passes", "attrition", "stop", "moves", "cost", "money", "unread"]) {
     const x = found.find((f) => f.id === id);
@@ -249,9 +252,9 @@ export function storyOf(c: Core, who: number): Scene[] {
   }
   const byRace = kind === "driver" ? main : [...Map.groupBy(main, (r) => r.raceId).values()].map((l) => [...l].sort((a, b) => (classified(a) ? a.finishPosition! : 99) - (classified(b) ? b.finishPosition! : 99))[0]);
   const row = ([["wins", "Wins in a row", (r) => classified(r) && r.finishPosition === 1], ["podiums", "Podiums in a row", (r) => classified(r) && r.finishPosition! <= 3], ["points", "Races in a row in the points", (r) => r.points > 0]] as [string, string, (r: CoreResult) => boolean][]).map(([id, label, ok]) => ({ id, label, run: runs(byRace, ok).longest })).find((x) => x.run.length > 2);
-  if (row) add("row", "fountain", "The longest run", row.label, String(row.run.length), `From the ${name(row.run[0].raceId)} to the ${name(row.run.at(-1)!.raceId)}.`, [], row.run);
+  if (row) add("row", "pyramid", "The longest run", row.label, String(row.run.length), `From the ${name(row.run[0].raceId)} to the ${name(row.run.at(-1)!.raceId)}.`, [], row.run);
   const climb = main.filter((r) => classified(r) && r.gridPosition != null && r.gridPosition > r.finishPosition!).sort((a, b) => b.gridPosition! - b.finishPosition! - (a.gridPosition! - a.finishPosition!))[0];
-  if (climb) add("climb", "hourglass", "The biggest climb", at(climb), `+${climb.gridPosition! - climb.finishPosition!}`, `From P${climb.gridPosition} on the grid to P${climb.finishPosition} at the flag.`, [climb.raceId], [climb]);
+  if (climb) add("climb", "pulse", "The biggest climb", at(climb), `+${climb.gridPosition! - climb.finishPosition!}`, `From P${climb.gridPosition} on the grid to P${climb.finishPosition} at the flag.`, [climb.raceId], [climb]);
   const home = [...Map.groupBy(main, (r) => circuitOf(c, r.raceId))].filter(([k, l]) => k >= 0 && new Set(l.map((r) => r.raceId)).size > 1).map(([k, l]) => ({ k, l, points: l.reduce((a, r) => a + r.points, 0) / new Set(l.map((r) => r.raceId)).size })).sort((a, b) => b.points - a.points)[0];
   if (home?.points) add("circuit", "tracks", "Where it goes well", name(home.k), `${fmtCell(tidy(home.points), "points")} a race`, `Race points over ${times(new Set(home.l.map((r) => r.raceId)).size, "visit")}: ${home.l.map((r) => (r.finishPosition != null ? `P${r.finishPosition}` : "retired")).join(", ")}.`, [home.k], home.l);
   if (kind === "driver") {
@@ -259,13 +262,13 @@ export function storyOf(c: Core, who: number): Scene[] {
     if (rival && rival.next > 2) {
       const other = rival.a === who ? rival.b : rival.a;
       const ahead = rival.a === who ? rival.ahead : rival.next - rival.ahead;
-      add("rival", "nova", "The closest rival", name(other), times(rival.next, "race"), `in which they finished right behind one another, ${ahead} of them with ${name(who)} ahead.`, [other], results(c).filter((r) => r.session === "race" && rival.raceIds.includes(r.raceId) && (r.driverId === who || r.driverId === other)));
+      add("rival", "web", "The closest rival", name(other), times(rival.next, "race"), `in which they finished right behind one another, ${ahead} of them with ${name(who)} ahead.`, [other], results(c).filter((r) => r.session === "race" && rival.raceIds.includes(r.raceId) && (r.driverId === who || r.driverId === other)));
     }
   } else {
     const best = [...Map.groupBy(own, (r) => r.driverId)].map(([d, l]) => ({ d, l, p: tidy(l.reduce((a, r) => a + r.points, 0)) })).sort((a, b) => b.p - a.p)[0];
-    if (best?.p) add("best", "galaxy", "Most points for the constructor", name(best.d), fmtCell(best.p, "points"), `of ${fmtCell(n.points, "points")}, in ${times(best.l.filter((r) => r.session === "race").length, "start")}.`, [best.d], best.l);
+    if (best?.p) add("best", "sun", "Most points for the constructor", name(best.d), fmtCell(best.p, "points"), `of ${fmtCell(n.points, "points")}, in ${times(best.l.filter((r) => r.session === "race").length, "start")}.`, [best.d], best.l);
   }
-  if (won.length > 1) add("wins", "tunnel", "Every win", times(won.length, "win"), `${Math.round((won.length / new Set(main.map((r) => r.raceId)).size) * 100)}%`, `of the races of this career, at ${times(new Set(won.map((r) => circuitOf(c, r.raceId))).size, "circuit")}.`, won.map((r) => r.raceId), won);
+  if (won.length > 1) add("wins", "pyramid", "Every win", times(won.length, "win"), `${Math.round((won.length / new Set(main.map((r) => r.raceId)).size) * 100)}%`, `of the races of this career, at ${times(new Set(won.map((r) => circuitOf(c, r.raceId))).size, "circuit")}.`, won.map((r) => r.raceId), won);
   out.push({ id: "end", form: "reactor", head: name(who), title: "The whole picture", text: `Lit: ${count(own.length)} results. Close the show and write "entire career ${name(who)}" for every table, or "poster ${name(who)}" for a picture to keep.`, nodes: [who], refs: refs(own) });
   return out;
 }

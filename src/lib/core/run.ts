@@ -20,7 +20,7 @@ export type Step = {
   say?: [string, string];
 };
 /** Two sides on their way through the same races, or two seasons round by round. */
-export type Run = { kind: "driver" | "team" | "season"; sides: [number, number]; names: [string, string]; /** As it is written at the lights: surnames, and constructors without what follows their name. */ short: [string, string]; steps: Step[]; /** The season it is about; without one the whole career. */ season?: number; /** The step after which nobody could catch up any more. */ decided: number | null };
+export type Run = { kind: "driver" | "team" | "season"; sides: [number, number]; names: [string, string]; /** As it is written at the lights: surnames, and constructors without what follows their name. */ short: [string, string]; steps: Step[]; /** The season it is about; without one the whole career. */ season?: number; /** The step after which nobody could catch up any more. */ decided: number | null; /** Points one side could still win after each step, by the rules of that season. */ open?: number[]; /** The season has been run to its end. */ over?: boolean };
 
 const tidy = (x: number) => Math.round(x * 10) / 10;
 const best = (l: CoreResult[]) => [...l].sort((a, b) => (a.finishPosition ?? 99) - (b.finishPosition ?? 99) || a.ref[1] - b.ref[1])[0] as CoreResult | undefined;

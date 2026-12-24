@@ -31,6 +31,7 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 | `real-history` | The open reference is whole (letters, wins and races agree) and known totals are right; who and which seasons are matched, namesakes, a season that was played, people listed twice, older names of a constructor; first wins, ages, milestones and runs that begin before the career; nothing in the results changes |
 | `career-windows` | Meaning of the five further shapes, names and focus from close up, both rivals of a title in the show, windows over the entire career, titles and champions on an earlier day, sums that are known in part, posters, posts in which no name can break a table or become a link, the records of a career |
 | `cinema` | Meaning of the seven shapes from galaxy to fountain, time to read every scene of the show, a duel from first to last race, light and lens read strictly from the browser |
+| `logic` | Rules of the eight shapes from pyramid to pulse, points still to win in a title fight, tones of a duel and of results, every style of the shared card in every format |
 | `drawn` | Other drawings of a chart: offered only where the numbers allow it, areas that add up, gaps for missing values, shared ranks |
 | `poster` | What each design is made of: the order at the flag, points that end where the table does, rivals; every design drawn in every size and on every ground on a canvas that reports any number that is none; the lines that open a poster |
 | `through` | One line of races through several seasons, and charts that follow it |

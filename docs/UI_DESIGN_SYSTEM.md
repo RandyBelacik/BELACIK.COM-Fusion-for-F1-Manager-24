@@ -47,6 +47,12 @@ document head applies them before the first paint, so nothing flashes. The dark 
 printouts use the light values. Variables that are built from other variables (`--section`, `--row-hover`,
 `--matrix-base`, `--chevron`) are re-declared per surface, because a `var()` resolves where it is declared.
 
+## Depth while scrolling
+
+The picture of a page stays behind while the words pass over it, the line over each part is run through by a light as the part comes into view, and its title moves into place
+(`stage/stage.css`). The scroll position drives this on the compositor (`animation-timeline`), without a script; browsers without it, reduced motion and *Motion: off* show the page at rest. A title is
+never below a third of its strength, so nothing has to be waited for.
+
 ## Stages
 
 A stage (`components/stage`) is the opening of a page: a canvas from edge to edge under the bar, the name of the page in it at up to 106 px, a line of

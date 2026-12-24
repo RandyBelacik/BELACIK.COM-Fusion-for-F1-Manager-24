@@ -8,6 +8,10 @@ export const LIGHTS = [
   { id: "ember", label: "Ember", says: "Cold shadows, warm light", grade: { keep: 0.62, low: [0.42, 0.78, 1.16], high: [1.2, 0.96, 0.7] } },
   { id: "ice", label: "Ice", says: "Blue and white", grade: { keep: 0.45, low: [0.5, 0.78, 1.36], high: [0.88, 1.02, 1.16] } },
   { id: "infrared", label: "Infrared", says: "Red heat", grade: { keep: 0.26, low: [1.35, 0.2, 0.42], high: [1.26, 0.86, 0.7] } },
+  { id: "polar", label: "Polar", says: "Green skies over violet shadows", grade: { keep: 0.5, low: [0.62, 0.5, 1.34], high: [0.78, 1.2, 1] } },
+  { id: "acid", label: "Acid", says: "The green of an old screen", grade: { keep: 0.2, low: [0.3, 0.92, 0.5], high: [0.86, 1.22, 0.62] } },
+  { id: "rose", label: "Rose", says: "Pink light, blue night", grade: { keep: 0.48, low: [0.5, 0.52, 1.3], high: [1.22, 0.86, 1.06] } },
+  { id: "abyss", label: "Abyss", says: "Deep water, lit from above", grade: { keep: 0.3, low: [0.16, 0.62, 0.98], high: [0.8, 1.12, 1.16] } },
   { id: "gold", label: "Gold", says: "Brass and candles", grade: { keep: 0.34, low: [1.02, 0.58, 0.24], high: [1.22, 1.02, 0.66] } },
 ] as const satisfies readonly { id: string; label: string; says: string; grade: Grade }[];
 /** `open`: the angle of the lens against the usual one. The shape stays as large; the room around it changes. */

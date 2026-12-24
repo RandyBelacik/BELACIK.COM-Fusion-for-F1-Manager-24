@@ -202,6 +202,15 @@ const OWN: Partial<Record<FormationId, Move>> = {
   nova: { dist: [0.42, 0.98], pitch: [0.14, 0], yaw: 0.09 },
   fountain: { dist: [0.66, 0.96], pitch: [0.32, -0.02], yaw: 0.08, up: [0.25, 0] },
   knot: { dist: [0.62, 0.95], pitch: [0.3, 0], yaw: 0.11 },
+  // Up the steps to the top; along the ladder; into the web from above; down the funnel to the wins.
+  pyramid: { dist: [0.72, 0.96], pitch: [0.3, 0], yaw: 0.1, up: [0.4, 0] },
+  ladder: { dist: [0.6, 0.94], pitch: [0.06, 0], yaw: 0.07 },
+  web: { dist: [0.5, 0.96], pitch: [0.44, -0.12], yaw: 0.1 },
+  sun: { dist: [0.62, 0.96], pitch: [0.5, 0], yaw: 0.1 },
+  funnel: { dist: [0.8, 0.94], pitch: [-0.34, 0.12], yaw: 0.1, up: [0.4, -0.25] },
+  balance: { dist: [0.6, 0.94], pitch: [0.08, 0], yaw: 0.09 },
+  lattice: { dist: [0.62, 0.95], pitch: [0.24, 0], yaw: 0.08 },
+  pulse: { dist: [0.6, 0.94], pitch: [0.2, 0], yaw: 0.09 },
   wall: { dist: [0.66, 0.94], pitch: [0, 0], yaw: 0.05 },
   tracks: { dist: [0.7, 0.92], pitch: [0.36, 0.08], yaw: 0.05 },
 };

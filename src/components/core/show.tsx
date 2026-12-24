@@ -6,7 +6,7 @@ import { nPoints } from "@/lib/format";
 import { runAt } from "@/lib/core/run";
 import { FILM_PARTS, takesOf, type Film } from "@/lib/core/film";
 import type { Duel, Scene } from "@/lib/core/story";
-import { Course, useReel } from "./arena-view";
+import { Course, SoundButton, useReel } from "./arena-view";
 import { secondsOf, type Reel } from "./reel";
 
 const times = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
@@ -85,13 +85,13 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
  * in step with its lights. It waits while paused, and under reduced motion it is a row of still pictures. The controls go while nobody
  * touches anything, and come back with the pointer, a finger or the keyboard.
  */
-export function Show({ reel, scenes, name, at, go, close, playing, setPlaying, still, seek, who, look, setLook }: { look: Film; setLook: (f: Film) => void; reel: Reel; /** Whom the scene is about. */ who: { name: string; color: string }[]; /** Goes to a step of the run of this scene. */ seek: (u: number) => void; scenes: Scene[]; name: (node: number) => string; at: number; go: (i: number) => void; close: () => void; playing: boolean; setPlaying: (on: boolean) => void; still: boolean }) {
+export function Show({ heard, setHeard, ambient, reel, scenes, name, at, go, close, playing, setPlaying, still, seek, who, look, setLook }: { heard: boolean; setHeard: (on: boolean) => void; /** It runs by itself, with few words and without an end. */ ambient?: boolean; look: Film; setLook: (f: Film) => void; reel: Reel; /** Whom the scene is about. */ who: { name: string; color: string }[]; /** Goes to a step of the run of this scene. */ seek: (u: number) => void; scenes: Scene[]; name: (node: number) => string; at: number; go: (i: number) => void; close: () => void; playing: boolean; setPlaying: (on: boolean) => void; still: boolean }) {
   const s = scenes[at];
   const root = useRef<HTMLElement>(null);
   const [idle, setIdle] = useState(false);
   const [open, setOpen] = useState(false);
   /** After the last scene the first one follows. */
-  const [again, setAgain] = useState(false);
+  const [again, setAgain] = useState(!!ambient);
   const left_ = useRef<HTMLSpanElement>(null);
   const lengths = scenes.map((x) => secondsOf(x) * takesOf(look));
   const after = lengths.slice(at + 1).reduce((a, x) => a + x, 0);
@@ -126,7 +126,7 @@ export function Show({ reel, scenes, name, at, go, close, playing, setPlaying, s
     return () => window.removeEventListener("keydown", onKey, true);
   }, [at, go, close, open, scenes.length]);
   return (
-    <section ref={root} tabIndex={-1} data-film className="core-show" aria-label="Guided show" data-idle={(idle && !open) || undefined} data-frame={look.frame} data-words={look.words} data-over={still ? "true" : undefined}>
+    <section ref={root} tabIndex={-1} data-film className="core-show" aria-label="Guided show" data-idle={(idle && !open) || undefined} data-frame={look.frame} data-words={ambient && look.words === "all" ? "few" : look.words} data-over={still ? "true" : undefined}>
       <div key={s.id} className="core-scene" data-duel={s.duel ? "" : undefined} style={who[0] && ({ "--hue": who[0].color } as CSSProperties)} aria-live="polite">
         <p className="film-kind">{s.head}</p>
         <div className="film-title">
@@ -146,6 +146,7 @@ export function Show({ reel, scenes, name, at, go, close, playing, setPlaying, s
         {!still && <span className="core-val max-sm:hidden" title="Time that is left"><span aria-hidden ref={left_} /></span>}
         <Chapters scenes={scenes} at={at} go={go} reel={reel} run={run} />
         {!still && scenes.length > 1 && <button type="button" className="core-play max-sm:hidden" aria-pressed={again} aria-label="Begin again after the last scene" title="Begin again after the last scene" onClick={() => setAgain(!again)}><Repeat className="size-4" /></button>}
+        {!still && <SoundButton heard={heard} setHeard={setHeard} className="core-play" />}
         <button type="button" className="core-play" aria-expanded={open} aria-label="Light, lens, camera and pace" title="Light, lens, camera and pace" onClick={() => setOpen(!open)}><Clapperboard className="size-4" /></button>
         <button type="button" className="core-play" aria-label="End the show" onClick={close}><X className="size-4" /></button>
       </div>

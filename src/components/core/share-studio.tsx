@@ -15,14 +15,15 @@ import { save } from "./capture";
 import type { Renderer } from "./gl";
 import { COLOR_BY, type ColorBy } from "./marks";
 import { FORMATS, type FormatId, type Ink } from "./poster-draw";
-import { cardTone, drawCard, sitting } from "./share-draw";
+import { cardTone } from "./share-draw";
+import { CARD_STYLES, drawStyled, seatOf, type CardStyle } from "./share-styles";
 import "./share.css";
 
-type Kept = { format: FormatId; figures: FigureId[]; /** Only what belongs to the one it is about keeps its light. */ theirs: boolean };
-const USUAL: Kept = { format: "portrait", figures: [], theirs: false };
+type Kept = { style: CardStyle; format: FormatId; figures: FigureId[]; /** Only what belongs to the one it is about keeps its light. */ theirs: boolean };
+const USUAL: Kept = { style: "headline", format: "portrait", figures: [], theirs: false };
 const parse = (raw: unknown, d: Kept): Kept => {
   const v = raw as Partial<Kept> | null;
-  return { format: FORMATS.find((f) => f.id === v?.format)?.id ?? d.format, figures: Array.isArray(v?.figures) ? v.figures.filter((x) => typeof x === "string").slice(0, 4) : d.figures, theirs: v?.theirs === true };
+  return { style: CARD_STYLES.find((s) => s.id === v?.style)?.id ?? d.style, format: FORMATS.find((f) => f.id === v?.format)?.id ?? d.format, figures: Array.isArray(v?.figures) ? v.figures.filter((x) => typeof x === "string").slice(0, 4) : d.figures, theirs: v?.theirs === true };
 };
 const inkOf = (paper: boolean): Ink => {
   const s = getComputedStyle(document.documentElement);
@@ -81,8 +82,8 @@ export function ShareStudio({ core, about, renderer, paper, form, setForm, by, s
     const words = document.createElement("canvas");
     [words.width, words.height] = [el.width, el.height];
     const on = words.getContext("2d")!;
-    const write = () => { on.setTransform(1, 0, 0, 1, 0, 0); on.clearRect(0, 0, words.width, words.height); on.setTransform(el.width / f.w, 0, 0, el.height / f.h, 0, 0); drawCard(on, f.w, f.h, card, shown, inkOf(paper), `${location.host}/share`); renderer.wake(); };
-    const at = sitting(f.w, f.h);
+    const write = () => { on.setTransform(1, 0, 0, 1, 0, 0); on.clearRect(0, 0, words.width, words.height); on.setTransform(el.width / f.w, 0, 0, el.height / f.h, 0, 0); drawStyled(kept.style, on, f.w, f.h, card, shown, inkOf(paper), `${location.host}/share`); renderer.wake(); };
+    const at = seatOf(kept.style, f.w, f.h);
     frame((gl) => { ctx.drawImage(gl, 0, 0, el.width, el.height); ctx.drawImage(words, 0, 0); });
     renderer.pose({ width: f.w, height: f.h, sharp: el.width / f.w });
     renderer.shift(at.x, at.y, at.room);
@@ -90,7 +91,7 @@ export function ShareStudio({ core, about, renderer, paper, form, setForm, by, s
     const ink = inkOf(paper);
     Promise.all([`850 40px ${ink.sans}`, `500 20px ${ink.mono}`, `italic 800 20px ${ink.cut}`].map((x) => document.fonts.load(x))).then(write, write);
     return () => frame(null);
-  }, [renderer, frame, f, card, shown, paper]);
+  }, [renderer, frame, f, card, shown, paper, kept.style]);
   useEffect(() => () => renderer.pose(null), [renderer]);
 
   // Turned with a finger, closer with the wheel or two fingers.
@@ -127,7 +128,7 @@ export function ShareStudio({ core, about, renderer, paper, form, setForm, by, s
     ctx.imageSmoothingQuality = "high";
     renderer.still(2, (gl) => ctx.drawImage(gl, 0, 0, big.width, big.height));
     ctx.scale(k, k);
-    drawCard(ctx, f.w, f.h, card!, shown, inkOf(paper), `${location.host}/share`);
+    drawStyled(kept.style, ctx, f.w, f.h, card!, shown, inkOf(paper), `${location.host}/share`);
     const blob = await new Promise<Blob | null>((done) => big.toBlob(done, "image/png"));
     if (!blob) throw new Error("no picture");
     const name = `fusion-${card!.name}-${f.label.replace(":", "x")}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-");
@@ -162,6 +163,11 @@ export function ShareStudio({ core, about, renderer, paper, form, setForm, by, s
           <h2 id="share-title" tabIndex={-1}>Share my Core</h2>
           <button type="button" className="share-x" aria-label="Close" onClick={() => box.current?.close()}><X aria-hidden className="size-5" /></button>
         </header>
+        <fieldset>
+          <legend>Card</legend>
+          <div className="share-chips">{CARD_STYLES.map((x) => <button key={x.id} type="button" title={x.says} aria-pressed={x.id === kept.style} onClick={() => setKept({ ...kept, style: x.id })}>{x.label}</button>)}</div>
+          <p className="share-says">{CARD_STYLES.find((x) => x.id === kept.style)!.says}.</p>
+        </fieldset>
         <fieldset>
           <legend>Format</legend>
           <div className="share-formats">{FORMATS.map((x) => <button key={x.id} type="button" title={x.says} aria-pressed={x.id === f.id} onClick={() => setKept({ ...kept, format: x.id })}><i aria-hidden style={{ aspectRatio: `${x.w} / ${x.h}` }} />{x.label}</button>)}</div>

@@ -84,3 +84,4 @@
 }
 @media (prefers-reduced-motion: reduce) { .share[open], .share-stage > canvas { animation: none; } }
 [data-motion="off"] :is(.share[open], .share-stage > canvas) { animation: none; }
+.share-says { margin-top: 0.25rem; font-size: 13px; color: var(--color-fg-3); }

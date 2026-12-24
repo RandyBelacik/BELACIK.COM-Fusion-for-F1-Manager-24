@@ -1,16 +1,21 @@
 import { resolveSeriesColors } from "@/lib/color";
-import { results } from "@/lib/core/facts";
+import { circuitOf, results } from "@/lib/core/facts";
 import type { Core } from "@/lib/core/model";
+import { noise } from "@/lib/core/layout";
 import { landed, leaders, runAt, type Run } from "@/lib/core/run";
+import { outlineOf, RING } from "@/lib/tracks";
 import { code } from "@/lib/core/screens/base";
 import { SERIES_COLORS, seriesOnLight } from "../charts/palette";
-import { alpha, bloom, clamp, eyeOf, grain, halo, mix, out, plain, shine, smooth, tube, word, type Ink, type Pen } from "../stage/light";
+import { alpha, bloom, clamp, eyeOf, grain, halo, mix, out, outline, plain, shine, smooth, tint, tube, word, type Ink, type Pen } from "../stage/light";
 import { FAMILY_COLOR, SECOND_COLOR } from "./marks";
 import { counted } from "./reel";
 
 /**
  * The arena: two sides on their way through the same races. The distance between the two strands is the lead in points, the light
  * between them has the colour of whoever leads, and where they cross the lead changes hands. Upright lights are the points of a weekend.
+ * Every round is a gate in the outline of its circuit: its line is drawn while the race is run, and keeps the colour of the side that won.
+ * On the floor the rest of the championship falls behind, as far away as it is short of points. The two gold lines are the points still to
+ * be won: once the lead stands outside of them, nobody can catch up. At the end every round is a ray around the leader, as long as its points.
  */
 export type Tones = { dark: [string, string]; light: [string, string] };
 
@@ -24,7 +29,37 @@ export function tonesOf(core: Core, run: Run): Tones {
 }
 
 /** What stays the same while a run passes: heights, who leads, how much room the lead needs around each step. */
-type Shape = { gap: number[]; lead: (0 | 1)[]; room: number[]; most: number; best: number; won: [number, number][]; codes: string[] };
+type Shape = { gap: number[]; lead: (0 | 1)[]; room: number[]; most: number; best: number; won: [number, number][]; codes: string[];
+  /** The outline of every round, 48 places in a square of 2, upright. */ gates: [number, number][][];
+  /** Everyone else of the season: points behind the leader after each step, and the colour of their car. */ field: { lost: number[]; color: string | null }[]; /** Most points anybody was behind by then. */ far: number[] };
+const GATE = 48;
+const gates = new Map<string, [number, number][]>();
+/** An outline as places at even distances, in the middle of a square that reaches from -1 to 1. */
+function gateOf(path: string): [number, number][] {
+  const known = gates.get(path);
+  if (known) return known;
+  const { at, from, to } = outline(path);
+  const half = Math.max(1, to[0] - from[0], to[1] - from[1]) / 2;
+  const own = Array.from({ length: GATE }, (_, i): [number, number] => { const [x, y] = at(i / GATE); return [(x - (from[0] + to[0]) / 2) / half, -(y - (from[1] + to[1]) / 2) / half]; });
+  gates.set(path, own);
+  return own;
+}
+/** The rest of the table while the two fight: only within one season, where everyone runs for the same title. */
+function fieldOf(core: Core, run: Run): Shape["field"] {
+  if (run.kind === "season") return [];
+  const key = run.kind === "team" ? ("teamId" as const) : ("driverId" as const);
+  const at = new Map(run.steps.map((x, i) => [x.race, i]));
+  const list = results(core).filter((r) => at.has(r.raceId));
+  if (new Set(list.map((r) => r.seasonId)).size !== 1) return [];
+  const all = [...Map.groupBy(list, (r) => r[key])].map(([id, own]) => {
+    const got = run.steps.map(() => 0);
+    for (const r of own) got[at.get(r.raceId)!] += r.points;
+    let sum = 0;
+    return { id, sums: got.map((x) => (sum += x)), color: core.nodes[own.at(-1)!.teamId].c ?? null };
+  });
+  const top = run.steps.map((_, i) => Math.max(...all.map((x) => x.sums[i])));
+  return all.filter((x) => !run.sides.includes(x.id)).map((x) => ({ lost: [0, ...x.sums.map((y, i) => top[i] - y)], color: x.color }));
+}
 const shapes = new WeakMap<Run, Shape>();
 function shapeOf(core: Core, run: Run): Shape {
   const known = shapes.get(run);
@@ -37,9 +72,11 @@ function shapeOf(core: Core, run: Run): Shape {
   const room = near.map((_, i) => { const l = near.slice(Math.max(0, i - 2), i + 3); return l.reduce((a, b) => a + b, 0) / l.length; });
   let before: [number, number] = [0, 0];
   const got = run.steps.map(({ points }) => { const x = [points[0] - before[0], points[1] - before[1]] as [number, number]; before = points; return x; });
+  const field = fieldOf(core, run);
   const shape: Shape = {
     gap, lead, room, most: Math.max(12, ...gap.map(Math.abs)), best: Math.max(1, ...got.flat()),
     won: got, codes: run.steps.slice(0, n).map((x) => (run.kind === "season" ? x.label.replace("Round ", "R") : (code(core, x.race) ?? ""))),
+    gates: run.steps.map((x) => gateOf(outlineOf(core.nodes[circuitOf(core, x.race)]?.n ?? "")?.path ?? RING)), field, far: gap.map((_, i) => Math.max(12, ...field.map((x) => x.lost[i]))),
   };
   shapes.set(run, shape);
   return shape;
@@ -90,21 +127,31 @@ function paintArena(p: Pen, { core, run, tones, u, back, rounds, box }: Bout): (
   const e = smooth(back);
   const long = Math.max(n, rounds);
 
+  // The words stand at the far side of the room; everything left of them belongs to the picture.
+  const em = (x: string) => { c.save(); c.font = `850 100px ${ink.sans}`; if ("fontStretch" in c) (c as unknown as { fontStretch: string }).fontStretch = "expanded"; const { width } = c.measureText(x); c.restore(); return Math.max(1, width) / 100; };
+  const widest = Math.max(...run.short.map((x) => em(surname(x))));
+  /** As wide as the longest lead of the run, so that the figure does not change its size with its digits. */
+  const longest = em(`+${Math.round(s.most)}`);
+  const [bigW, midW] = [Math.min(bh * 0.115, (bw * 0.34) / widest, 104), Math.min(bh * 0.36, (bw * 0.33) / longest, 270)];
+  const edge = bx + bw - Math.max(bigW * widest, midW * longest) - 28;
+
   // The camera: beside the heads while they run, far enough back for all of it at the end.
   const near = narrow ? 5 : 7.5;
-  const span = mix(near, Math.max(6, long), e);
-  const zoom = (bw * mix(narrow ? 0.8 : 0.62, narrow ? 0.47 : 0.5, e)) / span;
+  // At the end all rounds that were run fill the picture; those still to come go on behind the words.
+  const whole = narrow ? long : Math.max(8, n);
+  const span = mix(near * 0.86, Math.max(6, whole), e);
+  const zoom = (bw * mix(narrow ? 0.8 : 0.66, narrow ? 0.47 : clamp((edge - 110 - bx) / bw / 1.02, 0.4, 0.62), e)) / span;
   const tall = bh * mix(0.5, 0.56, e);
   const sy = tall / zoom / mix(between(s.room, u), s.most, e);
   const deep = 0.55;
-  const middle = mix(u - near * 0.34, long / 2, e);
+  const middle = mix(u - near * 0.34, whole / 2, e);
   const eye = eyeOf({
-    yaw: mix(0.62, 0.22, e) + look[0] * 0.05 + Math.sin(t * 0.31) * 0.012,
-    pitch: mix(0.16, 0.1, e) - look[1] * 0.03, far: mix(near * 1.9, long * 2.4, e), zoom,
+    yaw: mix(narrow ? 0.78 : 0.86, 0.22, e) + look[0] * 0.05 + Math.sin(t * 0.31) * 0.012,
+    pitch: mix(0.2, 0.12, e) - look[1] * 0.03, far: mix(near * 1.75, whole * 2.4, e), zoom,
     x: 0, y: by + bh * (narrow ? 0.5 : 0.47),
   });
   // Wherever the camera is, the nearer of the two heads stands at the same place, and the words beside it.
-  const front = bx + bw * (narrow ? 0.5 : 0.52) - Math.max(eye(u - middle, 0, deep)[0], eye(u - middle, 0, -deep)[0]);
+  const front = (narrow ? bx + bw * mix(0.42, 0.5, e) : edge - mix(run.kind === "season" ? 64 : clamp(bw * 0.1, 80, 170), 104, e)) - Math.max(eye(u - middle, 0, deep)[0], eye(u - middle, 0, -deep)[0]);
   const see = (x: number, y: number, z: number): [number, number, number] => { const q = eye(x, y, z); return [q[0] + front, q[1], q[2]]; };
   /** A place: steps, points away from the middle, side to side. */
   const put = (x: number, y: number, z: number) => see(x - middle, y * sy, z * deep);
@@ -115,6 +162,70 @@ function paintArena(p: Pen, { core, run, tones, u, back, rounds, box }: Bout): (
   const lit = (x: number) => mix(clamp(1 - (u - x) / (near * 1.35)) ** 1.2, 1, e);
 
   shine(p);
+  // The room has the light of whoever leads, the stronger the larger the lead is for this fight.
+  { const now = between(s.gap, u); const side = now >= 0 ? 0 : 1; halo(p, bx + bw * (narrow ? 0.42 : 0.56), by + bh * 0.42, Math.max(bw, bh) * 0.85, tones[side], 0.035 + 0.07 * Math.min(1, Math.abs(now) / s.most)); }
+  const FLOOR = -(bh * mix(0.4, 0.34, e)) / zoom;
+  const onFloor = (x: number, z: number) => see(x - middle, FLOOR, z);
+  const path = (l: readonly (readonly [number, number, number])[]) => { c.beginPath(); l.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); };
+  const sees = (x: number) => clamp(1 - Math.abs(x - u) / (near * mix(1.15, 9, e)));
+  // The floor: a line across for every round, and along it everyone else, as far back as they are short of points.
+  const [f0, f1] = [Math.max(0, Math.floor(u - near * mix(1.2, 99, e))), Math.min(long, Math.ceil(u + near * mix(1.2, 99, e)))];
+  c.lineWidth = 1;
+  for (let i = f0; i <= f1; i++) {
+    c.strokeStyle = i > 0 && i <= at.done && run.steps[i - 1].won >= 0 ? tones[run.steps[i - 1].won as 0 | 1] : ink.mute;
+    c.globalAlpha = sees(i) * (ink.paper ? 0.3 : 0.26);
+    path([onFloor(i, 1.6), onFloor(i, s.field.length ? -6.6 : -2.4)]);
+    c.stroke();
+  }
+  if (s.field.length) {
+    const furthest = between(s.far, u);
+    const depth = (l: number[], x: number) => { const i = Math.min(n, Math.floor(x)); return -1.3 - 5.2 * ((i >= n ? l[n] : mix(l[i], l[i + 1], landed(x - i))) / furthest); };
+    const ways = Array.from({ length: Math.max(0, Math.ceil(u) - f0) + 1 }, (_, i) => Math.min(u, f0 + i));
+    for (const { lost, color } of s.field) {
+      const tone = tint(color, ink);
+      const line = ways.map((x) => onFloor(x, depth(lost, x)));
+      c.strokeStyle = tone;
+      c.lineWidth = 1.2;
+      c.globalAlpha = ink.paper ? 0.5 : mix(0.42, 0.34, e);
+      path(line);
+      c.stroke();
+      const [x, y, z] = line.at(-1)!;
+      c.globalAlpha = 0.9;
+      c.fillStyle = tone;
+      c.beginPath(); c.arc(x, y, 1.9 * z, 0, Math.PI * 2); c.fill();
+    }
+  }
+  // The gates: one for every round, in the outline of its circuit. The one that is being run is drawn by the light that goes round it.
+  const size = (bh * (narrow ? 0.3 : 0.4)) / zoom;
+  const gate = (i: number) => { const l = s.gates[i - 1].map(([z, y]) => see(i - middle, y * size, z * size)); l.push(l[0]); return l; };
+  if (e < 0.98 && run.kind !== "season") for (let i = Math.min(n, Math.ceil(u + near * 0.62)); i >= Math.max(1, Math.floor(u - 1)); i--) {
+    const ahead = i - u;
+    const o = (1 - e) * (ahead > 0 ? clamp(1 - ahead / (near * 0.62)) ** 1.3 : clamp(1 + ahead / 1.5) ** 1.4);
+    if (o < 0.02) continue;
+    const l = gate(i);
+    const { won } = run.steps[i - 1];
+    const tone = won >= 0 ? tones[won as 0 | 1] : ink.fg;
+    if (ahead <= 0) { tube(p, () => l.forEach(([x, y], j) => (j ? c.lineTo(x, y) : c.moveTo(x, y))), won >= 0 ? tone : ink.mute, won >= 0 ? 2.2 : 1.1, won >= 0 ? 0.95 : 0.25, "#ffffff", o); continue; }
+    c.globalAlpha = o * (ink.paper ? 0.5 : 0.32);
+    c.strokeStyle = ink.mute;
+    c.lineWidth = 1.1;
+    path(l);
+    c.stroke();
+    if (ahead >= 1 || at.part <= 0) continue;
+    const way = clamp(at.part / 0.92) * GATE;
+    const done = l.slice(0, Math.floor(way) + 1);
+    const [q, r] = [l[Math.min(GATE, Math.floor(way))], l[Math.min(GATE, Math.floor(way) + 1)]];
+    const head = [mix(q[0], r[0], way % 1), mix(q[1], r[1], way % 1), 1] as const;
+    const run_ = [...done, head];
+    tube(p, () => run_.forEach(([x, y], j) => (j ? c.lineTo(x, y) : c.moveTo(x, y))), ink.accent, 1.8, 0.8, "#ffffff", o);
+    halo(p, head[0], head[1], 22, ink.paper ? ink.accent : "#ffffff", o);
+  }
+  // What can still be won. While the lead stays between the two lines, the other side can still catch up.
+  const { open } = run;
+  if (open) {
+    const door = (sign: 1 | -1) => { const l: [number, number, number][] = []; for (let i = Math.max(1, f0); i <= Math.min(n, f1); i++) { const q = put(i, (sign * open[i - 1]) / 2, 0); if (Math.abs(q[1] - (by + bh / 2)) < p.h * 1.5) l.push(q); } return l; };
+    for (const sign of [1, -1] as const) { const l = door(sign); if (l.length > 1) tube(p, () => l.forEach(([x, y], j) => (j ? c.lineTo(x, y) : c.moveTo(x, y))), ink.gold, 1.2, 0.45, "#ffffff", mix(0.5, 0.85, e)); }
+  }
   // The level line, and the rounds that are still to come.
   const far = Math.min(long, Math.ceil(u + near * mix(0.6, 9, e)));
   const first = Math.max(0, Math.floor(u - near * mix(1.5, 99, e)));
@@ -195,7 +306,67 @@ function paintArena(p: Pen, { core, run, tones, u, back, rounds, box }: Bout): (
       if (l.length < 2 || o < 0.02) continue;
       tube(p, () => l.forEach(([x, y], j) => (j ? c.lineTo(x, y) : c.moveTo(x, y))), tones[side], mix(1.4, 3.6, o) * (narrow ? 0.8 : 1), 0.3 + 0.7 * o, "#ffffff", o);
     }
+  // And once more in the floor, faintly.
+  if (!ink.paper) for (const side of [0, 1] as const) {
+    c.strokeStyle = tones[side];
+    c.lineWidth = 2.2;
+    for (let i = fine; i < xs.length + fine; i += fine) {
+      const l = xs.slice(i - fine, Math.min(xs.length, i + 1)).map((x) => see(x - middle, 2 * FLOOR - (side ? -1 : 1) * gapAt(x) * 0.5 * sy, side ? -deep : deep));
+      c.globalAlpha = 0.2 * lit(xs[Math.min(xs.length - 1, i)]);
+      path(l);
+      c.stroke();
+    }
+  }
   const heads = [strand(0, u), strand(1, u)] as const;
+  // The points of the weekend: one spark for each, from the outline of the circuit to whoever takes it.
+  if (at.done < n && run.kind !== "season" && at.part > 0.3) {
+    const l = gate(at.done + 1);
+    for (const side of [0, 1] as const) {
+      const got = Math.round(s.won[at.done][side]);
+      c.fillStyle = ink.paper ? tones[side] : "#ffffff";
+      for (let i = 0; i < got; i++) {
+        const way = clamp((at.part - 0.3 - 0.25 * noise(i * 2 + side)) / 0.42);
+        if (way <= 0 || way >= 1) continue;
+        const [x, y] = l[Math.floor(((i + 0.5) / got) * GATE)];
+        const [hx_, hy] = heads[side];
+        const k = way * way;
+        const bend = Math.sin(way * Math.PI) * 26 * (noise(i + 40) - 0.5);
+        c.globalAlpha = Math.sin(way * Math.PI) ** 0.5;
+        c.beginPath(); c.arc(mix(x, hx_, k) + bend, mix(y, hy, k) - bend, 1.7, 0, Math.PI * 2); c.fill();
+      }
+    }
+  }
+  // A season that is over: one spark for every point of whoever won it.
+  if (e > 0.3 && (run.over ?? run.kind === "season")) {
+    const side = s.lead[n];
+    const all = Math.min(900, Math.round(run.steps[n - 1].points[side]));
+    const [x0, h0] = heads[side];
+    for (let i = 0; i < all; i++) {
+      const [q, r, v] = [noise(i * 3 + 1), noise(i * 3 + 2), noise(i * 3 + 3)];
+      // Thrown up out of the wheel; it comes round again every few seconds.
+      const age = ((t * (0.11 + 0.05 * v) + q) % 1);
+      const a = -Math.PI / 2 + (r - 0.5) * 2.5;
+      const go = bh * (0.2 + 0.42 * v) * out(age);
+      c.globalAlpha = smooth((e - 0.3) * 1.5) * (1 - age) ** 1.5 * (0.35 + 0.65 * Math.abs(Math.sin(t * 3 + i)));
+      c.fillStyle = i % 3 ? ink.gold : tones[side];
+      const w = 1 + 1.4 * v;
+      c.fillRect(x0 + Math.cos(a) * go * 1.25, h0 + Math.sin(a) * go + bh * 0.34 * age * age, w, w);
+    }
+  }
+  // The end: every round as a ray around whoever is ahead, clockwise from the first, as long as its points and white when it was won.
+  const first_ = s.lead[n];
+  const wheel = smooth((e - 0.35) / 0.65);
+  const hub = narrow ? 13 : 20;
+  if (wheel > 0) for (let i = 0; i < n; i++) {
+    const got = s.won[i][first_] / s.best;
+    const come = out(clamp(wheel * 1.8 - (i / n) * 0.8));
+    if (got <= 0 || come <= 0) continue;
+    const a = -Math.PI / 2 + ((i + 0.5) / n) * Math.PI * 2;
+    const [x, y] = heads[first_];
+    const long_ = hub + hub * 2.3 * got * come;
+    const hot = run.steps[i].won === first_;
+    tube(p, () => { c.moveTo(x + Math.cos(a) * hub, y + Math.sin(a) * hub); c.lineTo(x + Math.cos(a) * long_, y + Math.sin(a) * long_); }, run.decided != null && first_ === 0 && i === run.decided ? ink.gold : tones[first_], clamp((hub * 3.4) / n, 0.8, 3), hot ? 1 : 0.45, hot ? "#ffffff" : tones[first_], come);
+  }
   heads.forEach(([x, y], side) => {
     halo(p, x, y, clamp(bw * 0.09, 40, 90), tones[side], 0.55);
     halo(p, x, y, narrow ? 12 : 18, ink.paper ? tones[side] : "#ffffff", 0.9);
@@ -207,17 +378,19 @@ function paintArena(p: Pen, { core, run, tones, u, back, rounds, box }: Bout): (
   const { points, lead, gap } = counted(at);
   const ledBy = lead > 0 ? 0 : lead < 0 ? 1 : null;
   const hx = Math.max(heads[0][0], heads[1][0]);
-  const left = Math.min(hx + (narrow ? 20 : 64), bx + bw * 0.62);
-  const free = bx + bw - left - (narrow ? 8 : 24);
-  const em = (x: string) => { c.save(); c.font = `850 100px ${ink.sans}`; if ("fontStretch" in c) (c as unknown as { fontStretch: string }).fontStretch = "expanded"; const { width } = c.measureText(x); c.restore(); return Math.max(1, width) / 100; };
-  const widest = Math.max(...run.short.map((x) => em(surname(x))));
-  const big = Math.min(bh * 0.092, free / widest, 88);
+  const left = narrow ? Math.min(hx + 54, bx + bw * 0.62) : edge;
+  const free = bx + bw - left - (narrow ? 14 : 24);
+  const big = narrow ? Math.min(bh * 0.092, free / widest) : bigW;
   const text = lead || at.done ? gap : "vs";
-  // As wide as the longest lead of the run, so that the figure does not change its size with its digits.
-  const mid = Math.min(bh * 0.29, free / Math.max(em(text), em(`+${Math.round(s.most)}`)), 230);
+  const mid = Math.min(narrow ? bh * 0.29 : midW, free / Math.max(em(text), longest));
   const y0 = by + bh * (narrow ? 0.5 : 0.47);
   const off = mid * 0.42 + big * 1.35;
+  /** Rounds since the lead last changed hands. */
+  const taken = (() => { for (let i = at.done; i > 1; i--) if (s.lead[i] !== s.lead[i - 1]) return u - i; return 99; })();
+  const champion = e > 0.4 && run.decided != null && run.over;
   const says = (side: 0 | 1) => {
+    if (champion && side === 0) return "Champion";
+    if (taken < 1.1 && e < 0.4 && s.lead[at.done] === side) return "takes the lead";
     if (run.kind === "season") return at.from?.say?.[side] ?? "";
     const own = run.steps.slice(0, at.done);
     const wins = own.filter((x) => x.won === side).length;
@@ -231,6 +404,15 @@ function paintArena(p: Pen, { core, run, tones, u, back, rounds, box }: Bout): (
     c.globalAlpha = 0.55; c.strokeStyle = tones[side]; c.lineWidth = 1.25;
     c.beginPath(); c.moveTo(x0 + 8, h0); c.bezierCurveTo(mix(x0, left, 0.6), h0, mix(x0, left, 0.4), y, left - 12, y); c.stroke();
   }
+  // The moment the lead changes hands: both lights flare up where they crossed.
+  if (taken < 1 && e < 0.5) {
+    const [q, r] = [strand(0, u - taken - 0.4), strand(1, u - taken - 0.4)];
+    const k = (1 - taken) ** 2;
+    const tone = tones[s.lead[at.done]];
+    halo(p, (q[0] + r[0]) / 2, (q[1] + r[1]) / 2, bh * 0.34 * (0.6 + taken), tone, 0.8 * k);
+    c.globalAlpha = k * 0.9; c.strokeStyle = tone; c.lineWidth = 2;
+    c.beginPath(); c.ellipse((q[0] + r[0]) / 2, (q[1] + r[1]) / 2, bh * 0.5 * out(taken) * 0.5, bh * 0.5 * out(taken), 0, 0, Math.PI * 2); c.stroke();
+  }
   return () => {
     const fits = (i: number) => (n <= 26 || i % Math.ceil(n / 26) === 0);
     // Names of the rounds along the lower side.
@@ -240,7 +422,12 @@ function paintArena(p: Pen, { core, run, tones, u, back, rounds, box }: Bout): (
       const size = clamp(11 * z, 0, 13);
       if (e > 0.5 ? fits(i) && zoom * z > 15 : o > 0.25) word(p, s.codes[i - 1], x, y + bh * mix(0.2, 0.17, e) * (s.won[i - 1][s.lead[i] ? 0 : 1] / s.best) * z + 14, { size: Math.max(10, size), color: ink.mute, align: "center", a: e > 0.5 ? smooth((e - 0.5) * 2) : o * (1 - e * 2) });
     }
-    if (run.decided != null && at.done > run.decided) { const [x, y] = put(run.decided + 1, s.most * 0.62, 0); word(p, "decided", x, Math.max(by + 12, y - 10), { size: 12, color: ink.gold, align: "center", a: lit(run.decided + 1) }); }
+    if (run.decided != null && at.done > run.decided) { const [x, y] = put(run.decided + 1, s.most * 0.62, 0); word(p, "decided", x, e > 0.5 ? by + (narrow ? 2 : 12) : Math.max(by + 12, y - 10), { size: 12, color: ink.gold, align: "center", a: lit(run.decided + 1) }); }
+    if (open && at.done > 0 && (run.decided == null || at.done <= run.decided) && !narrow) {
+      const l = open[at.done - 1];
+      word(p, `${l.toLocaleString("en-GB")} points still to win`, left + 3, y0 + mid * 0.5 + 2, { size: 13, color: ink.gold, a: (1 - e) * Math.abs(s_) });
+    }
+    if (e < 0.5 && at.done < n && run.kind !== "season") { const l = gate(at.done + 1); const low = l.reduce((a, b) => (b[1] > a[1] ? b : a)); word(p, s.codes[at.done], low[0], low[1] + 16, { size: 13, color: ink.fg, align: "center", a: (1 - e * 2) * clamp(at.part * 6) }); }
     const still = Math.abs(s_);
     word(p, text, left, y0, { size: mid, face: "sans", weight: 850, color: ledBy == null ? ink.fg : tones[ledBy], a: still ** 2 });
     for (const { side, v, y } of [...block].sort((x, q) => x.v - q.v)) {
@@ -250,7 +437,9 @@ function paintArena(p: Pen, { core, run, tones, u, back, rounds, box }: Bout): (
       const f = above ? -1 : 1;
       word(p, surname(run.short[side]), left, y + f * big * 0.52, { size: big, face: "sans", weight: 850, color: ink.fg, a: o });
       word(p, points[side], left, y - f * big * 0.42, { size: big * 0.86, face: "sans", weight: 850, color: tones[side], a: o });
-      word(p, says(side), left + em(points[side]) * big * 0.86 + 12, y - f * big * 0.42, { size: narrow ? 11 : 13, color: ink.mute, a: o });
+      const [say, x0] = [says(side), left + em(points[side]) * big * 0.86 + 12];
+      if (say === "Champion") word(p, say, x0, y - f * big * 0.42, { size: Math.min(big * 0.5, (bx + bw - x0 - 8) / em(say)), face: "sans", weight: 850, color: ink.gold, a: o * smooth((e - 0.4) * 2) });
+      else word(p, say, x0, y - f * big * 0.42, { size: narrow ? 11 : 13, color: say === "takes the lead" ? tones[side] : ink.mute, a: o });
     }
   };
 }

@@ -26,13 +26,20 @@ float seen(vec3 p, vec3 eye) {
   float t = min(-dot(eye, d), far);
   return mix(0.05, 1.0, smoothstep(0.95, 1.0, length(eye + d * t)));
 }`;
+/** On its way to another shape everything is drawn towards the middle and thrown out again, turning as it goes; `mid` is 1 half way. */
+const SWIRL = `
+vec3 swirl(vec3 p, float mid) {
+  float a = mid * 1.15 / (0.45 + length(p.xz));
+  p.xz = mat2(cos(a), sin(a), -sin(a), cos(a)) * p.xz;
+  return p * (1.0 - 0.34 * mid);
+}`;
 const POINT_VS = `#version 300 es
 ${COMET}
 layout(location=0) in vec3 aFrom; layout(location=1) in vec3 aTo; layout(location=2) in vec3 aColor;
 layout(location=3) in vec4 aInfo; // size, state, time, seed
 layout(location=4) in vec3 aCrowd; // how much light a point keeps among its neighbours, in the last shape and in this one; its value, 0 to 1
 uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uScale, uLive, uReach, uPingA, uNear, uPlane, uPitchV, uDof, uGain, uBall; uniform vec3 uEye; uniform vec4 uPing; uniform vec2 uMirror; uniform int uNodes, uHover;
-${BALL}${GHOST}
+${BALL}${GHOST}${SWIRL}
 out vec3 vColor; out float vGlow; flat out vec4 vForm; // radius in pixels, value, whether it is a thing, how far out of focus
 void main() {
   float m = clamp(uMix * 1.7 - aInfo.w * 0.7, 0.0, 1.0); m = m * m * (3.0 - 2.0 * m);
@@ -49,7 +56,7 @@ void main() {
   }
   float mid = sin(3.14159 * m);
   float a = aInfo.w * 6.283 + p.y * 3.0;
-  p += vec3(cos(a), sin(a * 1.7), sin(a)) * mid * 0.22;
+  p = swirl(p, mid) + vec3(cos(a), sin(a * 1.7), sin(a)) * mid * 0.16;
   p += vec3(sin(uClock * 0.6 + aInfo.w * 40.0), cos(uClock * 0.5 + aInfo.w * 70.0), sin(uClock * 0.4 + aInfo.w * 90.0)) * 0.004 * uLive * min(1.0, -(uView * vec4(p, 1.0)).z / uReach);
   // The picture on the black glass below: the same point, as deep under the floor as it stands above it.
   float over = p.y - uMirror.x;
@@ -122,13 +129,14 @@ ${COMET}
 layout(location=0) in vec3 aFromA; layout(location=1) in vec3 aFromB; layout(location=2) in vec3 aToA; layout(location=3) in vec3 aToB;
 layout(location=4) in vec3 aColorA; layout(location=5) in vec3 aColorB; layout(location=6) in vec2 aInfoA; layout(location=7) in vec2 aInfoB; // state, time
 uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uLive, uFade, uPingA, uNear, uPlane, uPitchV, uReach, uGain, uBall; uniform vec3 uEye; uniform vec4 uPing; uniform vec2 uMirror, uWindow;
-${BALL}${GHOST}
+${BALL}${GHOST}${SWIRL}
 out vec3 vColor; out vec2 vAcross; // place across the ribbon in pixels, half of its width
 void main() {
   bool b = gl_VertexID > 1;
   float side = (gl_VertexID & 1) == 0 ? -1.0 : 1.0;
   float m = uMix * uMix * (3.0 - 2.0 * uMix);
   vec3 pa = mix(aFromA, aToA, m), pb = mix(aFromB, aToB, m);
+  float mid = sin(3.14159 * m); if (mid > 0.001) { pa = swirl(pa, mid); pb = swirl(pb, mid); }
   vec3 p = b ? pb : pa; vec2 info = b ? aInfoB : aInfoA; vec3 colour = b ? aColorB : aColorA;
   float over = p.y - uMirror.x;
   vec3 real = p;
@@ -319,17 +327,25 @@ export const HOME: Record<FormationId, Camera> = {
   nova: { yaw: 0.5, pitch: -0.24, dist: 5.4, target: [0, 0, 0] },
   knot: { yaw: 0.4, pitch: -0.62, dist: 5.6, target: [0, 0, 0] },
   fountain: { yaw: 0.4, pitch: -0.4, dist: 5.9, target: [0, -0.1, 0] },
+  pyramid: { yaw: 0.62, pitch: -0.34, dist: 5.3, target: [0, 0.05, 0] },
+  ladder: { yaw: 0.26, pitch: -0.12, dist: 5.4, target: [0, -0.02, 0] },
+  web: { yaw: 0.4, pitch: -0.62, dist: 5.6, target: [0, 0, 0] },
+  sun: { yaw: 0, pitch: -1.02, dist: 5.4, target: [0, 0, 0] },
+  funnel: { yaw: 0.5, pitch: -0.3, dist: 5.7, target: [0, 0, 0] },
+  balance: { yaw: 0.2, pitch: -0.1, dist: 5.6, target: [0, 0, 0] },
+  lattice: { yaw: 0.42, pitch: -0.42, dist: 5.6, target: [0, -0.05, 0] },
+  pulse: { yaw: 0.34, pitch: -0.24, dist: 5.2, target: [0, 0, 0] },
   archive: { yaw: 0, pitch: 0.2, dist: 4.2, target: [0, 0, 0] },
 };
 /** Shapes that are read from one side: they are turned to it and do not turn on their own. */
-export const FRONT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge", "tunnel", "aurora"]);
+export const FRONT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge", "tunnel", "aurora", "ladder", "sun", "balance", "lattice", "pulse"]);
 /** Light of points and lines, so that a thin drawing is as bright to the eye as a dense one. */
-const GAIN: Partial<Record<FormationId, [points: number, lines: number]>> = { globe: [1.25, 0.2], vortex: [1.5, 1.4], wall: [2.3, 2], dial: [2.4, 2], ridge: [1.7, 1.6], space: [2.4, 1.7], city: [1.25, 1], cortex: [1.3, 0.8], helix: [1.2, 0.9], crown: [1.25, 1.3], orbits: [1.9, 1.5], hourglass: [1.1, 0.4], tracks: [1.3, 3], galaxy: [1.7, 1.1], tunnel: [1.6, 1.2], bloom: [1.6, 1], aurora: [1.5, 0.15], nova: [1.3, 0.15], knot: [1.2, 0.75], fountain: [1.4, 0.26] };
+const GAIN: Partial<Record<FormationId, [points: number, lines: number]>> = { globe: [1.25, 0.2], vortex: [1.5, 1.4], wall: [2.3, 2], dial: [2.4, 2], ridge: [1.7, 1.6], space: [2.4, 1.7], city: [1.25, 1], cortex: [1.3, 0.8], helix: [1.2, 0.9], crown: [1.25, 1.3], orbits: [1.9, 1.5], hourglass: [1.1, 0.4], tracks: [1.3, 3], galaxy: [1.7, 1.1], tunnel: [1.6, 1.2], bloom: [1.6, 1], aurora: [1.5, 0.15], nova: [1.3, 0.15], knot: [1.2, 0.75], fountain: [1.4, 0.26], pyramid: [1.7, 0.6], ladder: [1.6, 1.3], web: [1.7, 0.35], sun: [1.5, 0.2], funnel: [1.6, 0.5], balance: [2, 0.35], lattice: [1.4, 0.16], pulse: [1.8, 0.8] };
 const ONE: [number, number] = [1, 1];
 /** Shapes that are read like a table: a lens that blurs would take away what they say. */
-const FLAT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge", "space", "tracks", "archive"]);
+const FLAT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge", "space", "tracks", "archive", "ladder", "sun", "balance", "lattice"]);
 /** Shapes that stand on something, so that it can mirror them. The others hang in the room or are looked at from above. */
-const STANDS: ReadonlySet<FormationId> = new Set(["reactor", "vortex", "helix", "globe", "wall", "city", "ridge", "space", "collider", "crown", "hourglass", "bloom", "aurora", "fountain"]);
+const STANDS: ReadonlySet<FormationId> = new Set(["reactor", "vortex", "helix", "globe", "wall", "city", "ridge", "space", "collider", "crown", "hourglass", "bloom", "aurora", "fountain", "pyramid", "ladder", "lattice"]);
 /** The floor of a shape: just below all but its last few points. */
 function floorOf(p: Float32Array, count: number): number {
   const y = Float32Array.from({ length: count }, (_, i) => p[i * 3 + 1]).sort();
@@ -663,6 +679,8 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     }, 260);
   };
   const near = (a: number, z: number) => Math.abs(a - z) < 0.0005;
+  /** From this moment on nobody sees the Core. */
+  let unseen = Infinity;
 
   function tick(at: number) {
     raf = 0;
@@ -673,7 +691,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       const long = at - last > 34;
       slow = long ? slow + 1 : Math.max(0, slow - 1);
       quick = long ? 0 : quick + (at - last) / 1000;
-      if (++frames > 20 && slow > 24 && level < LEVELS.length - 1) {
+      if (at < unseen && ++frames > 20 && slow > 24 && level < LEVELS.length - 1) {
         if (at - raised < 8000) patience = Math.min(240, patience * 3);
         slow = quick = 0;
         setLevel(level + 1);
@@ -729,8 +747,11 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     ball += (round - ball) * (live ? 1 - Math.exp(-dt * 2.5) : 1);
     if (Math.abs(ball - round) < 0.004) ball = round;
     (GAIN[current] ?? ONE).forEach((g, i) => { gain[i] += (g - gain[i]) * (live ? 1 - Math.exp(-dt * 3) : 1); });
-    draw();
-    hooks.frame();
+    // Behind something that covers it, the scene moves on without being painted.
+    if (at < unseen) {
+      draw();
+      hooks.frame();
+    }
     const still = toned && !flare && ball === round && arrive >= 1 && near(shine, stands) && (live || breath < 0.001) && mix >= 1 && grow >= growTo && settle <= 0 && (waveR > 6 || !live) && near(shift[0], stand.x) && near(shift[1], stand.y) && near(room, stand.room) && near(cam.yaw, want.yaw) && near(cam.pitch, want.pitch) && near(cam.dist, want.dist) && near(cam.target[0], want.target[0]) && near(cam.target[1], want.target[1]) && near(cam.target[2], want.target[2]);
     if ((live && !calm) || !still) raf ||= requestAnimationFrame(tick);
     else {
@@ -1100,6 +1121,11 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     /** The colours of the film. */
     grade(g: Grade) {
       Object.assign(toneTo, { keep: g.keep, low: [...g.low], high: [...g.high] });
+      wake();
+    },
+    /** Something else stands in front of the Core: it fades, and is not painted until it is seen again. */
+    cover(on: boolean) {
+      unseen = on ? Math.min(unseen, performance.now() + 900) : Infinity;
       wake();
     },
     /** A light on the wall behind the shape, as red, green and blue; none at 0. */

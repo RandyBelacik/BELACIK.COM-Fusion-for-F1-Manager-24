@@ -4,6 +4,64 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Title fight, logic shapes and sound (Build 0.1.496)
+
+Added
+- **Pyramid**, a shape of the Core: a step for every finishing place, with the wins at the top.
+- **Ladder**: the place in the championship after every weekend.
+- **Web**: every result on the line towards the driver who finished right ahead.
+- **Sun**: a ring for every season, divided by the constructors' share of the points.
+- **Funnel**: from the grid down to finishes, points, podiums and wins.
+- **Balance**: results ahead of the teammate on one side, behind on the other.
+- **Lattice**: every constructor at every circuit, with the points of each visit.
+- **Pulse**: places gained above the line, places lost below it.
+- Title fight: a gate for every race in the outline of its circuit, drawn while the race is run.
+- Title fight: two golden lines that show how many points can still be won, with the number beside them.
+- Title fight: the rest of the field on the floor, as far back as it is short of points.
+- Title fight: a floor with a line for every round, in the colour of its winner.
+- Title fight: points of each race travel from the circuit to the driver as sparks.
+- Title fight: a flare and a note where the lead changes hands.
+- Title fight: a wheel at the end with a ray for every race.
+- Title fight: a spark for every point of the champion, who is named as such.
+- Sound for duels and title fights: a tone for every race, higher for a larger lead.
+- Sound for scenes of the guided show: the results a scene is about, higher for a better place.
+- Sound for the replay: the lead of the championship after every weekend.
+- Sound in recorded videos.
+- Console commands `sound on` and `sound off`.
+- Ambient mode: all shapes one after the other without an end, each in a light of its own, from the gallery or with `ambient`.
+- The screen stays awake while a show runs, where the browser allows it.
+- Light *Polar*.
+- Light *Acid*.
+- Light *Rose*.
+- Light *Abyss*.
+- Style *Nebula* for the picture of the Core.
+- Style *Blueprint* for the picture of the Core.
+- Share card *Halo*: every race as a ray around the Core.
+- Share card *Board*: every season as a line of a timing screen.
+- Share card *Collector*: a framed card with four fields.
+- Share card *Ticket*: a stub with every race as a bar of its code.
+- Share card *Quiet*: the Core and one line.
+- Poster design *Spiral*.
+- Poster design *Vinyl*.
+- Poster design *Stamps*.
+- A wave of light from the driver or constructor a scene is about.
+- Depth on every page: the picture stays behind while the page scrolls over it.
+- A light that runs along the line of each section as it comes into view.
+
+Changed
+- The title fight uses the full width of the window, with larger names and figures.
+- An unfinished season fills the picture at the end of its title fight.
+- The title fight stands in a space of its own, lit in the colour of the leader.
+- Shapes turn into one another in a swirl.
+- Scenes of the guided show use the shape whose meaning fits their subject, such as *Pulse* for the biggest climb.
+- Brighter backgrounds in the guided show.
+- Titles of sections move into place while scrolling.
+- The Core is not drawn while a title fight covers it, which makes the title fight smoother.
+- Title fights lower their sharpness when a device cannot keep up.
+
+Fixed
+- Points and names overlapped in the picture of the constructors.
+
 ## Cinematic show, new shapes and chart types (Build 0.1.446)
 
 Added

@@ -24,7 +24,7 @@ import { signals, type Signal } from "@/lib/core/signals";
 import { besideOf, DETAILS, holdFocus, holdNames, mainThings, pointsOf, ROOM, stepAt, threadsOf, weightOf, type Detail } from "@/lib/core/near";
 import { captionOf, factsOf, recordLines, seasonAt, type Line } from "@/lib/core/captions";
 import { sense, type Sense } from "@/lib/core/sense";
-import { FILM, FILM_KEY, forceOf, gradeOf, lensOf, parseFilm, takesOf } from "@/lib/core/film";
+import { FILM, FILM_KEY, forceOf, gradeOf, lensOf, LIGHTS, parseFilm, takesOf } from "@/lib/core/film";
 import { runAt, runOf, type Run } from "@/lib/core/run";
 import { hasStory, shapeStory, matchScene, readMatch, story, storyOf, type Match, type Scene } from "@/lib/core/story";
 import { FAMILY_LABEL, KIND_LABEL, type Family } from "@/lib/core/types";
@@ -53,7 +53,9 @@ import { Arena, ArenaBar, sayRun, type Room } from "./arena-view";
 import { backAt, counted, createReel, drawRun, headsAt, middleOf, QUICK, secondAt, secondsOf, shoot as aimAt, sinceEnd, stepsAt, type RunNow } from "./reel";
 import { FilmLook, Show } from "./show";
 import { Terminal } from "./terminal";
+import { useAwake } from "./use-awake";
 import { useShell, useWindows } from "./use-shell";
+import { useSound } from "./use-sound";
 import { copyText, WindowArea, WindowBar } from "./windows";
 
 const ShareStudio = dynamic(() => import("./share-studio").then((m) => m.ShareStudio), { ssr: false });
@@ -203,7 +205,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   const [range, setRange] = useState<[number, number] | null>(null);
   /** Only what is chosen is drawn. */
   const [alone, setAlone] = useState(false);
-  const [told, setTold] = useState<{ at: number; playing: boolean; /** One driver or constructor; the whole career without it. */ of?: number; /** Only this duel. */ match?: Match; /** The shapes instead of the career. */ shapes?: boolean } | null>(null);
+  const [told, setTold] = useState<{ at: number; playing: boolean; /** One driver or constructor; the whole career without it. */ of?: number; /** Only this duel. */ match?: Match; /** The shapes instead of the career. */ shapes?: boolean; /** The shapes one after the other without an end, each in a light of its own, for a screen nobody works at. */ ambient?: boolean } | null>(null);
   /** How the picture is lit and filmed. */
   const [style, setStyle] = useStored(FILM_KEY, FILM, parseFilm);
   const [filming, setFilming] = useState(false);
@@ -323,6 +325,10 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   /** A duel in front stands still, because it was stopped, is over, or a race of it was chosen. */
   const [stopped, setStopped] = useState<Run | null>(null);
   const held = !!duel && stopped === duel;
+  const { on: heard, set: setHeard, sound } = useSound({ core, reel, scene, sceneAt: told?.at ?? -1, run: duel, playing: told ? told.playing : !held, replay: playing && until !== Infinity ? until : null });
+  useAwake(!!told?.playing);
+  /** Left to itself, every shape has a light of its own. */
+  const seenIn = useMemo(() => (told?.ambient ? { ...style, light: LIGHTS[told.at % LIGHTS.length].id } : style), [style, told?.ambient, told?.at]);
   const inArena = !!duel && !inCore && !sharing && (!!scene || !buried);
   /** Taking the Core by hand while two race over it brings the Core back. */
   const grab = useRef<(() => void) | null>(null);
@@ -501,7 +507,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     // The deck is hidden during the show; the focus goes back to the button that began it.
     setTimeout(() => stage.current?.querySelector<HTMLElement>(".core-tell")?.focus({ preventScroll: true }), 60);
   }, []);
-  const tell = useCallback((of?: number, match?: Match, shapes = false) => {
+  const tell = useCallback((of?: number, match?: Match, shapes = false, ambient = false) => {
     setPlaying(false);
     setNow(2);
     setYear(null);
@@ -512,7 +518,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     setSheet(null);
     setOff((s) => (s.size ? new Set() : s));
     setForm((match ? matchScene(core, match) : shapes ? shapeStory()[0] : of == null ? story(core)[0] : storyOf(core, of)[0])?.form ?? "reactor");
-    setTold({ at: 0, playing: true, of, match, shapes });
+    setTold({ at: 0, playing: true, of, match, shapes, ambient });
   }, [core]);
   const build = useCallback(() => {
     setNow(2);
@@ -535,7 +541,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   const shootFilm = useCallback(() => {
     if (recording.current) return recording.current.stop();
     const r = renderer.current;
-    const made = r && canRecord() ? film(r.size(), inkOf(stage.current!), (b, end) => {
+    const made = r && canRecord() ? film(r.size(), inkOf(stage.current!), sound.current?.track() ?? null, (b, end) => {
       recording.current = null;
       setFilming(false);
       save(b, `fusion-${fileName}.${end}`);
@@ -545,7 +551,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     recording.current = made;
     setFilming(true);
     r!.wake();
-  }, [say, fileName]);
+  }, [say, fileName, sound]);
   const share = useCallback((of = -1) => {
     if (!renderer.current) return say("Without WebGL there is no picture to share.");
     if (!results(core).some((x) => x.session === "race")) return say("There is a card to share after the first race.");
@@ -589,10 +595,12 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     else if (c.do === "manual" || c.do === "board") go([...views, { is: c.do }], "push");
     else if (c.do === "show") tell(c.of);
     else if (c.do === "reelshapes") tell(undefined, undefined, true);
+    else if (c.do === "ambient") tell(undefined, undefined, true, true);
+    else if (c.do === "sound") setHeard(c.on);
     else if (c.do === "film") setStyle({ ...style, [c.part]: c.id });
     else if (c.do === "duel") tell(undefined, c.match);
     else ({ clear: release, drift, replay: () => setPlaying(true), grow: build, pin: pinThis, table: tabulate, picture: shoot, record: shootFilm, share: () => share(selected), alone: () => setAlone((x) => !x), full, tune: () => setTuning(true), shapes: () => setGallery(true), frame: () => setFraming(true) })[c.do]();
-  }, [release, drift, build, tell, pinThis, tabulate, shoot, shootFilm, share, selected, full, go, views, showYear, showRange, setBefore, axes, setAxes, setBy, setTune, style, setStyle]);
+  }, [release, drift, build, tell, pinThis, tabulate, shoot, shootFilm, share, selected, full, go, views, showYear, showRange, setBefore, axes, setAxes, setBy, setTune, style, setStyle, setHeard]);
   const shell = useShell({
     core, desk: wm, until, act, openScreen, openNode: open, say,
     showAnswer: (a, line) => {
@@ -1284,8 +1292,8 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     const near = !scene && !hint && !noted && !record && !answer && !signal && !picked && selected >= 0 ? neighbours(core, selected).map((x) => x.node) : [];
     const focused = lights.length + own.length + near.length > 0;
     if (focused) {
-      for (let i = 0; i < layout.count; i++) state[i] = alone && !scene ? 0 : Math.min(state[i], scene ? 0.3 : i < layout.nodeCount ? 0.16 : 0.2);
-      for (let i = 0; i < thread.length; i++) thread[i] *= alone && !scene ? 0 : scene?.duel ? 0.55 : scene ? 0.34 : 0.2;
+      for (let i = 0; i < layout.count; i++) state[i] = alone && !scene ? 0 : Math.min(state[i], scene ? 0.44 : i < layout.nodeCount ? 0.16 : 0.2);
+      for (let i = 0; i < thread.length; i++) thread[i] *= alone && !scene ? 0 : scene?.duel ? 0.55 : scene ? 0.52 : 0.2;
       const glow = lights.length > 1500 ? 1.1 : lights.length > 300 ? 1.5 : 2.2;
       for (const [s, i] of lights) state[layout.first[s] + i] = glow;
       for (const n of near) state[n] = 0.9;
@@ -1357,7 +1365,8 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
 
   // The show, and every duel in front: two lights run through the same races, the camera goes with them.
   useEffect(() => { Object.assign(film_.current, { on: !!told, playing: told ? told.playing : !held, takes: takesOf(style), force: forceOf(style) }); }, [told, held, style]);
-  useEffect(() => { renderer.current?.grade(gradeOf(style)); renderer.current?.lens(lensOf(style)); }, [style, life]);
+  useEffect(() => { renderer.current?.grade(gradeOf(seenIn)); renderer.current?.lens(lensOf(seenIn)); }, [seenIn, life]);
+  useEffect(() => { renderer.current?.cover(inArena); }, [inArena, life]);
   /** Behind a scene the room is lit in the colour of whoever it is about. */
   const wallOf = scene ? (scene.duel ? tones?.[tone][0] : whose[0]?.color) ?? FAMILY_COLOR[tone].track : null;
   useEffect(() => {
@@ -1400,7 +1409,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     const about = scene && !duel ? middleOf(layout, form, [...scene.nodes, ...scene.refs.map(([s, i]) => layout.first[s] + i)]) : null;
     const rings: RunNow["rings"] = [];
     let done = duel ? Math.floor(stepsAt(duel, reel.s, lead)) : 0;
-    let [raf, last] = [0, 0];
+    let [raf, last, struck] = [0, 0, false];
     if (scene?.id === "start") r?.grow(6.5, 1, true);
     const step = (at: number) => {
       raf = requestAnimationFrame(step);
@@ -1409,6 +1418,8 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       const goes = film_.current.playing;
       if (goes) reel.s += scene ? dt / film_.current.takes : dt;
       if (scene) reel.share = Math.min(1, reel.s / whole);
+      // Once the shape stands, a ring of light runs out from whoever it is about.
+      if (scene && !duel && r && !struck && reel.s > 2.7) { struck = true; if (scene.nodes.length) { r.wave(scene.nodes[0], 1); r.flare(0.16); } }
       else if (duel && !inArena && sinceEnd(duel, reel.s, lead) > 5) [reel.s, done] = [0, 0];
       if (duel) {
         const u = stepsAt(duel, reel.s, lead);
@@ -1616,7 +1627,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       <h1 className="sr-only">The Core: {core.career.name}</h1>
       <canvas ref={canvas} className="core-canvas" aria-hidden />
       <canvas ref={marks} className="core-canvas pointer-events-none" aria-hidden />
-      {duel && inArena && <Arena core={core} run={duel} reel={reel} rounds={scene?.duel?.rounds ?? duel.steps.length} room={room} canvas={arena} />}
+      {duel && inArena && <Arena keep={gradeOf(style).keep} core={core} run={duel} reel={reel} rounds={scene?.duel?.rounds ?? duel.steps.length} room={room} canvas={arena} />}
       <div ref={boxed} hidden className="core-frame" aria-hidden />
       {!drawn && <p className="core-nogl">This browser has no WebGL 2, so the picture is missing. The index, the files and the console work all the same.</p>}
 
@@ -1653,7 +1664,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       </div>
 
       {sharing && renderer.current && <ShareStudio core={core} about={sharing.node} renderer={renderer.current} paper={tone === "light"} form={form} setForm={setForm} by={by} setBy={setBy} frame={sit} light={setSharing} close={endShare} />}
-      {gallery && <ShapeGallery core={core} layout={layout} form={form} by={by} light={tone === "light"} pick={setForm} play={() => { setGallery(false); tell(undefined, undefined, true); }} close={() => setGallery(false)} />}
+      {gallery && <ShapeGallery core={core} layout={layout} form={form} by={by} light={tone === "light"} pick={setForm} play={() => { setGallery(false); tell(undefined, undefined, true); }} ambient={() => { setGallery(false); tell(undefined, undefined, true, true); }} close={() => setGallery(false)} />}
       {wm.state.list.length > 0 && !wideOpen && (
         <>
           <WindowBar core={core} state={wm.state} set={setWindows} until={until} arrange={(w) => setWindows((d) => arrange(d, w))} closeAll={() => { setWindows(closeAll); setLamp(false); }} clear={() => setWindows(lowerAll)} more={() => showMenu(true)}>
@@ -1711,11 +1722,11 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       {duel && !scene && !buried && !sharing && (
         <>
           <p className="sr-only">{sayRun(duel)}</p>
-          <ArenaBar core={inCore} setCore={setInCore} run={duel} reel={reel} rounds={duel.steps.length} seek={seek} playing={!held} play={again} still={pace !== "live" || !turning} />
+          <ArenaBar core={inCore} setCore={setInCore} run={duel} reel={reel} rounds={duel.steps.length} seek={seek} playing={!held} play={again} heard={heard} setHeard={setHeard} still={pace !== "live" || !turning} />
         </>
       )}
       {live && !told && <div className="core-float"><Live core={core} at={today} light={tone === "light"} brief /></div>}
-      {told && <Show reel={reel} scenes={scenes} at={told.at} playing={told.playing} still={pace !== "live"} look={style} setLook={setStyle} name={(i) => core.nodes[i].n} who={whose} go={(at) => { setForm(scenes[at].form); setTold({ ...told, at }); }} setPlaying={(playing) => setTold({ ...told, playing })} close={endShow} seek={seek} />}
+      {told && <Show heard={heard} setHeard={setHeard} ambient={told.ambient} reel={reel} scenes={scenes} at={told.at} playing={told.playing} still={pace !== "live"} look={style} setLook={setStyle} name={(i) => core.nodes[i].n} who={whose} go={(at) => { setForm(scenes[at].form); setTold({ ...told, at }); }} setPlaying={(playing) => setTold({ ...told, playing })} close={endShow} seek={seek} />}
       {tuning && (
         <section className="core-tune" aria-label="Tune the picture">
           <span role="group" aria-label="Styles" className="core-styles">{STYLES.map((x) => <button key={x.id} type="button" aria-pressed={TUNES.every(([k]) => tune[k] === x.tune[k])} onClick={() => setTune(x.tune)}>{x.label}</button>)}</span>

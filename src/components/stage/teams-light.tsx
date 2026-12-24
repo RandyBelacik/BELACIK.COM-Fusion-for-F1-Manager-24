@@ -130,10 +130,12 @@ function words(p: Pen, d: FieldData) {
     const size = clamp(Math.min((p.narrow ? 17 : 28) * k, room / (name.length * 0.73)), 11, 28);
     // Names that would stand on one another give way; the one pointed at does not.
     if (last - y < size + 3 && p.at !== i) continue;
+    // The points stand under a name where nothing else does.
+    const under = last - y > size * 1.75 + 6;
     if (p.at !== i) last = y;
     const a = smooth(turn(p.grow, i, n, 0.65) * 2 - 0.9) * (p.at < 0 || p.at === i ? 1 : 0.35);
     word(p, name, x + gap, y, { face: "sans", weight: 850, size, a });
-    if (i < 3 && !p.narrow) word(p, fmtPoints(t.points), x + gap, y + size * 0.95, { size: Math.max(11, size * 0.6), color: p.ink.fg, a });
+    if (i < 3 && under && !p.narrow) word(p, fmtPoints(t.points), x + gap, y + size * 0.95, { size: Math.max(11, size * 0.6), color: p.ink.fg, a });
   }
 }
 

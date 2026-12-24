@@ -1,6 +1,6 @@
 "use client";
 
-import { Orbit, Pause, Play } from "lucide-react";
+import { Orbit, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
 import { fmtPoints } from "@/lib/format";
 import type { Core } from "@/lib/core/model";
@@ -20,7 +20,7 @@ export type Room = [x: number, y: number, w: number, h: number];
 /** More pixels than this are not worth their time. */
 const MOST = 2_600_000;
 /** The picture of the arena over the Core. It draws whenever the reel moves on, and once more when its place or the look changes. */
-export function Arena({ core, run, reel, rounds, room, canvas }: { core: Core; run: Run; reel: Reel; rounds: number; room: RefObject<Room | null>; canvas: RefObject<HTMLCanvasElement | null> }) {
+export function Arena({ core, run, reel, rounds, room, canvas, keep = 1 }: { /** How much of its colour the chosen light leaves. */ keep?: number; core: Core; run: Run; reel: Reel; rounds: number; room: RefObject<Room | null>; canvas: RefObject<HTMLCanvasElement | null> }) {
   const draw = useRef<() => void>(() => {});
   useEffect(() => {
     const el = canvas.current!;
@@ -28,6 +28,12 @@ export function Arena({ core, run, reel, rounds, room, canvas }: { core: Core; r
     let ink = inkNow(el);
     let [look, eye]: [[number, number], [number, number]] = [[0, 0], [0, 0]];
     let [w, h, last, gone] = [0, 0, 0, false];
+    /** Sharpness as a share of the best, taken down when the frames come too slowly. */
+    let [fine, slow] = [1, 0];
+    const fit = () => {
+      const k = Math.min(devicePixelRatio || 1, 2, Math.sqrt(MOST / Math.max(1, w * h))) * fine;
+      [el.width, el.height] = [Math.round(w * k), Math.round(h * k)];
+    };
     const began = performance.now();
     draw.current = () => {
       if (!w || !h || gone) return;
@@ -35,6 +41,8 @@ export function Arena({ core, run, reel, rounds, room, canvas }: { core: Core; r
       // Once everything stands, half of the frames are enough.
       if (reel.back >= 1 && t - last < 30) return;
       const dt = Math.min(0.1, (t - last) / 1000);
+      if (last && reel.back < 1) slow = t - last > 30 ? slow + 1 : Math.max(0, slow - 1);
+      if (slow > 14 && fine > 0.45) { [fine, slow] = [fine * 0.75, 0]; fit(); }
       last = t;
       eye = [eye[0] + (look[0] - eye[0]) * Math.min(1, dt * 4), eye[1] + (look[1] - eye[1]) * Math.min(1, dt * 4)];
       drawArena(el, [w, h], ink, eye, (t - began) / 1000, { core, run, tones: ink.paper ? tones.light : tones.dark, u: reel.run === run ? (reel.u ?? run.steps.length) : run.steps.length, back: reel.run === run ? reel.back : 1, rounds, box: room.current ?? [0, 0, w, h] });
@@ -42,8 +50,7 @@ export function Arena({ core, run, reel, rounds, room, canvas }: { core: Core; r
     };
     const size = new ResizeObserver(([e]) => {
       [w, h] = [e.contentRect.width, e.contentRect.height];
-      const k = Math.min(devicePixelRatio || 1, 2, Math.sqrt(MOST / Math.max(1, w * h)));
-      [el.width, el.height] = [Math.round(w * k), Math.round(h * k)];
+      fit();
       last = 0;
       draw.current();
     });
@@ -58,7 +65,7 @@ export function Arena({ core, run, reel, rounds, room, canvas }: { core: Core; r
     const later = setInterval(() => { if (reel.back >= 1) draw.current(); }, 400);
     return () => { gone = true; off(); clearInterval(later); size.disconnect(); looks.disconnect(); window.removeEventListener("pointermove", move); };
   }, [core, run, reel, rounds, room, canvas]);
-  return <canvas ref={canvas} className="core-arena" aria-hidden />;
+  return <canvas ref={canvas} className="core-arena" style={keep < 0.95 ? { filter: `saturate(${keep})` } : undefined} aria-hidden />;
 }
 
 const [W, H] = [1000, 40];
@@ -98,11 +105,18 @@ export function Course({ run, reel, rounds, seek, playing, play, still }: { run:
   );
 }
 
+/** Lets the Core be heard: a tone for every race. */
+export function SoundButton({ heard, setHeard, className }: { heard: boolean; setHeard: (on: boolean) => void; className: string }) {
+  const words = heard ? "Turn the sound off" : "Turn the sound on: a tone for every race, the higher the larger the lead or the better the place";
+  return <button type="button" className={className} aria-pressed={heard} aria-label={heard ? "Turn the sound off" : "Turn the sound on"} title={words} onClick={() => setHeard(!heard)}>{heard ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}</button>;
+}
+
 /** Under the arena while a duel stands in front: run it again, go to any race, or watch it in the shape of the Core instead. */
-export function ArenaBar({ core: inCore, setCore, ...course }: { core: boolean; setCore: (on: boolean) => void } & Parameters<typeof Course>[0]) {
+export function ArenaBar({ core: inCore, setCore, heard, setHeard, ...course }: { core: boolean; setCore: (on: boolean) => void; heard: boolean; setHeard: (on: boolean) => void } & Parameters<typeof Course>[0]) {
   return (
     <div className="arena-bar">
       {!inCore && <Course {...course} />}
+      <SoundButton heard={heard} setHeard={setHeard} className="core-tool" />
       <button type="button" className="core-tool" aria-pressed={inCore} title={inCore ? "The two side by side" : "The two as lights in the shape of the Core"} onClick={() => setCore(!inCore)}><Orbit aria-hidden className="size-3.5" />{inCore ? "Side by side" : "In the Core"}</button>
     </div>
   );

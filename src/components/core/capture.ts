@@ -98,7 +98,7 @@ export function drawnFilm(out: HTMLCanvasElement, draw: (t: number) => void, sec
 export type Recording = { frame: (gl: HTMLCanvasElement, marks: HTMLCanvasElement, caption: Caption, over?: Over) => void; stop: () => void };
 
 /** Films the picture as it is drawn, with its words. The file never leaves the browser. */
-export function film(size: { width: number; height: number }, ink: ReturnType<typeof inkOf>, done: (blob: Blob, end: string) => void): Recording | null {
+export function film(size: { width: number; height: number }, ink: ReturnType<typeof inkOf>, /** What is heard, when there is sound. */ sound: MediaStreamTrack | null, done: (blob: Blob, end: string) => void): Recording | null {
   const type = TYPES.find((t) => MediaRecorder.isTypeSupported(t));
   if (!type) return null;
   const k = Math.min(1.5, 1920 / size.width);
@@ -106,7 +106,9 @@ export function film(size: { width: number; height: number }, ink: ReturnType<ty
   // Encoders want even sides.
   [out.width, out.height] = [size.width, size.height].map((v) => Math.round((v * k) / 2) * 2);
   const ctx = out.getContext("2d")!;
-  const rec = new MediaRecorder(out.captureStream(30), { mimeType: type, videoBitsPerSecond: 12_000_000 });
+  const stream = out.captureStream(30);
+  if (sound) stream.addTrack(sound);
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12_000_000 });
   const parts: Blob[] = [];
   rec.ondataavailable = (e) => void (e.data.size && parts.push(e.data));
   // A picture that is held still draws no frames of its own; the film still has to last as long as it was recorded.

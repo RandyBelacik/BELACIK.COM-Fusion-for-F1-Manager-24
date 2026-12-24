@@ -30,6 +30,8 @@ const SHOTS: Record<string, Shot> = {
   crown: { path: "/core?form=crown", size: [1440, 900], phone: [390, 700], readme: "crown", readmeOnly: true, core: true },
   galaxy: { path: "/core?form=galaxy", size: [1440, 900], phone: [390, 700], readme: "galaxy", readmeOnly: true, core: true },
   bloom: { path: "/core?form=bloom", size: [1440, 900], phone: [390, 700], readme: "bloom", readmeOnly: true, core: true },
+  sun: { path: "/core?form=sun", size: [1440, 900], phone: [390, 700], readme: "sun", readmeOnly: true, core: true },
+  pyramid: { path: "/core?form=pyramid", size: [1440, 900], phone: [390, 700], readme: "pyramid", readmeOnly: true, core: true },
   shapes: { path: "/core", key: "v", size: [1440, 900], phone: [390, 700], readme: "shapes", readmeOnly: true, core: true },
   file: { path: "/core?form=wall&node=driver", size: [1440, 900], phone: [390, 700], readme: "file", core: true },
   arena: { path: "/core?duel=driver:leader,driver:rival", size: [1440, 900], phone: [390, 700], readme: "arena", readmeOnly: true, core: true },

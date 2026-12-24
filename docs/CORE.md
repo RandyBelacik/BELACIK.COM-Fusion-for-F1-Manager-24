@@ -27,7 +27,7 @@ Two things do not come from the save, and both are open data with their sources 
 
 ## Formations
 
-The same points in twenty-four arrangements. In each, position has a meaning; it is written under the name of the formation. The bar at the top, the keys `,` and `.` and the
+The same points in thirty-two arrangements. In each, position has a meaning; it is written under the name of the formation. The bar at the top, the keys `,` and `.` and the
 gallery (`V`, *All*) change between them; the gallery shows each as a small picture of this career with its meaning.
 
 | Formation | Reads |
@@ -55,6 +55,14 @@ gallery (`V`, *All*) change between them; the gallery shows each as a small pict
 | Nova | Every result leaves the middle. Around: date. From top to bottom: constructors, the best scorer on top. The better the place, the further out. The rays: points of a constructor at a weekend |
 | Knot | The career as one cable that is tied into a knot, from the first day to the last. Each strand on its skin is a constructor, hot where it scored. Inside: results, the winners at the core of the cable |
 | Fountain | Every race of a driver is a jet from the middle. Around: date. The better the place, the higher it rises and the further out it lands. On the ground: the results |
+| Pyramid | Every step is a finishing place, with the wins at the top and the retirements at the foot. Around each step: date. The higher a line climbs, the better the race |
+| Ladder | Across: date. Height: the place in the championship after that weekend, the leader on top. Into the depth: constructors. Every season starts again |
+| Web | On the rim: every driver who raced, clockwise by points. A result stands on the line towards whoever finished right ahead, a winner outside the rim. Upwards: date. Where the web is dense, two met again and again |
+| Sun | Every ring is a season, the oldest inside. Its sectors are the constructors, as wide as their share of the points. Within a sector: date clockwise, a bar for the points of every weekend, and the results, better places outside |
+| Funnel | From the grid at the rim down to the wins: finished, in the points, on the podium, won. As wide as the number who got that far. Around: date |
+| Balance | To the right: finished ahead of the teammate, to the left behind, as far out as there were places between them. From top to bottom: constructors, the best scorer on top. Into the depth: date. In the middle: one of the two has no place |
+| Lattice | Across: circuits in the order the career came to them. Into the depth: constructors, the best scorer in front. The bars: points of a weekend. The dots: results, as high as they were good. Side by side at a circuit: its visits |
+| Pulse | Across: date. Upwards: places gained from the grid to the flag, downwards: places lost. Into the depth: constructors, the best scorer in front. On the level: started and finished in the same place, or one of the two is not known |
 | Archive | One dot for each field of the save, by subject. Pink: read by Fusion. Blue: not read |
 
 The time before the career is a family of its own, with a place outside the shape, because the axis of time begins with the career:
@@ -63,7 +71,8 @@ constructors of the cortex, a coil above the helix, points under the ground of t
 outlines of the tracks, and a place outside the others.
 It is drawn only while it is shown, and never during a replay, the show or a single year.
 
-The seven from *Galaxy* to *Fountain* (`lib/core/figures.ts`) are placed only when one of them is first shown, as are the others outside of the first group (`onDemand` in `lib/core/layout.ts`).
+The eight from *Pyramid* to *Pulse* (`lib/core/logic.ts`) are arguments: each asks one question of a result (how far did it get, who was right ahead, was it better than that of the teammate) and the answer
+is its place. `tests/logic.test.ts` checks each rule. They and the seven from *Galaxy* to *Fountain* (`lib/core/figures.ts`) are placed only when one of them is first shown, as are the others outside of the first group (`onDemand` in `lib/core/layout.ts`).
 
 Light adds up, so where many points share one spot each is dimmed by the number of its neighbours; brightness of a crowded
 spot says that there are many records, not how many.
@@ -73,7 +82,7 @@ other. **Distance inside a cluster therefore has no meaning**, and no value shou
 the files.
 
 The wall, the dial and the ridge face the viewer, so they do not turn by themselves. The colour of a point says its family, its constructor, its result or
-its year; a legend under the picture names the colours. Five styles (plain, monitor, wire, dust, blaze) change glow, size, lines
+its year; a legend under the picture names the colours. Seven styles (plain, monitor, wire, dust, nebula, blueprint, blaze) change glow, size, lines
 and pace, never a position.
 
 ## Windows
@@ -261,13 +270,18 @@ its value goes; what lies out of the plane the camera looks at opens into a soft
 - **Guided show** (`lib/core/story.ts`): the career in scenes, each a record or finding with its place in the picture lit. A season shows the first two of its table, in two colours, with their places, points
   and the course of both through the season. `story of <name>` tells one driver or constructor instead. It is told as a film: the panels leave, words stand large on the picture, and each scene
   has a length of its own that can be held, skipped or gone back over. A scene stands as long as its words take to read, three a second, and at least 9.5 seconds; a title fight takes about a second for each round
-  (`secondsOf` in `components/core/reel.ts`). Every kind of scene has a shape that fits what it says, and a move of the camera of its own. `show shapes` goes through all shapes with their meaning. `/core?show=career` and `?show=shapes` start either.
-- **Light, lens and film** (`lib/core/film.ts`): six lights, three lenses, and for the show also camera, pace, frame and words, kept in the browser. They change colour and perspective, never a position. Under any light but *Plasma* a colour
+  (`secondsOf` in `components/core/reel.ts`). Every kind of scene has a shape that fits what it says, and a move of the camera of its own. `show shapes` goes through all shapes with their meaning; `ambient` does so without an end, with few words and each shape in a light of its own, for a screen nobody works at (the screen is kept awake while a show runs, where the browser allows it). `/core?show=career` and `?show=shapes` start either.
+- **Light, lens and film** (`lib/core/film.ts`): ten lights, three lenses, and for the show also camera, pace, frame and words, kept in the browser. They change colour and perspective, never a position. Under any light but *Plasma* a colour
   in the picture no longer names a constructor exactly; labels and windows keep theirs. The soft light on the wall behind a scene has the colour of whoever the scene is about and stands for nothing else.
+- **Sound** (`lib/core/score.ts` says what is played, `components/core/sound.ts` plays it): off until it is turned on in the show, under a duel or with `sound on`. Nothing is composed. In a duel every race is a
+  tone, the higher the larger the lead, from the side of whoever took more points; a win has a bell, a change of the lead a blow from below, the decision a chord. A scene plays the results it is about, the better
+  the place the higher the tone. A replay plays the lead of the championship. All tones are of one scale over three octaves and made in the browser; a recorded video carries them.
 - **Duels** (`lib/core/run.ts`, `components/core/reel.ts`): two drivers, constructors or seasons run against each other, race by race. The guided show tells every season this way, an answer to
   `Verstappen vs Norris` and a window that compares two run beside their figures, and *Run it* or `duel Verstappen Antonelli` puts one in front, with a year for one season, `duel 2027` for the first
   two of a table and `duel 2026 2027` for two seasons. The address of a duel can be shared inside the workspace.
-- **The arena** (`components/core/arena.ts`, `arena-view.tsx`): how a duel is drawn, over the dimmed Core. Two strands of light in the colours of both sides, or of the palette where the two could not be told
+- **The arena** (`components/core/arena.ts`, `arena-view.tsx`): how a duel is drawn, in place of the Core. Every race is a gate in the outline of its circuit, drawn by a light while the race is run and left in the colour of whoever won. Two golden lines
+  stand as far apart as points can still be won: where the lead crosses them, the title is decided. On the floor everybody else of the season falls back by the points they are short. At the end a wheel holds one
+  ray per race and one spark rises for every point of the champion. While it covers the window the Core below is not painted. Two strands of light in the colours of both sides, or of the palette where the two could not be told
   apart; the distance between them is the lead in points, the threads between have the colour of whoever leads, and where they cross the lead changes hands. An upright light at every round is the points of that
   weekend, white where one of the two won it. A gold line marks the round that decided the title. The lead that is written is always the difference of the two figures beside it. The strip below holds the
   lead of every round and jumps to any of them, also by keyboard; *In the Core* takes the arena away and lets the same two run along their own lines in the Core, and so does taking the Core by hand. Lead

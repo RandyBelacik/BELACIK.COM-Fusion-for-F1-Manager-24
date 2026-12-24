@@ -9,10 +9,13 @@ export type More = { crowd?: ReturnType<typeof crowdOf>; fight?: ReturnType<type
 
 const outlines = new Map<string, ReturnType<typeof outline>>();
 const lineOf = (path: string) => outlines.get(path) ?? (outlines.set(path, outline(path)), outlines.get(path)!);
-const many = (k: Press) => k.p.kind === "season" || k.p.kind === "career";
+export const isMany = (k: Press) => k.p.kind === "season" || k.p.kind === "career";
+const many = isMany;
+/** The best result at every race: of the two cars of a constructor the better one. */
+export const bestAt = (k: Press) => k.p.slots.map((_, i) => { const l = k.p.rays.filter((r) => r.slot === i); return l.length ? l.reduce((a, b) => ((b.q ?? -1) > (a.q ?? -1) ? b : a)) : null; });
 
 /** Storeys of the towers: places it was ahead of, or the wins its winner had by then. */
-function storeys(k: Press) {
+export function storeys(k: Press) {
   const wins = new Map<number, number>();
   const field = Math.max(20, ...k.p.rays.map((r) => r.place ?? 0));
   return k.p.rays.map((r) => {
@@ -312,7 +315,7 @@ export function circuits(k: Press, art: Box): Hit {
   const rows = Math.ceil(n / cols);
   const [dx, dy] = [aw / cols, Math.min(ah / rows, cell * 1.4)];
   const top = art.top + (ah - dy * rows) / 2;
-  const best = p.slots.map((_, i) => { const l = p.rays.filter((r) => r.slot === i); return l.length ? l.reduce((a, b) => ((b.q ?? -1) > (a.q ?? -1) ? b : a)) : null; });
+  const best = bestAt(k);
   const first = new Set(p.arcs.length > 1 ? p.arcs.map((a) => a.from) : []);
   p.slots.forEach((s, i) => {
     const g = smooth(turn(k.grow, i, n, 0.3));

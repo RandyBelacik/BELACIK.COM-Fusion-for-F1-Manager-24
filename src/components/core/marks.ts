@@ -273,6 +273,14 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
     get nova(): Guide { return layout.figures.nova; },
     get knot(): Guide { return layout.figures.knot; },
     get fountain(): Guide { return layout.figures.fountain; },
+    get pyramid(): Guide { return layout.logic.pyramid; },
+    get ladder(): Guide { return layout.logic.ladder; },
+    get web(): Guide { return layout.logic.web; },
+    get sun(): Guide { return layout.logic.sun; },
+    get funnel(): Guide { return layout.logic.funnel; },
+    get balance(): Guide { return layout.logic.balance; },
+    get lattice(): Guide { return layout.logic.lattice; },
+    get pulse(): Guide { return layout.logic.pulse; },
     archive: { lines: [circle(1.3, 0)], labels: [] },
   }));
 

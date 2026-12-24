@@ -254,6 +254,9 @@ export const DESIGNS = [
   { id: "pulse", label: "Pulse", of: ["driver", "team", "season", "career"] },
   { id: "duel", label: "Duel", of: ["driver", "team", "season", "career"] },
   { id: "climb", label: "Climb", of: ["driver", "team", "season", "career"] },
+  { id: "spiral", label: "Spiral", of: ["driver", "team", "season", "career"] },
+  { id: "vinyl", label: "Vinyl", of: ["driver", "team", "season", "career"] },
+  { id: "stamps", label: "Stamps", of: ["driver", "team", "season", "career"] },
 ] as const satisfies readonly { id: string; label: string; of: readonly PosterData["kind"][] }[];
 export type DesignId = (typeof DESIGNS)[number]["id"];
 /** The design a poster takes: the one that was asked for where it can be drawn, else the one that suits what it is about. */
@@ -270,7 +273,7 @@ export function readsOf(p: PosterData, d: DesignId): string {
     city: "One tower for each car, in the order at the flag, with a storey for every place it was ahead of.",
     letters: "One stripe for each car, in the order at the flag, read like a line of text.",
     circuits: p.race?.known === false ? "Nobody has the outline of this circuit, so a ring stands for it, with a line around it for every lap. Lights: where the cars of the winner's lap were when the winner finished." : "The circuit in the colour of the car that won, with a line around it for every lap. Lights: where the cars of the winner's lap were when the winner finished.",
-    pulse: "", duel: "", climb: "",
+    pulse: "", duel: "", climb: "", spiral: "", vinyl: "", stamps: "",
   }[d];
   return {
     wheel: p.kind === "career" ? "Every race, clockwise by date, the winner of each at the rim. The lines are the ten best drivers of the career by points; the brightest is the first." : p.kind === "season" ? "One line for each driver, the winner of a race at the rim. Bright: the champion, second and third." : "One ray for each race, clockwise by date. The further out, the better the finish. A mark inside: not classified.",
@@ -279,6 +282,9 @@ export function readsOf(p: PosterData, d: DesignId): string {
     circuits: many ? "Every race as its circuit, in the colour of the car that won." : "Every race as its circuit. Lit: won. In colour: on the podium. Grey: anything else, with the place below.",
     pulse: many ? "One line for each driver, best scorer first. The higher a peak, the better the finish of that race." : `One line for each driver, best scorer first, a peak for every good finish. ${p.kind === "team" ? "Lit: the drivers of this constructor, in its races." : "Lit: this one."}`,
     duel: "Two lights through the same races. The distance between them is the lead in points; where they cross, it changes hands.",
+    spiral: many ? "Every race along a line that leaves the first one in the middle, in the colour of the car that won. The number and the size: how many wins its winner had by then." : "Every race along a line that leaves the first one in the middle. The larger the light, the better the finish; a win is white, a cross is a race without a place.",
+    vinyl: many ? "One groove for each race, the first at the rim, in the colour of the car that won. It goes as far round as its winner had wins by then; the longest is a full turn." : "One groove for each race, the first at the rim. It goes as far round as the share of the field it was ahead of: a win closes the circle, an empty groove has no place.",
+    stamps: many ? "One stamp for each race in the colour of the car that won, with the race and its winner." : "One stamp for each race with the finishing place. The better the finish, the stronger the colour; a win is white.",
     climb: many ? "Points added up from race to race, one line for each driver." : "Points added up from race to race, one line for each season, all from the same start. Thin: everybody else in the best of them.",
   }[d];
 }

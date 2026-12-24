@@ -638,7 +638,7 @@ podľa farebnej témy GitHubu); v aplikácii je značka vysadená písmom, preto
 nečitateľný. Šikmý rez a purpurová farba logotypu patria len tomuto nápisu.
 
 **Obrazovka The Core.** Každá entita kariéry (sezóna, preteky, okruh, jazdec, tím, zamestnanec, návrh súčiastky) je uzol grafu a každý
-uložený riadok je záznam, ktorý uzly spája. Tie isté body možno usporiadať dvadsiatimi štyrmi spôsobmi, v ktorých má poloha vždy určený
+uložený riadok je záznam, ktorý uzly spája. Tie isté body možno usporiadať tridsiatimi dvoma spôsobmi, v ktorých má poloha vždy určený
 význam, napríklad dátum po obvode prstenca, umiestnenie v cieli ako výšku, tímy ako štvrte mesta s vežou pre každého jazdca alebo okruhy na mieste, kde na Zemi ležia. V jednom z usporiadaní si
 používateľ sám zvolí, ktoré tri hodnoty výsledku určujú polohu. Ďalšia vrstva ukazuje polia uloženej hry a to, ktoré z nich
 aplikácia číta. Po výbere uzla sa otvorí jeho spis s grafmi, väzbami a záznamami. Výber možno zrušiť opakovaným kliknutím, krížikom, kliknutím do prázdna alebo klávesom Esc. Konzola odpovedá na otázky zapísané anglickými slovami

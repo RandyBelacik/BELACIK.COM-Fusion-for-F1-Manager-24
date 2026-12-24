@@ -1,0 +1,152 @@
+/** The eight shapes whose form is an argument, the title fight in its own room, and the styles of a shared card. */
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { rowsOf, seatOf, CARD_STYLES, drawStyled } from "@/components/core/share-styles";
+import { FORMATS } from "@/components/core/poster-draw";
+import { circuitOf, results, standings } from "@/lib/core/facts";
+import { layoutCore } from "@/lib/core/layout";
+import { LOGIC, reachedStep } from "@/lib/core/logic";
+import { createCore, ofKind } from "@/lib/core/model";
+import { leaders } from "@/lib/core/run";
+import { melodyOf, notesOf, tone, toneOf, TONES } from "@/lib/core/score";
+import { command } from "@/lib/core/commands";
+import { story } from "@/lib/core/story";
+import type { CoreGraph } from "@/lib/core/types";
+import { cardOf } from "@/lib/share/card";
+import { figuresOf } from "@/lib/share/figures";
+
+const core = createCore(JSON.parse(readFileSync("public/demo/core.json", "utf8")) as CoreGraph);
+const main = results(core).filter((r) => r.session === "race");
+const l = layoutCore(core);
+const at = (id: (typeof LOGIC)[number], r: (typeof main)[number]) => { const i = l.first[r.ref[0]] + r.ref[1]; return [...l.positions[id].slice(i * 3, i * 3 + 3)]; };
+const placed = main.filter((r) => r.finishPosition != null);
+const races = [...Map.groupBy(placed, (r) => r.raceId).values()].map((x) => [...x].sort((a, b) => a.finishPosition! - b.finishPosition!));
+
+describe("pyramid, ladder, web, sun, funnel, balance, lattice and pulse", () => {
+  it("give every record, line and guide a finite place, the same one each time", () => {
+    const again = layoutCore(core);
+    for (const id of LOGIC) {
+      expect(l.positions[id].every(Number.isFinite), id).toBe(true);
+      expect(l.threads.positions[id].every(Number.isFinite), `${id} lines`).toBe(true);
+      expect(again.positions[id], id).toEqual(l.positions[id]);
+      expect([...l.logic[id].lines.flat(2), ...l.logic[id].labels.flatMap((x) => x.p)].every(Number.isFinite), `${id} guides`).toBe(true);
+    }
+  });
+  it("pyramid and lattice: the better place stands higher", () => {
+    for (const [first, ...rest] of races) for (const r of rest) for (const id of ["pyramid", "lattice"] as const) expect(at(id, first)[1], id).toBeGreaterThan(at(id, r)[1]);
+  });
+  it("ladder: after the last race the order from top to bottom is that of the championship", () => {
+    for (const s of ofKind(core, "season")) {
+      const own = races.filter((x) => x[0].seasonId === s).sort((a, b) => a[0].day - b[0].day).at(-1);
+      if (!own) continue;
+      const table = standings(core, s).filter((x) => own.some((r) => r.driverId === x.key));
+      const high = (d: number) => at("ladder", own.find((r) => r.driverId === d)!)[1];
+      for (let i = 1; i < table.length; i++) if (table[i - 1].points > table[i].points) expect(high(table[i - 1].key)).toBeGreaterThan(high(table[i].key));
+    }
+  });
+  it("funnel: whoever got further stands lower and nearer to the middle", () => {
+    for (const list of races) for (const a of list) for (const b of list) if (reachedStep(a) > reachedStep(b)) expect(at("funnel", a)[1]).toBeLessThan(at("funnel", b)[1]);
+  });
+  it("balance: of two teammates one stands as far to the right as the other to the left", () => {
+    let pairs = 0;
+    for (const list of races) for (const own of Map.groupBy(list, (r) => r.teamId).values()) if (own.length === 2) {
+      const [a, b] = own.map((r) => at("balance", r)[0]);
+      expect(a).toBeGreaterThan(0);
+      expect(a + b).toBeCloseTo(0, 5);
+      pairs++;
+    }
+    expect(pairs).toBeGreaterThan(20);
+  });
+  it("pulse: places gained go up, places lost go down", () => {
+    for (const r of placed) if (r.gridPosition != null && r.gridPosition > 0) expect(Math.sign(Math.round(at("pulse", r)[1] * 1e4))).toBe(Math.sign(r.gridPosition - r.finishPosition!));
+  });
+  it("web: a winner stands outside of the rim, everybody else inside of it", () => {
+    for (const [first, ...rest] of races) {
+      const far = (r: typeof first) => Math.hypot(at("web", r)[0], at("web", r)[2]);
+      expect(far(first)).toBeGreaterThan(1.6);
+      for (const r of rest) expect(far(r)).toBeLessThan(1.56);
+    }
+  });
+  it("sun: the sectors of a season share the circle by points", () => {
+    const labels = l.logic.sun.labels.map((x) => x.text);
+    expect(labels).toEqual(ofKind(core, "season").filter((s) => main.some((r) => r.seasonId === s)).map((s) => core.nodes[s].n.match(/\d{4}/)![0]));
+    expect(new Set(main.map((r) => circuitOf(core, r.raceId))).size).toBeGreaterThan(5);
+  });
+});
+
+describe("the title fight", () => {
+  const duels = story(core).filter((s) => s.duel?.run && s.season != null).map((s) => s.duel!);
+  it("knows after every round how many points could still be won, and that nothing is left at the end", () => {
+    expect(duels.length).toBeGreaterThan(0);
+    for (const { run, over } of duels) {
+      expect(run!.open).toHaveLength(run!.steps.length);
+      for (let i = 1; i < run!.open!.length; i++) expect(run!.open![i]).toBeLessThan(run!.open![i - 1]);
+      if (over) expect(run!.open!.at(-1)).toBe(0);
+      expect(run!.over).toBe(over);
+    }
+  });
+  it("is decided once the lead is larger than what is left", () => {
+    for (const { run } of duels) if (run!.decided != null) {
+      const [a, b] = run!.steps[run!.decided].points;
+      expect(a - b).toBeGreaterThanOrEqual(run!.open![run!.decided]);
+    }
+  });
+});
+
+describe("what can be heard", () => {
+  it("is one scale that only climbs, over three octaves", () => {
+    const all = Array.from({ length: TONES }, (_, i) => tone(i));
+    for (let i = 1; i < TONES; i++) expect(all[i]).toBeGreaterThan(all[i - 1]);
+    expect([toneOf(0), toneOf(1), toneOf(-3), toneOf(9)]).toEqual([all[0], all[TONES - 1], all[0], all[TONES - 1]]);
+    expect(all[TONES - 1] / all[0]).toBe(8);
+  });
+  it("gives every race of a run one tone, the highest where the lead is largest, and marks each change of the lead", () => {
+    const run = story(core).find((s) => s.duel?.run && s.season != null)!.duel!.run!;
+    const notes = notesOf(run);
+    const gaps = run.steps.map(({ points: [a, b] }) => Math.abs(a - b));
+    expect(notes).toHaveLength(run.steps.length);
+    expect(notes[gaps.indexOf(Math.max(...gaps))].hz).toBe(toneOf(1));
+    const lead = leaders(run);
+    expect(notes.filter((n) => n.turn).length).toBe(lead.filter((x, i) => i > 0 && x !== lead[i - 1]).length);
+    expect(notes.findIndex((n) => n.end)).toBe(run.decided ?? -1);
+  });
+  it("plays results in their order, at most as many as asked for, and nothing where no place is stored", () => {
+    const own = main.filter((r) => r.driverId === main[0].driverId && r.finishPosition != null);
+    const notes = melodyOf(core, own.map((r) => r.ref), [], 500);
+    expect(notes).toHaveLength(own.length);
+    own.sort((a, b) => a.day - b.day).forEach((r, i) => expect(notes[i].hz).toBe(toneOf(1 - (r.finishPosition! - 1) / 19)));
+    expect(melodyOf(core, own.map((r) => r.ref), []).length).toBeLessThanOrEqual(24);
+    expect(melodyOf(core, [], [])).toEqual([]);
+  });
+  it("is asked for in the console", () => {
+    expect(command(core, "sound on")).toEqual({ do: "sound", on: true });
+    expect(command(core, "sound off")).toEqual({ do: "sound", on: false });
+    expect(command(core, "mute")).toEqual({ do: "sound", on: false });
+    expect(command(core, "ambient")).toEqual({ do: "ambient" });
+  });
+});
+
+describe("the styles of a shared card", () => {
+  const card = cardOf(core)!;
+  it("add up every season to the points of the card", () => {
+    const rows = rowsOf(card);
+    expect(rows.reduce((n, r) => n + r.races, 0)).toBe(card.races.length);
+    expect(rows.reduce((n, r) => n + r.points, 0)).toBeCloseTo(card.races.reduce((n, r) => n + r.points, 0), 5);
+    expect(rows.reduce((n, r) => n + r.wins, 0)).toBe(card.races.filter((r) => r.places[0] === 1).length);
+  });
+  it("write the name and the address in every format, and keep the Core in the picture", () => {
+    for (const { id } of CARD_STYLES) for (const f of FORMATS) for (const paper of [false, true]) {
+      const said: string[] = [];
+      const c = new Proxy({} as Record<string, unknown>, {
+        get: (own, k: string) => (k in own ? own[k] : k === "measureText" ? (t: string) => ({ width: t.length * 14 }) : k.startsWith("create") ? () => ({ addColorStop: () => {} }) : k === "fillText" ? (t: string, x: number, y: number) => { expect(Number.isFinite(x) && Number.isFinite(y), `${id} ${f.id} ${t}`).toBe(true); said.push(t); } : () => {}),
+        set: (own, k: string, v) => { own[k] = v; return true; },
+      });
+      drawStyled(id, c as unknown as CanvasRenderingContext2D, f.w, f.h, card, figuresOf(card).slice(0, 4), { paper, sans: "a", mono: "b", cut: "c" }, "example.org/share");
+      expect(said.join(" "), `${id} ${f.id}`).toContain("example.org/share");
+      expect(said.join(" ").replace(/\s+/g, " "), `${id} ${f.id}`).toContain(card.name.split(" ")[0]);
+      const seat = seatOf(id, f.w, f.h);
+      expect(Math.abs(seat.x)).toBeLessThan(0.6);
+      expect(Math.abs(seat.y)).toBeLessThan(0.6);
+    }
+  });
+});

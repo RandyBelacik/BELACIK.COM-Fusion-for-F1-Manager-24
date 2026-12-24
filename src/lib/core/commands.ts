@@ -26,7 +26,9 @@ export type Command =
   | { do: "show"; of?: number }
   /** Two drivers, constructors or seasons race each other through the Core. */
   | { do: "duel"; match: Match }
-  | { do: "clear" | "drift" | "replay" | "grow" | "pin" | "board" | "table" | "picture" | "record" | "share" | "alone" | "full" | "manual" | "tune" | "shapes" | "reelshapes" | "frame" };
+  /** The Core can be heard, or is silent. */
+  | { do: "sound"; on: boolean }
+  | { do: "clear" | "ambient" | "drift" | "replay" | "grow" | "pin" | "board" | "table" | "picture" | "record" | "share" | "alone" | "full" | "manual" | "tune" | "shapes" | "reelshapes" | "frame" };
 
 /** Ready settings of the picture: glow, size of the points, strength of the lines, turning, lines of a screen. */
 export const STYLES: { id: string; label: string; tune: { glow: number; size: number; lines: number; turn: number; scan: number } }[] = [
@@ -34,10 +36,12 @@ export const STYLES: { id: string; label: string; tune: { glow: number; size: nu
   { id: "monitor", label: "Monitor", tune: { glow: 1.35, size: 0.9, lines: 1.2, turn: 0.6, scan: 1 } },
   { id: "wire", label: "Wire", tune: { glow: 0.55, size: 0.45, lines: 2.2, turn: 1, scan: 0 } },
   { id: "dust", label: "Dust", tune: { glow: 0.35, size: 0.7, lines: 0, turn: 0.5, scan: 0 } },
+  { id: "nebula", label: "Nebula", tune: { glow: 1.7, size: 1.9, lines: 0.35, turn: 0.5, scan: 0 } },
+  { id: "blueprint", label: "Blueprint", tune: { glow: 0.25, size: 0.4, lines: 1.5, turn: 0.35, scan: 0.35 } },
   { id: "blaze", label: "Blaze", tune: { glow: 2.2, size: 1.35, lines: 1.7, turn: 1.6, scan: 0 } },
 ];
 
-const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "colour" | "axes" | "style" | "real" | "duel" | "film">, string[]][] = [
+const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "colour" | "axes" | "style" | "real" | "duel" | "film" | "sound">, string[]][] = [
   ["clear", ["clear", "deselect", "nothing"]],
   ["drift", ["drift", "surprise me", "random"]],
   ["replay", ["replay", "play"]],
@@ -55,6 +59,7 @@ const PLAIN: [Exclude<Command["do"], "form" | "year" | "range" | "family" | "col
   ["tune", ["tune"]],
   ["shapes", ["shapes", "all shapes", "formations", "gallery"]],
   ["reelshapes", ["film of the shapes", "show shapes", "show all shapes", "cinema"]],
+  ["ambient", ["ambient", "screensaver", "leave it running"]],
   ["frame", ["select", "frame", "lasso"]],
 ];
 const FAMILIES: Record<string, Family> = { track: "track", "on track": "track", people: "people", money: "money", factory: "factory", archive: "archive", fields: "archive", before: "before", past: "before", history: "before", "before the career": "before" };
@@ -111,6 +116,8 @@ export function command(c: Core, line: string): Command | null {
   if (/^colou?r (?:by )?(?:years?|seasons?)$/.test(q)) return { do: "colour", by: "season" };
   const style = /^style (\w+)$/.exec(q);
   if (style && STYLES.some((x) => x.id === style[1])) return { do: "style", style: style[1] };
+  const loud = /^(?:sound|music)(?: (on|off))?$|^(mute|silence)$/.exec(q);
+  if (loud) return { do: "sound", on: loud[1] !== "off" && !loud[2] };
   const lit = /^(light|lens) (\w+)$/.exec(q);
   const part = lit && FILM_PARTS.find((x) => x.id === lit[1]);
   if (part && part.list.some((x) => x.id === lit[2])) return { do: "film", part: part.id, id: lit[2] };
@@ -154,6 +161,8 @@ export const COMMANDS: [string, string][] = [
   ["save only", "Firsts, ages and lifetime totals from the save alone; \"real history\" brings the real results back"],
   ["colour by result", "Or by constructor, by year, by family"],
   [`style ${STYLES[1].id}`, `Another picture: ${STYLES.map((x) => x.id).join(", ")}`],
+  ["ambient", "The shapes one after the other without an end, for a screen nobody works at"],
+  ["sound on", "Title fights, scenes and the replay can be heard: a higher tone is a larger lead or a better place"],
   ["light noir", `The light of the picture: ${LIGHTS.map((x) => x.id).join(", ")}`],
   ["lens wide", `The lens: ${LENSES.map((x) => x.id).join(", ")}`],
   ["film of the shapes", "All shapes one after the other, as a show"],
