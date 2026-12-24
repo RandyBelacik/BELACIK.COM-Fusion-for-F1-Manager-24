@@ -2,7 +2,7 @@ import { classified, ELO_MIN, eloOrder, runs, SCALES, standingsUnder } from "@/l
 import { driverStandings } from "@/lib/analytics/standings";
 import type { Note } from "./about";
 import { finished, first, once, results, seasonOf, standings, type CoreResult } from "./facts";
-import { fmtCell, type Core, type RecordRef } from "./model";
+import { fmtCell, ptsText, type Core, type RecordRef } from "./model";
 import { seasonsRun, yearOf } from "./screens/base";
 import { changesOf, eloOf, titleOf } from "./screens/patterns";
 import type { Signal } from "./signals";
@@ -57,7 +57,7 @@ export function patternSignals(c: Core): Signal[] {
     const [a, b] = driverStandings(list.filter((r) => r.session === "race"));
     if (!sprints.length || !won || !a || a.key === won.key || (b && a.points === b.points)) continue;
     const of = (d: number) => sprints.filter((r) => r.driverId === d).reduce((t, r) => t + r.points, 0);
-    out.push({ id: "sprinted", title: "Title won in the sprints", text: `${name(won.key)} scored ${fmtCell(of(won.key), "points")} points in the sprints of the ${name(s)}, ${name(a.key)} ${fmtCell(of(a.key), "points")}. The main races alone would have made ${name(a.key)} champion`, value: `+${fmtCell(of(won.key) - of(a.key), "points")}`, nodes: [won.key, a.key, s], refs: refs(sprints.filter((r) => r.driverId === won.key || r.driverId === a.key)), line: `points systems ${yearOf(c, s)}`, rule: "Finished seasons in which the points of the main races alone give another champion than all points." });
+    out.push({ id: "sprinted", title: "Title won in the sprints", text: `${name(won.key)} scored ${ptsText(of(won.key))} in the sprints of the ${name(s)}, ${name(a.key)} ${fmtCell(of(a.key), "points")}. The main races alone would have made ${name(a.key)} champion`, value: `+${fmtCell(of(won.key) - of(a.key), "points")}`, nodes: [won.key, a.key, s], refs: refs(sprints.filter((r) => r.driverId === won.key || r.driverId === a.key)), line: `points systems ${yearOf(c, s)}`, rule: "Finished seasons in which the points of the main races alone give another champion than all points." });
     break;
   }
 
@@ -99,7 +99,7 @@ export function patternNotes(c: Core, i: number): Note[] {
     const line = `title race ${yearOf(c, i)}`;
     return [
       t.clinchRound != null ? { id: "clinch", title: "Title decided after", value: `round ${t.clinchRound}`, text: c.nodes[last.leader].n, nodes: [i, last.leader], refs: list, line, rule: "The round after which nobody could catch the leader with the points that were left." }
-        : { id: "clinch", title: "Can still win the title", value: `${last.alive} drivers`, text: `${fmtCell(last.available, "points")} points are left`, nodes: [i], refs: list, line, rule: "Drivers who can reach the points of the leader with everything that is left." },
+        : { id: "clinch", title: "Can still win the title", value: `${last.alive} drivers`, text: `${ptsText(last.available)} are left`, nodes: [i], refs: list, line, rule: "Drivers who can reach the points of the leader with everything that is left." },
       { id: "changes", title: "Changes of the lead", value: String(t.leadChanges), text: `${t.leaders} ${t.leaders === 1 ? "driver" : "drivers"} led the table`, nodes: [i, ...new Set(t.rounds.map((r) => r.leader))], refs: list, line, rule: "Rounds after which someone else led the championship than before." },
     ];
   }

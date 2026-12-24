@@ -4,7 +4,7 @@ import { effectiveNumber, mean } from "@/lib/analytics/statistics";
 import { rulesFromResults, titleHistory, type CalendarRound } from "@/lib/analytics/title";
 import { lives, pastStarts, REACH, sourceOf, startsOf, timeText, type Start, type Time } from "../earlier";
 import { circuitOf, finished, once, qualifyingFacts, results, type CoreResult } from "../facts";
-import { fmtCell, isoDay, type Core } from "../model";
+import { fmtCell, isoDay, ptsText, type Core } from "../model";
 import { runOf } from "../run";
 import type { Cell } from "../types";
 import { brief, C, colour, dashes, factOf, heat, name, num, raceName, racesOf, reach, roundAxis, seasonOfRace, seasonsRun, SPANS, sum, table, teamOf, thing, tidy, until, yearOf } from "./base";
@@ -60,7 +60,7 @@ const title: ScreenDef = {
       run: duel && { ...duel, decided: h.clinchRound == null ? null : duel.steps.findIndex((q) => q.race === races[h.clinchRound! - 1]) },
       views: [
         { id: "lead", label: "Lead", blocks: [
-          { is: "figures", items: [{ label: over ? "Champion" : "Leads", value: brief(c, last.leader), node: last.leader }, { label: "Lead", value: `${fmtCell(last.lead, "points")} points` }, { label: "Changes of the lead", value: String(h.leadChanges), sub: `${h.leaders} ${h.leaders === 1 ? "leader" : "leaders"}` }, { label: h.clinchRound != null ? "Decided" : "Can still win", value: h.clinchRound != null ? `Round ${h.clinchRound}` : String(last.alive), sub: h.clinchRound != null ? `${races.length - h.clinchRound} to go` : `${fmtCell(last.available, "points")} points left` }] },
+          { is: "figures", items: [{ label: over ? "Champion" : "Leads", value: brief(c, last.leader), node: last.leader }, { label: "Lead", value: `${ptsText(last.lead)}` }, { label: "Changes of the lead", value: String(h.leadChanges), sub: `${h.leaders} ${h.leaders === 1 ? "leader" : "leaders"}` }, { label: h.clinchRound != null ? "Decided" : "Can still win", value: h.clinchRound != null ? `Round ${h.clinchRound}` : String(last.alive), sub: h.clinchRound != null ? `${races.length - h.clinchRound} to go` : `${ptsText(last.available)} left` }] },
           { is: "lines", title: "Points ahead of the best of the others", x: axis, y: { label: "Points", f: "points", signed: true }, series: [...new Set(h.rounds.map((r) => r.leader))].map((d): Series => ({ ...thing(c, d, x.season), v: h.rounds.map((r) => gap(d, r.round)) })), note: "Everyone who led at some point. Above zero: in the lead by so many points. Below: so many behind." },
           ...(h.rounds.every((r) => r.alive === h.rounds[0].alive) ? [] : [{ is: "lines" as const, title: "Who could still win", x: axis, y: { label: k === "driver" ? "Drivers" : "Constructors", f: "int" as const }, steps: true, series: [{ name: "Still able to win", v: h.rounds.map((r) => r.alive) }], note: "Everyone whose points, with everything still to be won, reach the leader. It says what is possible, not what is likely." }]),
         ] },
@@ -89,8 +89,8 @@ function everyTitle(c: Core, x: Ctx, k: Kind, { controls, seasons, sub }: Return
       { id: "lead", label: "Lead", blocks: [
         { is: "figures", items: [
           ...[...won].sort((a, b) => b[1].length - a[1].length).slice(0, 3).map(([d, l]) => ({ label: l.length > 1 ? `${l.length} titles` : "Champion", value: brief(c, d), sub: l.map((f) => yearOf(c, f.s)).join(", "), node: d })),
-          ...fights.filter((f) => !f.over).slice(-1).map((f) => ({ label: `Leads ${yearOf(c, f.s)}`, value: brief(c, f.end.leader), sub: `by ${fmtCell(f.end.lead, "points")} points`, node: f.end.leader })),
-          ...(near && fights.filter((f) => f.over).length > 1 ? [{ label: "Closest", value: yearOf(c, near.s), sub: `${fmtCell(near.end.lead, "points")} points`, node: near.s }] : []),
+          ...fights.filter((f) => !f.over).slice(-1).map((f) => ({ label: `Leads ${yearOf(c, f.s)}`, value: brief(c, f.end.leader), sub: `by ${ptsText(f.end.lead)}`, node: f.end.leader })),
+          ...(near && fights.filter((f) => f.over).length > 1 ? [{ label: "Closest", value: yearOf(c, near.s), sub: `${ptsText(near.end.lead)}`, node: near.s }] : []),
         ] },
         { is: "lines", title: "Points ahead of the best of the others", x: roundAxis(c, steps.map((e) => e.race)), y: { label: "Points", f: "points", signed: true }, series: leaders.map((d): Series => ({ ...thing(c, d), v: steps.map((e) => gap(d, e)) })), note: "Everyone who led that season at some point. Above zero: in the lead by so many points. It begins again with every season." },
       ] },

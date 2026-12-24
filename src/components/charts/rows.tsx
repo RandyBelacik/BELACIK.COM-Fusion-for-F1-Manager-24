@@ -203,7 +203,7 @@ export function GridToFinish({ results, cars, color }: { results: (RoundResult |
                   </li>
                 );
               const { grid, finish } = r;
-              const describe = `Round ${r.round}, ${r.name}: ${grid ? `started P${grid}` : "grid unknown"}, ${finish ? `finished P${finish}` : formText({ status: r.status, finishPosition: null })}, ${r.points} points`;
+              const describe = `Round ${r.round}, ${r.name}: ${grid ? `started P${grid}` : "grid unknown"}, ${finish ? `finished P${finish}` : formText({ status: r.status, finishPosition: null })}, ${r.points} ${r.points === 1 ? "point" : "points"}`;
               return (
                 <li key={r.round} className="group text-center">
                   <Link href={`/races/${r.raceId}`} title={describe} className="block hover:bg-elevated/60">

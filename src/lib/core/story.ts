@@ -7,7 +7,7 @@ import { driverStandings, type StandingRow } from "@/lib/analytics/standings";
 import { yearWindow } from "./commands";
 import { careerCounts, earlier, prior, sourceOf, timeText } from "./earlier";
 import type { FormationId } from "./layout";
-import { findNode, fmtCell, nodeKey, ofKind, type Core, type RecordRef } from "./model";
+import { findNode, fmtCell, nodeKey, ofKind, ptsText, type Core, type RecordRef } from "./model";
 import { runOf, runOfSeasons, type Run } from "./run";
 import { titleOf } from "./screens/patterns";
 import { brief, racesOf, yearOf } from "./screens/base";
@@ -85,7 +85,7 @@ export function matchScene(c: Core, { sides, season }: Match): Scene | null {
     const gap = tidy(last.points[0] - last.points[1]);
     return {
       id: `match-${a}-${b}`, form: "collider", head: `Season against season, the first ${rounds} rounds of both`, title: gap ? `The leader of ${yearOf(c, gap > 0 ? a : b)} had more points` : "Both leaders had as many points",
-      text: `${fmtCell(Math.abs(gap), "points")} points apart after ${rounds} rounds. The two lights stand at the winners of the same round.`, nodes: [], refs: [],
+      text: `${ptsText(Math.abs(gap))} apart after ${rounds} rounds. The two lights stand at the winners of the same round.`, nodes: [], refs: [],
       duel: { over: finished(c, a) && finished(c, b), gap, rounds, run, sides: [side(a, 0), side(b, 1)] },
     };
   }
@@ -97,7 +97,7 @@ export function matchScene(c: Core, { sides, season }: Match): Scene | null {
     const done = finished(c, season);
     return {
       id: `match-${a.key}-${b.key}-${year}`, form: "crown", head: done ? `${year}, the whole season` : `${year}, so far`, season, title: a.position === b.position ? `${name(a.key)} and ${name(b.key)} are level` : done ? `${name(a.key)} beats ${name(b.key)}` : `${name(a.key)} is ahead of ${name(b.key)}`,
-      duel: duelOf(c, season, k, a, b), text: `P${a.position} and P${b.position}, ${fmtCell(tidy(a.points - b.points), "points")} points apart.`, nodes: [a.key, b.key],
+      duel: duelOf(c, season, k, a, b), text: `P${a.position} and P${b.position}, ${ptsText(tidy(a.points - b.points))} apart.`, nodes: [a.key, b.key],
       refs: results(c).filter((r) => r.seasonId === season && sides.includes(k === "team" ? r.teamId : r.driverId)).map((r) => r.ref), span: yearWindow(c, Number(year)),
     };
   }
@@ -192,7 +192,7 @@ export function storyOf(c: Core, who: number): Scene[] {
   const at = (r: CoreResult) => `${name(r.raceId)}${kind === "team" ? `, ${brief(c, r.driverId)}` : ""}`;
   const out: Scene[] = [{
     id: "start", form: "reactor", head: kind === "team" ? "Constructor" : "Driver", title: name(who), figure: n.titles ? times(n.titles, "title") : n.wins ? times(n.wins, "win") : n.points ? `${fmtCell(n.points, "points")} ${n.points === 1 ? "point" : "points"}` : times(n.starts ?? 0, kind === "team" ? "race" : "start"),
-    text: `${seasons.length > 1 ? `${yearOf(c, seasons[0])} to ${yearOf(c, seasons.at(-1)!)}` : yearOf(c, seasons[0])}: ${times(n.starts ?? 0, kind === "team" ? "race" : "start")}, ${times(n.wins ?? 0, "win")}, ${times(n.podiums ?? 0, "podium")}, ${fmtCell(n.points, "points")} points.`,
+    text: `${seasons.length > 1 ? `${yearOf(c, seasons[0])} to ${yearOf(c, seasons.at(-1)!)}` : yearOf(c, seasons[0])}: ${times(n.starts ?? 0, kind === "team" ? "race" : "start")}, ${times(n.wins ?? 0, "win")}, ${times(n.podiums ?? 0, "podium")}, ${ptsText(n.points)}.`,
     nodes: [who], refs: refs(own),
   }];
   const before = earlier(c).get(who);

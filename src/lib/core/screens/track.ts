@@ -9,7 +9,7 @@ import { mean, median } from "@/lib/analytics/statistics";
 import { standingsMovement, constructorStandings, driverStandings } from "@/lib/analytics/standings";
 import { fmtNumber } from "@/lib/format";
 import { circuitOf, finished, once, qualifyingFacts, results, seasonOf, sprintQualifyingFacts, stageFacts, type CoreResult } from "../facts";
-import { fmtCell, ofKind, type Core, type RecordRef } from "../model";
+import { fmtCell, ofKind, ptsText, type Core, type RecordRef } from "../model";
 import type { Cell } from "../types";
 import { brief, C, colour, dashes, factOf, heat, name, num, pickControl, placeText, raceName, raced, racesOf, reach, roundAxis, rowsOf, seasonsAll, seasonsRun, SPANS, STATUS, sum, table, teamOf, thing, tidy, until, yearOf } from "./base";
 import type { Control, Ctx, MatrixCell, Screen, ScreenDef, Series, Tone } from "./types";
@@ -114,9 +114,9 @@ const grid: ScreenDef = {
     const q = new Map(until(qualifyingFacts(c), x.until).filter((r) => reached.holds(r.seasonId)).map((r) => [`${r.raceId} ${r.driverId}`, r]));
     const place = (p: number | null, last: number): Tone => (p == null ? "ret" : p === 1 ? "p1" : p === 2 ? "p2" : p === 3 ? "p3" : p <= last ? "pts" : "none");
     const cell: Record<string, (race: number, d: number) => MatrixCell | null> = {
-      finish: (race, d) => { const r = main.get(`${race} ${d}`); return r ? { t: placeText(r), tone: r.finishPosition == null ? "ret" : r.finishPosition > 3 && !r.points ? "none" : place(r.finishPosition, 99), strong: q.get(`${race} ${d}`)?.position === 1 || r.gridPosition === 1, tip: `${name(c, d)}, ${called(race)}: ${r.finishPosition != null ? `P${r.finishPosition}` : (STATUS[r.status] ?? "no place")}${r.gridPosition != null ? ` from P${r.gridPosition}` : ""}, ${fmtCell(r.points, "points")} points${r.fastestLap ? ", fastest lap" : ""}`, node: race } : null; },
+      finish: (race, d) => { const r = main.get(`${race} ${d}`); return r ? { t: placeText(r), tone: r.finishPosition == null ? "ret" : r.finishPosition > 3 && !r.points ? "none" : place(r.finishPosition, 99), strong: q.get(`${race} ${d}`)?.position === 1 || r.gridPosition === 1, tip: `${name(c, d)}, ${called(race)}: ${r.finishPosition != null ? `P${r.finishPosition}` : (STATUS[r.status] ?? "no place")}${r.gridPosition != null ? ` from P${r.gridPosition}` : ""}, ${ptsText(r.points)}${r.fastestLap ? ", fastest lap" : ""}`, node: race } : null; },
       qualifying: (race, d) => { const r = q.get(`${race} ${d}`); return r ? { t: String(r.position), tone: place(r.position, 10), tip: `${name(c, d)}, ${called(race)}: P${r.position}, ${fmtCell(r.bestLapMs ?? null, "lap")}`, node: race } : null; },
-      points: (race, d) => { const l = list.filter((r) => r.raceId === race && r.driverId === d); const p = tidy(sum(l.map((r) => r.points))); return l.length ? { t: p ? fmtCell(p, "points") : "", tone: p ? heat(p, 0, 26) : "none", tip: `${name(c, d)}, ${called(race)}: ${fmtCell(p, "points")} points`, node: race } : null; },
+      points: (race, d) => { const l = list.filter((r) => r.raceId === race && r.driverId === d); const p = tidy(sum(l.map((r) => r.points))); return l.length ? { t: p ? fmtCell(p, "points") : "", tone: p ? heat(p, 0, 26) : "none", tip: `${name(c, d)}, ${called(race)}: ${ptsText(p)}`, node: race } : null; },
       gained: (race, d) => { const r = main.get(`${race} ${d}`); if (r?.finishPosition == null || r.gridPosition == null) return null; const g = r.gridPosition - r.finishPosition; return { t: g > 0 ? `+${g}` : g < 0 ? `−${-g}` : "0", tone: (g <= -5 ? 1 : g < 0 ? 2 : g === 0 ? 3 : g < 5 ? 4 : 5) as Tone, tip: `${name(c, d)}, ${called(race)}: from P${r.gridPosition} to P${r.finishPosition}`, node: race }; },
     };
     const views = Object.entries(GRIDS).filter(([id]) => id !== "qualifying" || q.size).map(([id, [label, legend]]) => ({

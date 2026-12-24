@@ -1,6 +1,6 @@
 "use client";
 
-import { fmtPoints } from "@/lib/format";
+import { fmtPoints, nPoints } from "@/lib/format";
 import { Light, type Art } from "./canvas";
 import { alpha, clamp, halo, mix, out, plain, shine, smooth, tint, turn, word, type Pen } from "./light";
 import type { FieldData } from "./people";
@@ -146,5 +146,5 @@ const art: Art<FieldData> = { paint, words, hit, alive: true, takes: 2.4, rest: 
 
 /** The constructors on a road at night, the leader nearest: behind each a thread for every race, as long as its points were after it. */
 export function TeamsLight({ data, label, view }: { data: FieldData; label: string; view: string }) {
-  return <Light data={data} art={art} label={label} says={(i) => { const t = data.teams[i]; return `${t.name}: ${fmtPoints(t.points)} points, ${t.won.length} ${t.won.length === 1 ? "win" : "wins"}`; }} href={(i) => `/teams/${data.teams[i].id}?season=${view}`} />;
+  return <Light data={data} art={art} label={label} says={(i) => { const t = data.teams[i]; return `${t.name}: ${nPoints(t.points)}, ${t.won.length} ${t.won.length === 1 ? "win" : "wins"}`; }} href={(i) => `/teams/${data.teams[i].id}?season=${view}`} />;
 }

@@ -77,6 +77,9 @@ export function recordDay(c: CoreGraph, s: RecordSet, row: Cell[]): number | nul
   return null;
 }
 
+/** Points with their word. */
+export const ptsText = (v: number | null) => `${fmtCell(v, "points")} ${v === 1 ? "point" : "points"}`;
+
 export function fmtCell(v: Cell | undefined, f: Format): string {
   if (v == null || v === "") return DASH;
   if (typeof v === "boolean") return v ? "yes" : "no";

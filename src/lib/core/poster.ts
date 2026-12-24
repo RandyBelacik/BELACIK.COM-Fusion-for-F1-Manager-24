@@ -2,7 +2,7 @@ import { classified } from "@/lib/analytics/patterns";
 import { fmtDate } from "@/lib/format";
 import { careerCounts, kindOf } from "./earlier";
 import { finished, results, standings, type CoreResult } from "./facts";
-import { fmtCell, type Core } from "./model";
+import { fmtCell, ptsText, type Core } from "./model";
 import { brief, code, colour, name, placeText, racesOf, seasonsRun, yearOf } from "./screens/base";
 
 /**
@@ -28,7 +28,7 @@ export type PosterData = {
   courses: Course[];
 };
 
-const said = (c: Core, r: CoreResult) => `${name(c, r.raceId)}: ${r.finishPosition != null ? `P${r.finishPosition}` : placeText(r)}${r.gridPosition != null ? ` from P${r.gridPosition}` : ""}${r.points ? `, ${fmtCell(r.points, "points")} points` : ""}`;
+const said = (c: Core, r: CoreResult) => `${name(c, r.raceId)}: ${r.finishPosition != null ? `P${r.finishPosition}` : placeText(r)}${r.gridPosition != null ? ` from P${r.gridPosition}` : ""}${r.points ? `, ${ptsText(r.points)}` : ""}`;
 const slotOf = (c: Core, race: number, season: number): Slot => ({ node: race, season, code: code(c, race), label: name(c, race) });
 const footOf = (c: Core) => `F1 Manager 24 career${c.career.asOf ? `, as of ${fmtDate(c.career.asOf)}` : ""}${c.career.demo ? ", fictional demo data" : ""}`;
 

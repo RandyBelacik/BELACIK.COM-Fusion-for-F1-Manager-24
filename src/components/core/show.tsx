@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { fmtPoints } from "@/lib/format";
+import { nPoints } from "@/lib/format";
 import { runAt } from "@/lib/core/run";
 import type { Duel, Scene } from "@/lib/core/story";
 import { Course, useReel } from "./arena-view";
@@ -45,7 +45,7 @@ export function Rivals({ duel, name, reel, seek, still }: { duel: Duel; name: (n
   });
   return (
     <div ref={root} className="film-duel">
-      <p className="sr-only">{duel.sides.map((x) => `${name(x.node)}: ${x.place != null ? `P${x.place}, ` : ""}${fmtPoints(x.points)} points, ${times(x.wins, "win")}, ${times(x.podiums, "podium")}`).join(". ")}.</p>
+      <p className="sr-only">{duel.sides.map((x) => `${name(x.node)}: ${x.place != null ? `P${x.place}, ` : ""}${nPoints(x.points)}, ${times(x.wins, "win")}, ${times(x.podiums, "podium")}`).join(". ")}.</p>
       {run && seek && <Course run={run} reel={reel} rounds={duel.rounds} seek={seek} playing={false} still={!!still} />}
     </div>
   );

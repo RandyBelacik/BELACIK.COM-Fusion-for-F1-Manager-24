@@ -7,7 +7,7 @@ import { inkNow } from "@/components/stage/canvas";
 import { ColdLight } from "@/components/stage/cold-light";
 import { ShareLight } from "@/components/stage/share-light";
 import { teamColor } from "@/lib/color";
-import { DASH, fmtDate, fmtPoints } from "@/lib/format";
+import { DASH, fmtDate, fmtPoints, nPoints } from "@/lib/format";
 import { codesIn, differences, duelOf, lineOf, MOST_CARDS, proudest, resultText, sameCard, verdict } from "@/lib/share/beside";
 import { pack, type ShareCard, statsOf, unpack, yearsOf } from "@/lib/share/code";
 import { cardIn } from "@/lib/share/png";
@@ -231,7 +231,7 @@ function Opening({ cards, n, own, node, setNode, drop, sent, mine }: Shown) {
   const led = duel && (duel.changes.length ? `The lead changed hands ${duel.changes.length === 1 ? `once, after race ${last}` : `${duel.changes.length} times, last after race ${last}`}.` : duel.led[0] || duel.led[1] ? "The lead never changed hands." : "Neither has scored yet.");
   return (
     <header className={two ? "shared is-two" : "shared is-many"}>
-      <ShareLight data={scene} label={`${cards.map((c, i) => `${c.name}, ${fmtPoints(stats[i].points)} points`).join("; ")}. ${two ? led : ""}`} />
+      <ShareLight data={scene} label={`${cards.map((c, i) => `${c.name}, ${nPoints(stats[i].points)}`).join("; ")}. ${two ? led : ""}`} />
       <h1 className="sr-only">{cards.map((c) => c.name).join(" against ")}</h1>
       <ul className="shared-sides">
         {cards.map((c, i) => (

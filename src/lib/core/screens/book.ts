@@ -5,7 +5,7 @@ import { driverStandings } from "@/lib/analytics/standings";
 import { mean, median } from "@/lib/analytics/statistics";
 import { earlier, kindOf, PLUS, polesIn, REACH, reachOf, tallyCells, tallyOf, titleSeasons, type Kind, reachWords, sourceOf } from "../earlier";
 import { circuitOf, finished, once, results, standings, type CoreResult } from "../facts";
-import { fmtCell, ofKind, type Core } from "../model";
+import { fmtCell, ofKind, ptsText, type Core } from "../model";
 import type { Cell } from "../types";
 import { brief, C, code, colour, heat, name, num, raced, reach, rowsOf, seasonControl, seasonsRun, SPANS, sum, table, thing, tidy, until, yearOf } from "./base";
 import { titleOf } from "./patterns";
@@ -294,7 +294,7 @@ const nations: ScreenDef = {
     const every = seasons.map((s) => ({ s, l: make(until(results(c), x.until).filter((q) => q.seasonId === s)) }));
     const titles = (e: (typeof list)[number]) => sum(e.drivers.map((d) => (champions.get(d) ?? []).filter((s) => r.holds(s)).length));
     const all = sum(list.map((e) => e.points));
-    const cells: (MatrixCell | null)[][] = list.map((e) => every.map(({ s, l }) => { const v = l.find((q) => q.n === e.n); return v ? { t: fmtCell(v.points, "points"), tone: heat(v.points, 0, Math.max(...l.map((q) => q.points))), tip: `${e.n}, ${yearOf(c, s)}: ${fmtCell(v.points, "points")} points, ${v.wins} wins, ${v.drivers.map((d) => brief(c, d)).join(", ")}`, node: v.drivers[0] } : null; }));
+    const cells: (MatrixCell | null)[][] = list.map((e) => every.map(({ s, l }) => { const v = l.find((q) => q.n === e.n); return v ? { t: fmtCell(v.points, "points"), tone: heat(v.points, 0, Math.max(...l.map((q) => q.points))), tip: `${e.n}, ${yearOf(c, s)}: ${ptsText(v.points)}, ${v.wins} wins, ${v.drivers.map((d) => brief(c, d)).join(", ")}`, node: v.drivers[0] } : null; }));
     return {
       title: `Nations${r.title}`, sub: `${list.length} countries, ${new Set(r.list.map((q) => q.driverId)).size} drivers`, controls: r.controls, nodes: list[0].drivers,
       views: [

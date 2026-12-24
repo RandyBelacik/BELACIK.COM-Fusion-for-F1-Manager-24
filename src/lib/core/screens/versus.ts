@@ -2,7 +2,7 @@ import { mean } from "@/lib/analytics/statistics";
 import { constructorStandings, driverStandings } from "@/lib/analytics/standings";
 import { fmtDate } from "@/lib/format";
 import { finished, qualifyingFacts, results, type CoreResult } from "../facts";
-import { fmtCell, isoDay, type Core } from "../model";
+import { fmtCell, isoDay, ptsText, type Core } from "../model";
 import { kinship, pairs, sideOf, trunk, type Pairs } from "../versus";
 import type { Cell, Format } from "../types";
 import { brief, C, colour, keyOf, name, num, pickControl, placeText, raced, raceName, racesOf, rowsOf, seasonsRun, sum, table, teamOf, tidy, until, yearOf } from "./base";
@@ -70,7 +70,7 @@ export const VERSUS: ScreenDef = {
     const [totalA, totalB] = [group(listA, "driver"), group(listB, "driver")];
     const [teamsA, teamsB] = [group(listA, "team"), group(listB, "team")];
     const champion = (k: Core, season: number, of: Kind, l: CoreResult[]) => { const own = l.filter((r) => r.seasonId === season); const top = rank(of, own)[0]; return season >= 0 && top ? `${name(k, top.key)}, ${fmtCell(top.points, "points")}${finished(k, season) && x.until === Infinity ? "" : " so far"}` : null; };
-    const own = (k: Core, m: typeof teamsA) => { const y = k.career.playerTeam; if (y == null || y < 0) return [null, null]; const s = m.get(y); return [name(k, y), s ? `${fmtCell(s.points, "points")} points, ${s.wins} wins, ${s.podiums} podiums` : null]; };
+    const own = (k: Core, m: typeof teamsA) => { const y = k.career.playerTeam; if (y == null || y < 0) return [null, null]; const s = m.get(y); return [name(k, y), s ? `${ptsText(s.points)}, ${s.wins} wins, ${s.podiums} podiums` : null]; };
     const most = (k: Core, m: typeof totalA) => { const top = [...m].sort((a, b) => b[1].wins - a[1].wins || b[1].podiums - a[1].podiums)[0]; return top?.[1].wins ? `${name(k, top[0])}, ${top[1].wins}` : null; };
     const spanOf = (k: Core) => { const y = seasonsRun(k).map((s) => yearOf(k, s)); return y.length > 1 ? `${y[0]} to ${y.at(-1)}` : (y[0] ?? null); };
     const years = [...new Set([...seasonsRun(c).map((s) => yearOf(c, s)), ...seasonsRun(o).map((s) => yearOf(o, s))])].sort();

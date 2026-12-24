@@ -49,7 +49,7 @@
   .own-rounds > i { flex: 1; height: 0; }
   .own-rounds > .is-some { height: max(3px, var(--y)); background: linear-gradient(0deg, color-mix(in oklab, var(--slab) 20%, transparent), var(--slab)); border-top: 2px solid var(--color-fg); }
   .own-car { position: relative; display: block; min-height: 24rem; }
-  .own-car::before { content: ""; position: absolute; inset: 0 -30%; background: radial-gradient(50% 42% at 50% 52%, color-mix(in oklab, var(--slab) 15%, transparent), transparent); }
+  .own-car::before { content: ""; position: absolute; inset: 0 -1rem 0 -30%; background: radial-gradient(50% 42% at 50% 52%, color-mix(in oklab, var(--slab) 15%, transparent), transparent); }
   .own-car > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 
   /* The last race: the first three as large as they finished. */

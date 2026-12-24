@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { CarTop } from "@/components/car/car-drawing";
 import { Panel } from "@/components/ui/panel";
 import { onDark, teamColor } from "@/lib/color";
-import { fmtPoints } from "@/lib/format";
+import { fmtPoints, nPoints } from "@/lib/format";
 import type { SeasonOverview } from "@/services/views";
 
 /** The player's own team, or the leading one when a career has none: its place, its drivers and the way to its car. */
@@ -30,7 +30,7 @@ export function TeamCard({ ov, seasonId, hasCars }: { ov: SeasonOverview; season
           {won.length > 1 && (
             <figure className="mt-5" aria-label={`Points by round: ${won.map((w) => `round ${w.race.round} ${fmtPoints(w.points)}`).join(", ")}`}>
               <div aria-hidden className="own-rounds">
-                {won.map((w) => <i key={w.race.id} title={`Round ${w.race.round}, ${w.race.name}: ${fmtPoints(w.points)} points`} style={{ "--y": `${(w.points / most) * 100}%` } as CSSProperties} className={w.points ? "is-some" : undefined} />)}
+                {won.map((w) => <i key={w.race.id} title={`Round ${w.race.round}, ${w.race.name}: ${nPoints(w.points)}`} style={{ "--y": `${(w.points / most) * 100}%` } as CSSProperties} className={w.points ? "is-some" : undefined} />)}
               </div>
               <figcaption className="mt-1.5 flex justify-between gap-3 text-xs text-fg-3">
                 Points by round <span className="num">{fmtPoints(most)} at most</span>
