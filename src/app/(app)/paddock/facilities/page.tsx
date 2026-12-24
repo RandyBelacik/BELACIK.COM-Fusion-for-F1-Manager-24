@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { CampusLight, type Campus } from "@/components/stage/campus-light";
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
 import { PageSkeleton } from "@/components/ui/misc";
 import { mean } from "@/lib/analytics";
 import { columnName, fmtPercent } from "@/lib/format";
 import { listFacilities, listFacilityHistory } from "@/services/extended";
-import { loadPaddock, StateHeader } from "../shared";
+import { loadPaddock, StageFigures, StateStage } from "../shared";
 
 export const metadata: Metadata = { title: "Facilities" };
 
@@ -34,9 +35,31 @@ async function Facilities({ searchParams }: { searchParams: PageProps<"/paddock/
     .sort((a, b) => b.total - a.total);
   const byTeam = new Map(teams.map((t) => [t.team.id, t.team]));
 
+  const campuses = teams.map((t): Campus => ({ id: t.team.id, name: t.team.name, short: columnName(t.team.name), color: t.team.color, total: t.total, buildings: facilities.flatMap((f): Campus["buildings"] => t.mine.filter((m) => m.facility === f).map((m) => [f, m.level, m.condition == null ? null : Math.round(Number(m.condition) * 1000) / 1000])) }));
+  // The constructor the career is played with stands in front; without one, the one with the most levels.
+  const own = campuses.find((c) => c.id === snapshot.playerTeamId) ?? campuses[0];
+  const mine = teams.find((t) => t.team.id === own?.id);
+  const most = teams[0];
+
   return (
     <>
-      <StateHeader title="Facilities" ctx={r.ctx} />
+      <StateStage
+        title="Facilities"
+        ctx={r.ctx}
+        color={own?.color}
+        art={own && <CampusLight data={{ own, others: campuses.filter((c) => c !== own) }} label={`The headquarters of ${own.name} from the air at night, the other constructors behind it. ${own.buildings.filter((b) => b[1] > 0).map((b) => `${b[0]} level ${b[1]}, condition ${fmtPercent(b[2], 0)}`).join("; ")}.`} />}
+        reads={own ? "Two storeys to a level, and as many windows lit as the building is in condition. The plan is drawn by Fusion, the same for every constructor; the save holds none." : undefined}
+      >
+        {mine && (
+          <StageFigures
+            items={[
+              { label: `Levels of ${mine.team.name}`, value: String(mine.total) },
+              { label: "Average condition", value: fmtPercent(mine.condition, 0) },
+              ...(most && most !== mine ? [{ label: `Most levels, ${most.team.name}`, value: String(most.total) }] : []),
+            ]}
+          />
+        )}
+      </StateStage>
       <StatTable
         id="facility-matrix"
         level="primary"
@@ -58,7 +81,7 @@ async function Facilities({ searchParams }: { searchParams: PageProps<"/paddock/
           },
         }))}
       />
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
         <StatTable
           id="facility-teams"
           title="By constructor"

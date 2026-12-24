@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { LedgerTable } from "@/components/team/money-view";
+import { FinanceLight } from "@/components/stage/finance-light";
 import { StatTable } from "@/components/tables/stat-table";
 import { PageSkeleton } from "@/components/ui/misc";
 import { constructorStandings, costPerPoint, financeByCategory, operatingCost, unbooked } from "@/lib/analytics";
-import { fmtDate, humanize } from "@/lib/format";
+import { fmtDate, fmtMoney, fmtNumber, humanize } from "@/lib/format";
 import { listSeasons, loadFacts } from "@/services/data";
 import { listBudgets, listFinances } from "@/services/extended";
-import { loadPaddock, StateHeader } from "../shared";
+import { loadPaddock, StageFigures, StateStage } from "../shared";
+import { tideOf } from "./tide";
 
 export const metadata: Metadata = { title: "Finances" };
 
@@ -45,10 +46,32 @@ async function Finances({ searchParams }: { searchParams: PageProps<"/paddock/fi
       return { team, balance, income: sum("income"), expense: sum("expense"), opening: budget?.openingBalance ?? null, cost, perPoint: costPerPoint(cost, points.get(team.id) ?? 0), over };
     })
     .sort((a, b) => b.balance - a.balance);
+  const tide = tideOf({ teams: balances.map(({ team, balance }) => ({ id: team.id, name: team.name, color: team.color, own: team.id === snapshot.playerTeamId, balance })), txns, asOf: snapshot.asOfDate });
+  const tallest = tide ? Math.max(...tide.flows.flatMap((f) => [f[2], f[3]])) * 1000 : 0;
+  // The constructor the career is played with; without one, the richest.
+  const own = rows.find((x) => x.team.id === snapshot.playerTeamId) ?? rows[0];
+  const cats = financeByCategory(txns);
+  const most = Math.max(1, ...cats.flatMap((c) => [c.income, c.expense]));
 
   return (
     <>
-      <StateHeader title="Finances" ctx={r.ctx} description={from && to ? `ledger ${fmtDate(from)} to ${fmtDate(to)}` : undefined} />
+      <StateStage
+        title="Finances"
+        ctx={r.ctx}
+        span={from && to ? `Ledger ${fmtDate(from)} to ${fmtDate(to)}` : undefined}
+        color={own?.team.color}
+        art={
+          tide && (
+            <FinanceLight
+              data={tide}
+              label={`The ledger of ${rows.length} constructors as lights over water, ${fmtDate(tide.from)} at the horizon and ${fmtDate(tide.to)} at the shore. The largest sum of a day is ${fmtMoney(tallest)}. Balances: ${rows.map((x) => `${x.team.name} ${fmtMoney(x.balance)}`).join(", ")}.`}
+            />
+          )
+        }
+        reads={tide ? `A light over the water is the money a constructor received on a day, a light in it the money it paid; the largest is ${fmtMoney(tallest)}. The wave at the shore goes through the balances of the save.` : undefined}
+      >
+        {own && <StageFigures items={[{ label: `Balance of ${own.team.name}`, value: fmtMoney(own.balance) }, { label: "Received", value: fmtMoney(own.income) }, { label: "Paid", value: fmtMoney(own.expense) }]} />}
+      </StateStage>
       <StatTable
         id="finances"
         level="primary"
@@ -83,8 +106,25 @@ async function Finances({ searchParams }: { searchParams: PageProps<"/paddock/fi
           },
         }))}
       />
-      <div className="mt-6">
-        <LedgerTable id="finance-categories" title="All constructors by category" cats={financeByCategory(txns)} from={from} to={to} />
+      <div className="mt-10">
+        <StatTable
+          id="finance-categories"
+          title="Where the money comes from and goes"
+          subtitle="All constructors"
+          noun={["category", "categories"]}
+          source="Stored transactions; the game clears its ledger every 1 January. Cost-cap credits for engines are left out, because they never reach the account."
+          columns={[
+            { key: "category", label: "Category" },
+            { key: "n", label: "Transactions", format: "int", mute: true, priority: 3 },
+            { key: "income", label: "Received", format: "money" },
+            { key: "expense", label: "Paid", format: "money" },
+            { key: "net", label: "Net", format: "signedMoney", strong: true },
+          ]}
+          rows={cats.map((c) => ({
+            id: c.category,
+            cells: { category: humanize(c.category), n: { v: c.count, t: fmtNumber(c.count) }, income: c.income ? { v: c.income, bar: c.income / most } : null, expense: c.expense ? { v: c.expense, bar: c.expense / most } : null, net: c.net },
+          }))}
+        />
       </div>
     </>
   );

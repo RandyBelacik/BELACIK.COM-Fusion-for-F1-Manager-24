@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { GAME_PARTS } from "@/components/car/car-drawing";
 import { PART_ORDER } from "@/components/extended/labels";
+import { DevelopmentLight, type Sheets } from "@/components/stage/development-light";
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
 import { StripRows } from "@/components/charts/rows";
 import { ButtonLink, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { pickTab, Tabs } from "@/components/ui/tabs";
+import { PART_INFO } from "@/lib/car-knowledge";
 import { heatOf, teamColor } from "@/lib/color";
 import { humanize } from "@/lib/format";
 import { listTeamsOfSource } from "@/services/data";
 import { listDesigns, listExpertise } from "@/services/extended";
-import { loadPaddock, StateHeader } from "../shared";
+import { loadPaddock, StageFigures, StateStage } from "../shared";
 
 export const metadata: Metadata = { title: "Car development" };
 
@@ -48,12 +51,33 @@ async function Development({ searchParams }: { searchParams: PageProps<"/paddock
   const tab = pickTab(tabs, sp.part);
   const known = (id: number) => expertise.filter((e) => e.teamId === id && e.seasonStart > 0);
 
+  const href = (t: string) => `/paddock/development?season=${season.id}${t === "programme" ? "" : `&part=${t}`}`;
+  // The picture shows one car: that of the player, or of whoever finished the most when the save names no player.
+  const made = (id: number) => designs.filter((d) => d.teamId === id && d.designNumber > 1);
+  const shown = teams.find((t) => t.id === snapshot.playerTeamId) ?? [...teams].sort((a, b) => made(b.id).length - made(a.id).length)[0];
+  const work = shown ? made(shown.id) : [];
+  const sheets: Sheets[] = GAME_PARTS.filter((p) => parts.includes(p)).map((p) => {
+    const mine = work.filter((d) => d.partType === p);
+    return { area: p, name: PART_INFO[p].short, done: mine.filter((d) => d.completedDate).length, open: mine.filter((d) => !d.completedDate).map((d) => d.progress), href: href(p) };
+  });
+  const finished = work.filter((d) => d.completedDate).length;
+
   return (
     <>
-      <StateHeader title="Car development" ctx={r.ctx} />
-      <Tabs items={tabs} current={tab} label="Car development" href={(t) => `/paddock/development?season=${season.id}${t === "programme" ? "" : `&part=${t}`}`} />
+      <StateStage
+        title="Car development"
+        ctx={r.ctx}
+        tall
+        color={shown?.color}
+        art={work.length > 0 && <DevelopmentLight data={{ color: shown.color, on: GAME_PARTS.find((p) => p === tab) ?? null, parts: sheets }} label={`The car of ${shown.name} taken apart, with a sheet of light for every design of the season: ${sheets.filter((x) => x.done + x.open.length > 0).map((x) => `${x.name}, ${x.done} finished${x.open.length ? ` and ${x.open.length} in progress` : ""}`).join("; ")}.`} />}
+        reads={work.length > 0 && "One sheet of light for each design of a part this season. A design in progress is drawn as far as its work is done. The car is a generic drawing in the team colour."}
+      >
+        {shown && <StageFigures items={[{ label: `Designs finished by ${shown.name}`, value: String(finished) }, { label: "In progress", value: String(work.length - finished) }]} />}
+      </StateStage>
+      <Tabs items={tabs} current={tab} label="Car development" href={href} />
       <div className="mt-4 space-y-6">
         {tab === "programme" && <Completions designs={designs} teams={teams} />}
+        {tab === "programme" && shown && work.length > 0 && <OwnDesigns designs={work} name={shown.name} href={href} />}
         {tab === "programme" ? (
           <StatTable
             id="development"
@@ -98,6 +122,39 @@ async function Development({ searchParams }: { searchParams: PageProps<"/paddock
         )}
       </div>
     </>
+  );
+}
+
+/** Every design behind the picture, the newest first. */
+function OwnDesigns({ designs, name, href }: { designs: Design[]; name: string; href: (part: string) => string }) {
+  return (
+    <StatTable
+      id="own-designs"
+      title={`Designs of ${name}`}
+      noun={["design", "designs"]}
+      sort={{ key: "date", dir: "desc" }}
+      source="Stored designs after the one the season started with. The share of the work is stored for a design in progress."
+      columns={[
+        { key: "part", label: "Part" },
+        { key: "number", label: "Design", format: "int" },
+        { key: "date", label: "Finished", format: "date" },
+        { key: "progress", label: "Work done", format: "pct" },
+        { key: "cost", label: "Design cost", format: "money" },
+        { key: "fitted", label: "On the cars", mute: true, priority: 2 },
+      ]}
+      rows={designs.map((d) => ({
+        id: d.id,
+        href: href(d.partType),
+        cells: {
+          part: humanize(d.partType),
+          number: d.designNumber,
+          date: d.completedDate,
+          progress: d.progress,
+          cost: d.designCost,
+          fitted: d.fitted ? (d.fitted >= 2 ? "Both cars" : "One car") : null,
+        },
+      }))}
+    />
   );
 }
 

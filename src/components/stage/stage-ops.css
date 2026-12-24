@@ -1,0 +1,9 @@
+/* The operations pages: the one figure a page opens with, and the large forms under it. */
+@layer components {
+  .ops-figure { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.25rem 2.25rem; margin-top: 1.375rem; }
+  .ops-figure > div { display: flex; flex-direction: column-reverse; min-width: 0; }
+  .ops-figure dt { font-size: 12px; line-height: 1rem; color: var(--color-fg-2); }
+  .ops-figure dd { font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-stretch: 125%; font-weight: 750; font-size: 1.375rem; line-height: 1.75rem; letter-spacing: -0.02em; color: var(--color-fg); }
+  .ops-figure > div:first-child dd { font-size: clamp(2.25rem, 4.6vw, 3.75rem); font-weight: 800; line-height: 1; letter-spacing: -0.045em; margin-bottom: 0.25rem; }
+  @media (width < 40rem) { .ops-figure { column-gap: 1.375rem; } .ops-figure dd { font-size: 1.125rem; } .ops-figure dt { font-size: 11px; } }
+}
