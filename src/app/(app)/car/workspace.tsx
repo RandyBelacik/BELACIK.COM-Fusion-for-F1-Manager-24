@@ -7,7 +7,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { DevelopmentChart } from "@/components/car/development-chart";
 import { FieldStrip } from "@/components/car/field-strip";
-import { areaInfo } from "@/components/car/car-stage";
 import { GAME_PARTS, OTHER_AREAS, type CarArea, type CarView, type GamePart } from "@/components/car/car-drawing";
 import { PartIcon } from "@/components/car/part-icon";
 import { conditionColor, plainColor, rampColor } from "@/components/car/scale";
@@ -32,7 +31,7 @@ import {
   type CarDesign,
   type FieldStanding,
 } from "@/lib/analytics/car";
-import { byStatOrder, canRank, DIRECTION_LABEL, NOT_STORED, PART_INFO, STAT_INFO, STAT_ORDER, statInfo, type StatInfo } from "@/lib/car-knowledge";
+import { areaInfo, byStatOrder, canRank, DIRECTION_LABEL, NOT_STORED, PART_INFO, STAT_INFO, STAT_ORDER, statInfo, type StatInfo } from "@/lib/car-knowledge";
 import { resolveSeriesColors } from "@/lib/color";
 import { fmtDate, fmtNumber, fmtSigned } from "@/lib/format";
 import type { PowerUnitUse } from "@/services/car";

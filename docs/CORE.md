@@ -328,18 +328,10 @@ in the floor are made of the light of the points and add none of their own. The 
 Keys: `1` to `0`, `,` and `.` formation, `V` all formations, `` ` `` console and terminal, `Space` replay, `S` show, `D` drift, `C` colour, `H` panels, `P` pin, `B` board, `T` table,
 `I` isolate, `E` selection frame, `W` menu of the windows, `A` arrange, `X` windows down or up, `Z` fill, `Q` close, `U` bring back, `[` and `]` next window, `O` what is open as a window, `F` full screen, `Backspace` back, `Esc` clear, arrows turn, `+` and `-` change the distance, `R` brings the view back. Single keys can be switched off in the manual of the Core.
 
-## The ring on other pages
+## The film of the landing page
 
-Driver, constructor, race and season pages and the overview carry a ring of the reactor in their head (`lib/core/field.ts`,
-`components/core/field-figure.tsx`), drawn on the server as SVG from stored main races. What a loop means is written beside it.
-
-| Page | Around the ring, clockwise from the front | Size of a loop |
-|---|---|---|
-| Driver, constructor | Every race of the career by date; a race not driven stays a gap. The season in view is bright | Finishing place; not classified is small and broken |
-| Race | The starting grid | Finishing place; the podium is bright |
-| Season, overview | The rounds of the calendar | Podium, the winner outermost |
-
-## The reactor of the landing page
+The landing page runs the Core of the demo career through six scenes as it is scrolled (`components/site/reel.tsx`): the reactor, the career growing by date, the title fight, the globe,
+questions with their answers, and all shapes to choose from.
 
 `public/demo/core.json` is the graph of the fictional demo career, written by `npm run docs:screens`. No real career
 is ever published there.

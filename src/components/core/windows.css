@@ -300,10 +300,6 @@
   @media print { .behind { display: none; } }
   /* On a page with a field of its own the living one takes its place. */
   .behind-says { display: none; }
-  @media screen and (width >= 64rem) {
-    html[data-behind] .core-ring { display: none; }
-    html[data-behind]:has(.core-ring) .behind-says { position: absolute; top: 3.5rem; right: 1.5rem; z-index: 1; display: block; font-family: var(--font-mono); font-size: 11px; line-height: 0.9375rem; text-align: right; color: var(--color-fg-2); }
-  }
   html[data-behind] .season-cell:not(.is-run, .is-next) { background: color-mix(in oklab, var(--color-bg) 72%, transparent); }
   .deck, .deck-over { --glass: color-mix(in oklab, var(--color-bg) 78%, transparent); }
   .deck { position: relative; z-index: 1; border-top: 1px solid var(--color-line-strong); background: var(--color-band); }

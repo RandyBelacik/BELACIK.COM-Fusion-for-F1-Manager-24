@@ -11,7 +11,6 @@ import { createWorkspace, type Workspace } from "@/ingestion/workspaces";
 import { driverStandings } from "@/lib/analytics";
 import { ask, complete, EXAMPLES, MEASURES } from "@/lib/core/ask";
 import { command } from "@/lib/core/commands";
-import { careerLoops, loopSize, raceLoops, seasonLoops, SMALLEST } from "@/lib/core/field";
 import { FORMATIONS, layoutCore } from "@/lib/core/layout";
 import { col, connection, createCore, day, findNode, neighbours, nodeKey, withArchive, type Core } from "@/lib/core/model";
 import { readScreen } from "@/lib/core/screens";
@@ -297,33 +296,6 @@ describe("rules of the console", () => {
     const q = ask(core, "most wins");
     expect(q.hints.length).toBeGreaterThan(0);
     for (const h of q.hints) expect(ask(core, h).kind).toBe("rank");
-  });
-});
-
-describe("ring in the head of a page", () => {
-  const r = (raceId: number, driverId: number, finishPosition: number | null, more = {}) => ({ raceId, seasonId: raceId < 10 ? 1 : 2, round: raceId % 10, session: "race", driverId, teamId: 1, finishPosition, gridPosition: finishPosition, status: finishPosition ? "finished" : "dnf", ...more });
-  const years = new Map([[1, 2024], [2, 2025]]);
-
-  it("gives every race of the career its place, so a race not driven stays a gap", () => {
-    const facts = [r(1, 7, 1), r(1, 8, 2), r(2, 8, 1), r(11, 7, null), r(11, 8, 1), r(11, 7, 1, { session: "sprint" })];
-    const loops = careerLoops(facts, (x) => x.driverId === 7, years, 2, () => "#ff0000");
-    expect(loops.map((l) => l.at)).toEqual([0.5 / 3, 2.5 / 3]);
-    expect(loops.map((l) => [l.size, l.out, l.strong])).toEqual([[1, false, false], [SMALLEST, true, true]]);
-    expect(loops[1].title).toBe("2025 R1: retired");
-  });
-
-  it("draws a better finish larger, and the grid of a race in order", () => {
-    const sizes = Array.from({ length: 20 }, (_, i) => loopSize(i + 1, 20));
-    expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
-    expect(sizes.at(-1)).toBeGreaterThan(SMALLEST);
-    const loops = raceLoops([{ key: 1, name: "A", color: null, grid: 2, place: 1 }, { key: 2, name: "B", color: null, grid: 1, place: null }, { key: 3, name: "C", color: null, grid: null, place: 2 }]);
-    expect(loops.map((l) => l.key)).toEqual(["2", "1", "3"]);
-    expect(loops[2].title).toBe("C: no grid place, P2");
-  });
-
-  it("shows the podium of each round at the place of the round in the calendar", () => {
-    const loops = seasonLoops([r(1, 7, 1), r(1, 8, 2), r(1, 9, 4), r(3, 8, 3)], [1, 2, 3, 4], (d) => `D${d}`, () => null);
-    expect(loops.map((l) => [l.at, l.title])).toEqual([[0.125, "R1: D7, P1"], [0.125, "R1: D8, P2"], [0.625, "R3: D8, P3"]]);
   });
 });
 

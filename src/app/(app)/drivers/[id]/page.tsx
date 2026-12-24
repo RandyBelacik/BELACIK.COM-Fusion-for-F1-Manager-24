@@ -133,7 +133,7 @@ async function Driver({ params, searchParams }: Pick<PageProps<"/drivers/[id]">,
         <FormChips label="Last races" results={form} className="mt-5" />
       </Stage>
       {tab && <Tabs items={tabs} current={tab} label="Driver" href={(t) => `/drivers/${id}?${new URLSearchParams({ season: view, ...(t === tabs[0].id ? {} : { tab: t }) })}`} />}
-      {tab === tabs[0]?.id && mine.length > 0 && <CoreNotes career={d.sourceId} view={view} node={`driver:${id}`} />}
+      {tab === tabs[0]?.id && mine.length > 0 && <CoreNotes career={d.sourceId} view={view} node={`driver:${id}`} without="rank-wins" />}
       <div className="mt-8">
         {!tab && <EmptyState title="Nothing stored for this driver beyond the name" />}
         {ov && season && <DriverSeason driverId={id} ov={ov} year={season.year} seasonId={season.id} />}

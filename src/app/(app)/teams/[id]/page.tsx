@@ -133,7 +133,7 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
         )}
       </Stage>
       {tab && <Tabs items={tabs} current={tab} label="Constructor" href={(t) => `/teams/${id}?${new URLSearchParams({ season: view, ...(t === tabs[0].id ? {} : { tab: t }) })}`} />}
-      {tab === tabs[0]?.id && rope && <CoreNotes career={team.sourceId} view={view} node={`team:${id}`} />}
+      {tab === tabs[0]?.id && rope && <CoreNotes career={team.sourceId} view={view} node={`team:${id}`} without="rank-wins" />}
       <div className="mt-8">
         {!tab && <EmptyState title="Nothing stored for this constructor beyond the name" />}
         {tab === "season" && season && <TeamSeason teamId={id} ov={await seasonOverview(season)} seasonId={season.id} stops={(await listSeasonPitStops(season.id)).stops} />}

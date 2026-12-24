@@ -1,32 +1,13 @@
 import type { ReactNode } from "react";
-import { EntityLink, PositionCell } from "@/components/ui/misc";
+import { EntityLink } from "@/components/ui/misc";
 import { placesChanged, wilson } from "@/lib/analytics";
-import { driverName, fmtPoints } from "@/lib/format";
+import { driverName } from "@/lib/format";
 import type { getRaceResults, listRaces } from "@/services/data";
 
-/** Podium, key facts and conditions of one race; shared by the overview and the race page. */
+/** Key facts and conditions of one race; shared by the overview and the race page. */
 
 type Weekend = Awaited<ReturnType<typeof getRaceResults>>;
 export type RaceRow = Weekend["results"][number];
-
-/** The top three as a short classification. */
-export function Podium({ rows }: { rows: RaceRow[] }) {
-  const top = rows.filter((r) => r.result.finishPosition != null && r.result.finishPosition <= 3).sort((a, b) => a.result.finishPosition! - b.result.finishPosition!);
-  return (
-    <ol aria-label="Podium">
-      {top.map(({ result, driver, team }) => (
-        <li key={result.id} className="flex h-9 items-center gap-3 border-b border-line px-[var(--inset,0.75rem)] text-[13px]">
-          <PositionCell position={result.finishPosition} />
-          <EntityLink href={`/drivers/${driver.id}`} color={team.color} className="flex-1 font-medium">
-            {driver.lastName}
-          </EntityLink>
-          <span className="truncate text-fg-3">{team.name}</span>
-          <span className="num w-10 text-right font-semibold">{fmtPoints(result.points)}</span>
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 type Fact = { label: string; value: ReactNode };
 /** Pole, fastest lap, biggest climb and how much the order moved. */

@@ -3,7 +3,7 @@
  * real car, and what nobody can read from it. `feeds` names car characteristics the game shows; the link comes from the
  * developer's guide and a community guide and carries no weight. Sources: docs/RESEARCH_SOURCES.md, "Car engineering".
  */
-import type { CarArea, GamePart } from "@/components/car/car-drawing";
+import { GAME_PARTS, type CarArea, type GamePart, type OtherArea } from "@/components/car/car-drawing";
 
 export type StatDirection = "higher" | "probable" | "tradeoff" | "unknown";
 export type StatInfo = {
@@ -138,6 +138,8 @@ export const OTHER_INFO: Record<Exclude<CarArea, GamePart>, PartInfo> = {
   tyres: { label: "Tyres, wheels and brakes", short: "Tyres", does: "The only parts that touch the road. All grip, aerodynamic or mechanical, is passed on here.", note: "The game stores no design for tyres, wheels or brakes. Wear and temperature exist only during a session and leave nothing behind in a save." },
   cockpit: { label: "Cockpit and halo", short: "Cockpit", does: "Driver, steering and the titanium halo.", note: "Not a part of the game's car development. Nothing is stored." },
 };
+
+export const areaInfo = (id: CarArea) => ((GAME_PARTS as readonly string[]).includes(id) ? PART_INFO[id as GamePart] : OTHER_INFO[id as OtherArea]);
 
 /** What a person may look for on a car page, and why it is not here. */
 export const NOT_STORED: [string, string][] = [

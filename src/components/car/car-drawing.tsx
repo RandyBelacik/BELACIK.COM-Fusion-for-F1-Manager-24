@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from "react";
 
 /**
- * A Formula 1 car of the 2022 to 2025 rules in plan and side elevation, drawn for Fusion. Two units are one
+ * A Formula 1 car of the 2022 to 2025 rules in plan, drawn for Fusion. Two units are one
  * centimetre and the front axle stands at x = 220. Wheelbase (3600 mm), width (2000 mm), tyre sizes (720 mm high,
  * 305 and 405 mm wide) and floor width (1600 mm) follow the FIA technical regulations; the shapes in between are generic.
  * The save holds no geometry, so the drawing is the same for every constructor and only takes its colour.
@@ -261,105 +261,6 @@ export function CarTop({ Part = Plain }: { Part?: PartWrapper }) {
           {/* Over-wheel winglet of the front wheels */}
           <path d="M176 -134C196 -146 232 -148 262 -138L264 -132C234 -140 200 -138 178 -129Z" className="car-fin" />
         </Both>
-      </Part>
-    </g>
-  );
-}
-
-/** Wheel and tyre from the side. */
-function TyreSide({ cx }: { cx: number }) {
-  return (
-    <g>
-      <circle cx={cx} cy={-72} r={72} className="car-tyre" />
-      <circle cx={cx} cy={-72} r={62} className="car-tyre-mark" fill="none" />
-      <circle cx={cx} cy={-72} r={48} className="car-carbon-solid" />
-      <circle cx={cx} cy={-72} r={40} className="car-rim" />
-      <circle cx={cx} cy={-72} r={9} className="car-metal" />
-      {Array.from({ length: 10 }, (_, i) => {
-        const a = (i * Math.PI) / 5;
-        return <path key={i} d={`M${(cx + 12 * Math.cos(a)).toFixed(1)} ${(-72 + 12 * Math.sin(a)).toFixed(1)}L${(cx + 38 * Math.cos(a + 0.22)).toFixed(1)} ${(-72 + 38 * Math.sin(a + 0.22)).toFixed(1)}`} className="car-hair" />;
-      })}
-    </g>
-  );
-}
-
-/** Side elevation on the same x axis; the ground is y = 0. */
-export function CarSide({ Part = Plain }: { Part?: PartWrapper }) {
-  const id = useId();
-  const u = (n: string) => `url(#${id}${n})`;
-  return (
-    <g strokeLinejoin="round" strokeLinecap="round">
-      <defs>
-        <linearGradient id={`${id}s`} gradientUnits="userSpaceOnUse" x1="0" y1="-190" x2="0" y2="-20">
-          <stop offset="0" stopColor="var(--car-body-hi)" />
-          <stop offset=".5" stopColor="var(--car-body)" />
-          <stop offset="1" stopColor="var(--car-body-lo)" />
-        </linearGradient>
-      </defs>
-      <Part id="floor">
-        <path d="M398 -34L420 -14H846L880 -14L1016 -52V-44L884 -8H412L398 -22Z" className="car-edge" fill="var(--car-carbon-hi)" />
-        <path d="M470 -18H840" className="car-line-strong" />
-        <path d="M412 -7H860" className="car-plank" />
-      </Part>
-      <Part id="gearbox" className="car-internal">
-        <path d="M716 -76L860 -82L962 -80L1040 -76V-64L960 -58L860 -40L716 -30Z" className="car-metal" />
-        <path d="M760 -76V-33M810 -79V-36M862 -80V-42M912 -79V-49" className="car-hair" />
-      </Part>
-      <Part id="ers" className="car-internal">
-        <rect x="508" y="-58" width="66" height="34" rx="4" className="car-cell" />
-        <path d="M530 -58V-24M552 -58V-24" className="car-cable" />
-      </Part>
-      <Part id="engine" className="car-internal">
-        <path d="M580 -28V-74L604 -104H684L712 -78V-28Z" className="car-metal" />
-        <path d="M604 -104V-74H684V-104M612 -74V-34M642 -74V-34M672 -74V-34" className="car-hair" />
-        <circle cx="722" cy="-92" r="16" className="car-metal-hi" />
-        <circle cx="722" cy="-92" r="7" className="car-dark" />
-        <path d="M738 -92C820 -94 900 -92 1010 -84" className="car-pipe car-pipe-wide" />
-      </Part>
-      <Part id="body" className="car-shell">
-        <path
-          d="M10 -50C12 -60 24 -66 44 -70C120 -86 200 -104 290 -116C320 -120 346 -122 372 -124L388 -118H486L494 -152C498 -176 512 -188 530 -188C552 -188 574 -180 604 -168C700 -134 820 -112 1000 -96L1008 -84C940 -76 880 -64 830 -50H440L396 -52C300 -56 200 -60 120 -52C80 -48 40 -44 22 -44C14 -44 10 -46 10 -50Z"
-          className="car-edge"
-          fill={u("s")}
-        />
-        <path d="M56 -66C140 -84 236 -102 340 -112L330 -102C236 -90 150 -72 74 -58Z" fill="var(--car-accent)" />
-        <path d="M560 -162C680 -126 820 -106 980 -94C840 -100 700 -112 590 -140Z" fill="var(--car-accent)" />
-        <path d="M600 -169L640 -178L980 -122L1000 -96C880 -106 720 -126 600 -169Z" className="car-edge" fill="var(--car-body-lo)" />
-        <path d="M494 -154C498 -172 508 -184 522 -186L518 -156Z" className="car-dark" />
-        <path d="M378 -120L386 -142H412L408 -128H388" className="car-edge" fill="var(--car-body)" />
-      </Part>
-      <Part id="side_pods" className="car-shell car-pods">
-        <path d="M430 -96C440 -106 470 -108 510 -107C620 -102 730 -72 846 -44L850 -20H520C500 -34 470 -50 440 -62C432 -72 428 -86 430 -96Z" className="car-edge" fill={u("s")} />
-        <path d="M431 -95C438 -103 446 -105 458 -106L456 -72L440 -64C433 -72 429 -84 431 -95Z" className="car-dark" />
-        <path d="M480 -98C600 -92 720 -62 826 -36" className="car-crease" />
-        {[0, 1, 2, 3, 4].map((i) => (
-          <path key={i} d={`M${560 + i * 18} ${-88 + i * 4}L${572 + i * 18} ${-74 + i * 4}`} className="car-line-strong" />
-        ))}
-      </Part>
-      <Part id="cockpit">
-        <path d="M424 -118C424 -146 438 -156 454 -156C472 -156 482 -146 482 -128V-118Z" fill="var(--car-accent)" className="car-edge" />
-        <path d="M425 -140H450V-128H424Z" className="car-dark" />
-        <path d="M376 -122L394 -158C430 -166 470 -164 504 -154" className="car-halo" />
-        <path d="M376 -122L394 -158C430 -166 470 -164 504 -154" className="car-halo-hi" />
-      </Part>
-      <Part id="suspension">
-        <path d="M168 -78L220 -74L272 -92M168 -92L220 -88L272 -104M872 -74L940 -76L1000 -72M880 -92L940 -88L992 -86" className="car-arm-line" />
-      </Part>
-      <Part id="front_wing">
-        <path d="M16 -22C36 -16 70 -18 100 -30C130 -42 144 -56 152 -66L156 -14C120 -8 60 -8 20 -14Z" className="car-edge" fill="var(--car-body)" />
-        <path d="M24 -18C70 -14 112 -26 148 -50M40 -14C84 -10 120 -18 150 -34" className="car-line-strong" />
-        <path d="M66 -58L74 -26" className="car-arm-line" />
-      </Part>
-      <Part id="rear_wing">
-        <path d="M1008 -68L1030 -170" className="car-arm-line" />
-        <path d="M1024 -178C1026 -186 1036 -190 1048 -190H1112C1118 -190 1120 -186 1119 -178L1112 -128C1100 -110 1070 -96 1040 -64L1012 -58C1020 -90 1026 -130 1024 -178Z" className="car-edge" fill="var(--car-body-lo)" />
-        <path d="M1036 -166C1060 -160 1080 -166 1104 -182" className="car-accent-line" />
-        <path d="M1032 -146C1056 -140 1080 -146 1106 -160" className="car-line-strong" />
-        <path d="M1006 -84C1016 -80 1026 -82 1036 -90" className="car-line-strong" />
-      </Part>
-      <Part id="tyres">
-        <TyreSide cx={220} />
-        <TyreSide cx={940} />
       </Part>
     </g>
   );
