@@ -129,7 +129,7 @@ From a page into the Core the picture of the page grows into it. Reduced motion 
 `tests/look.test.ts` computes the contrast of every text token on every surface of both looks (4.5:1 or more) and of every accent.
 Corners are square. Only menus and dialogs cast a shadow. **Light belongs to data.** It exists where the Core is drawn, on stages, in posters, and in the dark look around the lines that were chosen in a
 chart; panes, buttons and tables have none. A gradient is ground only: it leads a picture into the page or keeps words readable over it. A line falls off into a faint area of its own colour, a bar ends in a slanted edge like a beam. In the Core the side panels are dark glass, so that the picture goes on
-behind them. Plates of a season or of a leader carry a breath of the colour of their constructor.
+behind them.
 
 ## Typography
 
@@ -197,9 +197,11 @@ the title lacks them, and its legend explains the shapes of events.
 
 ## The car
 
-`components/car/car-drawing.tsx` holds one plan and one side elevation on the same axis, drawn for Fusion after the main dimensions
-of the 2022 to 2025 rules. No model, texture or livery of the game or of a team is used, and the page says that the shape is the
-same for everyone. Nine areas are parts of the game; tyres and cockpit can be selected and say that nothing is stored.
+`components/car/car-solid.ts` builds one solid car in the browser after the main dimensions of the 2022 to 2025 rules, `car-gl.ts` draws it with plain WebGL 2 (no library), and `stage/car-light.tsx` lights it: a dark
+studio with a reflecting floor, or an engraving on paper in the light look. Bodywork, cutaway and exploded view move into one another, the camera turns to the chosen part, and the colours of a value lie on the car itself. No model, texture or
+livery of the game or of a team is used, and the page says that the shape is the same for everyone. Nine areas are parts of the game; tyres and cockpit can be selected and say that nothing is stored. The row of buttons under the
+picture holds every part, so the canvas is never the only way to one. Without WebGL 2 the page says so in one line and works without the picture. The landing page takes the same car apart while it is scrolled.
+`car-drawing.tsx` keeps the plan from above for the own team on the overview.
 
 Every statement carries its origin in a tag: *Game value*, *Calculated value*, *Real-world explanation*, *Not directly
 measurable*, *Conversion unavailable*. There is no *Estimated value*, because nothing is estimated.
@@ -245,13 +247,12 @@ Shown at the bottom of the application rail and in the site footer.
 | `core/seek` | What a line in the console or the search means, told to the picture while it is typed |
 | `core/core-notes` | Up to four findings on driver, constructor, race, season pages and the overview; each opens the Core |
 | `data/import/import-core` | A save while it is read (one dot per number of rows), then its Core growing |
-| `core/field-figure` | Ring in the head of driver, constructor, race and season pages: one loop per race, see [CORE.md](CORE.md) |
 | `layout/CoreLink`, `layout/Welcome` | Way into the Core from a page; what an empty workspace shows |
 | `site/reel` | The film of the landing page: one canvas of the Core that stays in place while its scenes are scrolled through (reactor, the career growing, title fight, globe, questions, shapes), from the graph of the demo career |
 | `stage/*` | Opening of a page: frame with the title, canvas, brushes of light and one picture for each page. See *Stages* |
 | `core/reel` | A duel on the Core: two heads of light with their trail, points and position beside them, and the camera that follows |
-| `layout/PageHeader` | Title band: title, one line of scope, figures on the right, actions; tabs stand on its lower edge |
-| `layout/ProfileHero`, `FormChips` | Entity header for drivers and teams: slanted slab in the team colour, name, facts row; form as a row of positions (win in purple, retirement in red, no fills) |
+| `layout/PageHeader` | Title without a picture: title, one line of scope, figures, actions. For pages without data to draw |
+| `layout/FormChips` | Form as a row of positions (win in purple, retirement in red, no fills) |
 | `analysis/LinkedStandings` | Season page: drivers' standings table linked to the points chart (tick a row to draw it, hover a row to emphasise its line) |
 | `race/race-summary` | Top three as a short classification list (no podium steps), race facts (pole, fastest lap, most places gained) and headline numbers, shared by the overview and the race page |
 | `layout/FixtureBanner` | "Demo career" notice, shown whenever the fictional career is in view |
@@ -266,9 +267,9 @@ Shown at the bottom of the application rail and in the site footer.
 | `layout/CommandMenu` | Global search (Ctrl/⌘+K or `/`) over pages, seasons, races, drivers and constructors of the workspace (`/api/search`), ARIA combobox with arrow-key navigation; keyboard shortcuts dialog (`?`, `g` + letter) |
 | `charts/ChartFrame`, `charts/round-chart` | Frame with the tools, keyboard cursor and zoom; lines and bars over rounds with end labels and gaps for missing rounds |
 | `charts/panel-tools`, `charts/export-menu`, `charts/look-panel` | Look and export, loaded when opened |
-| `car/CarStage`, `car/CarTop`, `car/CarSide`, `car/PartIcon` | The drawing with labels as buttons, the two views, icons of the parts |
-| `dashboard/*` | Seasons as plates and leaders of the career; calendar strip, title fight, constructors' bars, own car with its points by round |
-| `race/SeasonRibbons`, `team/Garage` | Winners of a season as cells in team colours; constructors as cars |
+| `car/car-solid`, `car/car-gl`, `car/PartIcon` | The solid car and its drawing, icons of the parts. See *The car* |
+| `dashboard/*` | Seasons in large outlined years, the title fight as one bar for each round, leaders of the career, own car with its points by round |
+| `race/season-rows`, `race/round-list` | Seasons and rounds as large lines with winner, grid place and margin |
 | `ui/popover` | Small panel under a button, and `Segmented` for one choice out of a few |
 | `app/analysis/workspace` | Analysis workspace: parameter browser (search, groups, provenance badge, definition on demand, max 4), driver bar (chips, add, presets: top 3, top 5, teammates; max 5), one ECharts instance holding a grid per parameter plus an event lane (linked axis pointer, one tooltip readout for every driver and parameter, inside + slider zoom on all panels, ←/→/Home/End move the cursor), readout table (at cursor / range summary), parameter definitions. Selection lives in the URL (`?d=`, `?p=`) |
 | `analysis/SeasonInsights` | Findings of a season with their sample, each opening the page that proves it |
