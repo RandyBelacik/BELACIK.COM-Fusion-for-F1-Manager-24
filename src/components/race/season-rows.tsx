@@ -1,7 +1,7 @@
 import "@/components/stage/stage-a.css";
-import clsx from "clsx";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { RidgeLight } from "@/components/stage/ridge-light";
 import { teamColor } from "@/lib/color";
 import { fmtPoints } from "@/lib/format";
 
@@ -13,53 +13,43 @@ export type SeasonRow = {
   source: string | null;
   total: number;
   finished: boolean;
-  leader: { name: string; color: string | null; points: number; wins: number; second: string | null; margin: number | null } | null;
+  leader: { name: string; color: string | null; points: number; wins: number; second: string | null; margin: number | null; /** Lead over the best of the others after each round that was run. */ leads: number[] } | null;
   maker: { name: string; color: string | null; margin: number | null } | null;
   /** Winner of every round that was run, in order. */
-  wins: { round: number; race: string; driver: string; team: string; color: string | null }[];
+  wins: { round: number; color: string | null }[];
 };
 
-const ahead = (margin: number, of: string | null) => `${margin === 0 ? "level" : `${fmtPoints(margin)} ahead`}${of ? ` ${margin === 0 ? "with" : "of"} ${of}` : ""}`;
-
-/** Older seasons stand further away, down to under half the size of the newest. */
-const near = (i: number, n: number) => 1 / (1 + i * Math.min(0.24, 1.2 / Math.max(1, n - 1)));
-
-/** Every season as one line across the page: its year, who won it and by how much, and under it the winners of its rounds as a line of light. */
+/** How every title was won: a row for each season, its champion large, and the lead over everyone else as a ridge of light. */
 export function SeasonRows({ seasons }: { seasons: SeasonRow[] }) {
+  const run = seasons.filter((s) => s.leader && s.leader.leads.length);
+  if (!run.length) return null;
+  const say = (s: SeasonRow) => `${s.year}: ${s.leader!.name}${s.leader!.second != null ? `, ${s.leader!.margin ? `${fmtPoints(s.leader!.margin)} ahead of` : "level with"} ${s.leader!.second}` : ""}`;
   return (
-    <ol aria-label="Seasons" className={clsx("years", seasons.length > 4 && "is-long")}>
-      {seasons.map((s, i) => (
-        <li key={s.id} style={{ "--slab": teamColor(s.leader?.color ?? null), "--k": near(i, seasons.length) } as CSSProperties}>
-          <Link href={s.href} className="year">
-            <span className="year-number">{s.year}</span>
-            {s.leader && (
-              <span className="year-who">
-                <span className="block truncate text-xs text-fg-2">
-                  {s.finished ? "Champion" : <>Leads after <span className="num">{s.wins.length}</span> of <span className="num">{s.total}</span> rounds</>}
-                  {s.source && `, ${s.source}`}
-                </span>
-                <span className="year-name" style={{ "--n": Math.max(8, s.leader.name.length) } as CSSProperties}>{s.leader.name}</span>
-                <span className="block text-[13px] leading-5 text-fg-2">
-                  <b className="num font-semibold text-fg">{fmtPoints(s.leader.points)}</b> points, {s.leader.wins} {s.leader.wins === 1 ? "win" : "wins"}
-                  {s.leader.margin != null && `, ${ahead(s.leader.margin, s.leader.second)}`}
-                </span>
-                {s.maker && (
-                  <span className="flex items-center gap-2 text-[13px] leading-5 text-fg-2">
-                    <i aria-hidden className="h-3 w-1 shrink-0" style={{ background: teamColor(s.maker.color) }} />
-                    <span className="truncate">{s.maker.name}{s.maker.margin != null && `, ${ahead(s.maker.margin, null)}`}</span>
+    <section aria-labelledby="titles" className="ridges">
+      <h2 id="titles">How every title was won</h2>
+      <div className="ridges-field">
+        <RidgeLight data={{ rounds: Math.max(...run.map((s) => s.total)), seasons: run.map((s) => ({ id: s.id, note: say(s), color: s.leader!.color, leads: s.leader!.leads })) }} label={`The lead of every champion round by round. ${run.map(say).join(". ")}.`} />
+        <ol>
+          {run.map((s) => {
+            const l = s.leader!;
+            const behind = l.leads.filter((x) => x < 0).length;
+            return (
+              <li key={s.id} data-row style={{ "--slab": teamColor(l.color), "--n": Math.max(8, l.name.length) } as CSSProperties}>
+                <Link href={s.href}>
+                  <span className="ridges-year"><b className="num">{s.year}</b> {s.finished ? "Champion" : `leads after ${s.wins.length} of ${s.total}`}{s.source && `, ${s.source}`}</span>
+                  <span className="ridges-name">{l.name}</span>
+                  <span className="ridges-note">
+                    <b className="num">{fmtPoints(l.points)}</b> points, {l.wins} {l.wins === 1 ? "win" : "wins"}{behind > 0 && `, behind after ${behind} of ${l.leads.length} rounds`}
                   </span>
-                )}
-              </span>
-            )}
-            <span className="year-wire" role="img" aria-label={s.wins.length ? `Winners by round: ${s.wins.map((w) => `${w.round} ${w.driver}`).join(", ")}` : "No round run yet"}>
-              {Array.from({ length: s.total }, (_, i) => {
-                const w = s.wins.find((x) => x.round === i + 1);
-                return <i key={i} title={w ? `Round ${w.round}, ${w.race}: ${w.driver}, ${w.team}` : undefined} className={w ? "is-run" : undefined} style={w ? ({ "--slab": teamColor(w.color) } as CSSProperties) : undefined} />;
-              })}
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ol>
+                  {s.maker && <span className="ridges-note">Constructors: {s.maker.name}{s.maker.margin ? `, ${fmtPoints(s.maker.margin)} ahead` : ""}</span>}
+                </Link>
+                {l.margin != null && <p><b>{fmtPoints(l.margin)}</b><span>{l.margin === 0 ? "level with" : "ahead of"} {l.second}</span></p>}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      <p className="ridges-reads">Each ridge is the lead over the best of the others in points after every round, all to one scale. Under the line the champion was behind.</p>
+    </section>
   );
 }

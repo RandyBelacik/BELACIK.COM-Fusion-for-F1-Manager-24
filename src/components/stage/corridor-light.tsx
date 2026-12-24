@@ -22,12 +22,12 @@ function viewOf(p: Pick<Pen, "w" | "h" | "grow" | "t" | "look" | "narrow">, n: n
   // The first race stays large enough to be seen, however long the career is.
   const step = n > 1 ? Math.min(0.62, 21 / (n - 1)) : 0;
   const go = smooth(clamp(p.grow * 1.02));
-  // With only a few races the newest stands back far enough to be seen whole.
-  const near = NEAR + Math.max(0, 7 - n) * 0.25;
+  // The newest stands back far enough to be seen whole, and a little further with only a few.
+  const near = (p.narrow ? 1.85 : 1.72) + Math.max(0, 5 - n) * 0.12;
   return {
-    x: p.w * (p.narrow ? 0.36 : 0.555) - p.look[0] * p.w * 0.012,
-    y: p.h * (p.narrow ? 0.46 : 0.45) - p.look[1] * p.h * 0.014,
-    f: p.h * (p.narrow ? 1.02 : 1.16),
+    x: p.w * (p.narrow ? 0.36 : 0.545) - p.look[0] * p.w * 0.012,
+    y: p.h * (p.narrow ? 0.52 : 0.52) - p.look[1] * p.h * 0.014,
+    f: Math.min(p.h * (p.narrow ? 1.02 : 1.2), p.w * (p.narrow ? 0.84 : 0.545)),
     ex: -0.5 + p.look[0] * 0.07,
     ey: 0.44 - p.look[1] * 0.04,
     cam: mix(NEAR * 0.7, (n - 1) * step + near, go) + Math.sin(p.t * 0.32) * 0.05 * go,
@@ -78,6 +78,13 @@ function paint(p: Pen, d: CorridorData) {
       c.beginPath();
       for (const x of [-w, w]) { c.moveTo(...place(v, x, y0, z)); c.lineTo(...place(v, x, y1, z)); }
       c.stroke();
+    }
+    // Where the followed team came in hangs from the beam of this gate, so that it is not read against another one.
+    const own = heightOf(g);
+    if (own != null && k > 0.16) {
+      const [a, b] = [place(v, 0, h, z), place(v, 0, own, z)];
+      c.globalAlpha = come * clamp(k * 1.5 - 0.15, 0, 0.8); c.lineWidth = Math.max(0.6, 2.2 * k); c.lineCap = "butt";
+      c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke();
     }
     c.globalAlpha = come * room * 0.32; c.lineWidth = Math.max(0.5, thick * 0.4);
     c.beginPath(); c.moveTo(...l0); c.lineTo(...r0); c.stroke();

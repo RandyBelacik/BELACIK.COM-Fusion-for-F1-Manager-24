@@ -30,83 +30,8 @@
   }
   @media print { .duel-field, .duel-reads { display: none; } }
 }
-/* Below the stages: seasons across the page, the most of everything on lines, the calendar as one line. */
+/* Below the stages. */
 @layer components {
-  .years { container-type: inline-size; margin-bottom: 3rem; }
-  .year { position: relative; display: grid; grid-template-columns: 47cqi minmax(0, 1fr); align-items: center; gap: 0 2cqi; padding: 1.75rem 0 1.625rem; }
-  .year-number {
-    margin-left: -0.05em;
-    font-size: calc(clamp(4rem, 15.5cqi, 15rem) * var(--k));
-    font-stretch: 125%;
-    font-weight: 850;
-    line-height: 0.8;
-    letter-spacing: -0.045em;
-    color: transparent;
-    -webkit-text-stroke: 1.5px color-mix(in oklab, var(--slab) 68%, var(--color-fg));
-    paint-order: stroke;
-    transition: color 0.35s;
-  }
-  .year:hover .year-number { color: color-mix(in oklab, var(--slab) 42%, transparent); }
-  .year-who { min-width: 0; }
-  .year-name { display: block; margin: 0.125rem 0 0.375rem -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(1.625rem, min(4.75rem, 46cqi / (var(--n) * 0.74)) * var(--k), 4.75rem); font-stretch: 122%; font-weight: 850; line-height: 1.06; letter-spacing: -0.04em; color: var(--color-fg); }
-  .is-long .year { grid-template-columns: 34cqi minmax(0, 1fr); padding-block: 1.125rem 1rem; }
-  .is-long .year-number { font-size: calc(clamp(3.5rem, 11cqi, 10rem) * var(--k)); }
-  /* The rounds of a season as one line of light, each part in the colour of the car that won. */
-  .year-wire { position: absolute; inset: auto 0 0; display: flex; align-items: flex-end; gap: 3px; height: 1rem; }
-  .year-wire > i { flex: 1; min-width: 0; height: 1px; background: var(--color-line-strong); transition: height 0.35s var(--ease-stage); }
-  .year-wire > .is-run { height: 4px; background: var(--slab); }
-  .year:hover .year-wire > .is-run { height: 0.875rem; }
-
-  /* One line for each count, and everyone where the count puts them. */
-  .most { container-type: inline-size; }
-  .most-row { display: grid; grid-template-columns: 6rem minmax(0, 1fr) 24cqi; align-items: center; gap: 0 1.5rem; min-height: 8.5rem; }
-  .most-what { font-size: 15px; font-weight: 700; font-stretch: 115%; letter-spacing: -0.01em; color: var(--color-fg); }
-  .most-line { position: relative; height: 100%; min-height: 8.5rem; }
-  .most-line::before { content: ""; position: absolute; inset: 50% 0 auto; height: 3px; margin-top: -1.5px; background: linear-gradient(90deg, color-mix(in oklab, var(--slab) 12%, transparent), var(--slab)); }
-  .most-first { position: absolute; right: 0; bottom: calc(50% + 0.5rem); font-size: clamp(1.25rem, 3cqi, 2.5rem); font-stretch: 122%; font-weight: 850; line-height: 1; letter-spacing: -0.035em; color: var(--color-fg); }
-  .most-line > ol > li { position: absolute; left: var(--x); top: 50%; }
-  .most-line > ol > li::before { content: ""; position: absolute; left: 0; top: -4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--own); outline: 3px solid var(--color-bg); }
-  .most-line > ol > li::after { content: ""; position: absolute; left: 0; width: 1px; background: color-mix(in oklab, var(--own) 60%, transparent); }
-  .most-line > ol > li > a { position: absolute; left: 0.5rem; display: flex; align-items: center; gap: 0.5rem; min-height: 24px; white-space: nowrap; font-size: 14px; color: var(--color-fg-2); }
-  .most-line > ol > li > a > b { color: var(--color-fg); }
-  .most-line > ol > [data-back] > a { left: auto; right: 0.5rem; }
-  .most-line [data-lane="0"] > a { bottom: 0.625rem; }
-  .most-line [data-lane="1"] > a { top: 0.625rem; }
-  .most-line [data-lane="2"] > a { bottom: 2.25rem; }
-  .most-line [data-lane="3"] > a { top: 2.25rem; }
-  .most-line [data-lane="0"]::after { bottom: 0.25rem; height: 1.625rem; }
-  .most-line [data-lane="1"]::after { top: 0.25rem; height: 1.625rem; }
-  .most-line [data-lane="2"]::after { bottom: 0.25rem; height: 3.25rem; }
-  .most-line [data-lane="3"]::after { top: 0.25rem; height: 3.25rem; }
-  .most a:hover { color: var(--color-accent); }
-  .most-top { font-family: var(--font-sans); font-size: clamp(3rem, 7.6cqi, 6.75rem); font-stretch: 122%; font-weight: 850; line-height: 0.9; letter-spacing: -0.055em; color: var(--color-fg); }
-  .most-top.num { font-family: var(--font-sans); letter-spacing: -0.055em; }
-  @media (width < 45rem) {
-    .year { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding-block: 1.5rem 1.5rem; }
-    .year-number { font-size: calc(29cqi * (0.45 + 0.55 * var(--k))); }
-    .year-name { font-size: clamp(1.75rem, 88cqi / (var(--n) * 0.74), 2.75rem); }
-    .most-row { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; padding-block: 1rem; border-bottom: 1px solid var(--color-line); }
-    .most-row:last-child { border: 0; }
-    .most-what { grid-column: 1; font-size: 12px; font-weight: 500; font-stretch: 100%; color: var(--color-fg-3); }
-    .most-line { grid-column: 1; min-height: 0; height: auto; }
-    .most-line::before, .most-line > ol > li::before, .most-line > ol > li::after { display: none; }
-    .most-first { position: static; display: block; margin-bottom: 0.25rem; font-size: 1.625rem; line-height: 1.2; }
-    .most-line > ol { display: flex; flex-wrap: wrap; column-gap: 1rem; }
-    .most-line > ol > li { position: static; }
-    .most-line > ol > li > a { position: static; font-size: 13px; }
-    .most-top { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 3.25rem; }
-  }
-
-  /* The calendar of a season: one line, and the light the winners throw up from it. */
-  .rounds { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(2.75rem, 1fr); overflow-x: auto; scrollbar-width: none; }
-  .round { position: relative; display: flex; height: 5rem; flex-direction: column; justify-content: flex-end; gap: 0.125rem; padding: 0 0.25rem 0.625rem 0; border-bottom: 1px solid var(--color-line-strong); font-size: 11px; line-height: 1rem; color: var(--color-fg-3); }
-  .round > b { height: 1.25rem; overflow: hidden; font-size: 15px; font-stretch: 108%; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25rem; color: var(--color-fg); }
-  .round.is-run, .round.is-next { border-bottom: 0; padding-bottom: calc(0.625rem + 1px); }
-  .round.is-run::before, .round.is-next::before { content: ""; position: absolute; z-index: -1; inset: 25% 0 0; background: linear-gradient(0deg, color-mix(in oklab, var(--slab) 34%, transparent), transparent); opacity: 0.75; transition: inset 0.35s var(--ease-stage), opacity 0.35s; }
-  .round.is-run::after, .round.is-next::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: var(--slab); }
-  .round.is-next { --slab: var(--color-accent); }
-  .round:hover::before { inset-block-start: 0; opacity: 1; }
-  .rounds > li { isolation: isolate; padding-right: 3px; }
 
   /* The constructors as lines from zero. */
   .makers > li { display: grid; grid-template-columns: 1.25rem 2rem minmax(7rem, 13rem) minmax(2rem, 1fr) 3rem; align-items: center; gap: 0.625rem; height: calc(2.25rem * var(--row, 1)); font-size: 14px; }
@@ -181,4 +106,156 @@
   .visit-year { display: block; margin-left: -0.05em; font-size: 5.5rem; font-stretch: 125%; font-weight: 850; line-height: 0.95; letter-spacing: -0.05em; color: transparent; -webkit-text-stroke: 1.5px color-mix(in oklab, var(--slab) 68%, var(--color-fg)); transition: color 0.35s; }
   .visits-row a:hover .visit-year { color: color-mix(in oklab, var(--slab) 42%, transparent); }
   .visit-won { display: block; margin-top: 0.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 2rem; font-stretch: 122%; font-weight: 850; line-height: 1.2; letter-spacing: -0.04em; color: var(--color-fg); }
+}
+/* A race as a film: the lap, the order beside the circuit, and the race as a line to move along. */
+@layer components {
+  .stage:has(> .replay-bar) { min-height: max(78svh, 44rem); padding-bottom: 7.75rem; }
+  .stage:has(> .replay-bar) .stage-title { font-size: clamp(2.5rem, 4.6cqi, 4.75rem); max-width: 7em; }
+  .stage:has(> .replay-bar) .stage-says { right: 20rem; }
+  .stage:has(> .replay-bar) .stage-copy { max-width: 34rem; }
+  .replay-lap { position: absolute; left: 1.5rem; top: 4.75rem; display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 0 0.75rem; font-size: 13px; line-height: 1.25rem; color: var(--color-fg-2); pointer-events: none; }
+  .replay-lap > :first-child { grid-column: 1 / -1; font-family: var(--font-mono); font-size: 12px; }
+  .replay-lap > b { grid-row: 2 / 4; min-width: 1.22em; font-family: var(--font-sans); font-size: clamp(5rem, 9.5cqi, 9rem); font-stretch: 122%; font-weight: 850; line-height: 0.8; letter-spacing: -0.06em; color: var(--color-fg); }
+  .replay-lap > :nth-child(3) { align-self: end; }
+  .replay-order { position: absolute; right: 1.5rem; top: 4.5rem; width: 16rem; }
+  .replay-order h2 { padding: 0 0.5rem 0.375rem; font-family: var(--font-mono); font-size: 12px; font-weight: 500; line-height: 1rem; color: var(--color-fg-2); }
+  .replay-order ol { position: relative; height: calc(var(--rows) * 1.5rem); }
+  .replay-order li { position: absolute; inset: 0 0 auto; height: 1.5rem; transform: translateY(calc(var(--n) * 1.5rem)); transition: transform 0.45s var(--ease-stage); }
+  .replay-order a { display: grid; grid-template-columns: 1.25rem 3px minmax(0, 1fr) auto; align-items: center; gap: 0 0.5rem; height: 1.5rem; padding: 0 0.5rem; background: linear-gradient(90deg, color-mix(in oklab, var(--team) 20%, transparent), transparent 70%); font-size: 13px; color: var(--color-fg-2); }
+  .replay-order a > :first-child { text-align: right; color: var(--color-fg); }
+  .replay-order i { height: 0.875rem; background: var(--team); }
+  .replay-order b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--color-fg); }
+  .replay-order a > :last-child { font-size: 12px; }
+  .replay-order [data-state="top"] a { background: linear-gradient(90deg, color-mix(in oklab, var(--team) 46%, transparent), transparent 85%); }
+  .replay-order [data-state="top"] b { font-stretch: 112%; font-weight: 800; }
+  .replay-order [data-state="stop"] a > :last-child { color: var(--color-accent); }
+  .replay-order [data-state="out"] :is(b, a > :last-child) { color: var(--color-neg); font-weight: 400; }
+  .replay-order :is(a:hover, [data-lit] a) { background: color-mix(in oklab, var(--team) 60%, transparent); }
+  .replay-bar { position: absolute; left: 1.5rem; right: 19.5rem; bottom: 1rem; display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.25rem 1rem; }
+  .replay-bar button { display: grid; place-items: center; width: 3rem; height: 3rem; background: var(--color-plate); color: var(--color-plate-ink); cursor: pointer; }
+  .replay-bar button:hover { background: var(--color-plate-hover); }
+  .replay-bar > p { grid-column: 2; font-size: 11px; line-height: 0.9375rem; color: var(--color-fg-2); }
+  .replay-line { position: relative; height: 3rem; border-bottom: 1px solid var(--color-line-strong); }
+  .replay-line::before { content: ""; position: absolute; inset: auto 0 -2px; height: 3px; transform: scaleX(var(--now)); transform-origin: 0 0; background: linear-gradient(90deg, color-mix(in oklab, var(--slab) 30%, transparent), var(--slab)); }
+  .replay-line > i { position: absolute; bottom: 0; width: 2px; height: 0.75rem; margin-left: -1px; }
+  .replay-line > .is-out { height: 1.25rem; width: 9px; margin-left: -4px; bottom: 0.875rem; background: linear-gradient(45deg, transparent 44%, var(--color-neg) 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, var(--color-neg) 44% 56%, transparent 56%); height: 9px; }
+  .replay-line > span { position: absolute; top: 0; transform: translateX(-50%); font-size: 11px; line-height: 1rem; color: var(--color-fg-3); }
+  .replay-line > input { position: absolute; inset: 0 -0.5rem; width: calc(100% + 1rem); height: 100%; margin: 0; appearance: none; background: none; cursor: ew-resize; }
+  .replay-line > input::-webkit-slider-thumb { appearance: none; width: 1rem; height: 3rem; border: 0; background: linear-gradient(90deg, transparent 6px, var(--color-fg) 6px 10px, transparent 10px); }
+  .replay-line > input::-moz-range-thumb { width: 1rem; height: 3rem; border: 0; border-radius: 0; background: linear-gradient(90deg, transparent 6px, var(--color-fg) 6px 10px, transparent 10px); }
+  @media (width < 45rem) {
+    .stage:has(> .replay-bar) { min-height: 0; padding-bottom: 1.5rem; }
+    .stage:has(> .replay-bar) .stage-title { font-size: clamp(2.5rem, 11cqi, 3.25rem); }
+    .replay-bar { position: relative; left: auto; right: auto; bottom: auto; order: -1; margin-bottom: 1.5rem; padding-top: 3.25rem; }
+    .replay-lap { left: 1rem; top: min(74vw, 21rem); z-index: 1; display: flex; align-items: baseline; gap: 0.375rem; }
+    .replay-lap > :first-child { font-size: 12px; }
+    .replay-lap > b { min-width: 0; font-size: 2.75rem; line-height: 1; }
+    .replay-lap > :last-child { margin-left: 0.5rem; }
+    .replay-order { position: static; order: 2; width: auto; margin-top: 1.25rem; }
+    .replay-order ol { height: calc(var(--half) * 1.5rem); }
+    .replay-order li { width: 50%; transform: translate(calc(var(--c) * 100%), calc(var(--r) * 1.5rem)); }
+    .replay-order a { padding: 0 0.25rem 0 0; font-size: 12px; gap: 0 0.375rem; }
+    .replay-order a > :last-child { font-size: 11px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .replay-order li { transition: none; } }
+  @media print { .replay-lap, .replay-order, .replay-bar { display: none; } }
+}
+/* Who won, race by race: a line for every winner across the page, and one light that goes from line to line. */
+@layer components {
+  .winners { --high: clamp(3.5rem, 28rem / var(--lanes), 6.75rem); container-type: inline-size; position: relative; margin: 0.5rem 0 3.5rem; --name: 21rem; --tally: 6.5rem; }
+  .winners > ol { position: relative; pointer-events: none; }
+  .winners li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: var(--high); }
+  .winners li > :is(a, .winners-rest) { max-width: calc(var(--name) - 1.5rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(1.25rem, min(var(--high) * 0.5, (var(--name) - 1.5rem) / (var(--n) * 0.71)), 3rem); font-stretch: 122%; font-weight: 850; line-height: 1.15; letter-spacing: -0.045em; color: var(--color-fg); pointer-events: auto; }
+  .winners li > .winners-rest { font-size: 13px; font-stretch: 100%; font-weight: 400; letter-spacing: 0; white-space: normal; color: var(--color-fg-2); }
+  .winners li > a:hover { color: var(--slab); }
+  .winners li > b { font-size: clamp(1.75rem, var(--high) * 0.62, 4rem); font-stretch: 122%; font-weight: 850; line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; color: var(--color-fg); }
+  .winners-way { position: absolute; left: var(--name); right: var(--tally); top: 0; height: calc(var(--high) * var(--lanes)); }
+  .winners-art { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); max-width: none; opacity: 0; transition: opacity 0.5s; touch-action: pan-y; mask: linear-gradient(transparent, #000 24px calc(100% - 24px), transparent), linear-gradient(90deg, transparent, #000 24px calc(100% - 24px), transparent); mask-composite: intersect; }
+  .winners-art[data-on] { opacity: 1; }
+  .winners .stage-says { top: -2.25rem; right: 0; }
+  .winners-when { position: relative; height: 1.75rem; margin: 0.25rem var(--tally) 0 var(--name); font-size: 13px; }
+  .winners-when > a { position: absolute; display: block; min-width: 1.5rem; line-height: 1.75rem; color: var(--color-fg-2); }
+  .winners-when > a:hover { color: var(--color-accent); }
+  .winners-when > .is-round { text-align: center; }
+  .winners-reads { margin-left: var(--name); font-size: 11px; line-height: 0.9375rem; color: var(--color-fg-3); }
+  @media (width < 64rem) { .winners { --name: 13rem; --tally: 4rem; } }
+  @media (width < 45rem) {
+    .winners li > :is(a, .winners-rest) { text-shadow: 0 0 3px var(--color-bg), 0 0 5px var(--color-bg), 0 0 8px var(--color-bg); }
+    .winners { --name: 0rem; --tally: 2.75rem; --high: clamp(3.5rem, 20rem / var(--lanes), 4.75rem); }
+    .winners li { align-items: center; }
+    .winners li > :is(a, .winners-rest) { align-self: start; max-width: none; font-size: 1rem; line-height: 1.5rem; }
+    .winners li > b { font-size: 1.75rem; }
+    .winners-when > .is-round { display: none; }
+  }
+  @media print { .winners-way, .winners-reads { display: none; } }
+}
+/* The most of everything: whoever leads in something once, with the counts beside the name. */
+@layer components {
+  .lead { container-type: inline-size; margin: 1rem 0 3.5rem; }
+  .lead-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+  .lead-head h2 { font-size: 15px; font-stretch: 112%; font-weight: 700; color: var(--color-fg); }
+  .lead-who { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); align-items: center; gap: 1rem 2.5rem; padding: 1.75rem 0; border-bottom: 1px solid var(--color-line); }
+  .lead-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(2rem, 24rem / (var(--n) * 0.72), 4.25rem); font-stretch: 122%; font-weight: 850; line-height: 1.15; letter-spacing: -0.045em; color: var(--color-fg); }
+  .lead-name:hover { color: var(--slab); }
+  .lead-who dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 1.5rem 2rem; max-width: 60rem; }
+  .lead-who dl > div { display: flex; flex-direction: column; min-width: 0; }
+  .lead-who dt { order: 1; font-size: 13px; line-height: 1.125rem; color: var(--color-fg-2); }
+  .lead-who dd { font-size: clamp(2.25rem, 4.6cqi, 4rem); font-stretch: 118%; font-weight: 850; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.05em; color: var(--color-fg); }
+  .lead-who .lead-next { order: 2; position: relative; margin-top: 0.5rem; padding-top: 0.5rem; font-size: 12px; font-stretch: 100%; font-weight: 400; line-height: 1.125rem; letter-spacing: 0; color: var(--color-fg-3); }
+  .lead-next::before, .lead-next::after { content: ""; position: absolute; left: 0; top: 0; height: 3px; width: 100%; background: var(--slab); }
+  .lead-next::after { width: var(--next); background: var(--other); outline: 2px solid var(--color-bg); outline-offset: 0; }
+  .lead-next a { color: var(--color-fg-2); }
+  .lead-next a:hover { color: var(--color-accent); }
+  @container (width < 60rem) { .lead-who { grid-template-columns: minmax(0, 1fr); } }
+  @container (width < 40rem) { .lead-who dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; } }
+}
+/* How every title was won: a row for each season with its champion, and behind the rows one picture of all their leads. */
+@layer components {
+  .ridges { --high: 9.75rem; container-type: inline-size; margin: 0.5rem 0 3.5rem; }
+  .ridges > h2 { font-size: 15px; font-stretch: 112%; font-weight: 700; color: var(--color-fg); }
+  .ridges-field { position: relative; padding-top: 1.5rem; }
+  .ridges-art { position: absolute; left: -24px; top: calc(1.5rem - 24px); width: calc(100% + 48px); height: calc(100% - 1.5rem + 48px); max-width: none; opacity: 0; transition: opacity 0.5s; touch-action: pan-y; mask: linear-gradient(transparent, #000 24px calc(100% - 24px), transparent), linear-gradient(90deg, transparent, #000 24px calc(100% - 24px), transparent); mask-composite: intersect; }
+  .ridges-art[data-on] { opacity: 1; }
+  .ridges .stage-says { display: none; }
+  .ridges ol { position: relative; pointer-events: none; }
+  .ridges li { display: flex; align-items: center; justify-content: space-between; height: var(--high); }
+  .ridges li > a { display: block; width: 42cqi; pointer-events: auto; }
+  .ridges-year { display: block; font-size: 13px; line-height: 1.25rem; color: var(--color-fg-2); }
+  .ridges-year > b { margin-right: 0.375rem; font-size: 15px; font-weight: 700; color: var(--slab); }
+  .ridges-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: -0.03em; font-size: clamp(1.625rem, 41cqi / (var(--n) * 0.7), 3.75rem); font-stretch: 122%; font-weight: 850; line-height: 1.12; letter-spacing: -0.045em; color: var(--color-fg); }
+  .ridges :is(li > a:hover, [data-lit] > a) .ridges-name { color: var(--slab); }
+  .ridges-note { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 1.25rem; color: var(--color-fg-2); }
+  .ridges-note > b { font-weight: 600; color: var(--color-fg); }
+  .ridges li > p { width: 8.5rem; text-align: right; font-size: 12px; line-height: 1rem; color: var(--color-fg-2); }
+  .ridges li > p > b { display: block; font-size: 3.75rem; font-stretch: 118%; font-weight: 850; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.055em; color: var(--color-fg); }
+  .ridges li > p > span { display: block; }
+  .ridges-reads { max-width: 38rem; margin-top: 0.75rem; font-size: 11px; line-height: 0.9375rem; color: var(--color-fg-3); }
+  @media (width < 48rem) {
+    .ridges { --high: 14.5rem; }
+    .ridges li { position: relative; display: block; }
+    .ridges li > a { width: 100%; }
+    .ridges-name { font-size: clamp(1.5rem, 72cqi / (var(--n) * 0.7), 2.25rem); }
+    .ridges li > p { position: absolute; right: 0; top: 0; }
+    .ridges li > p > b { font-size: 1.75rem; }
+    .ridges li > p > span { display: none; }
+  }
+  @media print { .ridges-art, .ridges-reads { display: none; } }
+}
+/* How close the races were: the two ends large, and all races between them on one scale. */
+@layer components {
+  .gaps { container-type: inline-size; margin: 1rem 0 3.5rem; }
+  .gaps-ends { display: flex; justify-content: space-between; gap: 1rem 2rem; }
+  .gaps-ends > a { min-width: 0; font-size: 13px; line-height: 1.25rem; color: var(--color-fg-2); }
+  .gaps-ends > a:last-child { text-align: right; }
+  .gaps-ends > a > span { display: block; }
+  .gaps-ends b { display: block; font-size: clamp(2.25rem, 7.2cqi, 6rem); font-stretch: 122%; font-weight: 850; font-variant-numeric: tabular-nums; line-height: 1.02; letter-spacing: -0.055em; color: var(--color-fg); }
+  .gaps-ends small { font-size: 0.4em; font-weight: 650; letter-spacing: 0; color: var(--color-fg-2); }
+  .gaps-ends > a:hover b { color: var(--slab); }
+  .gaps-field { position: relative; height: 14rem; margin: 0.5rem 0; }
+  .gaps-art { position: absolute; left: -24px; top: 0; width: calc(100% + 48px); height: 100%; max-width: none; opacity: 0; transition: opacity 0.5s; touch-action: pan-y; mask: linear-gradient(transparent, #000 24px), linear-gradient(90deg, transparent, #000 20px calc(100% - 20px), transparent); mask-composite: intersect; }
+  .gaps-art[data-on] { opacity: 1; }
+  .gaps .stage-says { top: -0.5rem; right: 50%; translate: 50% 0; white-space: nowrap; }
+  .gaps > p { max-width: 38rem; font-size: 11px; line-height: 0.9375rem; color: var(--color-fg-3); }
+  @media (width < 45rem) { .gaps-field { height: 10rem; } }
+  @media print { .gaps-field, .gaps > p { display: none; } }
 }

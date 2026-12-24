@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { FormChips } from "@/components/layout/profile-hero";
+import { formText } from "@/components/layout/profile-hero";
 import type { LinkedRow } from "@/components/analysis/linked-standings";
 import { SERIES_COLORS } from "@/components/charts/palette";
 import { DuelLight, type DuelData } from "@/components/stage/duel-light";
@@ -10,8 +10,10 @@ import { colorsClash, onDark, resolveSeriesColors, teamColor } from "@/lib/color
 import { fmtPoints } from "@/lib/format";
 import type { SeasonOverview } from "@/services/views";
 
+const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+
 /** The two who lead the championship and the distance between them, round by round: the question a season asks. */
-export function TitleFight({ ov, rows: [leader, second], available, remaining, swing, decided }: { ov: SeasonOverview; rows: LinkedRow[]; available: number | null; remaining: number; swing: number | null; decided: boolean }) {
+export function TitleFight({ ov, rows: [leader, second], remaining, swing, decided }: { ov: SeasonOverview; rows: LinkedRow[]; remaining: number; swing: number | null; decided: boolean }) {
   if (!leader || !second) return null;
   const gap = leader.points - second.points;
   // Two drivers of one team, or two teams that look alike, need two colours to be a fight.
@@ -38,7 +40,7 @@ export function TitleFight({ ov, rows: [leader, second], available, remaining, s
         <Side row={second} color={colors[1]} room={1 - seam} place="Second" second />
       </div>
       <p className="duel-reads">
-        {decided ? "The title is decided. " : available != null ? `${fmtPoints(available)} points are still to win in ${remaining} ${remaining === 1 ? "round" : "rounds"}${swing != null && swing > 0 ? `; ${second.shortName} needs to gain ${swing.toFixed(1)} per round` : ""}. ` : ""}
+        {!decided && remaining > 0 && `${remaining} ${remaining === 1 ? "round is" : "rounds are"} left${swing != null && swing > 0 ? `; ${second.shortName} needs to gain ${swing.toFixed(1)} points in each` : ""}. `}
         {leads.length > 1 && "Every bar is a round, the newest at the bottom, and the two meet where the lead was."}
       </p>
     </section>
@@ -46,6 +48,7 @@ export function TitleFight({ ov, rows: [leader, second], available, remaining, s
 }
 
 function Side({ row, color, room, place, second }: { row: LinkedRow; color: string | null; /** Its share of the width. */ room: number; place: string; second?: boolean }) {
+  const last = row.form?.at(-1);
   return (
     <div className={clsx("duel-side", second && "is-second")} style={{ "--slab": teamColor(color), "--n": Math.max(7, row.shortName.length), "--room": room } as CSSProperties}>
       <p className="truncate text-xs text-fg-2">
@@ -57,7 +60,7 @@ function Side({ row, color, room, place, second }: { row: LinkedRow; color: stri
       <p className="text-[13px] text-fg-2">
         <b className="num display text-[19px] font-bold text-fg">{fmtPoints(row.points)}</b> pts, {row.wins} {row.wins === 1 ? "win" : "wins"}, {row.podiums} {row.podiums === 1 ? "podium" : "podiums"}
       </p>
-      {row.form && <FormChips results={row.form} className={clsx("mt-2", second && "sm:justify-end")} />}
+      {last && <p className="text-[13px] text-fg-3">Last race: {last.finishPosition != null ? nth(last.finishPosition) : formText(last)}</p>}
     </div>
   );
 }

@@ -7,22 +7,25 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { BarRows } from "@/components/charts/rows";
 import { CoreNotes } from "@/components/core/core-notes";
 import { CoreLink } from "@/components/layout/core-link";
+import { formText } from "@/components/layout/profile-hero";
 import { RecordVisit } from "@/components/layout/record-visit";
 import { SeasonInView } from "@/components/layout/season-in-view";
 import { RaceLight } from "@/components/stage/race-light";
+import { RaceReplay } from "@/components/stage/race-replay";
+import type { Run } from "@/components/stage/race-run";
 import { Stage } from "@/components/stage/stage";
 import { Classification } from "@/components/race/classification";
 import { RaceBrief } from "@/components/race/race-brief";
-import { conditions, FactLines, weekendFacts } from "@/components/race/race-summary";
+import { conditions, FactLines, type RaceRow, weekendFacts } from "@/components/race/race-summary";
 import { PitStopTable, PracticeTable, QualifyingTable } from "@/components/race/sessions";
 import { StatTable } from "@/components/tables/stat-table";
 import { Badge, FixtureBadge } from "@/components/ui/badge";
 import { ButtonLink, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { Panel } from "@/components/ui/panel";
 import { pickTab, Tabs, type TabItem } from "@/components/ui/tabs";
-import { atTheFlag, driverStandings, orderFromStages, raceGaps, standingsMovement } from "@/lib/analytics";
+import { driverStandings, orderFromStages, raceGaps, standingsMovement } from "@/lib/analytics";
 import { CIRCUITS } from "@/lib/core/geo";
-import { driverName, fmtDate, fmtSigned } from "@/lib/format";
+import { driverName, fmtDate, fmtGap, fmtSigned } from "@/lib/format";
 import { getDriversByIds, getRace, getRaceNeighbours, getRaceResults, getTeamsByIds, loadFacts } from "@/services/data";
 import { getRaceExtended } from "@/services/extended";
 import { latestTeamOf } from "@/services/views";
@@ -62,12 +65,7 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
   for (const s of x.stops) stopsOf.set(s.driver.id, (stopsOf.get(s.driver.id) ?? 0) + 1);
   const name = `${season.year}-r${race.round}`;
   const path = circuit && CIRCUITS[circuit.name]?.path;
-  const known = new Map(main.map((r) => [r.driver.id, r]));
-  const flag = main.length ? atTheFlag((await loadFacts({ seasonId: season.id })).results.filter((r) => r.raceId === id)).map((x) => {
-    const r = known.get(x.driverId)!;
-    const ms = r.result.totalTimeMs! - winner!.result.totalTimeMs!;
-    return { id: x.driverId, name: driverName(r.driver), short: r.driver.lastName, color: r.team.color, place: r.result.finishPosition!, behind: x.behind, laps: x.laps, gap: x.laps ? `+${x.laps} ${x.laps === 1 ? "lap" : "laps"}` : ms ? `+${(ms / 1000).toFixed(3)}` : "Winner" };
-  }) : [];
+  const run = path && winner?.result.totalTimeMs && laps ? runOf(path, circuit.lengthKm, laps, winner.result.totalTimeMs, main, x.stops) : null;
 
   return (
     <div>
@@ -78,8 +76,10 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
         kicker={<>Round {race.round} of {season.year}, {fmtDate(race.raceDate)}</>}
         badge={<>{race.hasSprint && <Badge>Sprint weekend</Badge>} <FixtureBadge kind={found.sourceKind} /></>}
         color={winner?.team.color}
-        art={path && <RaceLight data={{ path, cars: flag, color: winner?.team.color }} label={flag.length ? `${circuit?.name}, with the first cars where they were when the winner finished: ${flag.slice(0, 3).map((x) => `${x.name} ${x.gap}`).join(", ")}.` : `The outline of ${circuit?.name}.`} />}
-        reads={!path ? undefined : flag.length ? "Every car where it was on the circuit as the winner took the flag, worked out from the stored times and average laps." : main.length ? "The circuit, in the colour of the car that won." : "The circuit of a race that has not been run yet."}
+        art={path && (run
+          ? <RaceReplay run={run} label={`${circuit.name}, with the cars where they were when the winner finished: ${run.cars.slice(0, 3).map((c) => `${c.name} ${c.gap}`).join(", ")}.`} />
+          : <RaceLight data={{ path, run: null, now: 1, color: winner?.team.color }} label={`The outline of ${circuit.name}.`} />)}
+        reads={!path || run ? undefined : main.length ? "The circuit, in the colour of the car that won." : "The circuit of a race that has not been run yet."}
         description={[circuit?.name, laps ? `${laps} laps` : null].filter(Boolean).join(", ")}
         actions={
           <>
@@ -126,6 +126,24 @@ async function Race({ params, searchParams }: Pick<PageProps<"/races/[id]">, "pa
       )}
     </div>
   );
+}
+
+/** The race as a film: what the save holds of every car that started, first the classified ones in their order. */
+function runOf(path: string, lengthKm: number | null, laps: number, ms: number, rows: RaceRow[], stops: Awaited<ReturnType<typeof getRaceExtended>>["stops"]): Run {
+  return {
+    path, laps, ms,
+    // The boxes of a grid are eight metres apart; without a stored length the circuit counts as five kilometres.
+    slot: 8 / ((lengthKm || 5) * 1000),
+    cars: rows.filter((r) => r.result.status !== "dns").toSorted((a, b) => (a.result.finishPosition ?? 99) - (b.result.finishPosition ?? 99)).map(({ result: r, driver, team }) => {
+      const down = laps - (r.lapsCompleted ?? laps);
+      const gap = r.finishPosition === 1 ? "Winner" : down > 0 ? `+${down} ${down === 1 ? "lap" : "laps"}` : r.totalTimeMs != null ? fmtGap(r.totalTimeMs - ms) : "—";
+      return {
+        id: driver.id, name: driverName(driver), short: driver.lastName, color: team.color, grid: r.gridPosition, place: r.finishPosition, laps: r.lapsCompleted ?? 0, ms: r.totalTimeMs, gap,
+        out: r.finishPosition != null ? null : r.status === "dnf" ? `out, lap ${(r.lapsCompleted ?? 0) + 1}` : formText({ status: r.status, finishPosition: null }),
+        stops: stops.filter((x) => x.driver.id === driver.id && x.s.lap != null).map((x): [number, number] => [x.s.lap!, x.s.durationMs]),
+      };
+    }),
+  };
 }
 
 /** Place of every driver in sprint qualifying. */

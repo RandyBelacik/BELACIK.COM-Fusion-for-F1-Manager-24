@@ -124,15 +124,27 @@ function words(p: Pen, d: CalendarData) {
   const at = seen.get(d);
   if (!at) return;
   const a = smooth(p.grow * 4 - 3);
-  for (const s of at) {
+  type Box = [number, number, number, number];
+  const touch = (q: Box, r: Box) => q[0] < r[2] + 6 && r[0] < q[2] + 6 && q[1] < r[3] + 3 && r[1] < q[3] + 3;
+  const taken: Box[] = [];
+  // The one in front first, then the nearest. A name that would touch another one or lie on another circuit is left out.
+  for (const s of at.toSorted((q, r) => Number(r.stop.id === d.front) - Number(q.stop.id === d.front) || Number(r.i === p.at) - Number(q.i === p.at) || r.k - q.k)) {
     const front = s.stop.id === d.front;
-    if (!front && (p.narrow || s.k < 1.5 || s.face < 0.62)) continue;
+    const chosen = p.at === s.i;
+    if (!front && !chosen && (p.narrow || s.k < 1.5 || s.face < 0.62)) continue;
     const y = s.y - s.r - 6;
-    const quiet = p.at >= 0 && p.at !== s.i ? 0.45 : 1;
+    const quiet = p.at >= 0 && !chosen ? 0.35 : 1;
+    const size = front ? (p.narrow ? 14 : 24) : 12;
+    const under = !front ? "" : s.stop.run ? `won by ${s.stop.winner ?? "—"}` : `Round ${s.stop.round}, next`;
+    const half = Math.max(s.stop.short.length * size * (front ? 0.36 : 0.31), under.length * 3.7);
+    const box: Box = [s.x - half, y - (front ? 18 + size * 0.6 : 8), s.x + half, y + 8];
+    const over = at.some((o) => o !== s && o.k > 1.1 && touch(box, [o.x - o.r * 0.7 * o.face, o.y - o.r * 0.8, o.x + o.r * 0.7 * o.face, o.y + o.r * 0.8]));
+    if (!front && !chosen && (over || taken.some((t) => touch(t, box)))) continue;
+    taken.push(box);
     if (front) {
-      clear(p, s.stop.short, s.x, y - 18, p.narrow ? 14 : 24, { face: "sans", weight: 850, align: "center", a: a * quiet });
-      clear(p, s.stop.run ? `won by ${s.stop.winner ?? "—"}` : `Round ${s.stop.round}, next`, s.x, y - (p.narrow ? 4 : 0), 12, { align: "center", a: a * quiet });
-    } else clear(p, s.stop.short, s.x, y, 12, { align: "center", color: s.stop.run ? p.ink.fg : p.ink.mute, a: a * quiet * smooth((s.face - 0.62) * 6) });
+      clear(p, s.stop.short, s.x, y - 18, size, { face: "sans", weight: 850, align: "center", a: a * quiet });
+      clear(p, under, s.x, y - (p.narrow ? 4 : 0), 12, { align: "center", a: a * quiet });
+    } else clear(p, s.stop.short, s.x, y, 12, { align: "center", color: s.stop.run ? p.ink.fg : p.ink.mute, a: a * quiet * (chosen ? 1 : smooth((s.face - 0.62) * 6)) });
   }
 }
 

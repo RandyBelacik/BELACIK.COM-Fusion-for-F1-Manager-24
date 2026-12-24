@@ -112,7 +112,7 @@ function crownOf(ov: SeasonOverview, kind: EntrantKind): CrownData | null {
 }
 const sayCrown = (d: CrownData, year: number) => `The championship of ${year} as a crown: ${d.strands.slice(0, 3).map((s) => `${s.name} ${s.total}`).join(", ")}.${d.decided != null ? ` Decided after round ${d.decided}.` : ""}`;
 
-/** One sentence per fact about the title: exact arithmetic on the points still available, no forecast. */
+/** The two who fight for the title, what happened between them, and the table. Exact arithmetic, no forecast. */
 function Championship({ ov, kind, year }: { ov: SeasonOverview; kind: EntrantKind; year: number }) {
   const t = kind === "driver" ? ov.title.drivers : ov.title.constructors;
   const h = t?.history;
@@ -120,15 +120,15 @@ function Championship({ ov, kind, year }: { ov: SeasonOverview; kind: EntrantKin
   const rows = ov.rowsOf(kind);
   const facts = t && h ? [
     t.champion != null
-      ? { label: "Decided after", value: h.clinchRound ? `Round ${h.clinchRound}` : "—", note: h.clinchRound ? `${race(h.clinchRound)}${h.clinchRound < ov.calendar.length ? "" : ", the last one"}` : undefined }
-      : { label: "Can still win", value: String(t.alive.size), note: `${nPoints(t.available)} still available` },
+      ? { label: "Decided after", value: h.clinchRound ? `Round ${h.clinchRound}` : "—", note: h.clinchRound ? race(h.clinchRound) : undefined }
+      : { label: "Can still win", value: String(t.alive.size), note: `${nPoints(t.available)} are left` },
     { label: "Lead changes", value: String(h.leadChanges), note: h.leaders === 1 ? "one leader all season" : `${h.leaders} different leaders` },
     { label: "Largest lead", value: h.largestLead ? fmtPoints(h.largestLead.points) : "—", note: h.largestLead ? `points after round ${h.largestLead.round}, ${race(h.largestLead.round)}` : undefined },
     ...(t.champion == null ? [{ label: "Leader needs to be sure", value: fmtPoints(t.toClinch), note: "points, whatever the others score" }] : []),
   ] : [];
   return (
     <>
-      <TitleFight ov={ov} rows={rows} available={t?.available ?? null} remaining={ov.calendar.length - ov.completed.length} swing={t?.swingPerRound ?? null} decided={t?.champion != null} />
+      <TitleFight ov={ov} rows={rows} remaining={ov.calendar.length - ov.completed.length} swing={t?.swingPerRound ?? null} decided={t?.champion != null} />
       {t && h && (
         <dl aria-label="About the title" className="facts">
           {facts.map((f) => (

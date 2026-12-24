@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Welcome } from "@/components/layout/welcome";
 import { CalendarLight, type CalendarData } from "@/components/stage/calendar-light";
 import { Stage } from "@/components/stage/stage";
+import { HowClose, type Close } from "@/components/race/how-close";
 import { RoundList, type Round } from "@/components/race/round-list";
 import { StatTable, type StatColumn } from "@/components/tables/stat-table";
 import { PageSkeleton } from "@/components/ui/misc";
@@ -96,6 +97,11 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
       how: [win?.gridPosition != null && `from P${win.gridPosition}`, by != null && `${(by / 1000).toFixed(3)} s ahead`].filter(Boolean).join(", ") || null,
     };
   });
+  const close = done.flatMap(({ race, year }): Close[] => {
+    const win = at(race.id, 1);
+    const by = margin(win, at(race.id, 2));
+    return win && by != null ? [{ id: race.id, race: whole ? `${year} ${race.name}` : race.name, winner: driversById.get(win.driverId)?.lastName ?? "—", ms: by, color: teamsById.get(win.teamId)?.color ?? null }] : [];
+  });
   return (
     <>
       <Stage
@@ -105,7 +111,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
         description={`${done.length} of ${races.length} rounds run`}
         color={front?.run ? front.color : null}
         art={front && <CalendarLight data={calendar} label={`${whole ? "Every race of the career" : `The calendar of ${season.year}`} as one wire of light with the outline of every circuit. ${front.run ? `The last race, ${front.name}, was won by ${front.winner ?? "an unknown driver"}` : `${front.name} is next`}.`} />}
-        reads={front && `Every circuit on one wire, in the order of the rounds${whole ? ", each ring a season, the newest nearest" : ""}: run ones in the colour of the car that won${front.run ? "" : `, ${front.short} next`}.`}
+        reads={front && `Every circuit on one wire, in the order of the rounds and the colour of its winner${whole ? ", each ring a season" : ""}.`}
         meta={[
           { label: "Race winners", value: new Set(done.map((r) => at(r.race.id, 1)?.driverId).filter(Boolean)).size || null },
           { label: "Pole sitters", value: new Set([...poles.values()].map((p) => p.driverId)).size || null },
@@ -113,6 +119,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
         ]}
       />
       {!whole && <RoundList rounds={rounds} />}
+      <HowClose races={close} without={done.length - close.length} />
       <StatTable
         key={whole ? "career" : season.id}
         id={whole ? "calendar-career" : "calendar"}
