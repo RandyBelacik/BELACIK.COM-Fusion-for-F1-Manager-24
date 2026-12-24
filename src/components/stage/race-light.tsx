@@ -110,7 +110,7 @@ function words(p: Pen, d: RaceLightData) {
     // Cars that ran together stand close: the later name takes the other side of its mast, or a place above or below.
     const spot = (left: boolean, up: number): Box => [left ? x - wide : x, y - 32 - up, wide, 34];
     const edge = x > p.w - 150;
-    const [left, up] = [0, 38, -38, 76].flatMap((up) => [[edge, up], [!edge, up]] as [boolean, number][]).find(([l, up]) => { const b = spot(l, up); return b[0] > 4 && b[0] + b[2] < p.w - 4 && b[1] > 48 && taken.every((q) => b[0] > q[0] + q[2] || b[0] + b[2] < q[0] || b[1] > q[1] + q[3] || b[1] + b[3] < q[1]); }) ?? [edge, 0];
+    const [left, up] = [0, 38, -46, 76].flatMap((up) => [[edge, up], [!edge, up]] as [boolean, number][]).find(([l, up]) => { const b = spot(l, up); return b[0] > 4 && b[0] + b[2] < p.w - 4 && b[1] > 48 && taken.every((q) => b[0] > q[0] + q[2] || b[0] + b[2] < q[0] || b[1] > q[1] + q[3] || b[1] + b[3] < q[1]); }) ?? [edge, 0];
     taken.push(spot(left, up));
     const col = tint(car.color, p.ink);
     p.c.globalAlpha = a; p.c.fillStyle = col; p.c.fillRect(left ? x - 3 : x, y - 30 - up, 3, 30 + Math.max(0, up)); p.c.globalAlpha = 1;

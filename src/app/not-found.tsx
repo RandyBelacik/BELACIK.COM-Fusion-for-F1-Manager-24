@@ -16,22 +16,22 @@ export default function NotFound() {
   return (
     <div data-theme="dark" className="flex min-h-dvh flex-1 flex-col bg-bg text-fg">
       <SiteTopBar />
-      <main id="main" className="w-full flex-1 overflow-x-clip px-4 pt-16 lg:px-6">
+      <main id="main" className="site-stage w-full flex-1 pt-16">
         <Stage
           tall
           title="Nothing at this address"
           kicker="404"
           art={<ColdLight lost />}
           description="The address does not exist, or the record belongs to a career that was removed or to another workspace."
-          actions={<ul className="flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
-          {LINKS.map((l) => (
-            <li key={l.href}>
-              <Link href={l.href} className="link">
-                {l.label}
-              </Link>
-            </li>
-          ))}
-          </ul>}
+          actions={
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
+              {LINKS.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="link">{l.label}</Link>
+                </li>
+              ))}
+            </ul>
+          }
         />
       </main>
     </div>

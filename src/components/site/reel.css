@@ -96,6 +96,9 @@ html:has(.reel) .site-bar > nav { border-color: transparent; }
 @layer components {
   .land { padding-block: clamp(4.5rem, 11vw, 10rem); }
   .land-in { margin-inline: auto; max-width: 96rem; padding-inline: clamp(1rem, 4vw, 4rem); }
+  /* A stage on a public page: from edge to edge, its words under the name in the bar. */
+  .site-stage { --in: max(clamp(1rem, 4vw, 4rem), calc(50vw - 48rem + 4rem)); overflow-x: clip; padding-inline: var(--in); }
+  .site-stage > .stage { margin-inline: calc(var(--in) * -1); padding-inline: var(--in); }
   .land :is(h1, h2).land-title { font-size: clamp(2.5rem, 1.1rem + 4.6vw, 5.75rem); line-height: 0.92; font-weight: 900; font-stretch: 125%; letter-spacing: -0.05em; text-wrap: balance; }
   .land h1.land-title.is-page { font-size: clamp(2.75rem, 1.2rem + 5vw, 6.5rem); }
   .land-lead { margin-top: 1.5rem; max-width: 38rem; font-size: 1.0625rem; line-height: 1.75rem; color: var(--color-fg-2); }

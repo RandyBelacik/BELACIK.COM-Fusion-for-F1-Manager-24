@@ -681,12 +681,12 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       write(b.info, info);
       if (threads.count) write(lb.info, lineInfo);
     }
-    draw();
-    hooks.frame();
     const round = current === "globe" ? 1 : 0;
     ball += (round - ball) * (live ? 1 - Math.exp(-dt * 2.5) : 1);
     if (Math.abs(ball - round) < 0.004) ball = round;
     (GAIN[current] ?? ONE).forEach((g, i) => { gain[i] += (g - gain[i]) * (live ? 1 - Math.exp(-dt * 3) : 1); });
+    draw();
+    hooks.frame();
     const still = !flare && ball === round && arrive >= 1 && near(shine, stands) && (live || breath < 0.001) && mix >= 1 && grow >= growTo && settle <= 0 && (waveR > 6 || !live) && near(shift[0], stand.x) && near(shift[1], stand.y) && near(room, stand.room) && near(cam.yaw, want.yaw) && near(cam.pitch, want.pitch) && near(cam.dist, want.dist) && near(cam.target[0], want.target[0]) && near(cam.target[1], want.target[1]) && near(cam.target[2], want.target[2]);
     if ((live && !calm) || !still) raf ||= requestAnimationFrame(tick);
     else {
