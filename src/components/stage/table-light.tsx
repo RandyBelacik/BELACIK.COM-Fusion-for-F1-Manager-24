@@ -98,18 +98,32 @@ function words(p: Pen, d: FieldBlock[]) {
   const a = smooth(p.grow * 3 - 2);
   if (a <= 0) return;
   const taken: [number, number, number][] = [];
+  // Where light stands: a name over it could not be read.
+  const lit = lay.blocks.filter((b) => d[b.i].read.length).map((b) => {
+    const tall = Math.max(...d[b.i].read) * 1.75;
+    const wide = Math.ceil(d[b.i].read.length / DEEP);
+    const at = [0, wide].flatMap((x) => [0, DEEP].flatMap((z) => [0, tall].map((y) => see(b.x + x, y, b.z + z))));
+    const [xs, ys] = [at.map((q) => q[0]), at.map((q) => q[1])];
+    return { i: b.i, left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), foot: Math.max(...ys) };
+  });
   const size = p.narrow ? 11 : clamp(p.w / 140, 12, 17);
   const small = Math.max(11, size * 0.86);
-  const list = lay.blocks.filter((b) => d[b.i].read.length && !(p.narrow && b.z > 0)).sort((x, y) => Number(y.i === p.at) - Number(x.i === p.at) || y.wide - x.wide);
+  const list = lay.blocks.filter((b) => d[b.i].read.length).sort((x, y) => Number(y.i === p.at) - Number(x.i === p.at) || y.wide - x.wide);
   for (const b of list) {
     const [x, y] = front(see, b);
     const text = d[b.i].name;
     const count = `${d[b.i].read.length} of ${d[b.i].fields}`;
     c.font = `700 ${size}px ${ink.sans}`;
     const long = c.measureText(text).width * 1.24 + 6;
-    const [lx, ly] = [x + 2, y + size];
-    if (lx + long > p.w - 8 || lx < 8 || taken.some(([tx, ty, tw]) => Math.abs(ty - ly) < size * 2.35 && lx < tx + tw + 8 && lx + Math.max(long, 60) > tx - 8)) continue;
-    taken.push([lx, ly, Math.max(long, 60)]);
+    const own = lit.find((l) => l.i === b.i)!;
+    const room = Math.max(long, 60);
+    // Before its subject, or above it when another one stands there.
+    const spot = [[x + 2, y + size], [own.left, own.top - size * 2.1]].find(([lx, ly]) => lx + long <= p.w - (p.narrow ? 12 : 24) && lx >= 8 && ly > size && ly < p.h * (p.narrow ? 0.76 : 0.94)
+      && !taken.some(([tx, ty, tw]) => Math.abs(ty - ly) < size * 2.35 && lx < tx + tw + 8 && lx + room > tx - 8)
+      && !lit.some((l) => l.i !== b.i && lx < l.right && lx + room > l.left && ly - size * 0.6 < l.foot - 4 && ly + size * 1.8 > l.top));
+    if (!spot) continue;
+    const [lx, ly] = spot;
+    taken.push([lx, ly, room]);
     // A name keeps its contrast over the light behind it.
     c.strokeStyle = ink.bg; c.lineWidth = 5; c.lineJoin = "round"; c.globalAlpha = 0.75 * a; c.textBaseline = "middle"; c.textAlign = "left";
     if ("fontStretch" in c) (c as unknown as { fontStretch: string }).fontStretch = "expanded";
