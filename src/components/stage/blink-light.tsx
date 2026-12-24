@@ -1,12 +1,13 @@
 "use client";
 
 import { Light, type Art } from "./canvas";
+import { clear } from "./words";
 import { alpha, clamp, eyeOf, halo, mix, out, plain, shine, smooth, TAU, tint, word, type Pen } from "./light";
 
 /** A driver on the two plates: every ability on a scale of 0 to 100, on the older and on the newer date. */
 export type BlinkDriver = { id: number; name: string; short: string; color: string | null; was: (number | null)[]; now: (number | null)[]; /** Change of the mean, when there is one. */ by: string | null; /** Has a race seat, so the name is worth its room. */ seat: boolean };
-/** Best first. */
-export type BlinkData = { drivers: BlinkDriver[]; dates: [string, string] };
+/** In the order in which they stand round the circle, clockwise from the top; `ends` says what the first and the last of them are. */
+export type BlinkData = { drivers: BlinkDriver[]; dates: [string, string]; ends: [string, string] };
 
 type Star = { d: number; x0: number; y0: number; x1: number; y1: number; moved: boolean; size: number };
 const kept = new WeakMap<BlinkData, { stars: Star[]; far: number[]; named: number[] }>();
@@ -41,7 +42,7 @@ function sky(d: BlinkData) {
 function space(p: Pen) {
   const eye = eyeOf({
     yaw: 0.74 + p.look[0] * 0.1 + Math.sin(p.t * 0.12) * 0.03, pitch: 0.1 + p.look[1] * 0.05, far: 3.6,
-    zoom: p.narrow ? p.w * 0.195 : Math.min(p.h * 0.275, p.w * 0.18), x: p.narrow ? p.w * 0.47 : p.w * 0.685, y: p.narrow ? p.h * 0.56 : p.h * 0.475,
+    zoom: p.narrow ? p.w * 0.195 : Math.min(p.h * 0.275, p.w * 0.18), x: p.narrow ? p.w * 0.41 : p.w * 0.665, y: p.narrow ? p.h * 0.56 : p.h * 0.475,
   });
   // The plates are pulled apart as they come out of their box.
   const gap = 0.2 + 1.05 * out(p.grow * 1.4);
@@ -70,7 +71,7 @@ function paint(p: Pen, d: BlinkData) {
     for (const s of stars) {
       if (s.moved) continue;
       const [x, y, k] = at(side ? s.x1 : s.x0, side ? s.y1 : s.y0);
-      const r = s.size * k * 1.5;
+      const r = s.size * k * (p.narrow ? 0.9 : 1.5);
       c.rect(x - r / 2, y - r / 2, r, r);
     }
     c.fill();
@@ -91,7 +92,8 @@ function paint(p: Pen, d: BlinkData) {
     c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(end[0], end[1]); c.stroke();
     const left = (ink.paper ? 0.9 : mix(1, 0.32, swing)) * lit;
     const right = (ink.paper ? 1 : mix(0.4, 1, swing)) * lit * smooth(run * 4 - 3);
-    for (const [at, v, r] of [[a, left, 2.1], [b, right, 2.8]] as const) {
+    const big = p.narrow ? 0.42 : 1;
+    for (const [at, v, r] of [[a, left, 2.1 * big], [b, right, 2.8 * big]] as const) {
       if (v <= 0) continue;
       if (!ink.paper) { c.fillStyle = col; for (const [w, f] of [[3.6, 0.07], [2.4, 0.11], [1.5, 0.2]]) { c.globalAlpha = f * v; c.beginPath(); c.arc(at[0], at[1], r * w * at[2], 0, TAU); c.fill(); } }
       c.globalAlpha = v; c.fillStyle = col; c.beginPath(); c.arc(at[0], at[1], r * 0.8 * at[2], 0, TAU); c.fill();
@@ -112,7 +114,17 @@ function words(p: Pen, d: BlinkData) {
   for (const [at, date, side] of [[then, d.dates[0], 0], [now, d.dates[1], 1]] as const) {
     const [x, y, k] = at(0, 1.04);
     const strong = side ? swing : 1 - swing;
-    word(p, date, x, Math.max(y - 14 * k, 58), { size: clamp(13 * k, 11, 17), align: "center", weight: 600, a: a * (0.6 + 0.4 * strong) });
+    word(p, date, x, Math.max(y - 24 * k, 58), { size: clamp(13 * k, 11, 17), align: "center", weight: 600, a: a * (0.6 + 0.4 * strong) });
+  }
+  // Where the circle begins and ends.
+  if (!p.narrow && p.at < 0) {
+    for (const side of [1, -1] as const) {
+      const [x, y] = now(Math.sin(side > 0 ? 0.24 : 0.5) * side * 1.07, Math.cos(side > 0 ? 0.24 : 0.5) * 1.07);
+      word(p, d.ends[side > 0 ? 0 : 1], x + side * 4, y - 6, { size: 12, a: a * 0.9, align: side > 0 ? "left" : "right", color: p.ink.paper ? p.ink.mute : "#cfc4dc" });
+    }
+    const [x0, y0] = now(0, 0.96);
+    const [x1, y1] = now(0, 1.1);
+    p.c.strokeStyle = p.ink.fg; p.c.globalAlpha = 0.7 * a; p.c.lineWidth = 1.5; p.c.beginPath(); p.c.moveTo(x0, y0); p.c.lineTo(x1, y1); p.c.stroke(); p.c.globalAlpha = 1;
   }
   const list = p.at >= 0 ? [p.at] : named;
   const taken: number[][] = [];
@@ -120,18 +132,21 @@ function words(p: Pen, d: BlinkData) {
     const s = stars[far[i]] ?? stars.find((x) => x.d === i);
     if (!s) continue;
     const [x, y] = now(s.x1, s.y1);
-    const [cx, cy] = now(0, 0);
-    const len = Math.hypot(x - cx, y - cy) || 1;
-    const [tx, ty] = [x + ((x - cx) / len) * 26, y + ((y - cy) / len) * 18];
-    const right = tx >= cx;
-    const size = p.narrow ? 12 : 15;
-    const wide = d.drivers[i].short.length * size * 0.76 + 8;
-    const left = right ? Math.min(tx, p.w - wide - 6) : tx - wide;
+    const cx = now(0, 0)[0];
+    const right = x >= cx;
+    const size = p.narrow ? 12 : 16;
+    const wide = d.drivers[i].short.length * size * 0.78 + 8;
+    // The names stand outside of the plate, on the side of their driver, one under the other.
+    const edge = now(right ? 1.04 : -1.04, 0)[0];
+    const left = right ? Math.min(edge + 18, p.w - wide - 6) : edge - 18 - wide;
+    if (p.narrow && right && left < edge + 8) continue;
+    const near = [0, 1, -1, 2, -2, 3, -3].map((k) => y + k * size * 1.35).find((ty) => ty > 62 && ty < p.h * 0.78 && !taken.some((t) => left < t[2] && left + wide > t[0] && ty - size * 1.4 < t[3] && ty + size * 1.2 > t[1]));
+    if (near == null) continue;
+    const ty = near;
     const box = [left, ty - size * 1.4, left + wide, ty + size * 1.2];
-    if (box[1] < 48 || box[3] > p.h * 0.84 || taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) continue;
     taken.push(box);
     p.c.strokeStyle = tint(d.drivers[i].color, p.ink); p.c.globalAlpha = 0.8 * a; p.c.lineWidth = 1; p.c.beginPath(); p.c.moveTo(x, y); p.c.lineTo(right ? left - 5 : left + wide + 5, ty); p.c.stroke(); p.c.globalAlpha = 1;
-    word(p, d.drivers[i].short, right ? left : left + wide, ty - size * 0.3, { face: "sans", weight: 800, size, a, align: right ? "left" : "right" });
+    clear(p, d.drivers[i].short, right ? left : left + wide, ty - size * 0.3, size, { face: "sans", weight: 800, a, align: right ? "left" : "right" });
     if (d.drivers[i].by) word(p, d.drivers[i].by!, right ? left : left + wide, ty + size * 0.8, { size: 12, color: p.ink.mute, a, align: right ? "left" : "right" });
   }
 }

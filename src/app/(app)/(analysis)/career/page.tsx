@@ -85,11 +85,15 @@ async function Career({ searchParams }: { searchParams: PageProps<"/career">["se
   // The picture: every ability both states hold, side by side.
   const share = ([v, max]: [number, number | null]) => +(max ? (v / max) * 100 : v).toFixed(1);
   const was = new Map(before.drivers.map((d) => [d.driverId, d]));
+  // Round the circle they stand by their date of birth, so that it can be seen who still improves and who declines.
+  const born = (id: number) => people.get(id)?.dateOfBirth ?? null;
+  const shown = drivers.filter((d) => d.presence === "both" && d.rating.after != null);
+  const byAge = shown.every((d) => born(d.driverId));
   const plates: BlinkData = {
     dates: [fmtDate(from.asOfDate), fmtDate(to.asOfDate)],
-    drivers: drivers
-      .filter((d) => d.presence === "both" && d.rating.after != null)
-      .sort((a, b) => b.rating.after! - a.rating.after!)
+    ends: byAge && shown.length > 1 ? ["youngest", "oldest"] : ["best", "weakest"],
+    drivers: shown
+      .sort((a, b) => (byAge ? born(b.driverId)!.localeCompare(born(a.driverId)!) : b.rating.after! - a.rating.after!))
       .map((d) => {
         const [x, y] = [was.get(d.driverId)!.attributes, after.drivers.find((z) => z.driverId === d.driverId)!.attributes];
         const keys = Object.keys(y).filter((k) => x[k] && x[k][1] !== 0);
@@ -109,7 +113,7 @@ async function Career({ searchParams }: { searchParams: PageProps<"/career">["se
         kicker={<>{states.length} dated states<span>{fmtDate(states[0].asOfDate)} to {fmtDate(states.at(-1)!.asOfDate)}</span></>}
         tall
         art={plates.drivers.length > 1 && <BlinkLight key={`${from.id} ${to.id}`} data={plates} season={season.id} label={`The abilities of ${plates.drivers.length} drivers on ${plates.dates[0]} and on ${plates.dates[1]}. Changed: ${touched} of ${values}.`} />}
-        reads={plates.drivers.length > 1 ? "Every point is a stored ability of a driver, the higher the nearer to the middle. Only what changed between the two dates is lit." : undefined}
+        reads={plates.drivers.length > 1 ? `Every point is an ability, the higher the nearer to the middle; the drivers stand clockwise from the ${plates.ends[0]} to the ${plates.ends[1]}. Lit is what changed.` : undefined}
         meta={[
           { label: "Races in between", value: races },
           { label: "Abilities changed", value: `${fmtNumber(touched)} of ${fmtNumber(values)}` },
