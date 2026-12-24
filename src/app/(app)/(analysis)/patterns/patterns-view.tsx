@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/stage/stage-analysis.css";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Waiting } from "@/components/core/wait";
 import { Sheet, useGraph, useOpenPage, walkTabs } from "@/components/core/sheet";
@@ -43,7 +44,7 @@ function Lab({ core, year, show }: { core: Core; year?: string; show?: string })
   }, [at]);
   const go = (i: number) => { setSpec(first(list[i].id)); say(""); };
   return (
-    <div className="lab">
+    <div className="lab laid">
       <div ref={row} role="tablist" aria-label="Patterns and records" aria-orientation="vertical" className="lab-list" onKeyDown={(e) => walkTabs(e, list.length, at, go)}>
         {list.map((s, i) => <Fragment key={s.id}>{s.group !== list[i - 1]?.group && <p role="presentation" className="lab-group">{s.group}</p>}<button type="button" role="tab" id={`lab-${s.id}`} aria-controls="lab-sheet" aria-selected={i === at} tabIndex={i === at ? 0 : -1} onClick={() => go(i)}><b>{s.label}</b><span>{s.about}</span></button></Fragment>)}
       </div>
