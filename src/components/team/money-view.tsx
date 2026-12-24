@@ -27,7 +27,7 @@ export function TeamMoney({ budgets, balances, txns, isPlayer }: { budgets: Budg
   spending.sort((a, b) => b.used - a.used);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] xl:grid-rows-[auto_1fr]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] xl:grid-rows-[auto_1fr]">
         <Panel chart="spending"
           level="primary"
           title={newest ? `Budget and spending ${newest.season}` : "Spending by category"}
@@ -47,7 +47,7 @@ export function TeamMoney({ budgets, balances, txns, isPlayer }: { budgets: Budg
             rows={spending.filter((s) => s.used || s.allotted).map((s) => ({ key: s.key, label: humanize(s.key), value: s.used, text: fmtMoney(s.used), sub: s.allotted ? `of ${fmtMoney(s.allotted)}` : undefined, tick: s.allotted, tone: s.allotted && s.used > s.allotted ? "neg" : undefined }))}
           />
         </Panel>
-        <div className="space-y-6 xl:row-span-2">
+        <div className="space-y-14 xl:row-span-2">
           <Panel title="Cash" source={newest ? "The two balances are stored. Received and paid are sums of the ledger; the game moves the rest without a transaction." : undefined}>
             <FactGrid
               cols={1}

@@ -22,9 +22,9 @@ export function TeamSeason({ teamId, ov, seasonId, stops }: { teamId: number; ov
     !r ? null : r.finishPosition != null ? { v: r.finishPosition, t: `P${r.finishPosition}`, sub: r.gridPosition != null ? `from ${r.gridPosition}` : undefined, tone: r.points > 0 ? "strong" : undefined } : { v: 99, t: formText(r), tone: "neg", sub: r.gridPosition != null ? `from ${r.gridPosition}` : undefined };
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="space-y-6">
+    <div className="space-y-14">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="space-y-14">
           <Field teamId={teamId} ov={ov} seasonId={seasonId} stops={stops} />
           <Panel title="Season facts" source="Maximum: first and second place in every session run.">
             <FactGrid
@@ -38,7 +38,7 @@ export function TeamSeason({ teamId, ov, seasonId, stops }: { teamId: number; ov
             />
           </Panel>
         </div>
-        <div className="space-y-6">
+        <div className="space-y-14">
           <Gap teamId={teamId} ov={ov} />
           <Panel chart="points-by-driver" title="Points by driver" source={lead?.substitution ? "More than two drivers raced or one missed a fifth of the rounds, so the shares do not compare equal seasons." : undefined}>
             <BarRows
@@ -92,7 +92,7 @@ function Gap({ teamId, ov }: { teamId: number; ov: SeasonOverview }) {
     cars.length ? { v: cars[0].finishPosition, t: cars.map((c) => (c.finishPosition != null ? `P${c.finishPosition}` : formText(c))).join(", "), sub: cars.every((c) => c.gridPosition != null) ? cars.map((c) => c.gridPosition).join(", ") : undefined } : null;
   const sprints = swings.some((s) => s.own.sprint != null || s.rival.sprint != null);
   return (
-    <div id="points-gap" className="space-y-6">
+    <div id="points-gap" className="space-y-14">
     <StatTable
       id="team-gap"
       title={gap.total === 0 ? `Level with P${rival.position}` : `${gap.total > 0 ? "Lead over" : "Gap to"} P${rival.position} in points`}

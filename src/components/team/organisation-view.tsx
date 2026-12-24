@@ -15,8 +15,8 @@ export function TeamOrganisation({ people, staffAttrs, facilities, history, asOf
   const lastUpgrade = new Map<string, string>();
   for (const h of history) if (!lastUpgrade.has(h.facility)) lastUpgrade.set(h.facility, h.completedDate);
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">
-      <div className="space-y-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-14 xl:grid-cols-2">
+      <div className="space-y-14">
         <StatTable
           id="team-drivers"
           level="primary"
