@@ -50,3 +50,5 @@ html:not([data-density="compact"]) .roster { --row: 2.5rem; }
 .roster .table-data:not(.compact) tbody { font-size: 14px; }
 .roster .table-data:not(.compact) .row-main { font-size: 15px; font-weight: 650; }
 .roster .pin-first thead th:first-child { background: var(--color-bg); }
+/* On paper there is no picture, so a tall opening needs no room for one. */
+@media print { .stage.is-tall { min-height: 0; } }
