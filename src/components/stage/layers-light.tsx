@@ -98,7 +98,7 @@ function words(p: Pen, d: LayersData) {
     last = y;
     const dim = p.at >= 0 && p.at !== i ? 0.4 : 1;
     const [says, size] = [p.narrow ? d.layers[i].says.replace(/ added$/, "") : d.layers[i].says, p.narrow ? 14 : 20];
-    const tx = Math.min(x + (p.narrow ? 14 : 44), p.w - Math.max(says.length * size * 0.72, 84) - 8);
+    const tx = Math.min(x + (p.narrow ? 14 : 44), p.w - Math.max(says.length * size * 0.72, 84) - (p.narrow ? 8 : 20));
     c.globalAlpha = 0.7 * a * dim; c.strokeStyle = ink.mute; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 5, y); c.lineTo(tx - 8, y); c.stroke();
     clear(p, says, tx, y - 7, size, { face: "sans", weight: 850, a: a * dim });
     word(p, d.layers[i].date, tx, y + 12, { size: 12, a: a * dim, color: ink.paper ? ink.mute : alpha(ink.fg, 0.8) });

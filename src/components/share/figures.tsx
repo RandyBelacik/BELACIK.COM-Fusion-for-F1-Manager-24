@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { teamColor } from "@/lib/color";
 import { DASH, fmtPoints } from "@/lib/format";
 import { figuresOf, seasonLines } from "@/lib/share/beside";
-import type { ShareCard } from "@/lib/share/card";
+import type { ShareCard } from "@/lib/share/code";
 
 const Name = ({ card, colour }: { card: ShareCard; colour: string }) => <span className="share-who" style={{ "--c": teamColor(colour) } as CSSProperties}><bdi>{card.name}</bdi></span>;
 

@@ -1,0 +1,34 @@
+/* The pictures of the documentation and of the page about the project. Both are drawn from what lies in the repository. */
+@layer components {
+  .site-art { position: relative; isolation: isolate; }
+  .site-art > .stage-art { z-index: -1; height: 100%; }
+  .site-art .stage-says { top: auto; bottom: 0; right: 0; }
+
+  .site-art.is-path { height: 34rem; margin-block: -1rem 4.5rem; }
+  .is-path > .stage-art { mask: linear-gradient(transparent, #000 3%, #000 97%, transparent), linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-composite: intersect; }
+  .is-path > figcaption { position: absolute; top: calc(100% + 0.75rem); left: 0; max-width: 40rem; font-size: 12px; line-height: 1.125rem; color: var(--color-fg-3); }
+
+  .site-art.is-ring { display: grid; min-height: clamp(34rem, 84svh, 54rem); place-items: center; overflow: hidden; padding: 3rem 1rem 4.5rem; text-align: center; }
+  .is-ring > .stage-art { mask: linear-gradient(#000 84%, transparent); }
+  .is-ring > div { max-width: 34rem; pointer-events: none; }
+  .is-ring .num { font-size: 13px; color: var(--color-fg-2); }
+  .is-ring h1.land-title { margin-top: 0.75rem; font-size: clamp(2.25rem, 4.4vw, 4.5rem); line-height: 0.92; font-weight: 900; font-stretch: 125%; letter-spacing: -0.05em; text-wrap: balance; }
+  .is-ring .land-lead { margin: 1rem auto 0; max-width: 24rem; font-size: 15px; line-height: 1.5rem; }
+  .site-reads { position: absolute; bottom: 1.25rem; left: 50%; width: min(40rem, 100% - 2rem); translate: -50% 0; font-size: 12px; line-height: 1.125rem; color: var(--color-fg-3); text-wrap: balance; }
+  .site-reads b { margin-left: 0.625rem; font-weight: 600; color: var(--color-fg-2); white-space: nowrap; }
+  .site-reads b::before { content: ""; display: inline-block; width: 0.875rem; height: 3px; margin-right: 0.375rem; vertical-align: middle; background: var(--color-accent); }
+  .site-reads b[data-kind="changed"]::before { background: #8aa2ff; }
+  .site-reads b[data-kind="fixed"]::before { background: #fff; }
+  .site-reads b[data-kind="removed"]::before { background: #ff6a3c; }
+  @media (width < 45rem) {
+    .site-art.is-path { height: 32rem; margin-block: -1.5rem 5.5rem; margin-inline: -1rem; }
+    .is-path > .stage-art { mask: none; }
+    .is-path > figcaption { padding-inline: 1rem; }
+    .site-art.is-ring { min-height: 38rem; padding-bottom: 7rem; }
+    .is-ring > .stage-art { height: 100%; }
+    .is-ring > div { max-width: 14.5rem; }
+    .is-ring h1.land-title { font-size: 2rem; }
+    .is-ring .land-lead { font-size: 13px; line-height: 1.25rem; }
+  }
+  @media print { .site-art > .stage-art, .site-reads, .site-art.is-path { display: none; } .site-art.is-ring { min-height: 0; padding: 0; place-items: start; text-align: left; } }
+}

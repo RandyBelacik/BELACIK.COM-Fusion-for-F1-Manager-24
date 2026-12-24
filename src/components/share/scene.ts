@@ -2,7 +2,7 @@ import type { ShareScene } from "@/components/stage/share-light";
 import { SERIES_COLORS } from "@/components/charts/palette";
 import { resolveSeriesColors } from "@/lib/color";
 import { duelOf, totalsOf } from "@/lib/share/beside";
-import type { ShareCard } from "@/lib/share/card";
+import type { ShareCard } from "@/lib/share/code";
 
 /** White, grey and black: as light they all look the same. */
 const plain = (hex: string) => { const n = parseInt(hex.slice(1), 16); const l = [n >> 16, (n >> 8) & 255, n & 255]; return Math.max(...l) - Math.min(...l) < 36; };

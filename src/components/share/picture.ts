@@ -1,8 +1,8 @@
 import { nameShare, paintShare } from "@/components/stage/share-light";
 import { bloom, grain, tint, type Ink, type Pen } from "@/components/stage/light";
 import { fmtPoints } from "@/lib/format";
-import { figuresOf } from "@/lib/share/beside";
-import { statsOf, yearsOf, type ShareCard } from "@/lib/share/card";
+import { figuresOf, lineOf } from "@/lib/share/beside";
+import { statsOf, yearsOf, type ShareCard } from "@/lib/share/code";
 import { withCard } from "@/lib/share/png";
 import { sceneOf } from "./scene";
 
@@ -43,7 +43,7 @@ export function drawResult(c: CanvasRenderingContext2D, { w, h }: Size, cards: S
       const [x, align] = [i ? right : left, i ? "right" : "left"] as const;
       bar(i ? right - 56 : left, names - (two ? 190 : 224), i);
       fit(card.name, x, names - 128, room, two ? 50 : 84, 24, 850, ink.fg, align);
-      fit(`${card.career === card.name ? "" : `${card.career}, `}${yearsOf(card)}`, x, names - 92, room, 22, 18, 500, ink.mute, align);
+      fit([lineOf(card), yearsOf(card)].filter(Boolean).join(", "), x, names - 92, room, 22, 18, 500, ink.mute, align);
       if (two) { sans(850, 92); c.fillStyle = ink.fg; c.textAlign = align; c.fillText(fmtPoints(stats[i].points), x, names); }
     });
     if (two) { c.textAlign = "center"; c.fillStyle = ink.mute; c.font = `500 20px ${ink.mono}`; c.fillText("points", w / 2, names); }

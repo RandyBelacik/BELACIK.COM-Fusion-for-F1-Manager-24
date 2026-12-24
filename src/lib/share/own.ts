@@ -3,6 +3,8 @@ import type { Core } from "@/lib/core/model";
 import { seasonsRun, teamOf } from "@/lib/core/screens/base";
 import { cardOf, type ShareCard } from "./card";
 
+export { cardOf };
+
 export type Choice = { node: number; name: string };
 /** Everyone of the own career who can stand beside a card: the order of the newest season first, then whoever raced before it. */
 export function choicesOf(core: Core): { teams: Choice[]; drivers: Choice[] } {

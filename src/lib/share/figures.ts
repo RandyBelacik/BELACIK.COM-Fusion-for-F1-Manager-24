@@ -1,5 +1,5 @@
 import { fmtNumber, fmtPoints } from "@/lib/format";
-import { statsOf, type ShareCard } from "./card";
+import { statsOf, type ShareCard } from "./code";
 
 export type FigureId = "titles" | "wins" | "podiums" | "points" | "best" | "perRace" | "streak" | "firstWin" | "season" | "races";
 /** A figure a picture can carry. `label` stands below `value`. */

@@ -23,7 +23,9 @@
   .shared-text { margin-top: 0.875rem; max-width: 36rem; font-size: 15px; line-height: 1.5rem; color: var(--color-fg-2); }
   .shared-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; margin-top: 1.25rem; }
   .shared-figures { display: flex; flex-wrap: wrap; gap: 0.75rem 2.25rem; margin-top: 1.25rem; }
-  .shared-figures dt { font-size: 12px; line-height: 1rem; color: var(--color-fg-2); }
+  /* The words stand below the figure, as on the picture that is sent. */
+  .shared-figures > div { display: flex; min-width: 0; flex-direction: column-reverse; justify-content: flex-end; }
+  .shared-figures dt { max-width: 7.5rem; font-size: 12px; line-height: 1rem; color: var(--color-fg-2); }
   .shared-figures dd { font-size: 2.25rem; font-stretch: 125%; font-weight: 850; letter-spacing: -0.03em; line-height: 2.5rem; font-variant-numeric: tabular-nums; }
   .share-years { display: none; flex-wrap: wrap; gap: 0.125rem 1.25rem; margin-top: 1rem; font-size: 14px; color: var(--color-fg-2); }
   .share-years b { color: var(--color-fg); }
@@ -193,7 +195,7 @@
     .share-years { display: flex; }
     .shared-figures { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 0.75rem; }
     .shared-figures dd { font-size: 1.75rem; line-height: 2rem; }
-    .shared.is-two { display: grid; min-height: 0; grid-template: "a" auto "art" clamp(17rem, 46svh, 25rem) "b" auto "says" auto / minmax(0, 1fr); padding-block: 4rem 1.25rem; }
+    .shared.is-two { display: grid; min-height: 0; grid-template: "a" auto "art" clamp(16rem, 41svh, 25rem) "b" auto "says" auto / minmax(0, 1fr); padding-block: 4rem 1.25rem; }
     .shared.is-two .shared-art { position: relative; grid-area: art; inset: auto; width: calc(100% + 2rem); height: calc(100% + 1.5rem); margin: -0.75rem -1rem; mask: linear-gradient(transparent, #000 8%, #000 92%, transparent); }
     .is-two .shared-sides { display: contents; }
     .is-two .shared-sides > li:first-child { grid-area: a; }
