@@ -25,7 +25,7 @@ import { Panel } from "@/components/ui/panel";
 import { pickTab, Tabs, type TabItem } from "@/components/ui/tabs";
 import { driverStandings, orderFromStages, raceGaps, standingsMovement } from "@/lib/analytics";
 import { CIRCUITS } from "@/lib/core/geo";
-import { driverName, fmtDate, fmtGap, fmtRaceTime, fmtSigned } from "@/lib/format";
+import { driverName, fmtDate, fmtGap, fmtSigned } from "@/lib/format";
 import { getDriversByIds, getRace, getRaceNeighbours, getRaceResults, getTeamsByIds, loadFacts } from "@/services/data";
 import { getRaceExtended } from "@/services/extended";
 import { latestTeamOf } from "@/services/views";
@@ -136,7 +136,7 @@ function runOf(path: string, lengthKm: number | null, laps: number, ms: number, 
     slot: 8 / ((lengthKm || 5) * 1000),
     cars: rows.filter((r) => r.result.status !== "dns").toSorted((a, b) => (a.result.finishPosition ?? 99) - (b.result.finishPosition ?? 99)).map(({ result: r, driver, team }) => {
       const down = laps - (r.lapsCompleted ?? laps);
-      const gap = r.finishPosition === 1 ? fmtRaceTime(ms) : down > 0 ? `+${down} ${down === 1 ? "lap" : "laps"}` : r.totalTimeMs != null ? fmtGap(r.totalTimeMs - ms) : "—";
+      const gap = r.finishPosition === 1 ? "Winner" : down > 0 ? `+${down} ${down === 1 ? "lap" : "laps"}` : r.totalTimeMs != null ? fmtGap(r.totalTimeMs - ms) : "—";
       return {
         id: driver.id, name: driverName(driver), short: driver.lastName, color: team.color, grid: r.gridPosition, place: r.finishPosition, laps: r.lapsCompleted ?? 0, ms: r.totalTimeMs, gap,
         out: r.finishPosition != null ? null : r.status === "dnf" ? `out, lap ${(r.lapsCompleted ?? 0) + 1}` : formText({ status: r.status, finishPosition: null }),

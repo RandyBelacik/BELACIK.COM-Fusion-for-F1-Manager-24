@@ -57,7 +57,7 @@ export function RaceReplay({ run, label }: { run: Run; label: string }) {
       <RaceLight data={data} label={label} />
       <p className="replay-lap" aria-hidden>
         <span>{now >= 1 ? "Finish" : now <= 0 ? "Grid" : "Lap"}</span>
-        <b className="num">{lap}</b>
+        <b>{lap}</b>
         <span className="num">of {run.laps}</span>
         <span className="num">{fmtRaceTime(now >= 1 ? run.ms : Math.floor((now * run.ms) / 1000) * 1000).replace(/\.000$/, "")}</span>
       </p>
@@ -91,7 +91,7 @@ export function RaceReplay({ run, label }: { run: Run; label: string }) {
           <input type="range" min={0} max={1} step="any" value={now} aria-label="Moment of the race" aria-valuetext={now >= 1 ? "The finish" : now <= 0 ? "The grid" : `Lap ${lap} of ${run.laps}`} onChange={(e) => { setPlays(false); setNow(Number(e.target.value)); }} />
         </div>
         <p>
-          Every car runs at its average pace from its place on the grid{marks.stops.length ? ", with its stored stops as ticks" : ""}{marks.outs.length ? " and a cross where one went out" : ""}. Gaps are to scale; one turn here is about {Math.round(run.laps / turnsOf(run))} laps.
+          Every car runs at its average pace from its place on the grid{marks.stops.length ? " and stands still for its stored stops, the ticks" : ""}. Gaps are to scale; one turn here is about {Math.round(run.laps / turnsOf(run))} laps.{marks.outs.length ? " A cross: out." : ""}
         </p>
       </div>
     </>

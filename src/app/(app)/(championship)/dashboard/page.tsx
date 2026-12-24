@@ -4,10 +4,10 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { LinkedStandings } from "@/components/analysis/linked-standings";
 import { SeasonInsights } from "@/components/analysis/season-insights";
-import { Boards, Eras, stopsOf } from "@/components/dashboard/career-overview";
-import { SeasonStrip } from "@/components/dashboard/season-strip";
+import { Boards, stopsOf } from "@/components/dashboard/career-overview";
 import { TeamCard } from "@/components/dashboard/team-card";
 import { TitleFight } from "@/components/dashboard/title-fight";
+import { Winners } from "@/components/dashboard/winners";
 import { Welcome } from "@/components/layout/welcome";
 import { CoreNotes } from "@/components/core/core-notes";
 import { CoreLink, ShareLink } from "@/components/layout/core-link";
@@ -81,13 +81,13 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
           },
         ]}
       />
-      <SeasonStrip ov={ov} />
+      <Winners ov={ov} seasons={[season]} />
       {over && (
         <p role="note" className="mb-6 border border-line-strong border-l-accent border-l-4 bg-panel px-3 py-2 text-[13px] text-fg-2">
           <b className="font-semibold text-fg">The season is over.</b> Make a separate save in the game now, before the next season begins: the game then deletes qualifying, practice and pit stops of {season.year}. <Link href="/data/import" className="link">Why, and how to add it</Link>
         </p>
       )}
-      <TitleFight ov={ov} rows={rows} available={title?.available ?? null} remaining={left} swing={title?.swingPerRound ?? null} decided={title?.champion != null} />
+      <TitleFight ov={ov} rows={rows} remaining={left} swing={title?.swingPerRound ?? null} decided={title?.champion != null} />
       {leader && (
         <div className="mb-8 mt-6 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <FieldBars ov={ov} seasonId={season.id} />
@@ -130,7 +130,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   );
 }
 
-const readGates = ({ gates, own }: CorridorData) => `${gates.length > 1 ? "Every race is a gate in the colour of the car that won it, the newest nearest." : "The race is a gate in the colour of the car that won it."}${own && gates.some((g) => g.best != null) ? ` The line through them is the best car of ${own.name}: at the beam it won, on the floor it came last.` : ""}`;
+const readGates = ({ gates, own }: CorridorData) => `${gates.length > 1 ? "Every race is a gate in its winner's colour." : "The race is a gate in its winner's colour."}${own && gates.some((g) => g.best != null) ? ` The line is the best car of ${own.name}: at the beam it won, on the floor it was last.` : ""}`;
 const sayGates = ({ gates, own }: CorridorData) => {
   const won = Map.groupBy(gates, (g) => g.winner);
   const best = gates.filter((g) => g.best != null).sort((a, b) => a.best! - b.best!)[0];
@@ -176,7 +176,7 @@ async function Career({ season, run, view, kind }: { season: SeasonSummary; run:
           },
         ]}
       />
-      <Eras ov={ov} seasons={run} />
+      <Winners ov={ov} seasons={run} />
       {fight.length > 1 && (
         <Panel
           className="mb-8"
@@ -184,20 +184,15 @@ async function Career({ season, run, view, kind }: { season: SeasonSummary; run:
           actions={<Link href={`/dashboard?season=${newest.id}`} className="link text-xs">Season {newest.year}</Link>}
           flush
         >
-          <TitleFight ov={now} rows={fight} available={title?.available ?? null} remaining={left} swing={title?.swingPerRound ?? null} decided={title?.champion != null} />
+          <TitleFight ov={now} rows={fight} remaining={left} swing={title?.swingPerRound ?? null} decided={title?.champion != null} />
         </Panel>
       )}
       <div className="mb-6"><CoreNotes career={season.sourceId} view={view} /></div>
-      <Panel
-        className="mb-6"
-        title="Most of everything"
-        subtitle="in the career"
+      <Boards
+        people={people}
+        href={(id) => `/${kind === "driver" ? "drivers" : "teams"}/${id}?season=${view}`}
         actions={<SegmentLinks label="Counted for" current={kind} href={(k) => `/dashboard?season=${view}${k === "driver" ? "" : "&table=constructors"}`} items={[{ id: "driver", label: "Drivers" }, { id: "constructor", label: "Constructors" }]} />}
-        source="Counted from the results of this career. Titles: seasons that are over."
-        flush
-      >
-        <Boards people={people} href={(id) => `/${kind === "driver" ? "drivers" : "teams"}/${id}?season=${view}`} />
-      </Panel>
+      />
       <Panel
         level="primary"
         title={kind === "driver" ? "Drivers, every season added up" : "Constructors, every season added up"}

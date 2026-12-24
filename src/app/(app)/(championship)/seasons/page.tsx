@@ -8,7 +8,7 @@ import { Stage } from "@/components/stage/stage";
 import { YearsLight, type YearsData } from "@/components/stage/years-light";
 import { StatTable } from "@/components/tables/stat-table";
 import { PageSkeleton } from "@/components/ui/misc";
-import { constructorStandings, driverStandings, effectiveNumber } from "@/lib/analytics";
+import { constructorStandings, driverStandings, effectiveNumber, type ResultFact } from "@/lib/analytics";
 import { driverName } from "@/lib/format";
 import { listPastStandings } from "@/services/before";
 import { getDriversByIds, getTeamsByIds, listRaces, listSeasons, loadFacts } from "@/services/data";
@@ -27,6 +27,14 @@ export default function SeasonsPage() {
 /** Who won the title or leads, in as many words as fit over a year. */
 const noteOf = (r: SeasonRow) => (r.leader ? `${r.leader.name} ${r.finished ? "champion" : `leads after ${r.wins.length} of ${r.total}`}` : "no race run yet");
 
+/** Points of one driver minus those of the best of the others, after every round that was run. */
+function leadsOf(key: number, results: ResultFact[]): number[] {
+  return [...new Set(results.map((r) => r.round))].sort((a, b) => a - b).map((round) => {
+    const table = driverStandings(results.filter((r) => r.round <= round));
+    return (table.find((x) => x.key === key)?.points ?? 0) - Math.max(0, ...table.filter((x) => x.key !== key).map((x) => x.points));
+  });
+}
+
 async function Seasons() {
   await connection();
   const seasons = await listSeasons();
@@ -40,7 +48,7 @@ async function Seasons() {
       const [team, chaser] = constructorStandings(results);
       const wins = driverStandings(results).map((d) => d.wins);
       const leaderTeam = first ? latestTeamOf(first.key, results) : undefined;
-      const [people, teams] = await Promise.all([getDriversByIds([first?.key, second?.key, ...won.map((r) => r.driverId)].filter((x) => x != null)), getTeamsByIds([team?.key, leaderTeam, ...won.map((r) => r.teamId)].filter((x) => x != null))]);
+      const [people, teams] = await Promise.all([getDriversByIds([first?.key, second?.key].filter((x) => x != null)), getTeamsByIds([team?.key, leaderTeam, ...won.map((r) => r.teamId)].filter((x) => x != null))]);
       const name = (id?: number) => {
         const d = people.find((p) => p.id === id);
         return d ? driverName(d) : null;
@@ -53,12 +61,12 @@ async function Seasons() {
         source: careers > 1 ? s.sourceName : null,
         total: s.totalRaces,
         finished: s.completedRaces >= s.totalRaces,
-        leader: first ? { name: name(first.key) ?? "—", color: teams.find((x) => x.id === leaderTeam)?.color ?? null, points: first.points, wins: first.wins, second: name(second?.key), margin: second ? first.points - second.points : null } : null,
+        leader: first ? { name: name(first.key) ?? "—", color: teams.find((x) => x.id === leaderTeam)?.color ?? null, points: first.points, wins: first.wins, second: name(second?.key), margin: second ? first.points - second.points : null, leads: leadsOf(first.key, results) } : null,
         maker: t ? { name: t.name, color: t.color, margin: chaser ? team.points - chaser.points : null } : null,
         wins: won.flatMap((r) => {
           const race = calendar.find((c) => c.race.id === r.raceId)?.race;
           const by = teams.find((x) => x.id === r.teamId);
-          return race ? [{ round: race.round, race: race.name, driver: name(r.driverId) ?? "—", team: by?.name ?? "—", color: by?.color ?? null }] : [];
+          return race ? [{ round: race.round, color: by?.color ?? null }] : [];
         }),
       };
       const row = {
