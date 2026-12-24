@@ -7,10 +7,9 @@ import { inkNow } from "@/components/stage/canvas";
 import { ColdLight } from "@/components/stage/cold-light";
 import { ShareLight } from "@/components/stage/share-light";
 import { teamColor } from "@/lib/color";
-import type { Core } from "@/lib/core/model";
-import { DASH, fmtDate, fmtNumber, fmtPoints } from "@/lib/format";
-import { codesIn, differences, duelOf, MOST_CARDS, resultText, sameCard, verdict } from "@/lib/share/beside";
-import { cardOf, pack, type ShareCard, statsOf, unpack, yearsOf } from "@/lib/share/card";
+import { DASH, fmtDate, fmtPoints } from "@/lib/format";
+import { codesIn, differences, duelOf, lineOf, MOST_CARDS, proudest, resultText, sameCard, verdict } from "@/lib/share/beside";
+import { pack, type ShareCard, statsOf, unpack, yearsOf } from "@/lib/share/code";
 import { cardIn } from "@/lib/share/png";
 import type { Choice } from "@/lib/share/own";
 import { Figures, Seasons } from "./figures";
@@ -21,7 +20,7 @@ import { coloursOf, readsOf, sceneOf } from "./scene";
 type Sent = { code: string; card: ShareCard };
 /** What the address held. `none`: nothing. `broken`: something that is not a whole card. */
 type Read = { state: "reading" | "none" | "broken" | "here"; sent: Sent[] };
-type Own = { state: "asking" | "none" | "failed" } | { state: "here"; core: Core; teams: Choice[]; drivers: Choice[]; /** The card that was sent is one of this career. */ yours: boolean };
+type Own = { state: "asking" | "none" | "failed" } | { state: "here"; name: string; /** The card of one of them. */ card: (node: number) => ShareCard | null; teams: Choice[]; drivers: Choice[]; /** The card that was sent is one of this career. */ yours: boolean };
 
 const races = (n: number) => (n === 1 ? "1 race" : `${n} races`);
 const readAll = async (codes: string[]): Promise<Sent[]> => (await Promise.all(codes.map(async (code) => ({ code, card: await unpack(code) })))).filter((x): x is Sent => x.card != null);
@@ -61,16 +60,17 @@ export function ShareView({ demo }: { demo: () => Promise<void> }) {
     asked.current = true;
     void (async () => {
       try {
-        const [{ graphFor }, { choicesOf, madeHere, ownFor }] = await Promise.all([import("@/components/core/graph"), import("@/lib/share/own")]);
-        const core = await graphFor(null);
+        // Most who are sent a link have no career here, and then nothing that counts one is loaded.
+        const core = await import("@/components/core/graph").then((x) => x.graphFor(null));
+        const { cardOf, choicesOf, madeHere, ownFor } = await import("@/lib/share/own");
         const yours = madeHere(core, first, sameCard);
-        setOwn({ state: "here", core, yours, ...choicesOf(core) });
+        setOwn({ state: "here", name: core.career.name, card: (i) => cardOf(core, i), yours, ...choicesOf(core) });
         if (!yours) setNode(ownFor(core, first));
       } catch (e) { setOwn({ state: e instanceof Error && e.message === "404" ? "none" : "failed" }); }
     })();
   }, [first]);
 
-  const mine = useMemo(() => (own.state === "here" && node != null ? cardOf(own.core, node) : null), [own, node]);
+  const mine = useMemo(() => (own.state === "here" && node != null ? own.card(node) : null), [own, node]);
   const cards = useMemo(() => [...read.sent.map((s) => s.card), ...(mine ? [mine] : [])].slice(0, MOST_CARDS), [read, mine]);
 
   /** More careers beside those that are here. The address keeps them, so that a reload or a copied link shows them all. */
@@ -201,7 +201,7 @@ function Opening({ cards, n, own, node, setNode, drop, sent, mine }: Shown) {
   );
   const line = (c: ShareCard, i: number) => (
     <p className="share-of">
-      {i >= sent ? <b>Your career</b> : <bdi>{c.career === c.name ? (c.kind === "team" ? "Constructor" : "Driver") : c.career}</bdi>}
+      {i >= sent ? <b>Your career</b> : <bdi>{lineOf(c) || (c.kind === "team" ? "Constructor" : "Driver")}</bdi>}
       <span>{yearsOf(c)}</span><span>{races(c.races.length)}</span>{c.demo && <span>Demo</span>}
     </p>
   );
@@ -214,9 +214,9 @@ function Opening({ cards, n, own, node, setNode, drop, sent, mine }: Shown) {
         <div className="shared-words">
           <p className="shared-kicker">{own.state === "here" && own.yours ? "Your career, as others see it" : "A career in F1 Manager 24"}</p>
           <h1 className="shared-name" style={size(c.name)}><bdi>{c.name}</bdi></h1>
-          <p className="share-of">{c.career !== c.name && <bdi>{c.career}</bdi>}<span>{yearsOf(c)}</span><span>{races(c.races.length)}</span>{c.demo && <span>Demo</span>}</p>
+          <p className="share-of">{lineOf(c) && <bdi>{lineOf(c)}</bdi>}<span>{yearsOf(c)}</span><span>{races(c.races.length)}</span>{c.demo && <span>Demo</span>}</p>
           <dl className="shared-figures">
-            {([["Points", fmtPoints(s.points)], ["Wins", fmtNumber(s.wins)], ["Podiums", fmtNumber(s.podiums)], ["Best finish", s.best ? `P${s.best}` : null]] as const).map(([k, v]) => v != null && <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+            {proudest(c, n).map((f) => <div key={f.id}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
           </dl>
           <p className="share-years">{c.seasons.slice(-8).map((x) => <span key={x.year} className={x.done && x.place === 1 ? "is-first" : undefined}>{x.year} <b>{x.place ? `P${x.place}` : DASH}</b></span>)}</p>
         </div>
@@ -301,7 +301,7 @@ function Below({ cards, n, own, setNode, sent, mine, code, choose, say, demo, fi
         <section className="share-call">
           {has ? (
             own.yours ? <><h2>This is your own career</h2><p>Send the link to somebody. They see this picture and can put theirs beside it.</p></>
-              : <><h2>Put yours beside it</h2><p>{own.core.career.name} is open in this browser.</p></>
+              : <><h2>Put yours beside it</h2><p>{own.name} is open in this browser.</p></>
           ) : own.state === "none" ? <><h2>Put yours beside it</h2><p>There is no career in this browser yet. Load a save of F1 Manager 24 and both stand side by side. On a phone, look at the demo first.</p></>
             : <><h2>Your own career could not be read</h2><p>What was sent to you is not affected. Try again in a moment.</p></>}
           <div className="shared-row">

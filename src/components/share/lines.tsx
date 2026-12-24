@@ -4,7 +4,7 @@ import type { CSSProperties, PointerEvent } from "react";
 import { teamColor } from "@/lib/color";
 import { fmtPoints } from "@/lib/format";
 import { totalsOf } from "@/lib/share/beside";
-import type { ShareCard } from "@/lib/share/card";
+import type { ShareCard } from "@/lib/share/code";
 
 const nice = (top: number) => { const step = 10 ** Math.floor(Math.log10(Math.max(1, top / 3))); const by = [1, 2, 5, 10].find((k) => (k * step * 4) >= top)! * step; return Array.from({ length: Math.floor(top / by) + 1 }, (_, i) => i * by); };
 

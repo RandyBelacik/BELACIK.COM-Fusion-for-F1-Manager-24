@@ -1,6 +1,7 @@
 import { bestFlags, type Better } from "@/lib/analytics/best";
 import { DASH, fmtNumber, fmtPoints, nPoints } from "@/lib/format";
-import { codeIn, statsOf, type CardStats, type ShareCard } from "./card";
+import { codeIn, statsOf, type CardStats, type ShareCard } from "./code";
+import { chosen, figuresOf as saidOf, type Figure } from "./figures";
 
 /** How many cards can stand beside each other. */
 export const MOST_CARDS = 4;
@@ -8,8 +9,11 @@ export const MOST_CARDS = 4;
 /** The codes in what somebody pasted: a link to one card, or to several, joined by a dot. */
 export const codesIn = (pasted: string): string[] => codeIn(pasted).split(".").filter(Boolean).slice(0, MOST_CARDS);
 
-/** The same card twice: the same name with the same races. */
-export const sameCard = (a: ShareCard, b: ShareCard) => a.name === b.name && a.career === b.career && a.kind === b.kind && a.races.length === b.races.length && a.races.every((r, i) => r.points === b.races[i].points && r.places.join() === b.races[i].places.join());
+/**
+ * The same card twice: the same name with the same races, out of the same save. The line above the name says nothing about that, because
+ * whoever shares a career can write there what they like.
+ */
+export const sameCard = (a: ShareCard, b: ShareCard) => a.name === b.name && (a.career === b.career || (a.asOf === b.asOf && a.records === b.records)) && a.kind === b.kind && a.races.length === b.races.length && a.races.every((r, i) => r.points === b.races[i].points && r.places.join() === b.races[i].places.join());
 
 const tidy = (n: number) => Math.round(n * 100) / 100;
 /** Points after each race, all of them so far. */
@@ -59,17 +63,16 @@ export function matched(cards: ShareCard[], n: number) {
 export type FigureCell = { text: string; note?: string; best: boolean };
 export type FigureRow = { id: string; label: string; cells: FigureCell[] };
 type Rule = { id: string; label: string; of: (s: CardStats, c: ShareCard) => number | null; show: (v: number, s: CardStats) => string; note?: (s: CardStats) => string | undefined; better: Better; /** What stands there without a value. */ none?: string; /** Holds also when one has raced longer. */ rate?: boolean };
-const race = (v: number) => `race ${v}`;
 const RULES: Rule[] = [
   { id: "points", label: "Points", of: (s) => s.points, show: (v) => fmtPoints(v), better: "high" },
   { id: "perRace", label: "Points per race", of: (s) => s.perRace, show: (v) => fmtNumber(v, 1), better: "high", rate: true },
   { id: "wins", label: "Wins", of: (s) => s.wins, show: String, better: "high" },
   { id: "podiums", label: "Podiums", of: (s) => s.podiums, show: String, better: "high" },
   { id: "best", label: "Best finish", of: (s) => s.best, show: (v) => `P${v}`, note: (s) => (s.best == null ? undefined : s.bestTimes === 1 ? "once" : `${s.bestTimes} times`), better: "low" },
-  { id: "firstPoints", label: "First points", of: (s) => s.firstPoints, show: race, better: "low", none: "not yet", rate: true },
-  { id: "firstPodium", label: "First podium", of: (s) => s.firstPodium, show: race, better: "low", none: "not yet", rate: true },
-  { id: "firstWin", label: "First win", of: (s) => s.firstWin, show: race, better: "low", none: "not yet", rate: true },
-  { id: "streak", label: "Longest run in the points", of: (s) => s.streak, show: (v) => (v === 1 ? "1 race" : `${v} races`), better: "high" },
+  { id: "firstPoints", label: "Races to the first points", of: (s) => s.firstPoints, show: String, better: "low", none: "not yet", rate: true },
+  { id: "firstPodium", label: "Races to the first podium", of: (s) => s.firstPodium, show: String, better: "low", none: "not yet", rate: true },
+  { id: "firstWin", label: "Races to the first win", of: (s) => s.firstWin, show: String, better: "low", none: "not yet", rate: true },
+  { id: "streak", label: "Races in a row in the points", of: (s) => s.streak, show: String, better: "high" },
   // Before a season is over nobody can have won one.
   { id: "titles", label: "Titles", of: (s) => (s.bestSeason ? s.titles : null), show: String, better: "high" },
   { id: "bestSeason", label: "Best season", of: (s) => s.bestSeason?.place ?? null, show: (v) => `P${v}`, note: (s) => (s.bestSeason ? String(s.bestSeason.year) : undefined), better: "low" },
@@ -87,6 +90,15 @@ export function figuresOf(cards: ShareCard[], n: number): FigureRow[] {
     return { id: r.id, label: r.label, cells: values.map((v, i) => ({ text: v == null ? (r.none ?? DASH) : r.show(v, stats[i]), note: r.note?.(stats[i]), best: flags[i] && v != null })) };
   });
 }
+
+const NOT_YET: Partial<Record<Figure["id"], Omit<Figure, "id">>> = { titles: { value: "0", label: "titles" }, wins: { value: "0", label: "wins" }, podiums: { value: "0", label: "podiums" }, season: { value: DASH, label: "best season" }, best: { value: DASH, label: "best finish" } };
+/** The figures the picture of a card carries unless others are chosen, after `n` races. Which ones they are is a matter of the whole career, so they stay where they are while the races run. */
+export function proudest(card: ShareCard, n: number): Figure[] {
+  const now = saidOf({ ...card, races: card.races.slice(0, n) });
+  return chosen(saidOf(card), []).map((f) => now.find((x) => x.id === f.id) ?? { id: f.id, ...(NOT_YET[f.id] ?? { value: DASH, label: f.label }) });
+}
+/** What stands above the name on a card: a text of its sender, or nothing. */
+export const lineOf = (card: ShareCard) => (card.career === card.name ? "" : card.career);
 
 /** What the cards do not have in common, said once. */
 export function differences(cards: ShareCard[], n: number): string[] {
