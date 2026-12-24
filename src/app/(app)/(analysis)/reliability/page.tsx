@@ -61,7 +61,7 @@ async function Reliability({ searchParams }: { searchParams: PageProps<"/reliabi
         tall
         art={rate && threads.whole.length + threads.cuts.length > 0 && <ThreadLight data={threads} label={`${rate.n} starts, ${rate.k} of them ended before the flag. The newest: ${threads.cuts.slice(-3).reverse().map((c) => `${c.name}, ${threads.races[c.race].name}, lap ${c.laps}`).join("; ") || "none"}.`} />}
         reads={rate ? `Every start is a thread, from the start of the race down to the flag. Where a car stopped, it is cut and glows. The newest race hangs in front.${unknown > 0 ? ` ${unknown} without a stored lap are left out.` : ""}` : undefined}
-        meta={rate ? [{ label: "Retired", value: `${rate.k} of ${rate.n} starts` }, { label: "Rate", value: fmtPercent(rate.rate, 1) }] : undefined}
+        meta={rate ? [{ label: "Retired", value: `${rate.k} of ${rate.n.toLocaleString("en-GB")} starts` }, { label: "Rate", value: fmtPercent(rate.rate, 1) }] : undefined}
       />
       <Tabs items={TABS} current={tab} label="Reliability" href={(t) => `/reliability?season=${view}${t === "retirements" ? "" : `&tab=${t}`}`} />
       <div className="mt-4">
