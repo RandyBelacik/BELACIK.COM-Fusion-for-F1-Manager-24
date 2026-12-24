@@ -100,7 +100,7 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
           const k = Math.min(dpr, Math.sqrt(2_600_000 / (width * height)));
           if (over.width !== Math.round(width * k) || over.height !== Math.round(height * k)) Object.assign(over, { width: Math.round(width * k), height: Math.round(height * k) });
           const wide = width >= 1024;
-          drawArena(over, [width, height], light, [0, 0], calm() ? 0 : performance.now() / 1000, { core, run, tones, u: steps, back: far, rounds: run.steps.length, box: wide ? [width * 0.3, height * 0.08, width * 0.68, height * 0.84] : [0, height * 0.08, width, height * 0.46] });
+          drawArena(over, [width, height], light, [0, 0], calm() ? 0 : performance.now() / 1000, { core, run, tones, u: steps, back: far, rounds: run.steps.length, box: wide ? [width * 0.14, height * 0.07, width * 0.84, height * 0.64] : [0, height * 0.08, width, height * 0.46] });
         },
       });
       if (!r) return setDead(true);

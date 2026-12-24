@@ -151,4 +151,5 @@ html:has(.reel) .site-bar > nav { border-color: transparent; }
 
 .reel-canvas { transition: opacity 0.6s; }
 .reel[data-at="duel"] .reel-canvas { opacity: 0.2; }
+@media (width >= 64rem) { #duel .reel-words { justify-content: flex-end; } #duel .reel-text { width: min(100%, 60rem); } }
 .reel[data-at="duel"] .reel-canvas.is-marks { opacity: 0; }

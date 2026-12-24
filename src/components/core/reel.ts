@@ -74,10 +74,17 @@ export const headsAt = (l: Layout, form: FormationId, run: Run, u: number): [P3 
 export type RunNow = { run: Run; u: number; /** The last wins and the decision, as rings that run out. */ rings: { side: 0 | 1; at: P3; since: number; big: boolean }[]; /** 0 to 1: how far the run has faded in. */ a: number };
 
 /** Points while they are counted up: whole ones on the way, the stored figure once they are in. */
-export const counted = (x: number, exact: number) => (Math.abs(x - exact) < 0.05 ? Math.round(exact * 10) / 10 : Math.floor(x)).toLocaleString("en-GB");
+const whole = (x: number, exact: number) => (Math.abs(x - exact) < 0.05 ? Math.round(exact * 10) / 10 : Math.floor(x));
+/** What is written at a moment of a run. The lead is the difference of the two figures that stand beside it, never one of its own. */
+export function counted({ points, from, to }: ReturnType<typeof runAt>): { points: [string, string]; /** Whole of the first side ahead, below zero for the second. */ lead: number; gap: string } {
+  const [a, b] = [0, 1].map((k) => (Math.abs(points[k] - (from?.points[k] ?? 0)) < 0.05 ? (from?.points[k] ?? 0) : whole(points[k], to.points[k])));
+  const lead = Math.round((a - b) * 10) / 10;
+  return { points: [a.toLocaleString("en-GB"), b.toLocaleString("en-GB")], lead, gap: lead ? `+${Math.abs(lead).toLocaleString("en-GB")}` : "level" };
+}
 /** The two lights at the head of a run, the line between them and what separates them. */
 export function drawRun(ctx: CanvasRenderingContext2D, r: NonNullable<Renderer>, l: Layout, form: FormationId, x: RunNow, ink: { fg: string; mute: string; box: string; light?: boolean }, tones: readonly [string, string], fonts: { mono: string; sans: string }, now: number): void {
   const at = runAt(x.run, x.u);
+  const said = counted(at);
   const heads = headsAt(l, form, x.run, x.u).map((p) => p && r.projectAt(...p));
   const { width, height } = r.size();
   const fade = x.a;
@@ -144,10 +151,9 @@ export function drawRun(ctx: CanvasRenderingContext2D, r: NonNullable<Renderer>,
     ctx.fillStyle = ink.fg;
     const step = at.from ?? at.to;
     const place = at.from ? at.from.place[side] : null;
-    outline(step.say ? step.say[side] : `${counted(at.points[side], at.to.points[side])}${x.run.kind === "driver" && place ? `  P${place}` : ""}`, tx, y + 9);
+    outline(step.say ? step.say[side] : `${said.points[side]}${x.run.kind === "driver" && place ? `  P${place}` : ""}`, tx, y + 9);
   });
   if (p && q && x.run.kind !== "season" && at.done > 0) {
-    const gap = Math.abs(at.points[0] - at.points[1]);
     const long = Math.hypot(p[0] - q[0], p[1] - q[1]);
     if (long > 90) {
       ctx.globalAlpha = fade;
@@ -155,7 +161,7 @@ export function drawRun(ctx: CanvasRenderingContext2D, r: NonNullable<Renderer>,
       ctx.font = `850 ${Math.min(30, 16 + long * 0.04)}px ${fonts.sans}`;
       wide(true);
       ctx.fillStyle = ink.fg;
-      outline(gap < 0.05 ? "level" : `+${counted(gap, Math.abs(at.to.points[0] - at.to.points[1]))}`, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+      outline(said.gap, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
     }
   }
   ctx.restore();

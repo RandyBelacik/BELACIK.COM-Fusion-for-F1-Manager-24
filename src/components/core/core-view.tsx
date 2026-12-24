@@ -1178,7 +1178,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   useEffect(() => renderer.current?.calm(!turning || (buried && !sharing)), [turning, buried, life, sharing]);
   // A picture is looked at smaller than the window it was made in, so its light is stronger.
   const cinema = !!sharing || (!!scene && !scene.duel);
-  useEffect(() => renderer.current?.tune(cinema ? { ...tune, glow: tune.glow * 1.3, lines: tune.lines * 1.6, size: tune.size * (sharing ? 1.15 : 1) } : tune), [tune, life, cinema]);
+  useEffect(() => renderer.current?.tune(cinema ? { ...tune, glow: tune.glow * 1.3, lines: tune.lines * 1.6, size: tune.size * (sharing ? 1.15 : 1) } : tune), [tune, life, cinema, sharing]);
   useEffect(() => renderer.current?.until(span ? Math.min(now, span[1]) : now, span?.[0]), [now, span, life]);
   /** The area of the windows is gone with the last of them, and with it the word on what it covers. */
   const some = wm.state.list.length > 0;
@@ -1410,7 +1410,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
           // The career up to that day stands behind them; what comes later is still dark.
           r?.until(Math.min(1, x.t[0] + 1e-4), 0);
           if (r && goes) aimAt(r, form, sceneAt, reel.share, dt, null);
-          caption.current = { ...caption.current, figure: x.done ? `${counted(x.points[0], x.to.points[0])} : ${counted(x.points[1], x.to.points[1])}` : undefined };
+          caption.current = { ...caption.current, figure: x.done ? counted(x).points.join(" : ") : undefined };
         }
       } else if (scene && r && !film_.current.hand && goes) aimAt(r, form, scene.id === "start" ? -1 : sceneAt, reel.share, dt, about);
       reel.tell();

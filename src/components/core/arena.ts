@@ -204,16 +204,15 @@ function paintArena(p: Pen, { core, run, tones, u, back, rounds, box }: Bout): (
   // The words: names, points and the lead between them. Whoever takes the lead rises past the other.
   const order = (i: number) => (s.lead[Math.min(n, i)] ? -1 : 1);
   const s_ = at.done >= n ? order(n) : mix(order(at.done), order(at.done + 1), landed(at.part));
-  const points = at.points.map((x, i) => counted(x, at.to.points[i]));
-  const lead = at.points[0] - at.points[1];
-  const ledBy = lead > 0.04 ? 0 : lead < -0.04 ? 1 : null;
+  const { points, lead, gap } = counted(at);
+  const ledBy = lead > 0 ? 0 : lead < 0 ? 1 : null;
   const hx = Math.max(heads[0][0], heads[1][0]);
   const left = Math.min(hx + (narrow ? 20 : 64), bx + bw * 0.62);
   const free = bx + bw - left - (narrow ? 8 : 24);
   const em = (x: string) => { c.save(); c.font = `850 100px ${ink.sans}`; if ("fontStretch" in c) (c as unknown as { fontStretch: string }).fontStretch = "expanded"; const { width } = c.measureText(x); c.restore(); return Math.max(1, width) / 100; };
   const widest = Math.max(...run.short.map((x) => em(surname(x))));
   const big = Math.min(bh * 0.092, free / widest, 88);
-  const text = lead ? `+${counted(Math.abs(lead), Math.abs(at.to.points[0] - at.to.points[1]))}` : at.done ? "level" : "vs";
+  const text = lead || at.done ? gap : "vs";
   // As wide as the longest lead of the run, so that the figure does not change its size with its digits.
   const mid = Math.min(bh * 0.29, free / Math.max(em(text), em(`+${Math.round(s.most)}`)), 230);
   const y0 = by + bh * (narrow ? 0.5 : 0.47);

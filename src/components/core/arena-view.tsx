@@ -69,7 +69,7 @@ export function Course({ run, reel, rounds, seek, playing, play, still }: { run:
   const lead = leaders(run);
   const most = Math.max(1, ...run.steps.map(({ points: [a, b] }) => Math.abs(a - b)));
   const wide = W / Math.max(rounds, n);
-  const words = (u: number) => { const x = runAt(run, u); const gap = Math.abs(x.points[0] - x.points[1]); return u < 1 ? "Before the first race" : `${run.steps[Math.min(n, Math.round(u)) - 1].label}: ${run.names[0]} ${counted(x.points[0], x.to.points[0])}, ${run.names[1]} ${counted(x.points[1], x.to.points[1])}, ${gap < 0.05 ? "level" : `${counted(gap, Math.abs(x.to.points[0] - x.to.points[1]))} points apart`}`; };
+  const words = (u: number) => { const { points: [a, b], gap } = counted(runAt(run, u)); return u < 1 ? "Before the first race" : `${run.steps[Math.min(n, Math.round(u)) - 1].label}: ${run.names[0]} ${a}, ${run.names[1]} ${b}, ${gap === "level" ? gap : `${gap.slice(1)} points apart`}`; };
   useReel(reel, () => {
     const el = root.current;
     if (!el) return;
