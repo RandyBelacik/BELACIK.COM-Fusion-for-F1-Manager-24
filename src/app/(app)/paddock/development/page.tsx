@@ -56,9 +56,12 @@ async function Development({ searchParams }: { searchParams: PageProps<"/paddock
   const made = (id: number) => designs.filter((d) => d.teamId === id && d.designNumber > 1);
   const shown = teams.find((t) => t.id === snapshot.playerTeamId) ?? [...teams].sort((a, b) => made(b.id).length - made(a.id).length)[0];
   const work = shown ? made(shown.id) : [];
+  const days = work.flatMap((d) => (d.completedDate ? [Date.parse(d.completedDate)] : []));
+  const [first, newest] = [Math.min(...days), Math.max(...days)];
+  const when = (iso: string) => (newest > first ? (Date.parse(iso) - first) / (newest - first) : 1);
   const sheets: Sheets[] = GAME_PARTS.filter((p) => parts.includes(p)).map((p) => {
     const mine = work.filter((d) => d.partType === p);
-    return { area: p, name: PART_INFO[p].short, done: mine.filter((d) => d.completedDate).length, open: mine.filter((d) => !d.completedDate).map((d) => d.progress), href: href(p) };
+    return { area: p, name: PART_INFO[p].short, done: mine.flatMap((d) => (d.completedDate ? [when(d.completedDate)] : [])).sort((a, b) => a - b), open: mine.filter((d) => !d.completedDate).map((d) => d.progress), href: href(p) };
   });
   const finished = work.filter((d) => d.completedDate).length;
 
@@ -69,10 +72,10 @@ async function Development({ searchParams }: { searchParams: PageProps<"/paddock
         ctx={r.ctx}
         tall
         color={shown?.color}
-        art={work.length > 0 && <DevelopmentLight data={{ color: shown.color, on: GAME_PARTS.find((p) => p === tab) ?? null, parts: sheets }} label={`The car of ${shown.name} taken apart, with a sheet of light for every design of the season: ${sheets.filter((x) => x.done + x.open.length > 0).map((x) => `${x.name}, ${x.done} finished${x.open.length ? ` and ${x.open.length} in progress` : ""}`).join("; ")}.`} />}
-        reads={work.length > 0 && "One sheet of light for each design of a part this season. A design in progress is drawn as far as its work is done. The car is a generic drawing in the team colour."}
+        art={work.length > 0 && <DevelopmentLight data={{ color: shown.color, on: GAME_PARTS.find((p) => p === tab) ?? null, parts: sheets }} label={`The car of ${shown.name} taken apart, with a sheet of light for every design of the season: ${sheets.filter((x) => x.done.length + x.open.length > 0).map((x) => `${x.name}, ${x.done.length} finished${x.open.length ? ` and ${x.open.length} in progress` : ""}`).join("; ")}.`} />}
+        reads={work.length > 0 && "One sheet of light for each design of the season, from violet, the first, to gold, the newest; each part has the colour of its newest one. White is in progress, drawn as far as the work is done."}
       >
-        {shown && <StageFigures items={[{ label: `Designs finished by ${shown.name}`, value: String(finished) }, { label: "In progress", value: String(work.length - finished) }]} />}
+        {shown && <div className="ops-lit"><StageFigures items={[{ label: `Designs finished by ${shown.name}`, value: String(finished) }, { label: "In progress", value: String(work.length - finished) }]} /></div>}
       </StateStage>
       <Tabs items={tabs} current={tab} label="Car development" href={href} />
       <div className="mt-4 space-y-6">

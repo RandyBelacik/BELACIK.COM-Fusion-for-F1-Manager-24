@@ -6,4 +6,90 @@
   .ops-figure dd { font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-stretch: 125%; font-weight: 750; font-size: 1.375rem; line-height: 1.75rem; letter-spacing: -0.02em; color: var(--color-fg); }
   .ops-figure > div:first-child dd { font-size: clamp(2.25rem, 4.6vw, 3.75rem); font-weight: 800; line-height: 1; letter-spacing: -0.045em; margin-bottom: 0.25rem; }
   @media (width < 40rem) { .ops-figure { column-gap: 1.375rem; } .ops-figure dd { font-size: 1.125rem; } .ops-figure dt { font-size: 11px; } }
+
+  /* A picture whose nearest things stand low: the ground under the words is thinner there. */
+  .stage:has(.ops-lit) .stage-art { mask: linear-gradient(#000 88%, transparent); }
+  @media (width >= 45rem) { .stage:has(.ops-lit)::before { background: linear-gradient(90deg, color-mix(in oklab, var(--color-bg) 82%, transparent), transparent 44%), linear-gradient(0deg, var(--color-bg), transparent 24%); } }
+  /* Money: what came in on the left, what went out on the right, the light between them. */
+  .money-flow { container-type: inline-size; margin-block: 0.5rem 3.5rem; }
+  .money-heads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 2rem; }
+  .money-heads h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.875rem; font-size: clamp(0.9375rem, 1.7cqi, 1.375rem); font-stretch: 112%; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; color: var(--color-fg); }
+  .money-total { font-size: clamp(2.25rem, 7.4cqi, 5.75rem); font-stretch: 125%; font-weight: 850; letter-spacing: -0.055em; line-height: 0.92; color: color-mix(in oklab, var(--tone) 84%, var(--color-fg)); }
+  .money-flow .is-in { --tone: var(--color-pos); }
+  .money-flow .is-out { --tone: var(--color-neg); }
+  .money-heads .is-out { justify-content: flex-end; text-align: right; }
+  .money-body { position: relative; margin-top: 2.5rem; }
+  .money-body > ul { display: grid; }
+  .money-body li { display: flex; min-width: 0; flex-direction: column; justify-content: center; transition: opacity 0.2s; }
+  .money-sum { font-size: calc(0.9375rem + var(--size) * 1.125rem); font-stretch: 118%; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.035em; line-height: 1.02; color: var(--color-fg); }
+  .money-name { font-size: 12px; line-height: 1rem; color: var(--color-fg-2); }
+  .money-note { margin-top: 1rem; font-size: 11px; line-height: 1rem; color: var(--color-fg-3); }
+  .money-art { display: none; }
+  .money-body:has([data-lit]) li:not([data-lit]) { opacity: 0.4; }
+  @container (width >= 52rem) {
+    .money-body { height: clamp(26rem, 44cqi, 36rem); }
+    .money-art { position: absolute; inset: -44px 0; display: block; width: 100%; height: calc(100% + 88px); mask: linear-gradient(90deg, transparent 2%, #000 19%, #000 81%, transparent 98%), linear-gradient(transparent, #000 60px, #000 calc(100% - 60px), transparent); mask-composite: intersect; opacity: 0; transition: opacity 0.5s; touch-action: pan-y; }
+    .money-art[data-on] { opacity: 1; }
+    /* As wide as the ends of the picture. */
+    .money-body > ul { position: absolute; inset-block: 0; width: 13.75rem; grid-template-rows: repeat(var(--n), minmax(0, 1fr)); }
+    .money-body > .is-in { left: 0; text-align: right; padding-right: 0.25rem; }
+    .money-body > .is-out { right: 0; padding-left: 0.25rem; }
+  }
+  /* Too narrow for the streams: every part is a beam as long as its sum. */
+  @container (width < 52rem) {
+    .money-body { display: grid; gap: 1.75rem; }
+    .money-body > ul { gap: 1px; }
+    .money-body li { position: relative; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 0.75rem; padding: 0.4375rem 0.5rem; }
+    .money-body li::before { content: ""; position: absolute; z-index: -1; inset: 0 auto 0 0; width: calc(var(--at) * 100%); border-bottom: 2px solid var(--tone); background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--tone) 32%, transparent)); }
+    .money-body { isolation: isolate; }
+    .money-body .money-name { order: -1; font-size: 13px; color: var(--color-fg); }
+    .money-sum { font-size: 1.0625rem; }
+  }
+  @media print { .money-art { display: none !important; } }
+
+  /* Pit stops: the fastest one as large as it deserves, the next ones on its scale. */
+  .quick { container-type: inline-size; margin-block: 1rem 3.5rem; }
+  .quick-first { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 2.25rem; }
+  .quick-time { font-size: clamp(5.5rem, 19cqi, 15rem); font-stretch: 125%; font-weight: 850; font-variant-numeric: tabular-nums; line-height: 0.78; letter-spacing: -0.06em; color: var(--color-fg); }
+  .quick-time > small { margin-left: 0.35em; font-size: 0.2em; font-weight: 700; letter-spacing: 0; color: var(--color-fg-2); }
+  .quick-first h2 { font-size: 13px; line-height: 1.25rem; color: var(--color-fg-2); }
+  .quick-who { display: block; font-size: clamp(1.75rem, 4.4cqi, 3.5rem); font-stretch: 116%; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+  .quick-first:hover .quick-who { text-decoration: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+  .quick-where { display: block; margin-top: 0.5rem; font-size: 14px; line-height: 1.25rem; color: var(--color-fg-2); }
+  .quick-beam { display: flex; gap: 3px; width: calc(var(--long) * 100%); min-width: 0; }
+  .quick-beam > span { position: relative; min-width: 0; flex-basis: 0; background: linear-gradient(90deg, color-mix(in oklab, var(--tone) 46%, var(--color-bg)), var(--tone)); }
+  .quick > .quick-beam { height: 4.5rem; margin-top: 2.25rem; filter: drop-shadow(0 0 1.25rem color-mix(in oklab, var(--tone) 45%, transparent)); }
+  [data-look="light"] .quick > .quick-beam { filter: none; }
+  /* The last instant of every stage burns. */
+  .quick > .quick-beam > span::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 3px; background: #fff; }
+  [data-look="light"] .quick > .quick-beam > span::after { background: var(--color-fg); }
+  .quick > .quick-beam > span > * { position: absolute; left: 0; top: calc(100% + 0.5rem); font-size: 11.5px; line-height: 1rem; font-weight: 500; color: var(--color-fg-2); white-space: nowrap; }
+  .quick > .quick-beam > span > b { font-size: 15px; font-weight: 700; color: var(--color-fg); }
+  .quick > .quick-beam > span > span { top: calc(100% + 1.5rem); }
+  .quick-rest { margin-top: 4.25rem; border-top: 1px solid var(--color-line-strong); }
+  .quick-rest a { display: grid; grid-template-columns: 6.5rem 19rem minmax(0, 1fr); align-items: center; gap: 0 1.25rem; min-height: 3.25rem; border-bottom: 1px solid var(--color-line); transition: background-color 0.16s; }
+  .quick-rest a:hover, .quick-rest li[data-lit] a { background: var(--row-hover); }
+  .quick-next { font-size: 2rem; font-stretch: 118%; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.05em; line-height: 1; }
+  .quick-name { min-width: 0; font-size: 12px; line-height: 1rem; color: var(--color-fg-2); }
+  .quick-name > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .quick-name > b { font-size: 14px; line-height: 1.125rem; font-weight: 700; color: var(--color-fg); }
+  .quick-rest .quick-beam { height: 0.875rem; gap: 2px; transition: height 0.2s; }
+  .quick-rest a:hover .quick-beam { height: 1.25rem; }
+  .quick-note { margin-top: 0.75rem; font-size: 11px; line-height: 1rem; color: var(--color-fg-3); }
+  /* Too narrow for words under the beam: they stand under each other, in the order of the work. */
+  @container (width < 56rem) {
+    .quick > .quick-beam { flex-wrap: nowrap; height: 3rem; margin-top: 1.5rem; }
+    .quick > .quick-beam > span > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .quick > .quick-beam > span > b { font-size: 11px; }
+    .quick-rest { margin-top: 2.5rem; }
+    .quick-rest a { grid-template-columns: 4.5rem minmax(0, 1fr); padding-block: 0.625rem; }
+    .quick-rest .quick-beam { grid-column: 1 / -1; margin-top: 0.5rem; }
+    .quick-next { font-size: 1.5rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      html:not([data-motion="off"]) .quick-beam { animation: quick-run linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    }
+  }
+  @keyframes quick-run { from { clip-path: inset(-2rem 100% -4rem 0); } to { clip-path: inset(-2rem -2rem -4rem 0); } }
 }

@@ -2,8 +2,9 @@
 
 import { fmtPercent } from "@/lib/format";
 import { Light, type Art } from "./canvas";
-import { clamp, eyeOf, halo, mix, out, plain, shine, smooth, TAU, tint, word, type Pen } from "./light";
-import { hush, mark, nearest, type Spot } from "./ops";
+import { clamp, eyeOf, halo, mix, out, plain, shine, smooth, TAU, tint, type Pen } from "./light";
+import { mark, nearest, type Spot } from "./ops";
+import { clear } from "./words";
 
 /** One building: its name, stored level (0: not built) and stored condition as a share. */
 export type Building = [name: string, level: number, condition: number | null];
@@ -208,28 +209,36 @@ function words(p: Pen, d: CampusLightData) {
   const list = houses(d.own).filter((b) => b.level > 0);
   // The three highest buildings carry their names, or the one pointed at.
   const named = p.at >= 0 && p.at < 1000 ? list.filter((b) => b.at === p.at) : [...list].sort((x, y) => y.level - x.level || (y.condition ?? 0) - (x.condition ?? 0)).slice(0, p.narrow ? 1 : 3);
-  const taken: [number, number][] = [];
-  const boxes: [number, number][] = [];
-  for (const b of named.sort((q, r) => v.eye(q.shape.x, 0, q.shape.z)[0] - v.eye(r.shape.x, 0, r.shape.z)[0])) {
+  // Every name takes a place of its own: left, right, top, bottom.
+  const taken: [number, number, number, number][] = [];
+  const free = (l: number, t: number, r: number, b: number) => l > p.w * (p.narrow ? 0.02 : 0.3) && r < p.w - 12 && t > 56 && !taken.some(([x0, y0, x1, y1]) => l < x1 + 8 && r > x0 - 8 && t < y1 + 4 && b > y0 - 4);
+  for (const b of named.sort((q, r) => v.eye(r.shape.x, r.level * LEVEL, r.shape.z)[1] - v.eye(q.shape.x, q.level * LEVEL, q.shape.z)[1])) {
     const [x, y] = v.eye(b.shape.x, b.level * LEVEL, b.shape.z);
-    let up = v.eye(b.shape.x, b.level * LEVEL + 0.4, b.shape.z)[1];
-    // A mast grows until its name stands free of the ones before it.
-    while (taken.some(([q, r]) => Math.abs(q - x) < 170 && Math.abs(r - up) < 38)) up -= 6;
-    taken.push([x, up]);
-    const right = x > p.w - 170;
-    const [at, align] = right ? [x - 8, "right" as const] : [x + 8, "left" as const];
-    boxes.push([x + (right ? -70 : 70), up + 4]);
-    hush(p, x + (right ? -70 : 70), up + 4, 190, 48, a);
+    const says = `level ${b.level}, ${fmtPercent(b.condition, 0)}`;
+    const wide = Math.max(b.name.length * 9.4, says.length * 6.8);
+    // A mast grows until its name stands free of the others, to the right of it or to the left.
+    const roof = (o: House) => v.eye(o.shape.x, o.level * LEVEL, o.shape.z)[0];
+    const crowded = named.some((o) => o !== b && roof(o) > x && roof(o) < x + wide + 16);
+    let place: { up: number; right: boolean } | null = null;
+    for (let up = v.eye(b.shape.x, b.level * LEVEL + 0.34, b.shape.z)[1]; up > 70 && !place; up -= 8)
+      for (const right of crowded ? [false, true] : [true, false]) if (!place && !taken.some(([x0, y0, x1, y1]) => x > x0 - 6 && x < x1 + 6 && up < y1 && y > y0) && free(right ? x : x - 8 - wide, up - 14, right ? x + 8 + wide : x, up + 24)) place = { up, right };
+    if (!place) continue;
+    const { up, right } = place;
+    taken.push([right ? x : x - 8 - wide, up - 14, right ? x + 8 + wide : x, up + 24], [x - 3, up, x + 3, y]);
+    const at = right ? x + 8 : x - 8;
+    const align = right ? "left" : "right";
     c.globalAlpha = a; c.strokeStyle = ink.fg; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(x, up - 8); c.stroke(); c.globalAlpha = 1;
-    word(p, b.name, at, up - 2, { face: "sans", weight: 800, size: 14, align, a });
-    word(p, `level ${b.level}, ${fmtPercent(b.condition, 0)}`, at, up + 14, { size: 11, color: ink.mute, align, a });
+    clear(p, b.name, at, up - 2, 14, { face: "sans", weight: 800, align, a });
+    clear(p, says, at, up + 15, 11, { align, a });
   }
   if (!p.narrow) d.others.slice(0, 7).forEach((o, i) => {
     // Under the front edge of its ground, unless a name of the own campus stands there.
     const [x, y, k] = v.eye(PLACES[i][0] - Math.sin(v.yaw) * 1.95, 0, PLACES[i][1] + Math.cos(v.yaw) * 1.95);
-    if (y < 60 || x > p.w - 60 || x < p.w * 0.1 || boxes.some(([q, r]) => Math.abs(q - x) < 95 + o.short.length * 4.5 && Math.abs(r - y) < 34)) return;
-    hush(p, x, y, o.short.length * 9 + 40, 26, a);
-    word(p, o.short, x, y, { face: "sans", weight: 700, size: Math.max(11, 14 * k), align: "center", a: a * (p.at === 1000 + i ? 1 : 0.8) });
+    const size = Math.max(11, 14 * k);
+    const half = o.short.length * size * 0.34;
+    if (y > p.h * 0.8 || !free(x - half, y - size * 0.6, x + half, y + size * 0.6)) return;
+    taken.push([x - half, y - size * 0.6, x + half, y + size * 0.6]);
+    clear(p, o.short, x, y, size, { face: "sans", weight: 700, align: "center", a: a * (p.at === 1000 + i ? 1 : 0.8) });
   });
 }
 

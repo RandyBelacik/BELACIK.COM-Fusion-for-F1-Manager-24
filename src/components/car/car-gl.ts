@@ -19,6 +19,8 @@ export type CarItem = {
   gain?: number;
   /** Its colour stands for a value: carbon and metal take it as well, so that a floor reads like a wing. */
   tinted?: boolean;
+  /** Painted in as many bands from its front to its back as it has values: the colour of each, and how brightly it burns, 0 to 1. */
+  bands?: { color: string; heat: number }[];
   /** Only a sheet of light in its shape. */
   shell?: boolean;
   /** Drawn from its front up to this share of its length. */
@@ -45,7 +47,7 @@ void main() {
 const FS = `#version 300 es
 precision highp float;
 in vec3 vP; in vec3 vN; in vec3 vO; flat in float vM;
-uniform vec3 uEye, uColor, uBg, uFg; uniform float uGlow, uGain, uUpto, uFlip, uPaper, uShell, uTint; uniform vec2 uSpan;
+uniform vec3 uEye, uColor, uBg, uFg; uniform float uGlow, uGain, uUpto, uFlip, uPaper, uShell, uTint; uniform vec2 uSpan; uniform vec4 uBand[12]; uniform float uBands;
 out vec4 o;
 float box(vec2 q, vec2 half_, float soft) { vec2 d = abs(q) - half_; return smoothstep(soft, -soft, max(d.x, d.y)); }
 /** What a ray meets in the studio: two long lamps over the car, a low wall of light behind it, a faint one in front. */
@@ -69,8 +71,18 @@ void main() {
   float cut = uUpto < 1. ? smoothstep(.03, 0., uUpto - along) : 0.;
   int m = int(vM + .5);
   bool paint = m == 0 || (uTint > .5 && m < 4);
+  vec3 tone = uColor; float heat = 0., seam = 1.;
+  if (uBands > .5 && m < 4) {
+    // The suspension stands at both axles: each one carries every band.
+    float place = uSpan.y - uSpan.x > 800. && uSpan.x > 100. ? (vO.x < 560. ? (vO.x - 150.) / 136. : (vO.x - 846.) / 160.) : along;
+    float at = clamp(place, 0., .9999) * uBands, w = fwidth(at);
+    vec4 b = uBand[int(at)];
+    tone = b.rgb; heat = b.a; paint = true;
+    float gap = min(fract(at), 1. - fract(at));
+    seam = (at < .5 || at > uBands - .5) ? 1. : smoothstep(w * .3, w * 1.6, gap);
+  }
   // A pale colour would drown its own shape when it shines: its light is held to the same strength for every constructor.
-  vec3 hue = uColor * min(1., .42 / max(.05, dot(uColor, vec3(.3, .59, .11))));
+  vec3 hue = tone * min(1., .42 / max(.05, dot(tone, vec3(.3, .59, .11))));
   float s = vO.x / 5., aa = fwidth(s);
   float line = abs(fract(s) - .5) * 2.;
   if (uPaper > .5) {
@@ -83,10 +95,11 @@ void main() {
     float want = clamp(pow(1. - lit, 1.15), .03, .97);
     float ink = mix(1. - smoothstep(want - aa, want + aa, line), want, smoothstep(.35, .8, aa));
     ink = max(ink * .86, smoothstep(.24, .08, nv));
-    vec3 base = mix(paint ? uColor : mix(uColor, uFg, .75), uFg, .15);
+    vec3 base = mix(paint ? tone : mix(uColor, uFg, .75), uFg, .15);
+    if (uBands > .5 && m < 4) ink = max(ink * (.5 + .5 * heat), (1. - seam) * .8) + .34 * heat * (1. - ink);
     ink = mix(ink * .34, ink, uGain);
     vec3 c = mix(uBg, base, ink);
-    if (uGlow > 0.) c = mix(c, mix(uColor, uFg, .4), uGlow * .62);
+    if (uGlow > 0.) c = mix(c, mix(tone, uFg, .4), uGlow * .62);
     o = vec4(c, 1.); return;
   }
   if (uShell > .5) {
@@ -101,15 +114,16 @@ void main() {
   float F = f0 + (1. - f0) * pow(edge, 5.) * (m == 3 ? .5 : m == 4 ? .15 : m == 1 ? .4 : 1.);
   float L = studio(vP, R, gloss), soft = studio(vP, normalize(R + N * .9), 1.1);
   // A colour that stands for a value must not be washed out by the lamps.
-  if (uTint > .5) { L *= .45; soft *= .8; }
-  vec3 base = paint ? uColor : m == 1 ? vec3(.032, .03, .038) : m == 2 ? vec3(.3, .29, .33) : m == 3 ? vec3(.02, .019, .022) : m == 4 ? vec3(.002) : m == 5 ? vec3(.5, .48, .54) : vec3(.12, .115, .13);
+  if (uTint > .5 || uBands > .5) { L *= .45; soft *= .8; }
+  vec3 base = paint ? tone : m == 1 ? vec3(.032, .03, .038) : m == 2 ? vec3(.3, .29, .33) : m == 3 ? vec3(.02, .019, .022) : m == 4 ? vec3(.002) : m == 5 ? vec3(.5, .48, .54) : vec3(.12, .115, .13);
   if (m == 6) { vec2 q = vec2(vO.x < 560. ? vO.x - 220. : vO.x - 940., vO.z - 72.); float a = atan(q.y, q.x) * 1.5915494; base *= .45 + 1.5 * smoothstep(.1, .2, abs(fract(a) - .5)) * smoothstep(8., 12., length(q)); }
   vec3 lamp = vec3(1., .98, 1.02), wall = vec3(.78, .74, 1.);
   // Paint: flakes that take the lamps softly, under a clear coat that mirrors them.
   vec3 c = base * (.018 + .42 * soft + .1 * max(0., N.y)) * lamp + base * L * (paint ? .5 : .3) + lamp * L * F * 1.15;
-  c += (paint ? mix(uColor, vec3(1.), .35) : wall * .6) * pow(edge, 3.5) * max(0., .35 - N.z * .9 + N.y * .3) * (m == 4 ? .1 : m == 3 ? .35 : .75);
+  c += (paint ? mix(tone, vec3(1.), .35) : wall * .6) * pow(edge, 3.5) * max(0., .35 - N.z * .9 + N.y * .3) * (m == 4 ? .1 : m == 3 ? .35 : .75);
   c *= mix(1., .5, smoothstep(.12, 0., vP.y));
   c = mix(c, c * .35 + hue * (.42 + .7 * soft + .5 * pow(edge, 1.6)) + vec3(1.) * (pow(edge, 3.) * .6 + .05 + .5 * L * F), uGlow);
+  if (uBands > .5 && m < 4) c = (c * (.3 + .7 * heat) + hue * heat * heat * (.34 + .7 * pow(edge, 1.8)) + vec3(1.) * heat * heat * .1 * pow(edge, 3.)) * (.25 + .75 * seam);
   c *= uGain;
   c = 1. - exp(-c * 1.55);
   if (uFlip < 0.) c *= .34 * exp(-max(0., vP.y) * 2.6);
@@ -204,6 +218,8 @@ export function carShot(shot: CarShot): HTMLCanvasElement | null {
     gl.uniform1f(u("uApart"), i.apart ?? 0);
     gl.uniform1f(u("uFlip"), flip);
     gl.uniform3f(u("uEye"), -cp * sy * eye.far, sp * eye.far * flip, cp * cy * eye.far);
+    gl.uniform1f(u("uBands"), i.bands?.length ?? 0);
+    if (i.bands?.length) gl.uniform4fv(u("uBand"), new Float32Array(i.bands.slice(0, 12).flatMap((b) => [...rgb(b.color), b.heat])));
     gl.uniform2f(u("uSpan"), piece.low[0], piece.high[0]);
     gl.drawElements(gl.TRIANGLES, piece.count, gl.UNSIGNED_INT, piece.from * 4);
   };

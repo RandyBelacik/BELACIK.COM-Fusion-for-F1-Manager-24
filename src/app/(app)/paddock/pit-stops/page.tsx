@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import Link from "next/link";
+import { Suspense, type CSSProperties } from "react";
 import { StripRows } from "@/components/charts/rows";
 import { PitLight } from "@/components/stage/pit-light";
 import { Stage } from "@/components/stage/stage";
@@ -14,7 +15,7 @@ import { heatOf, teamColor } from "@/lib/color";
 import { columnName, fmtDate, fmtSeconds, humanize } from "@/lib/format";
 import { SAVE_TIP } from "@/lib/save-tip";
 import { listDriversOfSource, listTeamsOfSource } from "@/services/data";
-import { listPitCrewAttributes, listSeasonPitStops, listStageAverages, seasonsWithStops } from "@/services/extended";
+import { listPitCrewAttributes, listSeasonPitStops, listStageAverages, listStagesOf, seasonsWithStops } from "@/services/extended";
 import { shortNames } from "@/services/views";
 import { loadPaddock, StageFigures } from "../shared";
 
@@ -78,7 +79,7 @@ async function PitStops({ searchParams }: { searchParams: PageProps<"/paddock/pi
       reads={lanes.length > 1 ? "The usual stop of every crew in real time. As the fastest one finishes, the others are still this far away. Median seconds of stops without an incident or wing change." : undefined}
     >
       {lanes.length > 0 && (
-        <StageFigures items={[{ label: `${lanes[0].name}, the fastest usual stop`, value: fmtSeconds(lanes[0].median, 2) }, ...(ownAt > 0 ? [{ label: `${lanes[ownAt].name}, ${ownAt + 1} of ${lanes.length}`, value: fmtSeconds(lanes[ownAt].median, 2) }] : [])]} />
+        <div className="ops-lit"><StageFigures items={[{ label: `${lanes[0].name}, the fastest usual stop`, value: fmtSeconds(lanes[0].median, 2) }, ...(ownAt > 0 ? [{ label: `${lanes[ownAt].name}, ${ownAt + 1} of ${lanes.length}`, value: fmtSeconds(lanes[ownAt].median, 2) }] : [])]} /></div>
       )}
     </Stage>
   );
@@ -100,6 +101,19 @@ async function PitStops({ searchParams }: { searchParams: PageProps<"/paddock/pi
   const beyond = clean.filter((s) => s.durationMs > max).length;
   const step = max - min > 1200 ? 500 : max - min > 500 ? 200 : 100;
   const marks = Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, i) => ({ at: min + i * step, label: ((min + i * step) / 1000).toFixed(1) }));
+  const fastest = [...stops].sort((a, b) => a.durationMs - b.durationMs).slice(0, 10);
+  const parts = await listStagesOf(fastest.map((s) => s.id));
+  const quick = fastest.map((s): QuickStop => ({
+    id: s.id,
+    href: `/races/${s.raceId}?tab=stops`,
+    ms: s.durationMs,
+    driver: names.get(s.driverId) ?? "—",
+    team: teamById.get(s.teamId)?.name ?? "—",
+    short: columnName(teamById.get(s.teamId)?.name ?? "—"),
+    color: teamById.get(s.teamId)?.color ?? null,
+    where: `${s.raceName}${s.lap ? `, lap ${s.lap}` : ""}`,
+    parts: PIT_STOP_STAGES.flatMap((stage) => parts.filter((x) => x.stopId === s.id && x.stage === stage && x.durationMs > 0).map((x) => ({ name: humanize(stage), ms: x.durationMs }))),
+  }));
   const stages = PIT_STOP_STAGES.filter((s) => stageRows.some((x) => x.stage === s && x.stage !== "wing_replacement"));
   const label = (id: number) => ({ v: teamById.get(id)?.name ?? null, color: teamById.get(id)?.color ?? null });
   const rating = (id: number, attribute: string) => ratings.find((x) => x.teamId === id && x.attribute === attribute);
@@ -113,6 +127,7 @@ async function PitStops({ searchParams }: { searchParams: PageProps<"/paddock/pi
   return (
     <>
       {header}
+      <QuickStops stops={quick} title={whole ? `Fastest of ${stops.length} stops` : `Fastest stop of ${season.year}`} />
       <Panel
         level="primary"
         title="Usual stops"
@@ -197,7 +212,7 @@ async function PitStops({ searchParams }: { searchParams: PageProps<"/paddock/pi
           />
         </div>
       )}
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="mt-6">
         <StatTable
           id="pit-stages"
           title="Where the time goes"
@@ -209,26 +224,64 @@ async function PitStops({ searchParams }: { searchParams: PageProps<"/paddock/pi
             cells: { team: label(s.teamId), ...Object.fromEntries(stages.map((st): [string, StatCell] => [st, stageRows.find((x) => x.teamId === s.teamId && x.stage === st)?.avgMs ?? null])) },
           }))}
         />
-        <StatTable
-          id="pit-fastest"
-          title="Fastest stops"
-          noun={["stop", "stops"]}
-          columns={[
-            { key: "driver", label: "Driver" },
-            { key: "race", label: "Race", mute: true },
-            { key: "lap", label: "Lap", format: "int", mute: true, priority: 2 },
-            { key: "time", label: "Time, s", format: "sec3", strong: true },
-          ]}
-          rows={[...stops]
-            .sort((a, b) => a.durationMs - b.durationMs)
-            .slice(0, 12)
-            .map((s) => ({
-              id: s.id,
-              href: `/races/${s.raceId}?tab=stops`,
-              cells: { driver: { v: names.get(s.driverId) ?? null, color: teamById.get(s.teamId)?.color ?? null }, race: { v: s.raceName }, lap: s.lap, time: s.durationMs },
-            }))}
-        />
       </div>
     </>
+  );
+}
+
+type QuickStop = { id: number; href: string; ms: number; driver: string; team: string; short: string; color: string | null; where: string; parts: { name: string; ms: number }[] };
+
+/** The fastest stop at full size, cut where one stage ends and the next begins, and the ones after it on the same scale. */
+function QuickStops({ stops, title }: { stops: QuickStop[]; title: string }) {
+  const [first, ...rest] = stops;
+  if (!first?.ms) return null;
+  const most = Math.max(...stops.map((s) => s.ms));
+  const beam = (s: QuickStop, large = false) => (
+    <span className="quick-beam" aria-hidden={!large} style={{ "--long": s.ms / most, "--tone": teamColor(s.color) } as CSSProperties}>
+      {(s.parts.length ? s.parts : [{ name: "Whole stop", ms: s.ms }]).map((x) => (
+        <span key={x.name} style={{ flexGrow: x.ms }}>
+          {large && (
+            <>
+              <b className="num">{(x.ms / 1000).toFixed(2)}</b> <span>{x.name}</span>
+            </>
+          )}
+        </span>
+      ))}
+    </span>
+  );
+  return (
+    <section className="quick" aria-labelledby="quick-title">
+      <Link href={first.href} data-row className="quick-first">
+        <span className="quick-time">
+          {(first.ms / 1000).toFixed(2)}
+          <small> s</small>
+        </span>
+        <span className="min-w-0">
+          <h2 id="quick-title">{title}</h2>
+          <span className="quick-who">{first.driver}</span>
+          <span className="quick-where">
+            {first.team}, {first.where}
+          </span>
+        </span>
+      </Link>
+      {beam(first, true)}
+      {rest.length > 0 && (
+        <ol className="quick-rest" start={2}>
+          {rest.map((s) => (
+            <li key={s.id} data-row>
+              <Link href={s.href}>
+                <span className="quick-next">{(s.ms / 1000).toFixed(2)}</span>
+                <span className="quick-name">
+                  <b>{s.driver}</b>
+                  <span>{s.short}, {s.where}</span>
+                </span>
+                {beam(s)}
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="quick-note">Stationary time in seconds. The light is as long as the stop, on one scale, and is cut where a stage of the work ends.</p>
+    </section>
   );
 }

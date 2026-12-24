@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { FinanceLight } from "@/components/stage/finance-light";
+import { MoneyFlow } from "@/components/stage/flow-light";
 import { StatTable } from "@/components/tables/stat-table";
 import { PageSkeleton } from "@/components/ui/misc";
 import { constructorStandings, costPerPoint, financeByCategory, operatingCost, unbooked } from "@/lib/analytics";
@@ -51,7 +52,6 @@ async function Finances({ searchParams }: { searchParams: PageProps<"/paddock/fi
   // The constructor the career is played with; without one, the richest.
   const own = rows.find((x) => x.team.id === snapshot.playerTeamId) ?? rows[0];
   const cats = financeByCategory(txns);
-  const most = Math.max(1, ...cats.flatMap((c) => [c.income, c.expense]));
 
   return (
     <>
@@ -68,10 +68,16 @@ async function Finances({ searchParams }: { searchParams: PageProps<"/paddock/fi
             />
           )
         }
-        reads={tide ? `A light over the water is the money a constructor received on a day, a light in it the money it paid; the largest is ${fmtMoney(tallest)}. The wave at the shore goes through the balances of the save.` : undefined}
+        reads={tide ? `From the first day at the horizon: over the water what a constructor received on a day, in it what it paid. The posts at the shore are the balances of the save.` : undefined}
       >
-        {own && <StageFigures items={[{ label: `Balance of ${own.team.name}`, value: fmtMoney(own.balance) }, { label: "Received", value: fmtMoney(own.income) }, { label: "Paid", value: fmtMoney(own.expense) }]} />}
+        {own && <div className="ops-lit"><StageFigures items={[{ label: `Balance of ${own.team.name}`, value: fmtMoney(own.balance) }, { label: "Received", value: fmtMoney(own.income) }, { label: "Paid", value: fmtMoney(own.expense) }]} /></div>}
       </StateStage>
+      <MoneyFlow
+        key={season.id}
+        into={cats.map((c) => ({ name: humanize(c.category), amount: c.income }))}
+        out={cats.map((c) => ({ name: humanize(c.category), amount: c.expense }))}
+        who={`All ${rows.length} constructors${from && to ? `, ${fmtDate(from)} to ${fmtDate(to)}` : ""}.`}
+      />
       <StatTable
         id="finances"
         level="primary"
@@ -109,8 +115,9 @@ async function Finances({ searchParams }: { searchParams: PageProps<"/paddock/fi
       <div className="mt-10">
         <StatTable
           id="finance-categories"
-          title="Where the money comes from and goes"
-          subtitle="All constructors"
+          title="Every category of the ledger"
+          subtitle="All constructors, from what brings the most to what costs the most"
+          sort={{ key: "net", dir: "desc" }}
           noun={["category", "categories"]}
           source="Stored transactions; the game clears its ledger every 1 January. Cost-cap credits for engines are left out, because they never reach the account."
           columns={[
@@ -122,7 +129,7 @@ async function Finances({ searchParams }: { searchParams: PageProps<"/paddock/fi
           ]}
           rows={cats.map((c) => ({
             id: c.category,
-            cells: { category: humanize(c.category), n: { v: c.count, t: fmtNumber(c.count) }, income: c.income ? { v: c.income, bar: c.income / most } : null, expense: c.expense ? { v: c.expense, bar: c.expense / most } : null, net: c.net },
+            cells: { category: humanize(c.category), n: { v: c.count, t: fmtNumber(c.count) }, income: c.income || null, expense: c.expense || null, net: c.net },
           }))}
         />
       </div>

@@ -260,6 +260,18 @@ export async function listStageAverages(of: number | number[]) {
     .groupBy(pitStops.teamId, pitStopStages.stage);
 }
 
+/** Every stage of some stops, for showing single stops in their parts. */
+export async function listStagesOf(stopIds: number[]) {
+  const { db, seasonIds } = await scoped();
+  if (!stopIds.length) return [];
+  return db
+    .select({ stopId: pitStopStages.pitStopId, stage: pitStopStages.stage, durationMs: pitStopStages.durationMs })
+    .from(pitStopStages)
+    .innerJoin(pitStops, eq(pitStops.id, pitStopStages.pitStopId))
+    .innerJoin(races, eq(races.id, pitStops.raceId))
+    .where(and(inArray(pitStopStages.pitStopId, stopIds), inArray(races.seasonId, seasonIds)));
+}
+
 // --- Dated states ----------------------------------------------------------------------------------
 
 /** Every stored state of a career, oldest first. */
