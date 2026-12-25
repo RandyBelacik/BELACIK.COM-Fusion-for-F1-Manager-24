@@ -6,7 +6,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { getDb } from "@/db/client";
-import { createWorkspace, findWorkspace, hasCareers, purgeStaleWorkspaces, touchWorkspace, WORKSPACE_RETENTION_DAYS, type Workspace } from "@/ingestion/workspaces";
+import { createWorkspace, findWorkspace, hasCareers, purgeStaleWorkspaces, touchWorkspace, visitWorkspace, WORKSPACE_RETENTION_DAYS, type Workspace } from "@/ingestion/workspaces";
 
 export const WORKSPACE_COOKIE = "ml_workspace";
 
@@ -23,9 +23,10 @@ export const getCurrentWorkspace = cache(async (): Promise<Workspace | null> => 
   const publicId = (await cookies()).get(WORKSPACE_COOKIE)?.value;
   if (!publicId) return null;
   const db = await getDb();
-  const ws = await findWorkspace(db, publicId);
-  if (ws) await touchWorkspace(db, ws.id);
-  return ws ?? null;
+  const ws = await visitWorkspace(db, publicId);
+  if (!ws) return null;
+  if (ws.due) await touchWorkspace(db, ws.id);
+  return { id: ws.id, publicId: ws.publicId };
 });
 
 /** Extends the cookie, so that a workspace in regular use never drops out of the browser. */

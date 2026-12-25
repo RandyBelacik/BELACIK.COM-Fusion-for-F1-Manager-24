@@ -331,7 +331,7 @@ function Summary({ season, races, own, tableBefore, tableAfter, teams, drivers, 
             ]}
           />
         </Panel>
-        {scorers.length > 0 && <Scored kind="driver" rows={scorers} name={short} seasonId={season} races={races} title="Best scorers in between" />}
+        {scorers.length > 0 && <Scored kind="driver" rows={scorers} name={short} color={(id) => color(now.get(id)?.teamId ?? -1)} seasonId={season} races={races} title="Best scorers in between" />}
         {contracts.length > 0 && (
           <StatTable
             id="career-contracts"
@@ -363,6 +363,7 @@ function Scored({ kind, rows, name, color, seasonId, races, title }: { title?: s
       title={title ?? (kind === "driver" ? "Points scored by drivers" : "Points scored by constructors")}
       subtitle={`${races} ${races === 1 ? "race" : "races"}`}
       noun={kind === "driver" ? ["driver", "drivers"] : ["constructor", "constructors"]}
+      sort={{ key: "points", dir: "desc" }}
       columns={[
         { key: "name", label: kind === "driver" ? "Driver" : "Constructor" },
         { key: "points", label: "Points", format: "points", strong: true },

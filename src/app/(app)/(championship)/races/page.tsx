@@ -14,7 +14,7 @@ import { orderFromStages, placesChanged, type ResultFact } from "@/lib/analytics
 import { careerView } from "@/lib/context";
 import { driverName, fmtDate, humanize } from "@/lib/format";
 import { outlineOf, RING } from "@/lib/tracks";
-import { getDriversByIds, getTeamsByIds, listRaces, loadFacts, resolveSeason } from "@/services/data";
+import { getDriversByIds, getTeamsByIds, listCareerRaces, listRaces, loadFacts, resolveSeason } from "@/services/data";
 
 export const metadata: Metadata = { title: "Calendar and results" };
 
@@ -32,11 +32,10 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
   const { season, whole, view, all } = await resolveSeason(sp.season, "/races");
   if (!season) return <Welcome />;
   const career = all.filter((s) => s.sourceId === season.sourceId).sort((a, b) => a.year - b.year);
-  const [lists, { results, qualifying, stages }] = await Promise.all([
-    Promise.all((whole ? career : [season]).map(async (s) => (await listRaces(s.id)).map((r) => ({ ...r, year: s.year })))),
+  const [races, { results, qualifying, stages }] = await Promise.all([
+    whole ? listCareerRaces(season.sourceId) : listRaces(season.id),
     loadFacts(whole ? { sourceId: season.sourceId } : { seasonId: season.id }),
   ]);
-  const races = lists.flat();
   const main = Map.groupBy(
     results.filter((r) => r.session === "race"),
     (r) => r.raceId,
@@ -82,6 +81,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
         ]
       : []),
   ];
+  const lists = [...Map.groupBy(races, (r) => r.year).values()];
   const stops = lists.map((l) => l.map(({ race, circuitName }) => {
     const win = at(race.id, 1);
     return { id: race.id, round: race.round, name: race.name, short: race.name.replace(/ Grand Prix$/, ""), path: outlineOf(circuitName)?.path ?? (circuitName ? RING : null), winner: win ? (driversById.get(win.driverId)?.lastName ?? null) : null, color: win ? (teamsById.get(win.teamId)?.color ?? null) : null, run: race.completed };

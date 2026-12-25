@@ -11,7 +11,7 @@ import { PageSkeleton } from "@/components/ui/misc";
 import { constructorStandings, driverStandings, effectiveNumber, leadByRound } from "@/lib/analytics";
 import { driverName } from "@/lib/format";
 import { listPastStandings } from "@/services/before";
-import { getDriversByIds, getTeamsByIds, listRaces, listSeasons, loadFacts } from "@/services/data";
+import { listCareerRaces, listDriversOfSource, listSeasons, listTeamsOfSource, loadFacts } from "@/services/data";
 import { latestTeamOf } from "@/services/views";
 
 export const metadata: Metadata = { title: "Seasons" };
@@ -32,15 +32,17 @@ async function Seasons() {
   const seasons = await listSeasons();
   if (!seasons.length) return <Welcome />;
   const careers = new Set(seasons.map((s) => s.sourceId)).size;
+  // Each career is read once and shared out to its seasons.
+  const read = new Map([...new Set(seasons.map((s) => s.sourceId))].map((id) => [id, Promise.all([loadFacts({ sourceId: id }), listCareerRaces(id), listDriversOfSource(id), listTeamsOfSource(id)])]));
   const entries = await Promise.all(
     seasons.map(async (s) => {
-      const [{ results }, calendar] = await Promise.all([loadFacts({ seasonId: s.id }), listRaces(s.id)]);
+      const [facts, calendar, people, teams] = await read.get(s.sourceId)!;
+      const results = facts.results.filter((r) => r.seasonId === s.id);
       const won = results.filter((r) => r.session === "race" && r.finishPosition === 1);
       const [first, second] = driverStandings(results);
       const [team, chaser] = constructorStandings(results);
       const wins = driverStandings(results).map((d) => d.wins);
       const leaderTeam = first ? latestTeamOf(first.key, results) : undefined;
-      const [people, teams] = await Promise.all([getDriversByIds([first?.key, second?.key].filter((x) => x != null)), getTeamsByIds([team?.key, leaderTeam, ...won.map((r) => r.teamId)].filter((x) => x != null))]);
       const name = (id?: number) => {
         const d = people.find((p) => p.id === id);
         return d ? driverName(d) : null;

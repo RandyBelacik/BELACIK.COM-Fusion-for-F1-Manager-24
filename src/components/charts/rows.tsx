@@ -2,6 +2,7 @@ import clsx from "clsx";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { TeamSwatch } from "@/components/ui/misc";
+import { teamColor } from "@/lib/color";
 import { formText, formTone } from "@/components/layout/profile-hero";
 
 /*
@@ -30,7 +31,7 @@ function Label({ row, className }: { row: RowLabel; className?: string }) {
 
 const pct = (x: number) => `${Math.round(Math.max(0, Math.min(1, x)) * 1000) / 10}%`;
 
-/** Sorted bars from zero. `tick` marks a target on the same scale (budget, median). */
+/** Sorted bars from zero, lit at their end, in the colour of the entrant where there is one. `tick` marks a target on the same scale (budget, median). */
 export function BarRows({ rows, labelWidth = "10rem", valueWidth = "7rem", max, tickLabel }: { rows: (RowLabel & { value: number; text: string; sub?: string; tick?: number | null; tone?: "neg" | "strong" })[]; labelWidth?: string; valueWidth?: string; max?: number; tickLabel?: string }) {
   const top = max ?? Math.max(1e-9, ...rows.flatMap((r) => [r.value, r.tick ?? 0]));
   return (
@@ -39,7 +40,7 @@ export function BarRows({ rows, labelWidth = "10rem", valueWidth = "7rem", max, 
         <li key={r.key} className="grid h-[calc(1.5rem*var(--row,1))] items-center gap-3" style={{ gridTemplateColumns: `minmax(0,${labelWidth}) minmax(3rem,1fr) ${valueWidth}` }}>
           <Label row={r} />
           <span className="relative h-[calc(0.625rem*var(--mark,1))]" aria-hidden>
-            <span className={clsx("absolute inset-y-0 left-0 rounded-[1px]", r.tone === "strong" ? "bg-fg-2" : "bg-data")} style={{ width: pct(r.value / top) }} />
+            <span className="ray absolute inset-y-0 left-0" style={{ width: pct(r.value / top), "--ray": r.color ? teamColor(r.color) : r.tone === "strong" ? "var(--color-fg-2)" : "var(--color-data)" } as CSSProperties} />
             {r.tick != null && r.value > r.tick && <span className="absolute inset-y-0 rounded-r-[1px] bg-neg" style={{ left: pct(r.tick / top), right: `calc(100% - ${pct(r.value / top)})` }} />}
             {r.tick != null && <span className="absolute -inset-y-1 w-0.5 bg-fg" style={{ left: pct(r.tick / top) }} />}
           </span>
@@ -121,7 +122,7 @@ export function DumbbellRows({
 }
 
 /** Every value of a sample as a dot with the median marked: shows spread, not only an average. */
-export function StripRows({ rows, min, max, invert, labelWidth = "9rem", valueWidth = "6rem", ticks }: { rows: (RowLabel & { values: number[]; median: number | null; text: string; sub?: string; dot?: string; /** The entrant in question, drawn larger on top of the field. */ own?: number | null; ownColor?: string })[]; min: number; max: number; invert?: boolean; labelWidth?: string; valueWidth?: string; ticks?: { at: number; label: string }[] }) {
+export function StripRows({ rows, min, max, invert, labelWidth = "9rem", valueWidth = "6rem", ticks }: { rows: (RowLabel & { values: number[]; median: number | null; text: string; sub?: string; dot?: string; /** Where the middle half of the values lies. */ half?: [number, number]; /** The entrant in question, drawn larger on top of the field. */ own?: number | null; ownColor?: string })[]; min: number; max: number; invert?: boolean; labelWidth?: string; valueWidth?: string; ticks?: { at: number; label: string }[] }) {
   const at = (v: number) => {
     const x = (v - min) / (max - min || 1);
     return pct(invert ? 1 - x : x);
@@ -137,6 +138,7 @@ export function StripRows({ rows, min, max, invert, labelWidth = "9rem", valueWi
             <Label row={r} />
             <span className="relative mx-1.5 h-4 @max-sm:order-last @max-sm:col-span-2" aria-hidden>
               <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
+              {r.half && <span className="half absolute inset-y-0.5" style={{ left: `min(${at(r.half[0])}, ${at(r.half[1])})`, right: `calc(100% - max(${at(r.half[0])}, ${at(r.half[1])}))`, color: r.dot }} />}
               {r.values.map((v, i) => (
                 <span key={i} className="absolute top-1/2 size-[calc(0.375rem*var(--mark,1))] -translate-x-1/2 -translate-y-1/2 rounded-full bg-data/45" style={{ left: at(v), ...(r.dot ? { background: `color-mix(in srgb, ${r.dot} 55%, transparent)` } : {}) }} />
               ))}

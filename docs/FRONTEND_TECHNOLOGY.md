@@ -56,6 +56,25 @@ they mostly show the work of the processor. What is certain is the amount sent.
 
 - The chart engine and the export code are loaded when needed; the settings of a chart when they are opened.
 - The rail fetches a page ahead when the pointer or the focus reaches its link, not all twenty at once.
-- Italic and monospaced fonts are no longer preloaded.
+- Italic and monospaced fonts are no longer preloaded (the monospaced one is again since Build 0.1.583, every page uses it at once).
 - **Not everything got faster to its first picture.** The largest text of the analysis workspace and of car development appeared 50 to
   110 ms later in this test, in an earlier run up to 400 ms. Style sheets grew from 14 to 19 KB. The overview stays the heaviest page.
+
+## Reading less often (Build 0.1.583)
+
+Measured on one machine with a career of 53 races, a database that answers 20 ms late and five connections; the time until the whole
+page has arrived. The delay is an assumption that makes waiting visible, not a measurement of the hosted database.
+
+| Page | Database questions | Time (ms) |
+|---|---|---|
+| Dashboard | 44 → 25 | 477 → 345 |
+| Seasons | 28 → 12 | 275 → 203 |
+| Drivers | 24 → 17 | 369 → 242 |
+| Constructors | 23 → 16 | 325 → 195 |
+| Data of the Core | in one go | 716 → 551, kept: 121 |
+
+- The loaders in `services/data.ts` and `services/extended.ts` are wrapped in React's `cache`: one request asks a question once. Their
+  result is shared within the request and must not be changed by its reader. `cache` does nothing in a route handler.
+- `careerText` (`services/core.ts`) keeps the text of the last three careers in the memory of the server. The key holds the newest import,
+  the row of the career and the named circuits; whose career it is, is asked every time. A new server instance starts without it.
+- The name in the top bar is set in a subset of Archivo Italic that holds only its letters (`src/app/fonts`, 9 KB, SIL Open Font License).

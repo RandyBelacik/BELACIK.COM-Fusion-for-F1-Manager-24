@@ -35,6 +35,7 @@ async function Facilities({ searchParams }: { searchParams: PageProps<"/paddock/
       return { team, mine, total: mine.reduce((a, x) => a + x.level, 0), condition: mean(mine.flatMap((x) => (x.level > 0 && x.condition != null ? [x.condition] : []))), worst };
     })
     .sort((a, b) => b.total - a.total);
+  const tallest = Math.max(1, ...rows.map((x) => x.level));
   const byTeam = new Map(teams.map((t) => [t.team.id, t.team]));
 
   const campuses = teams.map((t): Campus => ({ id: t.team.id, name: t.team.name, short: columnName(t.team.name), color: t.team.color, total: t.total, buildings: facilities.flatMap((f): Campus["buildings"] => t.mine.filter((m) => m.facility === f).map((m) => [f, m.level, m.condition == null ? null : Math.round(Number(m.condition) * 1000) / 1000])) }));
@@ -69,7 +70,7 @@ async function Facilities({ searchParams }: { searchParams: PageProps<"/paddock/
         title="Building levels"
         noun={["building", "buildings"]}
         pinFirst
-        source="Stored level, with the state of repair beside it. Stronger shades are higher levels. A dash means the building does not exist yet."
+        source="Stored level, a storey for each, with the state of repair beside it: the brighter the storeys, the better. A dash means the building does not exist yet."
         columns={[{ key: "name", label: "Building" }, ...teams.map((t) => ({ key: `t${t.team.id}`, label: columnName(t.team.name), title: t.team.name, format: "int" as const }))]}
         rows={facilities.map((f) => ({
           id: f,
@@ -78,7 +79,7 @@ async function Facilities({ searchParams }: { searchParams: PageProps<"/paddock/
             ...Object.fromEntries(
               teams.map((t): [string, StatCell] => {
                 const x = t.mine.find((m) => m.facility === f);
-                return [`t${t.team.id}`, x && x.level > 0 ? { v: x.level, heat: Math.min(5, x.level), sub: fmtPercent(x.condition, 0) } : null];
+                return [`t${t.team.id}`, x && x.level > 0 ? { v: x.level, sub: fmtPercent(x.condition, 0), storeys: { of: tallest, lit: x.condition, color: t.team.color } } : null];
               }),
             ),
           },

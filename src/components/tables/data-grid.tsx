@@ -161,7 +161,8 @@ export function DataGrid<R>({
   }, [shown, visible, sortCol]);
   const beamOf = (r: R, i: number) => {
     const v = amount ? (amount.of(r) as number | null) : null;
-    return v ? ({ "--beam": Math.abs(v) / amount!.most, "--beam-i": Math.min(i, 24), "--beam-hue": v < 0 ? "var(--color-neg)" : (tint?.(r) ?? "var(--color-data)") } as CSSProperties) : undefined;
+    // Too short to be read as a length: it would only stand behind the place like a fault.
+    return v && Math.abs(v) >= amount!.most * 0.05 ? ({ "--beam": Math.abs(v) / amount!.most, "--beam-i": Math.min(i, 24), "--beam-hue": v < 0 ? "var(--color-neg)" : (tint?.(r) ?? "var(--color-data)") } as CSSProperties) : undefined;
   };
 
   const onSort = (key: string) =>

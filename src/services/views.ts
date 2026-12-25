@@ -28,7 +28,7 @@ import {
 } from "@/lib/analytics";
 import type { LinkedRow } from "@/components/analysis/linked-standings";
 import { driverName } from "@/lib/format";
-import { getDriversByIds, getTeamsByIds, listDrivers, listRaces, listSeasons, listSources, listTeams, loadFacts, type DriverRow, type SeasonSummary } from "./data";
+import { listCareerRaces, listDrivers, listDriversOfSource, listRaces, listSeasons, listSources, listTeams, listTeamsOfSource, loadFacts, type DriverRow, type SeasonSummary } from "./data";
 import { listEarlier } from "./before";
 import { getSnapshot } from "./extended";
 
@@ -59,21 +59,21 @@ export function rulesOf(season: SeasonSummary, results: ResultFact[]): PointsRul
  */
 async function reachOf(season: SeasonSummary, whole: boolean) {
   if (!whole) return Promise.all([loadFacts({ seasonId: season.id }), listRaces(season.id)]);
-  const seasons = (await listSeasons()).filter((s) => s.sourceId === season.sourceId).sort((a, b) => a.year - b.year);
-  const [facts, lists] = await Promise.all([loadFacts({ sourceId: season.sourceId }), Promise.all(seasons.map((s) => listRaces(s.id)))]);
-  const raceList = lists.flatMap((l, i) => l.map((r) => ({ ...r, race: { ...r.race, name: `${seasons[i].year} ${r.race.name}` } }))).map((r, i) => ({ ...r, race: { ...r.race, round: i + 1 } }));
+  const [facts, all] = await Promise.all([loadFacts({ sourceId: season.sourceId }), listCareerRaces(season.sourceId)]);
+  const raceList = all.map((r, i) => ({ ...r, race: { ...r.race, name: `${r.year} ${r.race.name}`, round: i + 1 } }));
   const at = new Map(raceList.map((r) => [r.race.id, r.race.round]));
   const through = <T extends { raceId: number; round: number }>(l: T[]) => l.map((f) => ({ ...f, round: at.get(f.raceId) ?? f.round }));
   return [{ results: through(facts.results), qualifying: through(facts.qualifying), stages: through(facts.stages) }, raceList] as const;
 }
 
 export async function seasonOverview(season: SeasonSummary, whole = false) {
-  const [[{ results, qualifying, stages }, raceList], snapshot] = await Promise.all([reachOf(season, whole), getSnapshot(season.sourceId)]);
+  const [[{ results, qualifying, stages }, raceList], snapshot, everyDriver, teamRows] = await Promise.all([reachOf(season, whole), getSnapshot(season.sourceId), listDriversOfSource(season.sourceId), listTeamsOfSource(season.sourceId)]);
   const dStand = driverStandings(results);
   const cStand = constructorStandings(results);
   const dMove = standingsMovement(results, driverStandings);
   const cMove = standingsMovement(results, constructorStandings);
-  const [driverRows, teamRows] = await Promise.all([getDriversByIds(dStand.map((s) => s.key)), getTeamsByIds(cStand.map((s) => s.key))]);
+  const raced = new Set(dStand.map((s) => s.key));
+  const driverRows = everyDriver.filter((d) => raced.has(d.id));
   const driversById = new Map(driverRows.map((d) => [d.id, d]));
   const teamsById = new Map(teamRows.map((t) => [t.id, t]));
   const short = shortNames(driverRows);
@@ -170,7 +170,10 @@ export async function driverDirectory(sourceId?: number, { seasonId, span = "car
   const teamsById = new Map(teamRows.map((t) => [t.team.id, t.team]));
   const years = new Map(seasons.map((s) => [s.id, s.year]));
   const sources = every.filter((s) => sourceId == null || s.id === sourceId);
-  const facts = await Promise.all(sources.map(async (src) => ({ src, earlier: await listEarlier(src.id), ...(await loadFacts(seasonId == null ? { sourceId: src.id } : { seasonId })) })));
+  const facts = await Promise.all(sources.map(async (src) => {
+    const [earlier, own] = await Promise.all([listEarlier(src.id), loadFacts(seasonId == null ? { sourceId: src.id } : { seasonId })]);
+    return { src, earlier, ...own };
+  }));
   return facts.flatMap(({ src, results, qualifying, earlier }) => {
     const mine = Map.groupBy(results, (r) => r.driverId);
     const titles = titlesOf(results, seasons.filter((s) => s.sourceId === src.id), driverStandings);
@@ -215,7 +218,10 @@ export async function teamDirectory(sourceId?: number, { seasonId, span = "caree
   const [rows, every, drivers, seasons] = await Promise.all([listTeams(), listSources(), listDrivers(), listSeasons()]);
   const names = new Map(drivers.map((d) => [d.driver.id, d.driver.lastName]));
   const sources = every.filter((s) => sourceId == null || s.id === sourceId);
-  const facts = await Promise.all(sources.map(async (src) => ({ src, earlier: await listEarlier(src.id), ...(await loadFacts(seasonId == null ? { sourceId: src.id } : { seasonId })) })));
+  const facts = await Promise.all(sources.map(async (src) => {
+    const [earlier, own] = await Promise.all([listEarlier(src.id), loadFacts(seasonId == null ? { sourceId: src.id } : { seasonId })]);
+    return { src, earlier, ...own };
+  }));
   return facts.flatMap(({ src, results, earlier }) => {
     const latestSeason = results.at(-1)?.seasonId;
     const titles = titlesOf(results, seasons.filter((s) => s.sourceId === src.id), constructorStandings);

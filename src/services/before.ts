@@ -6,19 +6,17 @@ import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { and, asc, eq, inArray, lt } from "drizzle-orm";
-import { circuits, driverCareerRecords, drivers as driverTable, pastRaces, pastResults, pastStandings, pastTeamTotals, races, seasons, teams } from "@/db/schema";
+import { circuits, driverCareerRecords, pastRaces, pastResults, pastStandings, pastTeamTotals, teams } from "@/db/schema";
 import { earlierSeasons, NONE, type Earlier, type RecordRow, type TableRow } from "@/lib/analytics/earlier";
 import { realHistory, withReal } from "@/lib/analytics/real";
 import { driverName } from "@/lib/format";
 import { HISTORY_COOKIE, loadReference, usesReal } from "@/lib/reference/load";
-import { scoped } from "./data";
+import { listDriversOfSource, listSeasons, scoped } from "./data";
 
 /** First season of the career with a finished race. A later save can list a season of the career as history: the career wins. */
 const began = cache(async (sourceId: number): Promise<number> => {
-  const { db, sourceIds } = await scoped();
-  const [first] = await db.select({ year: seasons.year }).from(seasons).innerJoin(races, eq(races.seasonId, seasons.id))
-    .where(and(eq(seasons.sourceId, sourceId), inArray(seasons.sourceId, sourceIds), eq(races.completed, true))).orderBy(asc(seasons.year)).limit(1);
-  return first?.year ?? 9999;
+  const run = (await listSeasons()).filter((s) => s.sourceId === sourceId && s.completedRaces > 0).map((s) => s.year);
+  return run.length ? Math.min(...run) : 9999;
 });
 
 const team = { teamId: teams.id, teamName: teams.name, teamColor: teams.color };
@@ -59,8 +57,9 @@ export type PastTotals = Awaited<ReturnType<typeof listPastTotals>>[number];
  */
 export const listEarlier = cache(async (sourceId: number) => {
   const { db, sourceIds } = await scoped();
-  const [first, records, tables, raced, totals] = await Promise.all([
-    began(sourceId),
+  const wanted = usesReal((await cookies()).get(HISTORY_COOKIE)?.value);
+  const [first, people, reference, records, tables, raced, totals] = await Promise.all([
+    began(sourceId), wanted ? listDriversOfSource(sourceId) : [], wanted ? loadReference() : null,
     db.select().from(driverCareerRecords).where(and(eq(driverCareerRecords.sourceId, sourceId), inArray(driverCareerRecords.sourceId, sourceIds), eq(driverCareerRecords.series, 1))),
     listPastStandings(sourceId), listPastResults(sourceId), listPastTotals(sourceId),
   ]);
@@ -88,9 +87,9 @@ export const listEarlier = cache(async (sourceId: number) => {
     });
   }
   // The real results take the place of what the save says about the same seasons, unless the visitor wants the save alone.
-  const real = usesReal((await cookies()).get(HISTORY_COOKIE)?.value) && first < 9999 ? realHistory<string>(
-    await loadReference(),
-    [...(await db.select().from(driverTable).where(and(eq(driverTable.sourceId, sourceId), inArray(driverTable.sourceId, sourceIds)))).map((d) => ({ key: `d${d.id}`, name: driverName(d), last: d.lastName, born: d.dateOfBirth })),
+  const real = reference && first < 9999 ? realHistory<string>(
+    reference,
+    [...people.map((d) => ({ key: `d${d.id}`, name: driverName(d), last: d.lastName, born: d.dateOfBirth })),
       ...[...new Set(tables.filter((t) => t.championship === "driver" && t.driverId == null).map((t) => t.name))].map((name) => ({ key: name, name, last: name, born: null }))],
     tables.filter((t) => t.championship === "driver").map((t) => ({ season: t.season, key: t.driverId == null ? t.name : `d${t.driverId}`, place: t.position, points: t.points })),
     tables.filter((t) => t.championship === "constructor").map((t) => ({ season: t.season, key: t.teamId == null ? null : `t${t.teamId}`, place: t.position, points: t.points })),

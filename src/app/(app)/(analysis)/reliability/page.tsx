@@ -101,17 +101,17 @@ const RATE = [
   { key: "out", label: "Retired", format: "int" as const, better: "low" as const },
   { key: "starts", label: "Starts", format: "int" as const, mute: true },
   { key: "rate", label: "Rate", format: "pct" as const, better: "low" as const },
-  { key: "range", label: "95 % range", align: "right" as const, mute: true, priority: 2 as const, title: "Wilson interval: with this few races the true rate could lie anywhere in it" },
+  { key: "range", label: "95 % range", align: "right" as const, mute: true, priority: 2 as const, title: "Wilson interval: with this few races the true rate could lie anywhere in the band. The bright mark is the rate counted, the dashed line that of the whole field" },
   { key: "last", label: "Last retirement", priority: 3 as const, mute: true },
 ];
-function rateCells(rows: ResultFact[], raceName: (round: number) => string): Record<string, StatCell> {
+function rateCells(rows: ResultFact[], raceName: (round: number) => string, field: { rate: number; most: number }, color?: string | null): Record<string, StatCell> {
   const rate = retirementRate(rows);
   const last = rows.filter((r) => r.session === "race" && r.status === "dnf").at(-1);
   return {
     out: rate?.k ?? null,
     starts: rate?.n ?? null,
     rate: rate?.rate ?? null,
-    range: rate ? { v: rate.high, t: `${fmtPercent(rate.low, 0)} to ${fmtPercent(rate.high, 0)}` } : null,
+    range: rate ? { v: rate.high, t: `${fmtPercent(rate.low, 0)} to ${fmtPercent(rate.high, 0)}`, span: { from: rate.low, to: rate.high, at: rate.rate, field: field.rate, most: field.most, color, label: `${fmtPercent(rate.rate, 0)} counted, ${fmtPercent(rate.low, 0)} to ${fmtPercent(rate.high, 0)} possible, ${fmtPercent(field.rate, 0)} in the whole field` } } : null,
     last: last ? { v: raceName(last.round), href: `/races/${last.raceId}`, sub: last.lapsCompleted != null ? `lap ${last.lapsCompleted}` : undefined } : null,
   };
 }
@@ -122,6 +122,11 @@ function Retirements({ ov, seasonId, threads, unknown, whole }: { ov: Overview; 
   const race = new Map(ov.raceList.map((r) => [r.race.id, r.race]));
   const named = (id: number) => `${race.get(id)?.name ?? "—"}${whole ? ` ${(race.get(id)?.raceDate ?? "").slice(0, 4)}` : ""}`;
   const best = longestFinishing(ov.results, ov.raceList.map((r) => r.race.id));
+  // One scale for both tables, up to the highest rate that is still possible for anyone.
+  const field = {
+    rate: retirementRate(ov.results)?.rate ?? 0,
+    most: Math.max(0.01, ...[...ov.teamTable.map((t) => ov.results.filter((r) => r.teamId === t.key)), ...ov.driverTable.map((d) => ov.results.filter((r) => r.driverId === d.key))].map((l) => retirementRate(l)?.high ?? 0)),
+  };
   const holder = best && ov.driversById.get(best.runs[0].driverId);
   return (
     <div className="space-y-8">
@@ -142,7 +147,7 @@ function Retirements({ ov, seasonId, threads, unknown, whole }: { ov: Overview; 
         rows={ov.teamTable.map((t) => ({
           id: t.key,
           href: `/teams/${t.key}?season=${seasonId}`,
-          cells: { name: { v: t.team.name, color: t.team.color }, ...rateCells(ov.results.filter((r) => r.teamId === t.key), raceName) },
+          cells: { name: { v: t.team.name, color: t.team.color }, ...rateCells(ov.results.filter((r) => r.teamId === t.key), raceName, field, t.team.color) },
         }))}
         source="Stored results. The save does not record why a car stopped, so accidents and mechanical failures cannot be told apart."
       />
@@ -155,7 +160,7 @@ function Retirements({ ov, seasonId, threads, unknown, whole }: { ov: Overview; 
         rows={ov.driverTable.map((d) => ({
           id: d.key,
           href: `/drivers/${d.key}?season=${seasonId}`,
-          cells: { name: { v: driverName(d.driver), color: d.team?.color ?? null }, ...rateCells(ov.results.filter((r) => r.driverId === d.key), raceName) },
+          cells: { name: { v: driverName(d.driver), color: d.team?.color ?? null }, ...rateCells(ov.results.filter((r) => r.driverId === d.key), raceName, field, d.team?.color) },
         }))}
       />
     </div>

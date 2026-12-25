@@ -473,6 +473,7 @@ function Grid({ core, b, find, open, record, point }: Of<"table"> & { find: stri
                 if (k.f === "node") return <td key={j} className={clsx("is-node", j === key && "is-key")} title={text || undefined}>{typeof v === "string" ? <span className="is-other">{v}</span> : text ? <button type="button" onClick={() => open(v as number)}>{v === r.node && r.color !== undefined && <i style={{ background: r.color ? stroke(r.color) : "transparent" }} />}{text}</button> : <span className="text-fg-3">—</span>}</td>;
                 return (
                   <td key={j} className={clsx(isNum(k) && "is-num", f?.best != null && v === f.best && "is-best", v === 0 && !k.signed && "is-nil", k.signed && typeof v === "number" && v !== 0 && (v > 0 ? "is-up" : "is-down"))}>
+                    {r.fill?.[j] != null && <i aria-hidden className={clsx("core-cellbar is-left", r.fill[j] === 1 && "is-most")} style={{ width: `${r.fill[j] * 60}%` }} />}
                     {f && k.bar && typeof v === "number" && <i aria-hidden className="core-cellbar" style={{ width: `${(Math.abs(v) / f.most) * 100}%` }} />}
                     {text ? <span title={r.least?.[j] && `At least. ${r.least[j]}`}>{text}{r.least?.[j] && <><span aria-hidden className="text-fg-3">+</span><span className="sr-only"> at least</span></>}</span> : <span className="text-fg-3">—</span>}
                   </td>

@@ -92,6 +92,7 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
       </>
     );
   }
+  const lastPlace = Math.max(2, ...qualifying.map((q) => q.position));
   const timed = qualifying.some((q) => q.bestLapMs);
   const byStage = stagesOf(stages, session).length > 0;
   const nameOf = (round: number) => raceList.find((r) => r.race.round === round)?.race.name ?? `Round ${round}`;
@@ -149,6 +150,7 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
             columns={[
               { key: "driver", label: "Driver" },
               { key: "team", label: "Constructor", mute: true, priority: 3 },
+              ...(sessions.length > 1 ? [{ key: "each", label: isSprint ? "Every sprint" : "Every session", noExport: true, priority: 2 as const, title: `One mark a session: the higher, the better the place. White is ${isSprint ? "the first place" : "pole"}` }] : []),
               { key: "pole", label: "To pole, %", format: "dec2", better: "low", title: "Median gap of the last lap to the pole lap" },
               ...(byStage ? [{ key: "stage", label: "To stage best, %", format: "dec2" as const, better: "low" as const, priority: 2 as const, title: "Median gap to the fastest lap of the last stage the driver took part in" }] : []),
               { key: "mate", label: "Teammate", mute: true, priority: 2 },
@@ -180,6 +182,7 @@ async function Qualifying({ searchParams }: { searchParams: PageProps<"/qualifyi
                 cells: {
                   driver: { v: driverName(d.driver), color: d.team?.color ?? null },
                   team: d.team?.name ?? null,
+                  each: mine.length ? { v: mean(mine.map((q) => q.position)), trace: { races: sessions.length, last: lastPlace, color: d.team?.color, marks: mine.map((q) => [sessions.indexOf(q.round), q.position] as const), label: `${mine.length} sessions, places ${Math.min(...mine.map((q) => q.position))} to ${Math.max(...mine.map((q) => q.position))}` } } : null,
                   pole: medianGap(poleGaps(d.key, qualifying)),
                   stage: medianGap(stageGaps(d.key, stages, session)),
                   mate: mate == null ? null : (short.get(mate) ?? null),

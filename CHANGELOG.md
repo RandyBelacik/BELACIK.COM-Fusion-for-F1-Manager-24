@@ -4,6 +4,28 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Faster pages and lit measures (Build 0.1.583)
+
+Added
+- Qualifying: a column with the place in every session as a row of marks, pole in white.
+- Reliability: the range a retirement rate may lie in is drawn, with the rate counted and that of the whole field.
+- Facilities: every building in the table stands as storeys, as bright as it is in repair.
+- Pit crews: the middle half of the usual stops of every crew lies as a band behind its stops.
+- Compare seasons: a bar under both values of a line, the larger one lit.
+
+Changed
+- Pages ask the database for what they need at once instead of one after the other, and nothing twice. The dashboard needs 25 questions instead of 44.
+- The Core asks for all tables of a career at once.
+- The server keeps the last careers it prepared for the Core until the next import, so opening the Core again is faster.
+- The name in the top bar uses a font file with its own letters only, 9 KB instead of 100 KB.
+- Letters outside western European languages are loaded only when a name needs them, 84 KB less on a first visit.
+- Bars in lists have the colour of the constructor and are lit at their end.
+- The light under a table row is left out where the value is too small to be read as a length.
+
+Fixed
+- Career states: the light under the best scorers showed their podiums. It shows their points.
+- Career states: the best scorers have the colour of their constructor.
+
 ## Idle mode, career seal and faster shapes (Build 0.1.569)
 
 Added

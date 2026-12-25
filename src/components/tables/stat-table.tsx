@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
 import clsx from "clsx";
 import { Badge } from "@/components/ui/badge";
 import { PositionCell, TeamSwatch } from "@/components/ui/misc";
@@ -93,6 +93,10 @@ export type RichCell = {
   least?: string;
   /** Where a value lies among all of its kind, each from 0 (worst) to 1 (best). `label` says it in words. */
   strip?: { field: number[]; own: number; ownColor?: string; rival?: number; label: string };
+  /** From where to where a rate may lie, with the rate itself as a mark and that of the whole field as a line, each from 0 to 1. */
+  span?: { from: number; to: number; at: number; field: number; most: number; color?: string | null; label: string };
+  /** A building as storeys: as many as it has levels, as bright as it is in repair (0 to 1). */
+  storeys?: { of: number; lit: number | null; color?: string | null };
   /** Every race in its order, one mark each: how high it stands is the place, a dot at the foot a race that was not finished. */
   trace?: { races: number; last: number; marks: readonly (readonly [race: number, place: number])[]; color?: string | null; label: string };
 };
@@ -205,6 +209,7 @@ export function StatTable({
             if (x.trace) return <Trace {...x.trace} />;
             if (x.strip && x.v == null) return <Strip {...x.strip} />;
             if (format === "pos" && x.t == null) return <PositionCell position={typeof x.v === "number" ? x.v : null} />;
+            if (x.span) return <Span {...x.span} text={x.t ?? formatCell(x.v, format)} />;
             const text = x.t ?? formatCell(x.v, format);
             const body = (
               <>
@@ -214,6 +219,11 @@ export function StatTable({
                     {Array.from({ length: Math.max(x.pips.limit, x.pips.used) }, (_, i) => (
                       <span key={i} className={clsx("h-2 max-w-6 flex-1", i >= x.pips!.limit ? "bg-neg" : i < x.pips!.used ? "bg-fg-2" : "bg-line-strong/60")} />
                     ))}
+                  </span>
+                )}
+                {x.storeys && typeof x.v === "number" && (
+                  <span className="storeys" style={{ color: teamColor(x.storeys.color), "--lit": x.storeys.lit ?? 0 } as CSSProperties} aria-hidden>
+                    {Array.from({ length: x.storeys.of }, (_, i) => <i key={i} data-up={i < Number(x.v) || undefined} />)}
                   </span>
                 )}
                 {x.bar != null && (
@@ -241,7 +251,7 @@ export function StatTable({
               </>
             );
             const title = x.least ? `At least. ${x.least}` : x.title;
-            const plain = x.color === undefined && !x.least && x.bar == null && !x.pips && !x.sub && !x.badge;
+            const plain = x.color === undefined && !x.least && x.bar == null && !x.pips && !x.storeys && !x.sub && !x.badge;
             const href = x.href ?? (ci === identity ? r.href : undefined);
             // In the identity cell the strip stands under the name, on phones only: there its own column is hidden.
             const under = x.strip && <span className="block sm:hidden"><Strip {...x.strip} /></span>;
@@ -325,6 +335,21 @@ function Strip({ field, own, ownColor, rival, label }: NonNullable<RichCell["str
       ))}
       {rival != null && <span className={clsx(dot, "size-3 border-2 border-fg-2")} style={{ left: at(rival) }} />}
       <span className={clsx(dot, "size-2.5 bg-fg ring-2 ring-panel")} style={{ left: at(own), background: ownColor }} />
+    </span>
+  );
+}
+
+/** A rate with the room it has: the band is where it may truly lie, the mark what was counted, the line the field. */
+function Span({ from, to, at, field, most, color, label, text }: NonNullable<RichCell["span"]> & { text: string }) {
+  const x = (v: number) => `${Math.round(Math.min(1, v / most) * 1000) / 10}%`;
+  return (
+    <span className="flex items-center justify-end gap-3" title={label}>
+      <span className="chance max-sm:hidden" style={{ color: teamColor(color) }} aria-hidden>
+        <i style={{ left: x(from), width: `calc(${x(to)} - ${x(from)})` }} />
+        <b style={{ left: x(field) }} />
+        <u style={{ left: x(at) }} />
+      </span>
+      <span className="num min-w-24">{text}</span>
     </span>
   );
 }

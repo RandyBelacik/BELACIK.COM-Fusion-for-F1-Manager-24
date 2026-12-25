@@ -98,6 +98,7 @@ async function PitStops({ searchParams }: { searchParams: PageProps<"/paddock/pi
   // The scale ends where the usual stops end, so a few slow ones do not squeeze the rest together.
   const min = Math.floor(Math.min(...clean.map((s) => s.durationMs)) / 100) * 100;
   const max = Math.ceil(quantile(clean.map((s) => s.durationMs), 0.98)! / 100) * 100;
+  const halfOf = (ms: number[]): [number, number] | undefined => (ms.length < 4 ? undefined : [quantile(ms, 0.25)!, quantile(ms, 0.75)!]);
   const beyond = clean.filter((s) => s.durationMs > max).length;
   const step = max - min > 1200 ? 500 : max - min > 500 ? 200 : 100;
   const marks = Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, i) => ({ at: min + i * step, label: ((min + i * step) / 1000).toFixed(1) }));
@@ -133,7 +134,7 @@ async function PitStops({ searchParams }: { searchParams: PageProps<"/paddock/pi
         title="Usual stops"
         chart={{ id: "stops", marks: false }}
         subtitle="Stationary time in seconds, stops without an incident or wing change"
-        source={`Each dot is one stop, the line is the median. The axis starts at ${(min / 1000).toFixed(1)} s${beyond ? `; ${beyond} slower stops lie beyond its end and are drawn at the edge` : ""}.`}
+        source={`Each dot is one stop, the band holds the middle half of them, the line is the median. The axis starts at ${(min / 1000).toFixed(1)} s${beyond ? `; ${beyond} slower stops lie beyond its end and are drawn at the edge` : ""}.`}
       >
         <StripRows
           min={min}
@@ -148,6 +149,7 @@ async function PitStops({ searchParams }: { searchParams: PageProps<"/paddock/pi
             href: `/teams/${s.teamId}?tab=car`,
             dot: teamColor(teamById.get(s.teamId)?.color ?? null),
             values: clean.filter((x) => x.teamId === s.teamId).map((x) => x.durationMs),
+            half: halfOf(clean.filter((x) => x.teamId === s.teamId).map((x) => x.durationMs)),
             median: s.medianCleanMs,
             text: fmtSeconds(s.medianCleanMs, 2),
             sub: `${s.clean} stops`,

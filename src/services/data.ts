@@ -7,7 +7,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { getCurrentWorkspace } from "@/lib/workspace";
 import type { SealRace } from "@/lib/seal";
@@ -30,10 +30,10 @@ export async function scoped() {
 export type DriverRow = typeof drivers.$inferSelect;
 export type TeamRow = typeof teams.$inferSelect;
 
-export async function listSources() {
+export const listSources = cache(async () => {
   const { db, workspaceId } = await scoped();
   return db.select().from(dataSources).where(eq(dataSources.workspaceId, workspaceId)).orderBy(asc(dataSources.name));
-}
+});
 
 /** The careers of the workspace with the date they stand at, the newest state first. The demo is one of them. */
 export async function listComparable(): Promise<{ id: number; name: string; asOf: string | null; demo: boolean }[]> {
@@ -159,12 +159,11 @@ const factSelect = {
 
 export type Facts = { results: ResultFact[]; qualifying: QualifyingFact[]; stages: StageFact[] };
 /** Result, qualifying and stage facts of a season or a career, in order of season year and round. */
-export async function loadFacts(filter: { seasonId?: number; sourceId?: number }): Promise<Facts> {
+export const loadFacts = ({ seasonId, sourceId }: { seasonId?: number; sourceId?: number }): Promise<Facts> => (seasonId != null ? factsOf("season", seasonId) : factsOf("career", sourceId ?? null));
+/** Read once per request however many parts of a page ask: nobody may change the lists. */
+const factsOf = cache(async (of: "season" | "career", id: number | null): Promise<Facts> => {
   const { db, sourceIds } = await scoped();
-  const where = and(
-    inArray(seasons.sourceId, sourceIds),
-    filter.seasonId != null ? eq(races.seasonId, filter.seasonId) : filter.sourceId != null ? eq(seasons.sourceId, filter.sourceId) : undefined,
-  );
+  const where = and(inArray(seasons.sourceId, sourceIds), id == null ? undefined : eq(of === "season" ? races.seasonId : seasons.sourceId, id));
   const chronological = [asc(seasons.year), asc(races.round)];
   const [results, qualifying, stages] = await Promise.all([
     db
@@ -208,7 +207,7 @@ export async function loadFacts(filter: { seasonId?: number; sourceId?: number }
       .orderBy(...chronological),
   ]);
   return { results: results as ResultFact[], qualifying, stages };
-}
+});
 
 export async function getDriversByIds(ids: number[]) {
   if (!ids.length) return [];
@@ -228,7 +227,7 @@ export async function getTeamsByIds(ids: number[]) {
     .where(and(inArray(teams.id, ids), inArray(teams.sourceId, sourceIds)));
 }
 
-export async function listDrivers() {
+export const listDrivers = cache(async () => {
   const { db, workspaceId } = await scoped();
   return db
     .select({ driver: drivers, sourceName: dataSources.name, sourceKind: dataSources.kind })
@@ -236,9 +235,9 @@ export async function listDrivers() {
     .innerJoin(dataSources, eq(dataSources.id, drivers.sourceId))
     .where(eq(dataSources.workspaceId, workspaceId))
     .orderBy(asc(drivers.lastName), asc(drivers.firstName));
-}
+});
 
-export async function listTeams() {
+export const listTeams = cache(async () => {
   const { db, workspaceId } = await scoped();
   return db
     .select({ team: teams, sourceName: dataSources.name, sourceKind: dataSources.kind })
@@ -246,9 +245,9 @@ export async function listTeams() {
     .innerJoin(dataSources, eq(dataSources.id, teams.sourceId))
     .where(eq(dataSources.workspaceId, workspaceId))
     .orderBy(asc(teams.name));
-}
+});
 
-export async function getDriver(id: number) {
+export const getDriver = cache(async (id: number) => {
   const { db, workspaceId } = await scoped();
   const [row] = await db
     .select({ driver: drivers, sourceName: dataSources.name, sourceKind: dataSources.kind })
@@ -256,9 +255,9 @@ export async function getDriver(id: number) {
     .innerJoin(dataSources, eq(dataSources.id, drivers.sourceId))
     .where(and(eq(drivers.id, id), eq(dataSources.workspaceId, workspaceId)));
   return row;
-}
+});
 
-export async function getTeam(id: number) {
+export const getTeam = cache(async (id: number) => {
   const { db, workspaceId } = await scoped();
   const [row] = await db
     .select({ team: teams, sourceName: dataSources.name, sourceKind: dataSources.kind })
@@ -266,42 +265,48 @@ export async function getTeam(id: number) {
     .innerJoin(dataSources, eq(dataSources.id, teams.sourceId))
     .where(and(eq(teams.id, id), eq(dataSources.workspaceId, workspaceId)));
   return row;
-}
+});
 
-export async function listTeamsOfSource(sourceId: number) {
+export const listTeamsOfSource = cache(async (sourceId: number) => {
   const { db, sourceIds } = await scoped();
   return db
     .select()
     .from(teams)
     .where(and(eq(teams.sourceId, sourceId), inArray(teams.sourceId, sourceIds)))
     .orderBy(asc(teams.name));
-}
+});
 
-export async function listDriversOfSource(sourceId: number) {
+export const listDriversOfSource = cache(async (sourceId: number) => {
   const { db, sourceIds } = await scoped();
   return db
     .select()
     .from(drivers)
     .where(and(eq(drivers.sourceId, sourceId), inArray(drivers.sourceId, sourceIds)))
     .orderBy(asc(drivers.lastName));
-}
+});
 
-export async function listRaces(seasonId: number) {
-  const { db, seasonIds } = await scoped();
+export const listRaces = cache((seasonId: number) => racesWhere(eq(races.seasonId, seasonId)));
+/** The calendar of every season of a career, the oldest first. */
+export const listCareerRaces = cache((sourceId: number) => racesWhere(eq(seasons.sourceId, sourceId)));
+async function racesWhere(which: SQL) {
+  const { db, sourceIds } = await scoped();
   const [rows, named] = await Promise.all([
     db
-      .select({ race: races, circuitName: circuits.name, layout: circuits.layout })
+      .select({ race: races, year: seasons.year, circuitName: circuits.name, layout: circuits.layout })
       .from(races)
+      .innerJoin(seasons, eq(seasons.id, races.seasonId))
       .leftJoin(circuits, eq(circuits.id, races.circuitId))
-      .where(and(eq(races.seasonId, seasonId), inArray(races.seasonId, seasonIds)))
-      .orderBy(asc(races.round)),
+      .where(and(which, inArray(seasons.sourceId, sourceIds)))
+      .orderBy(asc(seasons.year), asc(races.round)),
     chosenTracks(),
   ]);
   return rows.map((r) => ({ ...r, race: asNamed(r.race, named), circuitName: named.get(r.race.circuitId ?? -1)?.circuit ?? r.circuitName, /** Name of the circuit in the save, where the visitor has said that it is another. */ saved: named.get(r.race.circuitId ?? -1)?.saved ?? null }));
 }
 
-export async function getRace(id: number) {
+export const getRace = cache(async (id: number) => {
   const { db, workspaceId } = await scoped();
+  // Asked for together with the race: one way to the database instead of two.
+  const naming = chosenTracks();
   const [row] = await db
     .select({ race: races, circuit: circuits, season: seasons, sourceName: dataSources.name, sourceKind: dataSources.kind })
     .from(races)
@@ -310,9 +315,9 @@ export async function getRace(id: number) {
     .leftJoin(circuits, eq(circuits.id, races.circuitId))
     .where(and(eq(races.id, id), eq(dataSources.workspaceId, workspaceId)));
   if (!row) return undefined;
-  const named = await chosenTracks();
+  const named = await naming;
   return { ...row, race: asNamed(row.race, named), circuit: row.circuit && circuitNamed(row.circuit, named), saved: (row.circuit && named.get(row.circuit.id)?.saved) ?? null };
-}
+});
 
 export async function getRaceNeighbours(seasonId: number, round: number) {
   const { db, seasonIds } = await scoped();
@@ -343,7 +348,7 @@ export async function listCircuitRaces(circuitId: number) {
 }
 
 /** Circuit type (balanced, downforce, power) of every race of a career, for circuit-type comparisons. */
-export async function layoutByRace(sourceId: number): Promise<Map<number, string | null>> {
+export const layoutByRace = cache(async (sourceId: number): Promise<Map<number, string | null>> => {
   const { db, sourceIds } = await scoped();
   const rows = await db
     .select({ id: races.id, layout: circuits.layout })
@@ -352,9 +357,9 @@ export async function layoutByRace(sourceId: number): Promise<Map<number, string
     .leftJoin(circuits, eq(circuits.id, races.circuitId))
     .where(and(eq(seasons.sourceId, sourceId), inArray(seasons.sourceId, sourceIds)));
   return new Map(rows.map((r) => [r.id, r.layout]));
-}
+});
 
-export async function getRaceResults(raceId: number) {
+export const getRaceResults = cache(async (raceId: number) => {
   const { db, raceIds } = await scoped();
   const [results, qualifying] = await Promise.all([
     db
@@ -373,7 +378,7 @@ export async function getRaceResults(raceId: number) {
       .orderBy(asc(qualifyingResults.position)),
   ]);
   return { results, qualifying };
-}
+});
 
 export async function listImports(limit = 100) {
   const { db, workspaceId } = await scoped();

@@ -58,6 +58,9 @@ const change = (a: number | null, b: number | null, f: Format): string => {
 const safety = (c: Core, l: CoreResult[]) => mean([...new Set(l.map((r) => r.raceId))].flatMap((r) => { const v = factOf(c, r, "Safety cars"); return typeof v === "number" ? [v] : []; }));
 const wet = (c: Core, l: CoreResult[]) => { const v = [...new Set(l.map((r) => r.raceId))].map((r) => factOf(c, r, "Rain in the race")).filter((x) => typeof x === "boolean"); return v.length ? v.filter(Boolean).length : null; };
 
+/** Both values of a line on its own scale, the larger one full. Equal ones and a single one have nothing to show. */
+const pair = (a: number | null, b: number | null): Pick<Row, "fill"> => (a == null || b == null || a === b || Math.max(a, b) <= 0 ? {} : { fill: { 1: Math.max(0, a) / Math.max(a, b), 2: Math.max(0, b) / Math.max(a, b) } });
+
 /** Two seasons of the career side by side: A is the earlier one unless the line says otherwise. */
 export const SEASONS: ScreenDef = {
   id: "seasons", words: ["compare seasons", "seasons", "two seasons"], label: "Compare seasons", about: "One season against another: title, form, line-up, circuits", group: "Analysis", season: true, second: "and", size: "wide",
@@ -93,8 +96,8 @@ export const SEASONS: ScreenDef = {
     const led = (over: boolean, rounds: number, y: string) => (rounds > limit ? `Led ${y} after round ${limit}` : `${over ? "Champion" : "Leads"} ${y}`);
     const extra: [string, Format, number | null, number | null][] = [["Races in the rain", "int", wet(c, la), wet(c, lb)], ["Safety cars a race", "num", safety(c, la), safety(c, lb)]];
     const overview = [
-      ...LINES.filter((l) => l.text || l.v(pa) != null || l.v(pb) != null).map((l): Row => ({ v: l.text ? [l.label, l.text(c, pa, a), l.text(c, pb, b), null] : [l.label, say(l.v(pa), l.f), say(l.v(pb), l.f), change(l.v(pa), l.v(pb), l.f)] })),
-      ...extra.filter(([, , v, w]) => v != null || w != null).map(([label, f, v, w]): Row => ({ v: [label, say(v, f), say(w, f), change(v, w, f)] })),
+      ...LINES.filter((l) => l.text || l.v(pa) != null || l.v(pb) != null).map((l): Row => ({ v: l.text ? [l.label, l.text(c, pa, a), l.text(c, pb, b), null] : [l.label, say(l.v(pa), l.f), say(l.v(pb), l.f), change(l.v(pa), l.v(pb), l.f)], ...(l.text ? {} : pair(l.v(pa), l.v(pb))) })),
+      ...extra.filter(([, , v, w]) => v != null || w != null).map(([label, f, v, w]): Row => ({ v: [label, say(v, f), say(w, f), change(v, w, f)], ...pair(v, w) })),
     ];
 
     // Championship and who gained
@@ -156,7 +159,7 @@ export const SEASONS: ScreenDef = {
           { label: "Drivers who moved", value: String(many("Moved")), sub: `${many("New")} new, ${many("Gone")} gone` },
           ...(shared.length ? [{ label: "Circuits won again", value: `${again} of ${shared.length}`, sub: "by the same driver" }] : []),
         ] },
-        table([C("What", "text"), C(ya, "text"), C(yb, "text"), C("Change", "text", { tip: `${yb} less ${ya}; pp: percentage points` })], overview, `${counted}.${count === "same" ? " A round is compared with the round of the same number, at another circuit perhaps." : ""}`),
+        table([C("What", "text"), C(ya, "text"), C(yb, "text"), C("Change", "text", { tip: `${yb} less ${ya}; pp: percentage points` })], overview, `${counted}.${count === "same" ? " A round is compared with the round of the same number, at another circuit perhaps." : ""} The larger of two values is lit.`),
       ] },
       ...(long > 1 ? [{ id: "course", label: "Round by round", blocks: [
         { is: "lines" as const, title: `Points: ${ya} drawn through, ${yb} broken`, x: axis, y: { label: "Points", f: "points" as const }, series: course },

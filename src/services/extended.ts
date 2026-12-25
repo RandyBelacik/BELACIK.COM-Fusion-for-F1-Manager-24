@@ -3,6 +3,7 @@
  * limited to the current workspace through scoped().
  */
 import "server-only";
+import { cache } from "react";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import {
   careerSnapshots,
@@ -46,28 +47,28 @@ import { chosenTracks } from "./tracks";
 /** The stop replaced the front wing (a stage of its own, 7.5 s in the game). */
 const wingChange = sql<boolean>`exists (select 1 from ${pitStopStages} w where w.pit_stop_id = ${pitStops.id} and w.stage = 'wing_replacement' and w.duration_ms > 0)`;
 
-export async function getSnapshot(sourceId: number) {
+export const getSnapshot = cache(async (sourceId: number) => {
   const { db, sourceIds } = await scoped();
   const [row] = await db
     .select()
     .from(sourceSnapshots)
     .where(and(eq(sourceSnapshots.sourceId, sourceId), inArray(sourceSnapshots.sourceId, sourceIds)));
   return row;
-}
+});
 
 /** In-game date of the newest imported save, per career. */
-export async function saveDates(): Promise<Map<number, string | null>> {
+export const saveDates = cache(async (): Promise<Map<number, string | null>> => {
   const { db, sourceIds } = await scoped();
   const rows = await db.select({ id: sourceSnapshots.sourceId, asOf: sourceSnapshots.asOfDate }).from(sourceSnapshots).where(inArray(sourceSnapshots.sourceId, sourceIds));
   return new Map(rows.map((r) => [r.id, r.asOf]));
-}
+});
 
 /** True when any career in the workspace holds operations data (contracts, finances, parts, facilities, pit stops). */
-export async function hasOperationsData(): Promise<boolean> {
+export const hasOperationsData = cache(async (): Promise<boolean> => {
   const { db, sourceIds } = await scoped();
   const [row] = await db.select({ id: sourceSnapshots.sourceId }).from(sourceSnapshots).where(inArray(sourceSnapshots.sourceId, sourceIds)).limit(1);
   return Boolean(row);
-}
+});
 
 // --- Drivers -------------------------------------------------------------------------------------
 

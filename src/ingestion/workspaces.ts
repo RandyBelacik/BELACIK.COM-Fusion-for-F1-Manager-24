@@ -23,16 +23,18 @@ export async function createWorkspace(db: Db): Promise<Workspace> {
   return ws;
 }
 
+/** The error of a failed query contains its values, and this one is the key: it must not reach a log. */
+const hidden = (e: Error): never => {
+  throw new Error(`The workspace could not be looked up (${(e.cause as { code?: string } | undefined)?.code ?? "no connection"}).`);
+};
+
 export async function findWorkspace(db: Db, publicId: string): Promise<Workspace | undefined> {
   if (!PUBLIC_ID_PATTERN.test(publicId)) return undefined;
   const [ws] = await db
     .select({ id: workspaces.id, publicId: workspaces.publicId })
     .from(workspaces)
     .where(eq(workspaces.publicId, publicId))
-    // The error of a failed query contains its values, and this one is the key: it must not reach a log.
-    .catch((e: Error) => {
-      throw new Error(`The workspace could not be looked up (${(e.cause as { code?: string } | undefined)?.code ?? "no connection"}).`);
-    });
+    .catch(hidden);
   return ws;
 }
 
@@ -40,7 +42,18 @@ export async function hasCareers(db: Db, id: number): Promise<boolean> {
   return (await db.select({ id: dataSources.id }).from(dataSources).where(eq(dataSources.workspaceId, id)).limit(1)).length > 0;
 }
 
-/** Records a visit, at most once an hour per workspace to keep reads cheap. */
+/** The workspace of a secret link, and whether its last visit is long enough ago to be noted again: most requests need no write. */
+export async function visitWorkspace(db: Db, publicId: string): Promise<(Workspace & { due: boolean }) | undefined> {
+  if (!PUBLIC_ID_PATTERN.test(publicId)) return undefined;
+  const [ws] = await db
+    .select({ id: workspaces.id, publicId: workspaces.publicId, due: sql<boolean>`${workspaces.lastSeenAt} < now() - interval '1 hour'` })
+    .from(workspaces)
+    .where(eq(workspaces.publicId, publicId))
+    .catch(hidden);
+  return ws;
+}
+
+/** Records a visit; asked for once an hour at most (`due`), to keep reads cheap. */
 export async function touchWorkspace(db: Db, id: number): Promise<void> {
   await db
     .update(workspaces)

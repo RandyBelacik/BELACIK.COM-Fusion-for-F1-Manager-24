@@ -30,6 +30,8 @@ async function Drivers({ searchParams }: { searchParams: PageProps<"/drivers">["
   // One career at a time, the one named in the header: the same person in two careers is two drivers.
   const careers = new Set(seasons.map((s) => s.sourceId)).size;
   const every = careers > 1 && sp.career === "all";
+  // What the whole career counts is asked for at once; the scope only adds to it.
+  if (!every && season) void loadFacts({ sourceId: season.sourceId }).catch(() => {});
   const past = every || !season ? null : await listEarlier(season.sourceId);
   const career = whole || run.length < 2;
   const open = past && career ? scopesOf(past.drivers.values()) : [];

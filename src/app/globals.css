@@ -767,6 +767,59 @@ dialog[open]::backdrop,
   pointer-events: none;
   will-change: transform;
 }
+/* A bar of light: faint where it begins, full where the value is. */
+.ray {
+  background: linear-gradient(90deg, color-mix(in oklab, var(--ray) 22%, transparent), var(--ray));
+  box-shadow: inset -2px 0 0 var(--color-fg);
+}
+html:not([data-look="light"]) .ray {
+  filter: drop-shadow(0 0 5px color-mix(in oklab, var(--ray) 35%, transparent));
+}
+/* Where the middle half of a sample lies, behind its dots. */
+.half {
+  background: linear-gradient(90deg, color-mix(in oklab, currentColor 12%, transparent), color-mix(in oklab, currentColor 34%, transparent), color-mix(in oklab, currentColor 12%, transparent));
+}
+/* A rate, the room it has, and the field. */
+.chance {
+  position: relative;
+  flex: 1 1 7rem;
+  min-width: 6rem;
+  max-width: 14rem;
+  height: 1rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.chance > * {
+  position: absolute;
+  bottom: 0;
+}
+.chance > i {
+  height: 0.5rem;
+  background: linear-gradient(0deg, color-mix(in oklab, currentColor 55%, transparent), color-mix(in oklab, currentColor 10%, transparent));
+}
+.chance > b {
+  height: 100%;
+  border-left: 1px dashed var(--color-fg-3);
+}
+.chance > u {
+  width: 3px;
+  height: 0.8rem;
+  margin-left: -1px;
+  background: var(--color-fg);
+}
+/* Levels of a building, the ground at the bottom. */
+.storeys {
+  display: inline-flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+  width: 1.125rem;
+}
+.storeys > i {
+  height: 2px;
+  background: var(--color-line);
+}
+.storeys > i[data-up] {
+  background: color-mix(in oklab, currentColor calc(30% + 70% * var(--lit)), var(--color-line));
+}
 /* Every race of a row in a line of marks, one unit wide each, whatever the width. */
 .trace {
   display: block;

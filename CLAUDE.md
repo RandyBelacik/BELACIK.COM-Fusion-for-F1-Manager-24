@@ -177,6 +177,8 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
 - Saves are parsed in the browser (`src/ingestion/browser`, Web Worker); the server only receives the
   canonical dataset (Vercel Hobby: 4.5 MB request limit). Adapter code must stay platform-neutral
   (Uint8Array, no Buffer/node: imports); platform pieces live in `src/ingestion/platform`.
+- Reading: loaders in `services/data.ts` and `extended.ts` are cached per request (React `cache`), so never sort or change what they return in place. `careerText` (`services/core.ts`) keeps the graph of a career until its
+  next import; what else changes a career must be part of its key. The wordmark font (`app/fonts`) holds the letters of "BELACIK.COM Fusion" only.
 - Multi-user without accounts: every source/import belongs to a workspace (secret link + httpOnly
   cookie, `src/lib/workspace.ts`). Every query in `src/services/data.ts` must be scoped with `scoped()`,
   including lookups by id. `DISABLE_WEB_IMPORTS=1` is the read-only kill switch.
