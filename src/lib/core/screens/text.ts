@@ -101,3 +101,18 @@ export function blockTable(c: Core, b: Block): { head: string[]; rows: (string |
     case "spread": return { head: [about(c, b.items[0]?.node, "Name"), "Value", "Of"], rows: b.items.flatMap((i) => i.v.map((v) => [i.label, v.v, v.tip])) };
   }
 }
+
+/** What a screen says in one line, for a list of them: its first figure, or the first of its order. Null when it has neither. */
+export function headline(c: Core, sc: Screen): { what: string; value: string } | null {
+  const all = sc.views.flatMap((v) => v.blocks);
+  for (const b of all) {
+    if (b.is === "figures" && b.items.length) return { what: b.items[0].label, value: b.items[0].value };
+    if (b.is === "bars" && b.items.length) return { what: b.items[0].label, value: valueText(b.items[0].v.reduce((a, x) => a + x, 0), b) };
+    if (b.is === "table" && b.rows.length) {
+      const [r, name] = [b.rows[0], b.cols.findIndex((k) => k.f === "node" || k.f === "text")];
+      const of = b.cols.findIndex((k, i) => i !== name && (k.bar || k.best) && cellText(c, r.v[i] ?? null, k));
+      if (name >= 0 && of >= 0) return { what: cellText(c, r.v[name], b.cols[name]), value: `${cellText(c, r.v[of], b.cols[of])}${r.least?.[of] ? "+" : ""} ${b.cols[of].label.toLowerCase()}` };
+    }
+  }
+  return null;
+}

@@ -2,6 +2,7 @@ import { LANDS, leaders, type Run } from "@/lib/core/run";
 import { entriesOf } from "@/lib/core/field";
 import { ARRIVES, CHORDS, HOME_CHORD, landsAt, notesOf, toneOf, type Entry, type Note } from "@/lib/core/score";
 import type { Core } from "@/lib/core/model";
+import { rainAt } from "@/lib/core/facts";
 import type { Scene } from "@/lib/core/story";
 import { BACK, GROWS, secondAt, TOLD, type Beat } from "./reel";
 
@@ -17,6 +18,8 @@ export type Cue = { at: number } & (
   | { is: "air"; long: number; loud: number }
   /** A light goes once round a circuit. */
   | { is: "lap"; long: number; loud: number }
+  /** It rained in this race. */
+  | { is: "rain"; long: number }
   /** A point arrives at whoever takes it. */
   | { is: "point"; side: number; hz: number }
   /** A blow from below: the start of a race, the harder the closer the fight. */
@@ -40,18 +43,20 @@ const POINTS = 7;
 /** When ray `i` of `n` comes on around the winner, 0 to 1 of the way back of the camera. */
 export const rayAt = (i: number, n: number) => 0.42 + 0.5 * (i / Math.max(1, n));
 
-export function cuesOfRun(run: Run, beat: Beat): Cue[] {
+/** `wet`: whether it rained in a race. */
+export function cuesOfRun(run: Run, beat: Beat, wet: (race: number) => boolean = () => false): Cue[] {
   const n = run.steps.length;
   const lead = leaders(run);
   const notes = notesOf(run);
   const out: Cue[] = [{ at: 0, is: "air", long: beat.before, loud: 0.8 }, ...LAMPS.map((x) => ({ at: beat.before * x, is: "lamp" as const })), { at: beat.before, is: "go" }];
   const most = Math.max(1, ...run.steps.map(({ points: [a, b] }) => Math.abs(a - b)));
   let was: [number, number] = [0, 0];
-  run.steps.forEach(({ points }, i) => {
+  run.steps.forEach(({ points, race }, i) => {
     const [from, to] = [secondAt(run, i, beat), secondAt(run, i + 1, beat)];
     const long = to - from;
     const close = 1 - Math.abs(was[0] - was[1]) / most;
     out.push({ at: from, is: "beat", loud: 0.25 + 0.5 * close }, { at: from, is: "lap", long, loud: 0.5 });
+    if (wet(race)) out.push({ at: from, is: "rain", long });
     // Four races to a chord; the last one leads home.
     if (i === run.decided) out.push({ at: from + CROWN * long, is: "pad", chord: HOME_CHORD });
     if (i % 4 === 0) out.push({ at: from, is: "pad", chord: (i / 4) % CHORDS.length });
@@ -92,4 +97,4 @@ export function cuesOfScene(core: Core, scene: Scene, entries: readonly Entry[])
   } else out.push({ at: landsAt(entries), is: "chord", tones: entries.length ? 3 : 2, loud: entries.length ? 0.6 : 0.35 });
   return out.sort((a, b) => a.at - b.at);
 }
-export const cuesOf = (core: Core, scene: Scene | null, run: Run | null, beat = TOLD): Cue[] => (run ? cuesOfRun(run, beat) : scene ? cuesOfScene(core, scene, entriesOf(core, scene)) : []);
+export const cuesOf = (core: Core, scene: Scene | null, run: Run | null, beat = TOLD): Cue[] => (run ? cuesOfRun(run, beat, (race) => rainAt(core, race) === true) : scene ? cuesOfScene(core, scene, entriesOf(core, scene)) : []);

@@ -21,7 +21,7 @@ import { seasonsRun } from "@/lib/core/screens/base";
 import { DESKS, readScreen, sameScreen, sayScreen, screenFor, screenOf, type Spec } from "@/lib/core/screens";
 import { AXES, axis, PLAIN_AXES, readAxes, spaceSample, type Axes, type AxisId } from "@/lib/core/shapes";
 import { signals, type Signal } from "@/lib/core/signals";
-import { besideOf, DETAILS, holdFocus, holdNames, mainThings, pointsOf, ROOM, stepAt, threadsOf, weightOf, type Detail } from "@/lib/core/near";
+import { besideOf, depthOf, DETAILS, holdFocus, holdNames, mainThings, pointsOf, ROOM, stepAt, threadsOf, weightOf, type Detail } from "@/lib/core/near";
 import { FollowButton, useFollowed } from "@/components/layout/follow";
 import { whoOf, withFollowed } from "@/lib/follow";
 import { captionOf, factsOf, recordLines, seasonAt, type Line } from "@/lib/core/captions";
@@ -54,7 +54,7 @@ import { tonesOf } from "./arena";
 import { FieldView } from "./field-view";
 import { Arena, ArenaBar, sayRun, type Room } from "./arena-view";
 import { entriesOf } from "@/lib/core/field";
-import { ARRIVES, landsAt, noteOf } from "@/lib/core/score";
+import { ARRIVES, callOf, landsAt, noteOf } from "@/lib/core/score";
 import { backAt, counted, createReel, drawRun, GROWS, headsAt, middleOf, QUICK, secondAt, secondsOf, shoot as aimAt, sinceEnd, stepsAt, TOLD, type RunNow } from "./reel";
 import { FilmLook, Show } from "./show";
 import { Terminal } from "./terminal";
@@ -356,10 +356,16 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   const held = !!duel && stopped === duel;
   /** The records of a scene, each with its second: the lights, the tones and the figure go by the same list. */
   const comesOn = useMemo(() => (scene && !scene.duel && scene.id !== "start" ? entriesOf(core, scene) : []), [core, scene]);
-  const { on: heard, set: setHeard, sound, touch } = useSound({ core, reel, scene, sceneAt: told?.at ?? -1, run: duel, beat: scene ? undefined : QUICK, playing: told ? told.playing : !held, replay: playing && until !== Infinity ? until : null });
+  const { on: heard, set: setHeard, sound, touch } = useSound({ core, reel, scene, sceneAt: told?.at ?? -1, run: duel, beat: scene ? undefined : QUICK, playing: told ? told.playing : !held, replay: playing && until !== Infinity ? until : null, shape: FORMATIONS.findIndex((x) => x.id === form) });
   /** While the sound is on, a result that is pointed at is heard. */
   const touched = useRef<(i: number) => void>(() => {});
   useEffect(() => { touched.current = (i) => { const n = !told && i >= layout.nodeCount ? noteOf(core, [layout.set[i], layout.row[i]]) : null; if (n) touch(n); }; }, [core, layout, told, touch]);
+  // Whoever is chosen is heard: the last races as tones.
+  useEffect(() => { if (heard && !told && !duel && selected >= 0) sound.current?.call(callOf(core, selected)); }, [heard, told, duel, selected, core, sound]);
+  /** The distances of the camera are heard as well, when a hand moves it. */
+  const deep = useRef(0);
+  const near_ = useRef<(close: number) => void>(() => {});
+  useEffect(() => { near_.current = (close) => { const step = depthOf(close, deep.current); if (step !== deep.current && !told) sound.current?.depth(step, step > deep.current); deep.current = step; if (!told && !duel) sound.current?.open(Math.log(Math.max(1, close)) / 4); }; }, [told, duel, sound]);
   useAwake(!!told?.playing);
   /** Left to itself, every shape has a light of its own. */
   const seenIn = useMemo(() => (told?.ambient ? { ...style, light: LIGHTS[told.at % LIGHTS.length].id } : style), [style, told?.ambient, told?.at]);
@@ -907,7 +913,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     const look = (now: number) => {
       const m = marked.current;
       const close = r!.closeness();
-      if (depth.current) { const say = `×${close.toFixed(1)}`; if (depth.current.textContent !== say) { depth.current.textContent = say; if (zoomed.current) gauge.current?.(close); } }
+      if (depth.current) { const say = `×${close.toFixed(1)}`; if (depth.current.textContent !== say) { depth.current.textContent = say; if (zoomed.current) { gauge.current?.(close); near_.current(close); } } }
       // What is still closing in needs the next frames, also when the picture rests.
       if (now - m.since < 700 || m.beam) r!.wake();
       const wait = 170 - (now - looked.t);

@@ -129,3 +129,8 @@ export function finished(c: Core, season: number, until = Infinity) {
   });
   return end != null && end <= until;
 }
+
+const stored = (c: Core, race: number, label: string) => c.nodes[race]?.facts?.find(([l]) => l === label)?.[1];
+/** Whether it rained in a race, and whether a safety car came out; null where the save does not say. */
+export const rainAt = (c: Core, race: number) => { const v = stored(c, race, "Rain in the race"); return typeof v === "boolean" ? v : null; };
+export const safetyAt = (c: Core, race: number) => { const v = stored(c, race, "Safety cars"); return typeof v === "number" ? v > 0 : null; };

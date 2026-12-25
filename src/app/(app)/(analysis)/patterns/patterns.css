@@ -1,0 +1,78 @@
+/* Patterns and records. The opening is a still drawing: only boxes are moved, nothing is painted again by itself. */
+@layer components {
+  .stage.pr-top { justify-content: flex-start; min-height: 0; margin-bottom: 2.5rem; padding-top: 5.5rem; padding-bottom: 0; background: none; overflow: visible; }
+  .stage.pr-top::before { display: none; }
+  .pr-head { display: grid; gap: 0.5rem 3rem; align-items: end; }
+  .pr-head h1 { font-size: clamp(2.25rem, 5.4cqi, 5.5rem); }
+  .pr-head > p { max-width: 34rem; font-size: 0.8125rem; line-height: 1.25rem; color: var(--color-fg-2); text-wrap: pretty; }
+  .pr-chart { display: grid; gap: 1.5rem 2.5rem; margin-top: 1.75rem; }
+  .pr-plot { position: relative; min-width: 0; padding-left: 2.75rem; }
+  .pr-scale { position: absolute; inset: 0 0 2rem 0; pointer-events: none; }
+  .pr-scale span { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--color-line); font-family: var(--font-mono); font-size: 0.6875rem; line-height: 0; color: var(--color-fg-3); }
+  .pr-scale span::first-line { background: var(--color-bg); }
+  .pr-scale span[data-zero] { border-top: 1px dashed var(--color-line-strong); color: var(--color-fg); }
+  .pr-field { position: relative; height: clamp(18rem, 52svh, 38rem); cursor: crosshair; touch-action: pan-y; }
+  /* Both boxes keep a layer of their own, also when they have arrived: given back, the drawing would be painted once more at that moment. */
+  .pr-uncover, .pr-uncover > div { position: absolute; inset: 0; will-change: transform; }
+  .pr-uncover { overflow: clip; overflow-clip-margin: 0.5rem; animation: pr-out 1.5s cubic-bezier(0.4, 0, 0.2, 1) both; }
+  .pr-uncover > div { animation: pr-in 1.5s cubic-bezier(0.4, 0, 0.2, 1) both; }
+  @keyframes pr-out { from { transform: translateX(-100%); } }
+  @keyframes pr-in { from { transform: translateX(100%); } }
+  .pr-year { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--color-line-strong); pointer-events: none; }
+  .pr-year:nth-of-type(even) { background: color-mix(in oklab, var(--color-fg) 2.5%, transparent); }
+  .pr-year b { position: absolute; left: 0.625rem; top: 0.375rem; font-size: clamp(1rem, 1.5cqi, 1.5rem); font-style: normal; font-stretch: 125%; font-weight: 850; letter-spacing: -0.02em; color: var(--color-fg-3); }
+  .pr-field svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .pr-field path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-width: 1; opacity: 0.34; }
+  .pr-field path.pr-glow { display: none; }
+  .pr-field g[data-strong] path { stroke-width: 2.25; opacity: 1; }
+  .pr-field g:is([data-strong], [data-on]) path.pr-glow { display: inline; stroke-width: 9; opacity: 0.13; }
+  .pr-field svg[data-one] g:not([data-on]) path { opacity: 0.14; }
+  .pr-field g[data-on] path { stroke-width: 3; opacity: 1; }
+  .pr-later { position: absolute; inset: 0; background: var(--color-bg); opacity: 0.72; transform-origin: 100% 50%; pointer-events: none; }
+  .pr-now { position: absolute; inset: 0; pointer-events: none; }
+  .pr-now::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--color-fg); opacity: 0.55; }
+  .pr-now u { position: absolute; left: 0; width: 0.5625rem; height: 0.5625rem; margin: -0.28125rem; border-radius: 50%; box-shadow: 0 0 0 2px var(--color-bg); }
+  .pr-scrub { display: block; width: 100%; height: 2rem; appearance: none; background: none; cursor: ew-resize; }
+  .pr-scrub::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, var(--color-fg) var(--at), var(--color-line-strong) var(--at)); }
+  .pr-scrub::-moz-range-track { height: 2px; background: linear-gradient(90deg, var(--color-fg) var(--at), var(--color-line-strong) var(--at)); }
+  .pr-scrub::-webkit-slider-thumb { width: 0.5rem; height: 1.25rem; margin-top: calc(-0.625rem + 1px); appearance: none; border: 0; border-radius: 0; background: var(--color-accent); }
+  .pr-scrub::-moz-range-thumb { width: 0.5rem; height: 1.25rem; border: 0; border-radius: 0; background: var(--color-accent); }
+  .pr-order > p { min-height: 3rem; font-size: 0.8125rem; line-height: 1.25rem; font-weight: 650; }
+  .pr-order > p span { display: block; font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 400; line-height: 1rem; color: var(--color-fg-3); }
+  .pr-order ol { position: relative; height: calc(var(--places) * 2.375rem); margin-top: 0.5rem; }
+  .pr-order li { position: absolute; inset: 0 0 auto; height: 2.375rem; transition: transform 0.28s var(--ease-move); }
+  .pr-order li > a { display: grid; height: 100%; grid-template-columns: 1.25rem 3px 1fr auto; align-items: center; gap: 0.625rem; border-top: 1px solid var(--color-line); }
+  .pr-order li > a:hover b { color: var(--color-accent); }
+  .pr-order li span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-fg-3); }
+  .pr-order li i { height: 1.125rem; }
+  .pr-order li b { overflow: hidden; font-size: 0.9375rem; font-stretch: 112%; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+  .pr-order li em { font-family: var(--font-mono); font-size: 0.875rem; font-style: normal; font-variant-numeric: tabular-nums; }
+  @media (width >= 64rem) {
+    .pr-head { grid-template-columns: auto minmax(0, 1fr); }
+    .pr-head > p { justify-self: end; text-align: right; }
+    .pr-chart { grid-template-columns: minmax(0, 1fr) clamp(14rem, 17cqi, 20rem); }
+  }
+
+  /* What can be asked, each with its answer, beside what it opens. */
+  .pr-book { display: grid; gap: 1.5rem; container-type: inline-size; }
+  .pr-parts { display: flex; gap: 1.25rem; border-bottom: 1px solid var(--color-line); }
+  .pr-parts button { height: 2.75rem; font-size: 1rem; font-stretch: 118%; font-weight: 800; color: var(--color-fg-3); cursor: pointer; }
+  .pr-parts button[aria-pressed="true"] { box-shadow: inset 0 -2px var(--color-accent); color: var(--color-fg); }
+  .pr-parts button:hover { color: var(--color-fg); }
+  .pr-list { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .pr-list button { position: relative; flex: none; min-height: 3.125rem; padding: 0.375rem 0.875rem; text-align: left; cursor: pointer; }
+  .pr-list b { display: block; font-size: 0.875rem; font-weight: 700; line-height: 1.25rem; color: var(--color-fg-2); }
+  .pr-list span { display: flex; min-height: 1rem; justify-content: space-between; gap: 0.75rem; font-size: 0.75rem; line-height: 1rem; color: var(--color-fg-3); }
+  .pr-list span > i { overflow: hidden; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+  .pr-list span > em { flex: none; font-family: var(--font-mono); font-style: normal; color: var(--color-fg-2); }
+  .pr-list button:hover b { color: var(--color-fg); }
+  .pr-list button[aria-selected="true"] { background: linear-gradient(90deg, var(--color-accent) 2px, color-mix(in oklab, var(--color-accent) 11%, transparent) 2px); }
+  .pr-list button[aria-selected="true"] b { color: var(--color-fg); }
+  @media (width >= 64rem) {
+    .pr-book { grid-template-columns: 17rem minmax(0, 1fr); gap: 3rem; align-items: start; }
+    .pr-side { position: sticky; top: 3rem; max-height: calc(100dvh - 6.5rem); overflow: hidden auto; scrollbar-width: none; }
+    .pr-list { flex-direction: column; }
+    .pr-list button { border-bottom: 1px solid var(--color-line); }
+  }
+  @media print { .pr-side { display: none; } .pr-uncover, .pr-uncover > div { position: absolute; } }
+}

@@ -2,7 +2,7 @@
  * What the Core sounds like. Every tone is a stored or counted value: nothing here is composed. A higher tone always means more or
  * better, left and right are the two sides of a duel, and tones share one scale so that any order of them can be listened to.
  */
-import { once, results } from "./facts";
+import { once, rainAt, results, safetyAt } from "./facts";
 import { recordDay, type Core, type RecordRef } from "./model";
 import { leaders, type Run } from "./run";
 
@@ -54,6 +54,27 @@ export function noteOf(c: Core, [set, row]: RecordRef, side = 0): Note | null {
   const known = once(c, "places by record", () => new Map(results(c).filter((r) => r.session === "race").map((r) => [`${r.ref[0]} ${r.ref[1]}`, r.finishPosition])));
   const place = known.get(`${set} ${row}`);
   return place == null ? null : { hz: toneOf(1 - (place - 1) / 19), side, won: place === 1 };
+}
+/** Races of a driver or constructor that make its call. */
+const CALL = 8;
+/** The call of a driver or constructor: the last races as tones, the better the place the higher, the newest last. A race without a place is left out. */
+export function callOf(c: Core, node: number): Note[] {
+  const k = c.nodes[node]?.k;
+  if (k !== "driver" && k !== "team") return [];
+  const best = new Map<number, { day: number; place: number }>();
+  for (const r of results(c)) {
+    if (r.session !== "race" || r.finishPosition == null || (k === "driver" ? r.driverId : r.teamId) !== node) continue;
+    // Of two cars the better one is heard.
+    const was = best.get(r.raceId);
+    if (!was || r.finishPosition < was.place) best.set(r.raceId, { day: r.day, place: r.finishPosition });
+  }
+  const last = [...best.values()].sort((a, b) => a.day - b.day).slice(-CALL);
+  return last.map(({ place }, i) => ({ hz: toneOf(1 - (place - 1) / 19), side: last.length > 1 ? (i / (last.length - 1) - 0.5) * 0.8 : 0, won: place === 1 }));
+}
+/** What a day of racing sounds like besides its result: cars that retired, rain, safety cars. Null for a day without a race. */
+export function dayHeard(c: Core, day: number): { retired: number; wet: boolean; safety: boolean } | null {
+  const run = once(c, "races by day", () => Map.groupBy(results(c).filter((r) => r.session === "race"), (r) => r.day)).get(day);
+  return run ? { retired: run.filter((r) => r.status === "dnf").length, wet: rainAt(c, run[0].raceId) === true, safety: safetyAt(c, run[0].raceId) === true } : null;
 }
 /**
  * The records of a scene in the order of their days, each with the second at which it lights up. A result with a place has a tone, the

@@ -3,7 +3,7 @@ import { constructorStandings, driverStandings } from "@/lib/analytics/standings
 import { effectiveNumber, mean } from "@/lib/analytics/statistics";
 import { rulesFromResults, titleHistory, type CalendarRound } from "@/lib/analytics/title";
 import { lives, pastStarts, REACH, sourceOf, startsOf, timeText, type Start, type Time } from "../earlier";
-import { circuitOf, finished, once, qualifyingFacts, results, type CoreResult } from "../facts";
+import { circuitOf, finished, once, qualifyingFacts, rainAt, results, safetyAt, type CoreResult } from "../facts";
 import { fmtCell, isoDay, ptsText, type Core } from "../model";
 import { runOf } from "../run";
 import type { Cell } from "../types";
@@ -169,8 +169,6 @@ const gridvalue: ScreenDef = {
 
 /** Change of order of every race that has one, by date. */
 export const changesOf = (c: Core) => once(c, "order changes", () => [...Map.groupBy(mainOf(results(c)), (r) => r.raceId)].flatMap(([race, l]) => { const v = raceOrderChange(l); return v == null ? [] : [{ race, v, l, day: l[0].day, season: l[0].seasonId }]; }));
-const rainAt = (c: Core, r: number) => { const v = factOf(c, r, "Rain in the race"); return typeof v === "boolean" ? v : null; };
-const safetyAt = (c: Core, r: number) => { const v = num(factOf(c, r, "Safety cars")); return v == null ? null : v > 0; };
 const shuffle: ScreenDef = {
   id: "shuffle", words: ["order changes", "shuffles", "order change"], label: "Order changes", about: "How much the race turned the grid around, by race, circuit and weather", group: "Patterns", season: true,
   words2: SPANS, views: [["races", "Races"], ["circuits", "Circuits"], ["why", "What went with it"]], has: (c) => changesOf(c).length > 2,

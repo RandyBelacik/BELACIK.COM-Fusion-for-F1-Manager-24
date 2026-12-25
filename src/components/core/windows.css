@@ -349,22 +349,6 @@
 
   /* Two seasons: the Core of both stands between the plates. */
 
-  /* Patterns: the list beside what it opens. */
-  .lab { display: grid; gap: 0.75rem; }
-  .lab-list { display: flex; gap: 1px; overflow-x: auto; scrollbar-width: none; }
-  .lab-list > button { flex: none; border: 1px solid var(--color-line); background: var(--color-panel); padding: 0.375rem 0.75rem; text-align: left; cursor: pointer; }
-  .lab-list > button b { display: block; font-size: 0.8125rem; line-height: 1.25rem; font-weight: 700; font-stretch: 108%; }
-  .lab-list > button span { display: none; font-size: 0.71875rem; line-height: 1rem; color: var(--color-fg-3); }
-  .lab-group { flex: none; align-self: center; padding: 0 0.5rem; font-family: var(--font-mono); font-size: 0.6875rem; color: var(--color-fg-3); }
-  .lab-list > button:hover { border-color: var(--color-line-strong); }
-  .lab-list > button[aria-selected="true"] { border-color: var(--color-accent); box-shadow: inset 2px 0 0 var(--color-accent); background: var(--color-elevated); }
-  @media (width >= 64rem) {
-    .lab { grid-template-columns: 15.5rem minmax(0, 1fr); align-items: start; }
-    .lab-list { position: sticky; top: 3.5rem; max-height: calc(100dvh - 8rem); flex-direction: column; overflow: hidden auto; }
-    .lab-list > button[aria-selected="true"] span { display: block; }
-    .lab-group { align-self: stretch; padding: 0.75rem 0 0.25rem; }
-    .lab-group:first-child { padding-top: 0; }
-  }
   .core-sheet { border: 1px solid var(--color-line-strong); background: var(--color-bg); }
   .core-sheet .core-win-bar { min-height: 2.25rem; }
   .core-sheet .core-tabs-in > button { height: 2.25rem; padding-inline: 0.5rem; }
