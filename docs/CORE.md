@@ -489,7 +489,8 @@ page says so.
 ## The film of the landing page
 
 The landing page runs the Core of the demo career through six scenes as it is scrolled (`components/site/reel.tsx`): the reactor, the career growing by date, the title fight, the globe,
-questions with their answers, and all shapes to choose from.
+a line for questions that the demo career answers (`ask()`, in the browser), and all shapes to choose from. Each scene starts one window above the end of the one before
+it (`margin-top: -100svh`), so the words take turns on one spot. A save chosen or dropped there is handed to the import page within the browser (`lib/dropped.ts`).
 
 `public/demo/core.json` is the graph of the fictional demo career, written by `npm run docs:screens`. No real career
 is ever published there.

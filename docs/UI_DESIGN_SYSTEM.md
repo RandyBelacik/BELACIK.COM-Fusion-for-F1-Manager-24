@@ -19,7 +19,7 @@ brand. Since Build 0.1.22 the supplied lockups are used where they read well:
 
 | Asset | Where | Rule |
 |---|---|---|
-| `public/brand/belacik-com-fusion-light.png` (1466 × 326, white BELACIK.COM, gradient FUSION) | Landing hero headline, max 560 px wide, `alt="BELACIK.COM Fusion"` | Dark surfaces only; served unoptimised to keep its edges |
+| `public/brand/belacik-com-fusion-light.png` (1466 × 326, white BELACIK.COM, gradient FUSION) | Landing hero headline, max 46 rem wide, `alt="BELACIK.COM Fusion"` | Dark surfaces only; served unoptimised to keep its edges |
 | `public/brand/belacik-com-light.png` (1466 × 147, white) | Site footer, 176 px wide, "a BELACIK.COM project" | Dark surfaces only |
 | `docs/assets/brand/fusion-for-f1-manager-24-{dark,light}.png` (1875 × 625) | README, switched by the GitHub theme through the `#gh-light-mode-only` / `#gh-dark-mode-only` fragments | Not used on the site |
 
@@ -126,7 +126,7 @@ Pages and windows are the same instrument, so they share their parts:
 | Line at the lower edge | The console, with the button for the windows and the terminal. Windows open over a page as they do over the Core |
 | Panes | Pages: no frame, a hairline above, the title in wide Archivo at 20 px and more, tools at the right. Windows: dark glass with one line on top, title at 16 px |
 | Tabs | Mono, underlined in the accent; plates are left to choices |
-| Tables | Head on the ground of the pane with one line under it, mono column names, numbers aligned |
+| Tables | Head on the ground of the pane with one line under it, mono column names, numbers aligned; while a page moves the column names stay under the bar (and under the tabs), as long as the table fits its width (`ui/fit-box`, `lib/use-fits`) |
 | Sheets | *Patterns* and *Compare seasons* are windows laid out as pages (`core/sheet`), so both can never differ |
 | Colour | The accent for the first side, its counter-colour for the second (`second` in `lib/appearance.ts`), in seasons, saves and the picture |
 
@@ -273,7 +273,8 @@ Shown at the bottom of the application rail and in the site footer.
 | `core/core-notes` | Up to four findings on driver, constructor, race, season pages and the overview; each opens the Core |
 | `data/import/import-core` | A save while it is read (one dot per number of rows), then its Core growing |
 | `layout/CoreLink`, `layout/Welcome` | Way into the Core from a page; what an empty workspace shows |
-| `site/reel` | The film of the landing page: one canvas of the Core that stays in place while its scenes are scrolled through (reactor, the career growing, title fight, globe, questions, shapes), from the graph of the demo career |
+| `site/reel` | The film of the landing page: one canvas of the Core that stays in place while its scenes are scrolled through (reactor, the career growing, title fight, globe, questions, shapes), from the graph of the demo career. Scenes overlap by one window, their words take turns on one spot |
+| `site/choose-save`, `site/tour` | Choosing or dropping a save on the home page (handed to the import page in memory), and the captures as one large picture with a strip of all of them |
 | `stage/*` | Opening of a page: frame with the title, canvas, brushes of light and one picture for each page. See *Stages* |
 | `core/reel` | A duel on the Core: two heads of light with their trail, points and position beside them, and the camera that follows |
 | `layout/figures` | Headline figures under a title, facts in one line |

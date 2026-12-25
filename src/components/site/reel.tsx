@@ -11,21 +11,22 @@ import { FIELD_LINES, FORMATIONS, LINE_LIGHT, type FormationId } from "@/lib/cor
 import type { Scene } from "@/lib/core/story";
 import type { CoreGraph } from "@/lib/core/types";
 
-/** The scenes from the top to the bottom: how many windows long each one is, and the shape it stands in. */
+/** The scenes from the top to the bottom: how many windows one scrolls through each, and the shape it stands in. */
 const SCENES = [
-  { id: "open", label: "Start", len: 1.35, form: "reactor" },
-  { id: "grow", label: "Day by day", len: 3, form: "city" },
-  { id: "duel", label: "A title fight", len: 4, form: "crown" },
-  { id: "world", label: "Around the world", len: 2, form: "globe" },
-  { id: "ask", label: "Ask it", len: 3.4, form: "cortex" },
-  { id: "shapes", label: "Every shape", len: 1.6, form: "vortex" },
+  { id: "open", label: "Start", len: 0.8, form: "reactor" },
+  { id: "grow", label: "Day by day", len: 1.7, form: "city" },
+  { id: "duel", label: "A title fight", len: 2.8, form: "crown" },
+  { id: "world", label: "Around the world", len: 1, form: "globe" },
+  { id: "ask", label: "Ask it", len: 0.9, form: "cortex" },
+  { id: "shapes", label: "Every shape", len: 0.8, form: "vortex" },
 ] as const satisfies readonly { id: string; label: string; len: number; form: FormationId }[];
 type Id = (typeof SCENES)[number]["id"];
-const LINES = ["who won in the rain", "biggest climb", "spending by team"];
+/** Lines the demo career answers. The first one stands there when the scene begins. */
+const LINES = ["who won in the rain", "biggest climb", "Brenna vs Valcourt", "spending by team", "slowest pit stop", "results grid>10 position<=3"];
 const SHAPES = FORMATIONS.filter((f) => !["archive", "wall", "space"].includes(f.id));
 
-type Said = { line: string; title: string; value: string; rows: [string, string][]; read: string };
-type Film = { scene: Scene; names: Map<number, string>; said: Said[]; records: number };
+type Said = { title: string; value: string; rows: [string, string][]; read: string; miss: boolean };
+type Film = { scene: Scene; names: Map<number, string>; records: number };
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const ease = (x: number) => { const t = clamp(x); return t * t * (3 - 2 * t); };
@@ -45,6 +46,8 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
   /** Counts restored graphics contexts: a browser takes them from tabs in the background. */
   const [life, setLife] = useState(0);
   const [reel] = useState(createReel);
+  const [line, setLine] = useState(LINES[0]);
+  const [said, setSaid] = useState<Said | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const marks = useRef<HTMLCanvasElement>(null);
@@ -52,6 +55,7 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
   const renderer = useRef<Renderer>(null);
   const chosen = useRef<FormationId>("vortex");
   const pick = useRef<(f: FormationId) => void>(() => {});
+  const put = useRef<(line: string) => void>(() => {});
 
   useEffect(() => {
     const [c, m, el] = [canvas.current!, marks.current!, root.current!];
@@ -71,7 +75,7 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
       const [first, second] = standings(core, season);
       const scene = matchScene(core, { sides: [first.key, second.key], season })!;
       const run = scene.duel!.run!;
-      const answers = LINES.map((line) => ask(core, line, true));
+      let answer = ask(core, LINES[0], true);
       const days = Float32Array.from(layout.time).subarray(layout.nodeCount).filter((t) => t >= 0).sort();
       const css = getComputedStyle(c);
       const v = (k: string) => css.getPropertyValue(k).trim();
@@ -95,7 +99,8 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
           const dpr = Math.min(2, window.devicePixelRatio || 1);
           if (m.width !== Math.round(width * dpr) || m.height !== Math.round(height * dpr)) Object.assign(m, { width: Math.round(width * dpr), height: Math.round(height * dpr) });
           drawMarks(ctx, r!, core, layout, shapes[form], marked, ink, words, mono);
-          const over = arena.current!;
+          const over = arena.current;
+          if (!over) return;
           over.toggleAttribute("data-on", steps != null);
           if (steps == null) return;
           const k = Math.min(dpr, Math.sqrt(2_600_000 / (width * height)));
@@ -118,11 +123,20 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
       const calm = () => still.matches || document.documentElement.dataset.motion === "off";
 
       let now = -1;
-      let asked = -1;
+      /** What an answer rests on stands in the light, everything else steps back. */
+      const show = () => {
+        const whose = new Set(answer.nodes);
+        marked.labels = answer.nodes.filter((i) => ["driver", "team"].includes(core.nodes[i].k)).slice(0, 5);
+        r.light(only([...refs(answer.refs), ...answer.nodes], 0.14), Float32Array.from(layout.threads.driver, (d, i) => (whose.has(d) || (d < 0 && whose.has(layout.threads.team[i])) ? 0.9 : 0.06)));
+      };
+      const say = () => setSaid({
+        title: answer.title, value: answer.value ?? "", read: answer.read, miss: answer.kind === "miss",
+        rows: answer.rows.slice(0, 4).map((x) => [x.sub ? `${x.label}, ${x.sub}` : x.label, x.value]),
+      });
+      put.current = (text) => { answer = ask(core, text, true); say(); if (SCENES[now]?.id !== "ask") return; show(); r.flare(0.35); };
       const enter = (i: number) => {
         const id = SCENES[i].id;
         now = i;
-        asked = -1;
         steps = null;
         setAt(i);
         const f = id === "shapes" ? chosen.current : SCENES[i].form;
@@ -137,9 +151,10 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
         } else r.light(all, field(f));
         marked.labels = id === "open" || id === "shapes" ? teams : id === "world" ? circuits : [];
         marked.lit = [];
+        if (id === "ask") show();
         fit();
       };
-      const put = (key: string, text: string) => { const e = el.querySelector(`[data-put="${key}"]`); if (e && e.textContent !== text) e.textContent = text; };
+      const write = (key: string, text: string) => { const e = el.querySelector(`[data-put="${key}"]`); if (e && e.textContent !== text) e.textContent = text; };
       /** Moves a scene to the share of it that has been scrolled. */
       const play = (id: Id, k: number, dt: number) => {
         const home = HOME[form];
@@ -151,10 +166,10 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
           r.comet(t >= 1 ? null : t, 0.05);
           let [lo, hi] = [0, days.length];
           while (lo < hi) { const h = (lo + hi) >> 1; if (days[h] <= t) lo = h + 1; else hi = h; }
-          put("records", lo.toLocaleString("en-GB"));
+          write("records", lo.toLocaleString("en-GB"));
           const day = isoDay(Math.round(core.span[0] + (core.span[1] - core.span[0]) * t));
-          put("year", day.slice(0, 4));
-          put("day", new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }));
+          write("year", day.slice(0, 4));
+          write("day", new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }));
           cam.dist = home.dist * mix(0.62, 0.92, ease(k * 1.1));
           cam.pitch = home.pitch + mix(0.3, 0.06, ease(k));
           cam.yaw += dt * 0.1;
@@ -164,32 +179,15 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
           Object.assign(reel, { run, u: steps, share: k });
           reel.tell();
         } else if (id === "world") { cam.yaw = home.yaw - 0.7 + k * 2.1; cam.dist = home.dist * mix(0.74, 0.9, ease(k)); cam.pitch = home.pitch + mix(0.28, 0.02, ease(k)); }
-        else if (id === "ask") {
-          const part = Math.min(LINES.length - 1e-6, k * LINES.length);
-          const q = Math.floor(part);
-          const typed = calm() ? 1 : clamp((part - q - 0.04) / 0.3);
-          put("line", LINES[q].slice(0, Math.round(typed * LINES[q].length)));
-          const answered = typed >= 1 ? q : -1 - q;
-          if (answered !== asked) {
-            asked = answered;
-            el.querySelectorAll<HTMLElement>("[data-said]").forEach((e, i) => { e.hidden = i !== q; e.toggleAttribute("data-in", answered === i); });
-            const a = answers[q];
-            const lit = answered < 0 ? [] : [...refs(a.refs), ...a.nodes];
-            const whose = new Set(a.nodes);
-            marked.labels = answered < 0 ? [] : a.nodes.filter((i) => ["driver", "team"].includes(core.nodes[i].k)).slice(0, 5);
-            r.light(only(lit, answered < 0 ? 0.35 : 0.14), Float32Array.from(layout.threads.driver, (d, i) => (answered >= 0 && (whose.has(d) || (d < 0 && whose.has(layout.threads.team[i]))) ? 0.9 : 0.06)));
-            if (answered >= 0) r.flare(0.35);
-          }
-          cam.dist = home.dist * mix(1.02, 0.82, k);
-        }
+        else if (id === "ask") cam.dist = home.dist * mix(1.02, 0.86, k);
       };
       const fit = () => {
         const b = c.getBoundingClientRect();
         const wide = b.width >= 1024;
         const id = SCENES[Math.max(0, now)].id;
-        // The name stands free of the outer ring on a narrower screen.
         const open = id === "open";
-        r.shift(wide ? (open ? (b.width < 1700 ? 0.45 : 0.4) : 0.34) : 0, wide ? 0.02 : open ? 0.36 : 0.3, wide ? (open && b.width < 1700 ? 0.92 : 1) : 0.94);
+        // It opens in the middle of the window, over its name; later it makes room for the words beside it.
+        r.shift(wide && !open ? 0.34 : 0, wide ? (open ? 0.2 : 0.02) : open ? 0.36 : 0.3, wide ? 1 : 0.94);
         marked.covered = [...el.querySelectorAll(`[data-scene="${id}"] [data-cover]`)].map((e) => { const q = e.getBoundingClientRect(); return [q.left - b.left, wide ? q.top - b.top : b.height * 0.5, q.width, q.height]; });
         measure();
         r.wake();
@@ -206,12 +204,12 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
         // A turn of the wheel is a step; the film glides to where it leads.
         y = calm() || !moved ? to : y + (to - y) * (1 - Math.exp(-dt * 7));
         const h = window.innerHeight;
-        const i = Math.max(0, spans.findLastIndex(([top]) => y + h * 0.5 >= top));
+        const i = Math.max(0, spans.findLastIndex(([top]) => y + 2 >= top));
         const fresh = i !== now;
         if (fresh) enter(i);
         if (!fresh && !moved && SCENES[i].id !== "grow") return;
         const [top, long] = spans[i];
-        play(SCENES[i].id, calm() && SCENES[i].id !== "ask" && SCENES[i].id !== "open" ? 1 : clamp((y - top) / Math.max(1, long - h)), dt);
+        play(SCENES[i].id, calm() && SCENES[i].id !== "open" ? 1 : clamp((y - top) / Math.max(1, long - h)), dt);
         r.wake();
       };
       pick.current = (f) => { chosen.current = f; if (SCENES[now]?.id !== "shapes") return; wear(f); r.light(all, field(f)); };
@@ -233,8 +231,8 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
       off = () => { cancelAnimationFrame(raf); seen.disconnect(); on.forEach(([t, n, f]) => t.removeEventListener(n, f)); r.destroy(); };
       setFilm({
         scene, records: days.length, names: new Map(run.sides.map((n) => [n, core.nodes[n].n])),
-        said: answers.map((a, i) => ({ line: LINES[i], title: a.title, value: a.value ?? "", read: a.read, rows: a.rows.slice(0, 4).map((x) => [x.sub ? `${x.label}, ${x.sub}` : x.label, x.value]) })),
       });
+      say();
       r.paint(plain.color, plain.size, plain.thread);
       r.light(all, field(form));
       // The words of the later scenes come with the career; only then the places of the scenes are known.
@@ -244,8 +242,28 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
   }, [life, reel]);
   useEffect(() => renderer.current?.calm(!turning), [turning, film, life]);
 
+  // Until the picture has come, the words follow the page by themselves.
+  useEffect(() => {
+    if (film) return;
+    const follow = () => {
+      const tops = [...root.current!.querySelectorAll<HTMLElement>("[data-scene]")].map((e) => e.getBoundingClientRect().top);
+      setAt(Math.max(0, tops.findLastIndex((y) => y <= 2)));
+    };
+    window.addEventListener("scroll", follow, { passive: true });
+    follow();
+    return () => window.removeEventListener("scroll", follow);
+  }, [film]);
+  // A line is answered as soon as the typing pauses.
+  const wait = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(wait.current), []);
+  const type = (text: string, soon = 0) => {
+    setLine(text);
+    clearTimeout(wait.current);
+    if (text.trim()) wait.current = setTimeout(() => put.current(text), soon);
+  };
+
   // Every scene names its row: placed by itself, the first would stand below the picture instead of over it.
-  const len = (id: Id) => { const i = SCENES.findIndex((s) => s.id === id); return { "--len": SCENES[i].len, gridRow: i + 1 } as CSSProperties; };
+  const len = (id: Id) => { const i = SCENES.findIndex((s) => s.id === id); return { "data-on": i === at || undefined, style: { "--len": SCENES[i].len, gridRow: i + 1 } as CSSProperties }; };
   return (
     <div ref={root} className="reel" data-ready={film != null} data-dead={dead || undefined} data-at={SCENES[at].id}>
       <div className="reel-stage">
@@ -266,14 +284,14 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
         )}
       </div>
 
-      <section id="open" data-scene="open" className="reel-scene is-first" style={len("open")}>
+      <section id="open" data-scene="open" className="reel-scene is-first" {...len("open")}>
         <div className="reel-words">
-          <div data-cover className="reel-text">{children}</div>
+          <div data-cover className="reel-open">{children}</div>
           <a href="#grow" className="reel-on"><ArrowDown aria-hidden className="size-4" />Scroll, and it runs</a>
         </div>
       </section>
 
-      <section id="grow" data-scene="grow" className="reel-scene" style={len("grow")} aria-labelledby="grow-title">
+      <section id="grow" data-scene="grow" className="reel-scene" {...len("grow")} aria-labelledby="grow-title">
         <div className="reel-words">
           <div data-cover className="reel-text">
             <h2 id="grow-title">Every day leaves a light</h2>
@@ -283,7 +301,7 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
         </div>
       </section>
 
-      <section id="duel" data-scene="duel" className="reel-scene" style={len("duel")} aria-labelledby="duel-title">
+      <section id="duel" data-scene="duel" className="reel-scene" {...len("duel")} aria-labelledby="duel-title">
         <div className="reel-words" data-film>
           <div data-cover className="reel-text">
             <h2 id="duel-title">Relive the title fight</h2>
@@ -297,7 +315,7 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
         </div>
       </section>
 
-      <section id="world" data-scene="world" className="reel-scene" style={len("world")} aria-labelledby="world-title">
+      <section id="world" data-scene="world" className="reel-scene" {...len("world")} aria-labelledby="world-title">
         <div className="reel-words">
           <div data-cover className="reel-text">
             <h2 id="world-title">Every circuit in its place</h2>
@@ -307,28 +325,34 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
         </div>
       </section>
 
-      <section id="ask" data-scene="ask" className="reel-scene scroll-mt-0" style={len("ask")} aria-labelledby="ask-title">
+      <section id="ask" data-scene="ask" className="reel-scene scroll-mt-0" {...len("ask")} aria-labelledby="ask-title">
         <div className="reel-words">
           <div data-cover className="reel-text">
             <h2 id="ask-title">Ask what the save knows</h2>
-            <p>Plain questions, answered from the stored records. There is no language model behind it: nothing is guessed, and nothing leaves for another service.</p>
+            <p>Try it on the demo career. Every answer comes from stored records and lights up where it stands. No language model: what it cannot read, it refuses.</p>
             {film && (
               <div className="reel-ask">
-                <p className="reel-line" aria-hidden><span>&gt;</span> <span data-put="line">{LINES[0]}</span><i /></p>
-                {film.said.map((a, i) => (
-                  <div key={a.line} data-said hidden={i > 0}>
-                    <p className="sr-only">{a.line}</p>
-                    <p className="reel-value"><b>{a.value}</b><span>{a.title}</span></p>
-                    <dl>{a.rows.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
+                <form onSubmit={(e) => { e.preventDefault(); type(line); }}>
+                  <span aria-hidden>&gt;</span>
+                  <input aria-label="A question to the demo career" value={line} maxLength={120} spellCheck={false} autoComplete="off" onFocus={(e) => e.target.select()} onChange={(e) => type(e.target.value, 350)} />
+                </form>
+                <div className="reel-lines" role="group" aria-label="Lines to try">
+                  {LINES.map((l) => <button key={l} type="button" aria-pressed={l === line} onClick={() => type(l)}>{l}</button>)}
+                </div>
+                {said && (
+                  <div className="reel-said" aria-live="polite" key={said.title + said.read}>
+                    <p className="reel-value">{said.value && <b>{said.value}</b>}<span>{said.title}</span></p>
+                    {said.rows.length > 0 && <dl>{said.rows.map(([k, x], i) => <div key={i}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>}
+                    <p className="reel-read">{said.miss ? said.read : `Read as: ${said.read}`}</p>
                   </div>
-                ))}
+                )}
               </div>
             )}
           </div>
         </div>
       </section>
 
-      <section id="shapes" data-scene="shapes" className="reel-scene is-last" style={len("shapes")} aria-labelledby="shapes-title">
+      <section id="shapes" data-scene="shapes" className="reel-scene is-last" {...len("shapes")} aria-labelledby="shapes-title">
         <div className="reel-words">
           <div data-cover className="reel-text">
             <h2 id="shapes-title">One career, {FORMATIONS.length} shapes</h2>

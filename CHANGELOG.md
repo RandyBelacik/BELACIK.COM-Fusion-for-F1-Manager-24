@@ -4,6 +4,42 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## New home page and a review of every page (Build 0.1.808)
+
+Added
+- Home page: a save can be chosen there, or dropped anywhere on the page, and waits on the import page for the start.
+- Home page: a line for questions that the demo career really answers, with the answer lighting up in the Core.
+- Home page: a picture of five seasons that shows what a save still holds and what Fusion keeps.
+- Tables: the column names stay under the bar while a long table is scrolled.
+- Results by round: the numbers of the rounds stay in view in the same way, also for the seasons before the career.
+- Pages with tabs: the tabs stay under the bar, so that the next view is one click away wherever the page stands.
+- Driver and constructor pages: small tables of the career stand side by side on a computer.
+
+Changed
+- Home page: the Core opens in the middle of the window, with the name and the place for a save at its foot.
+- Home page: the scenes of the film take turns on one spot, so no stretch of it is empty and it is a third shorter.
+- Home page: the views of the product are one large picture with a strip of all of them below.
+- Home page: where data stands is told in three places instead of a table.
+- Core: a finding shown while nobody does anything has its whole sentence under the figure, and its ground fades out instead of ending in a box.
+- Pages: a finding in the lower bar stands in two lines and is no longer shortened.
+- Pictures and charts: the notes that say how they are read are larger and lighter.
+- Driver and constructor pages: the lower part opens with the milestones instead of repeating every race.
+- Driver and constructor pages: the grid of every race uses the whole width.
+- Overview: the figures of whoever leads the career use the whole width.
+- Posters: the Core behind the gallery is kept far back, so that the names can be read.
+- Tables: on a smaller screen the columns stand closer together before anything is cut.
+
+Fixed
+- Short pages: the menu and the console slid out of the window at the end of the page.
+- Windows laid out as pages: the last column was cut at the edge, and headings touched the table above.
+- Data explorer: lines ran through the names in the small boxes of the overview.
+- Appearance: the description of the menu still said that it opens under the pointer.
+- Home page: the text about the globe named twenty-four shapes instead of fifty.
+- Home page: words ran through the bar at the top below the film; there the bar has its own ground now.
+
+Removed
+- Home page: the tables of product facts, example lines and privacy, whose contents stand in the new sections.
+
 ## Patterns and records rebuilt, closer zoom and richer sound (Build 0.1.782)
 
 Added

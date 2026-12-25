@@ -144,7 +144,7 @@
   .replay-bar { position: absolute; left: 1.5rem; right: 19.5rem; bottom: 1rem; display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.25rem 1rem; }
   .replay-bar button { display: grid; place-items: center; width: 3rem; height: 3rem; background: var(--color-plate); color: var(--color-plate-ink); cursor: pointer; }
   .replay-bar button:hover { background: var(--color-plate-hover); }
-  .replay-bar > p { grid-column: 2; font-size: 0.6875rem; line-height: 0.9375rem; color: var(--color-fg-2); }
+  .replay-bar > p { grid-column: 2; font-size: 0.75rem; line-height: 1.125rem; color: var(--color-fg-2); }
   .replay-line { position: relative; height: 3rem; border-bottom: 1px solid var(--color-line-strong); }
   .replay-line::before { content: ""; position: absolute; inset: auto 0 -2px; height: 3px; transform: scaleX(var(--now)); transform-origin: 0 0; background: linear-gradient(90deg, color-mix(in oklab, var(--slab) 30%, transparent), var(--slab)); }
   .replay-line > i { position: absolute; bottom: 0; width: 2px; height: 0.75rem; margin-left: -1px; }
@@ -187,7 +187,7 @@
   .winners-when > a { position: absolute; display: block; min-width: 1.5rem; line-height: 1.75rem; color: var(--color-fg-2); }
   .winners-when > a:hover { color: var(--color-accent); }
   .winners-when > .is-round { text-align: center; }
-  .winners-reads { margin-left: var(--name); font-size: 0.6875rem; line-height: 0.9375rem; color: var(--color-fg-3); }
+  .winners-reads { margin-left: var(--name); font-size: 0.75rem; line-height: 1.125rem; color: var(--color-fg-3); }
   @media (width < 64rem) { .winners { --name: 13rem; --tally: 4rem; } }
   @media (width < 45rem) {
     .winners li > :is(a, .winners-rest) { text-shadow: 0 0 3px var(--color-bg), 0 0 5px var(--color-bg), 0 0 8px var(--color-bg); }
@@ -207,7 +207,7 @@
   .lead-who { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); align-items: center; gap: 1rem 2.5rem; padding: 1.75rem 0; border-bottom: 1px solid var(--color-line); }
   .lead-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(2rem, 24rem / (var(--n) * 0.72), 4.25rem); font-stretch: 122%; font-weight: 850; line-height: 1.15; letter-spacing: -0.045em; color: var(--color-fg); }
   .lead-name:hover { color: var(--slab); }
-  .lead-who dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 1.5rem 2rem; max-width: 60rem; }
+  .lead-who dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 1.5rem 2rem; }
   .lead-who dl > div { display: flex; flex-direction: column; min-width: 0; }
   .lead-who dt { order: 1; font-size: 0.8125rem; line-height: 1.125rem; color: var(--color-fg-2); }
   .lead-who dd { font-size: clamp(2.25rem, 4.6cqi, 4rem); font-stretch: 118%; font-weight: 850; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.05em; color: var(--color-fg); }
@@ -239,7 +239,7 @@
   .ridges li > p { width: 8.5rem; text-align: right; font-size: 0.75rem; line-height: 1rem; color: var(--color-fg-2); }
   .ridges li > p > b { display: block; font-size: 3.75rem; font-stretch: 118%; font-weight: 850; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.055em; color: var(--color-fg); }
   .ridges li > p > span { display: block; }
-  .ridges-reads { max-width: 38rem; margin-top: 0.75rem; font-size: 0.6875rem; line-height: 0.9375rem; color: var(--color-fg-3); }
+  .ridges-reads { max-width: 38rem; margin-top: 0.75rem; font-size: 0.75rem; line-height: 1.125rem; color: var(--color-fg-3); }
   @media (width < 48rem) {
     .ridges { --high: 14.5rem; }
     .ridges li { position: relative; display: block; }
@@ -265,7 +265,7 @@
   .gaps-art { position: absolute; left: -24px; top: 0; width: calc(100% + 48px); height: 100%; max-width: none; opacity: 0; transition: opacity 0.5s; touch-action: pan-y; mask: linear-gradient(transparent, #000 24px), linear-gradient(90deg, transparent, #000 20px calc(100% - 20px), transparent); mask-composite: intersect; }
   .gaps-art[data-on] { opacity: 1; }
   .gaps .stage-says { top: -0.5rem; right: 50%; translate: 50% 0; white-space: nowrap; }
-  .gaps > p { max-width: 38rem; font-size: 0.6875rem; line-height: 0.9375rem; color: var(--color-fg-3); }
+  .gaps > p { max-width: 38rem; font-size: 0.75rem; line-height: 1.125rem; color: var(--color-fg-3); }
   @media (width < 45rem) { .gaps-field { height: 10rem; } }
   @media print { .gaps-field, .gaps > p { display: none; } }
 }

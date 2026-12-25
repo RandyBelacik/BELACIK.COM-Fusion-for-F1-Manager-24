@@ -380,6 +380,14 @@
     padding: 0 0.75rem;
     white-space: nowrap;
   }
+  /* A table that fits needs no box to scroll in, and then its column names stay under the bar while the page moves. */
+  [data-fits] { overflow: visible !important; }
+  main [data-fits] > .table-data thead th, main [data-fits] > .matrix thead th { position: sticky; top: var(--stick, 2.75rem); z-index: 3; }
+  main [data-fits] > .matrix thead th:first-child { z-index: 4; }
+  /* A long table on a smaller screen gives up some of its air before it gives up a column. */
+  @container (width < 84rem) { .table-data > :is(thead, tbody) > tr > :is(th, td) { padding-inline: 0.5rem; } }
+  [data-fits] > .pin-first thead th:first-child { background: var(--color-bg); }
+  main:has(> .tabs, > * > .tabs) { --stick: 4.9375rem; }
   .table-data tbody td,
   .table-data tbody th {
     height: var(--row, 1.75rem);
@@ -1386,8 +1394,11 @@ html[data-motion="off"] *::after {
 
 /* Tabs under the opening of a page. */
 @layer components {
-  html[data-behind] .tabs { background: linear-gradient(90deg, color-mix(in oklab, var(--color-bg-2) 92%, transparent) 20%, color-mix(in oklab, var(--color-bg-2) 40%, transparent) 62%); }
+  /* They stay under the bar, so that the next view is one click away wherever the page stands. */
   .tabs {
+    position: sticky;
+    top: 2.75rem;
+    z-index: 5;
     display: flex;
     gap: 2px;
     overflow-x: auto;

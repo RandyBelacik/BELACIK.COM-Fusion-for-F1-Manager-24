@@ -163,7 +163,7 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
         {!tab && <EmptyState title="Nothing stored for this constructor beyond the name" />}
         {tab === "season" && season && <TeamSeason teamId={id} ov={await seasonOverview(season)} seasonId={season.id} stops={(await listSeasonPitStops(season.id)).stops} />}
         {tab === "history" && (await history())}
-        {tab === "history" && rope && <div className="people-room mt-14"><LifeView career={team.sourceId} of={`team:${id}`} view="races" /></div>}
+        {tab === "history" && rope && <div className="people-room mt-14"><LifeView career={team.sourceId} of={`team:${id}`} view="marks" /></div>}
         {dated && (await savedState())}
       </div>
     </>

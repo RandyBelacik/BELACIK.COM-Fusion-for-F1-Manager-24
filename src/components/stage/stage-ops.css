@@ -23,7 +23,7 @@
   .money-body li { display: flex; min-width: 0; flex-direction: column; justify-content: center; transition: opacity 0.2s; }
   .money-sum { font-size: calc(0.9375rem + var(--size) * 1.125rem); font-stretch: 118%; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.035em; line-height: 1.02; color: var(--color-fg); }
   .money-name { font-size: 0.75rem; line-height: 1rem; color: var(--color-fg-2); }
-  .money-note { margin-top: 1rem; font-size: 0.6875rem; line-height: 1rem; color: var(--color-fg-3); }
+  .money-note { margin-top: 1rem; font-size: 0.75rem; line-height: 1.125rem; color: var(--color-fg-3); }
   .money-art { display: none; }
   .money-body:has([data-lit]) li:not([data-lit]) { opacity: 0.4; }
   @container (width >= 52rem) {
@@ -75,7 +75,7 @@
   .quick-name > b { font-size: 0.875rem; line-height: 1.125rem; font-weight: 700; color: var(--color-fg); }
   .quick-rest .quick-beam { height: 0.875rem; gap: 2px; transition: height 0.2s; }
   .quick-rest a:hover .quick-beam { height: 1.25rem; }
-  .quick-note { margin-top: 0.75rem; font-size: 0.6875rem; line-height: 1rem; color: var(--color-fg-3); }
+  .quick-note { margin-top: 0.75rem; font-size: 0.75rem; line-height: 1.125rem; color: var(--color-fg-3); }
   /* Too narrow for words under the beam: they stand under each other, in the order of the work. */
   @container (width < 56rem) {
     .quick > .quick-beam { flex-wrap: nowrap; height: 3rem; margin-top: 1.5rem; }
@@ -96,7 +96,7 @@
   /* Facilities: a tower for each constructor, as high as it has built. */
   .built { container-type: inline-size; margin-block: 1.25rem 3.5rem; }
   .built h2 { font-size: clamp(1.75rem, 4.2cqi, 3.5rem); font-stretch: 118%; font-weight: 800; letter-spacing: -0.045em; line-height: 1; text-wrap: balance; }
-  .built > p { margin-top: 0.875rem; font-size: 0.6875rem; line-height: 1rem; color: var(--color-fg-3); }
+  .built > p { margin-top: 0.875rem; font-size: 0.75rem; line-height: 1.125rem; color: var(--color-fg-3); }
   .built ol { display: grid; margin-top: 1.5rem; }
   .built-sum { font-stretch: 122%; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.055em; line-height: 1; color: color-mix(in oklab, var(--tone) 48%, var(--color-fg)); }
   .built-name { overflow: hidden; font-size: 0.75rem; font-weight: 600; line-height: 1rem; text-overflow: ellipsis; white-space: nowrap; color: var(--color-fg-2); }
@@ -130,7 +130,7 @@
   /* Development: one band for each part, a new colour from the day its next design was finished. */
   .weave { container: weave / inline-size; padding-block: 1.25rem 2rem; }
   .weave h2 { font-size: clamp(1.75rem, 4.2cqi, 3.5rem); font-stretch: 118%; font-weight: 800; letter-spacing: -0.045em; line-height: 1; text-wrap: balance; }
-  .weave > p { margin-top: 0.875rem; font-size: 0.6875rem; line-height: 1rem; color: var(--color-fg-3); }
+  .weave > p { margin-top: 0.875rem; font-size: 0.75rem; line-height: 1.125rem; color: var(--color-fg-3); }
   .weave ol { margin-top: 1.75rem; }
   .weave li > a { display: grid; grid-template-columns: 11rem minmax(0, 1fr) 5.5rem; align-items: center; gap: 0 1.25rem; padding-block: 0.3125rem; }
   .weave-part { overflow: hidden; font-size: 1.375rem; font-stretch: 112%; font-weight: 800; letter-spacing: -0.035em; line-height: 1.5rem; text-overflow: ellipsis; white-space: nowrap; }

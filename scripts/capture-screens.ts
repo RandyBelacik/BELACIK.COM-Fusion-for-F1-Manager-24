@@ -45,9 +45,9 @@ const SHOTS: Record<string, Shot> = {
   seasons: { path: "/compare/seasons", size: [1440, 1200], phone: [390, 700], readme: "seasons" },
   states: { path: "/career", size: [1100, 700], phone: [390, 620] },
   explorer: { path: "/data/explorer", size: [1180, 720], phone: [390, 620], explorer: true, readme: "explorer" },
-  "results-grid": { path: "season?tab=results", size: [1440, 1000], phone: [390, 620], clip: "main .panel-primary" },
+  "results-grid": { path: "season?tab=results", size: [1440, 1300], phone: [390, 620], clip: "main .panel-primary" },
   classification: { path: "race", size: [1440, 1000], phone: [390, 660], readme: "race", readmeOnly: true },
-  gap: { path: "team?tab=season", size: [1440, 1000], phone: [390, 900], clip: "#points-gap", phoneClip: true, readme: "gap" },
+  gap: { path: "team?tab=season", size: [1440, 1800], phone: [390, 1800], clip: "#points-gap", phoneClip: true, readme: "gap" },
 };
 const OUT = "src/app/(site)/screens";
 const [base, openId, only] = process.argv.slice(2);
@@ -129,6 +129,8 @@ for (const [name, s] of Object.entries(SHOTS).filter(([n]) => !only || only.spli
     await page.waitForTimeout(s.core ? 6000 : width >= 1024 && !clip ? 5000 : 1500);
     if (s.key) { await page.keyboard.press(s.key); await page.waitForTimeout(3500); }
     if (s.from) { await page.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(s.from)}); window.scrollBy({ top: e.getBoundingClientRect().top - 60, behavior: "instant" }); })()`); await page.waitForTimeout(1200); }
+    // A part of a page is shown without the bar that stands over the foot of the window.
+    if (clip) await page.addStyleTag({ content: ".foot { display: none !important; }" });
     return clip ? page.locator(clip).first().screenshot() : page.screenshot();
   };
   const desktop = await take(s.size, s.clip);

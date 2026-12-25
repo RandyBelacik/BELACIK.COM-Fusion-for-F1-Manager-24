@@ -65,7 +65,7 @@ export function Settings() {
           <Choice label="Core behind the pages" hint="The live picture under every page, and the findings it names in the console line when a page is left alone. It rests when nobody is at the page and is never drawn on a phone.">
             <Segmented label="Core behind the pages" value={look.behind} onChange={(v) => setLook({ ...look, behind: v })} options={[{ id: "on", label: "Show" }, { id: "off", label: "Hide" }]} />
           </Choice>
-          <Choice label="Menu" hint="Icons that open under the pointer, or the words always beside them. In the Core it is always slim.">
+          <Choice label="Menu" hint="Signs that say their name when pointed at, or the names always beside them. In the Core it is always slim.">
             <Segmented label="Menu" value={look.rail} onChange={(v) => setLook({ ...look, rail: v })} options={[{ id: "slim", label: "Slim" }, { id: "wide", label: "Wide" }]} />
           </Choice>
           <Choice label="History of drivers and constructors" hint="Real history: firsts, ages and lifetime totals know the real races before the career (F1DB). Save data only: nothing but what the file holds, for mods and invented worlds.">

@@ -1,3 +1,4 @@
+import { FitBox } from "@/components/ui/fit-box";
 import Link from "next/link";
 import clsx from "clsx";
 import type { QualifyingFact, ResultFact } from "@/lib/analytics";
@@ -23,7 +24,7 @@ export function ResultsMatrix({ rows, races, results, qualifying }: { rows: Row[
   return (
     <div>
       {/* relative: keeps the visually hidden cell descriptions inside the scroll area. */}
-      <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Results by round">
+      <FitBox className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Results by round">
         <table className="matrix text-[0.75rem]">
           <thead>
             <tr>
@@ -91,7 +92,7 @@ export function ResultsMatrix({ rows, races, results, qualifying }: { rows: Row[
             ))}
           </tbody>
         </table>
-      </div>
+      </FitBox>
       <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-[var(--inset,0.75rem)] py-2 text-xs text-fg-2" aria-label="Legend">
         <Legend tone="m-p1" label="Winner" />
         <Legend tone="m-p2" label="Second" />

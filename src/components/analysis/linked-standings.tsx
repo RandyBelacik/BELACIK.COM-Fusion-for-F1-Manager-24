@@ -1,5 +1,6 @@
 "use client";
 
+import { FitBox } from "@/components/ui/fit-box";
 import { useMemo, useState } from "react";
 import clsx from "clsx";
 import { MAX_LINES, RoundChart, type RoundMode } from "@/components/charts/round-chart";
@@ -106,7 +107,7 @@ export function LinkedStandings({ rows, rounds, kind, title, stops }: { rows: Li
           <p className="py-8 text-[0.8125rem] text-fg-3">No completed rounds yet.</p>
         )}
       </div>
-      <div data-scroll className="cq relative min-w-0 overflow-x-auto" tabIndex={0} role="region" aria-label={`${kind === "driver" ? "Drivers'" : "Constructors'"} standings`}>
+      <FitBox data-scroll className="cq relative min-w-0 overflow-x-auto" tabIndex={0} role="region" aria-label={`${kind === "driver" ? "Drivers'" : "Constructors'"} standings`}>
         <table className="table-data">
           <thead>
             <tr>
@@ -184,7 +185,7 @@ export function LinkedStandings({ rows, rounds, kind, title, stops }: { rows: Li
             })}
           </tbody>
         </table>
-      </div>
+      </FitBox>
     </div>
   );
 }

@@ -114,7 +114,7 @@
   .core-plot-area > svg { position: absolute; inset: 0; display: block; overflow: visible; outline: none; touch-action: pan-y; }
   .core-plot-area > svg:focus-visible { outline: 1px solid var(--color-accent); outline-offset: 2px; }
   .core-plot > figcaption { display: flex; flex: none; align-items: center; min-height: 1.25rem; font-size: 0.71875rem; font-weight: 600; color: var(--color-fg-2); }
-  .core-plot-note { margin-top: 0.5rem; font-size: 0.6875rem; line-height: 1rem; color: var(--color-fg-3); }
+  .core-plot-note { margin-top: 0.5rem; font-size: 0.75rem; line-height: 1.125rem; color: var(--color-fg-3); }
   .core-drawings { display: flex; flex: none; gap: 0 0.875rem; margin-bottom: 0.375rem; overflow-x: auto; scrollbar-width: none; }
   .core-drawings > button { flex: none; min-height: 1.75rem; border-bottom: 1px solid transparent; font-size: 0.71875rem; color: var(--color-fg-3); cursor: pointer; }
   .core-drawings > button:hover { color: var(--color-fg); }
@@ -233,6 +233,9 @@
 
   .core-matrix { max-width: 100%; overflow: auto; }
   .core-matrix table { border-collapse: separate; border-spacing: 1px; font-size: 0.6875rem; line-height: 1rem; }
+  .core-sheet .core-matrix table { width: 100%; }
+  .core-sheet .core-matrix td { height: 2rem; font-size: 0.8125rem; }
+  .core-sheet .core-matrix :is(thead th, tbody th) { font-size: 0.75rem; }
   .core-matrix :is(thead th, tbody th) { font-weight: 500; color: var(--color-fg-3); white-space: nowrap; }
   .core-matrix thead th { padding: 0.125rem 0.25rem; font-family: var(--font-mono); font-size: 0.65625rem; text-align: center; }
   .core-matrix thead th { vertical-align: bottom; }
@@ -304,6 +307,8 @@
   /* A page with a picture of its own keeps the Core dark, until something is typed or the way leads there. */
   html:has(.stage:not(.is-bare)) .behind[data-on] { opacity: 0; animation: none; transition: opacity 0.4s; }
   html:is([data-seek], [data-dive]):has(.stage:not(.is-bare)) .behind[data-on] { opacity: 0.85; }
+  /* A wall of posters keeps it far back. */
+  html:not([data-seek], [data-dive]):has(.core-seals) .behind[data-on] { opacity: 0.16; }
   html[data-seek] .stage-art { opacity: 0.12; }
   /* On the way to the Core the page steps aside. */
   html[data-dive] .behind { mask: none; }
@@ -328,15 +333,16 @@
   .deck-says { flex: 0 1 auto; min-width: 0; align-self: center; overflow: hidden; padding-inline: 0.75rem; font-family: var(--font-mono); font-size: 0.71875rem; color: var(--color-fg-2); text-overflow: ellipsis; white-space: nowrap; }
   .deck-says:empty { display: none; }
   /* What the Core has found, told in the bar of a page that is left alone. */
-  .core-thought.deck-thought { position: static; display: flex; flex: 0 1 auto; min-width: 0; max-width: 60%; align-items: center; gap: 0.75rem; padding: 0 0.875rem; border: 0; background: none; box-shadow: none; animation: deck-thought 12s ease both; }
+  .core-thought.deck-thought { position: static; display: grid; grid-template-columns: auto minmax(0, 1fr); flex: 0 1 auto; align-content: center; align-items: center; min-width: 0; max-width: 68%; gap: 0 0.875rem; padding: 0 0.875rem; animation: deck-thought 12s ease both; }
+  .core-thought.deck-thought::before, .core-thought.deck-thought::after { content: none; }
   @keyframes deck-thought { 0%, 100% { opacity: 0; } 8%, 92% { opacity: 1; } }
-  .deck-thought > :is(span, b, em) { overflow: hidden; min-width: 0; font-size: 0.75rem; line-height: 1rem; text-overflow: ellipsis; white-space: nowrap; }
-  .deck-thought > b { flex: none; max-width: 60%; font-size: 0.8125rem; letter-spacing: -0.02em; }
-  .deck-thought > em { flex-shrink: 3; }
+  .deck-thought > :is(span, em) { grid-column: 2; min-width: 0; max-width: none; font-size: 0.75rem; line-height: 1.0625rem; }
+  .deck-thought > span { grid-row: 1; font-size: 0.6875rem; }
+  .deck-thought > b { grid-area: 1 / 1 / span 2; font-size: 1.125rem; line-height: 1.375rem; letter-spacing: -0.03em; white-space: nowrap; }
+  .deck-thought > em { grid-row: 2; }
   @media (width < 64rem) {
     .deck-row:has(> .deck-thought) { flex-wrap: wrap; }
-    .core-thought.deck-thought { order: -1; flex-basis: 100%; max-width: none; min-height: 2rem; border-bottom: 1px solid var(--color-line); }
-    .deck-thought > em { display: none; }
+    .core-thought.deck-thought { order: -1; flex-basis: 100%; max-width: none; padding-block: 0.375rem; border-bottom: 1px solid var(--color-line); }
   }
   .deck-over { position: fixed; inset: 2.75rem 0 var(--deck, 2.5rem) 0; pointer-events: none; }
   @media (width >= 64rem) { .deck-over { left: 3.25rem; } html[data-rail="wide"] .deck-over { left: 15rem; } }
@@ -353,6 +359,27 @@
   .core-sheet .core-win-bar { min-height: 2.25rem; }
   .core-sheet .core-tabs-in > button { height: 2.25rem; padding-inline: 0.5rem; }
   .core-sheet .core-win-body { overflow: auto clip; }
+  /* On a page a table begins and ends with the page and has room, and what follows keeps its distance. */
+  :is(.laid, .people-room) .core-plot.is-table:not(.is-against) { width: auto; margin: 0; }
+  :is(.laid, .people-room) .core-plot.is-table > :is(figcaption, .core-more) { padding-inline: 0; }
+  :is(.laid, .people-room) .core-sheet .core-win-body > * + :not(.core-plot-note) { margin-top: 2rem; }
+  :is(.laid, .people-room) .core-sheet .core-win-body > .core-figures + * { margin-top: 0; }
+  :is(.laid, .people-room) .core-sheet .core-plot > figcaption { min-height: 1.75rem; font-size: 0.9375rem; font-weight: 700; font-stretch: 112%; color: var(--color-fg); }
+  :is(.laid, .people-room) .core-gridtable { min-width: 100%; width: 100%; font-size: 0.8125rem; line-height: 1.25rem; }
+  :is(.laid, .people-room) .core-gridtable th > :is(button, span) { min-height: 1.75rem; font-size: 0.6875rem; }
+  :is(.laid, .people-room) .core-gridtable td { height: 1.75rem; }
+  :is(.laid, .people-room) .core-gridtable td.is-num { font-size: 0.8125rem; }
+  :is(.laid, .people-room) .core-gridtable :is(th, td):first-child, :is(.laid, .people-room) .core-gridtable th:first-child > * { padding-left: 0; }
+  :is(.laid, .people-room) .core-gridtable :is(th, td):last-child, :is(.laid, .people-room) .core-gridtable th:last-child > * { padding-right: 0; }
+  .core-sheet .core-win-body > .core-drawings + .core-plot { margin-top: 0 !important; }
+  /* Small tables stand side by side, so that a figure is not a whole screen away from its name. */
+  @media (width >= 80rem) {
+    .core-sheet:is(.people-room *) .core-win-body:has(> .is-table) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 2.25rem 3.5rem; }
+    .core-sheet:is(.people-room *) .core-win-body:has(> .is-table) > * { grid-column: 1 / -1; margin-top: 0; }
+    .core-sheet:is(.people-room *) .core-win-body > .is-table:not(:only-child, :has(th:nth-child(5))), .core-sheet:is(.people-room *) .core-win-body > .core-plot:not(.is-table):has(+ .is-table:last-child:not(:has(th:nth-child(5)))) { grid-column: auto; }
+    .core-sheet:is(.people-room *) .core-win-body:has(> .is-table) > .core-drawings { margin-bottom: -2rem; }
+    .core-sheet:is(.people-room *) .core-win-body:has(> .is-table) > .core-plot-note { margin-top: -1.25rem; }
+  }
   .core-sheet .core-plot.is-fluid { flex: none; height: 22rem; }
   .core-sheet-tools { display: flex; align-items: center; margin-left: auto; }
   @media (max-width: 479px) {

@@ -2,6 +2,7 @@ import clsx from "clsx";
 import Link from "next/link";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { teamColor } from "@/lib/color";
+import { FitBox } from "./fit-box";
 
 export function TeamSwatch({ color, className }: { color: string | null; className?: string }) {
   return <span aria-hidden className={clsx("swatch inline-block h-3.5 w-1 shrink-0 rounded-full", className)} style={{ background: teamColor(color) }} />;
@@ -119,9 +120,9 @@ export function PageSkeleton({ bare }: { /** The page opens without a picture. *
 /** Scroll container of a plain table. `relative` keeps visually hidden text inside it, so the page never scrolls sideways. */
 export function TableWrap({ children, maxHeight, label }: { children: ReactNode; maxHeight?: number; label?: string }) {
   return (
-    <div data-scroll className="cq relative overflow-x-auto" style={maxHeight ? { maxHeight, overflowY: "auto" } : undefined} {...(label ? { tabIndex: 0, role: "region", "aria-label": label } : {})}>
+    <FitBox data-scroll className="cq relative overflow-x-auto" style={maxHeight ? { maxHeight, overflowY: "auto" } : undefined} still={!!maxHeight} {...(label ? { tabIndex: 0, role: "region", "aria-label": label } : {})}>
       {children}
-    </div>
+    </FitBox>
   );
 }
 

@@ -164,7 +164,7 @@ async function Driver({ params, searchParams }: Pick<PageProps<"/drivers/[id]">,
         {tab === "career" && (
           <DriverCareer driverId={id} seasons={seasons} results={results} qualifying={qualifying} teams={teams} records={x.records} earlier={(await listEarlier(row.driver.sourceId)).drivers.get(id)} />
         )}
-        {tab === "career" && mine.some((r) => r.session === "race") && <div className="people-room mt-14"><LifeView career={d.sourceId} of={`driver:${id}`} view="races" /></div>}
+        {tab === "career" && mine.some((r) => r.session === "race") && <div className="people-room mt-14"><LifeView career={d.sourceId} of={`driver:${id}`} view="marks" /></div>}
         {tab === "ability" && <DriverAbility driverId={id} market={market} states={states} asOf={snapshot?.asOfDate ?? null} />}
         {tab === "contract" && <DriverContract driverId={id} contract={x.contract} market={market} states={states} teams={teams} asOf={snapshot?.asOfDate ?? null} />}
         {tab === "weekends" && <DriverWeekends driverId={id} seasons={seasons} results={results} qualifying={qualifying} stages={stages} races={races} teams={teams} practice={x.practice} />}

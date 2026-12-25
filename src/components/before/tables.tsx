@@ -1,3 +1,4 @@
+import { FitBox } from "@/components/ui/fit-box";
 import Link from "next/link";
 import { StatTable } from "@/components/tables/stat-table";
 import { TeamSwatch } from "@/components/ui/misc";
@@ -75,7 +76,7 @@ export function PastMatrix({ year, results, finals }: { year: number; results: P
     .sort((a, b) => (a.final?.position ?? 99) - (b.final?.position ?? 99) || a.best - b.best);
   return (
     <Panel title={`Every stored result, ${year}`} flush>
-      <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={`Results of ${year} by race`}>
+      <FitBox className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={`Results of ${year} by race`}>
         <table className="matrix text-[0.75rem]">
           <thead>
             <tr>
@@ -110,7 +111,7 @@ export function PastMatrix({ year, results, finals }: { year: number; results: P
             ))}
           </tbody>
         </table>
-      </div>
+      </FitBox>
       <p className="border-t border-line px-3 py-2 text-xs text-fg-3">Ordered by the final table. Shaded: the first ten. An empty cell means that the save holds no result there, not that the driver was absent. The numbers are those of the races above.</p>
     </Panel>
   );

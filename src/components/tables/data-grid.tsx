@@ -7,6 +7,7 @@ import { Columns3, Download, Rows3, Rows4, Search, X } from "lucide-react";
 import clsx from "clsx";
 import { PanelHeading, type PanelLevel } from "@/components/ui/panel";
 import { downloadCsv } from "@/lib/csv";
+import { useFits } from "@/lib/use-fits";
 import { useStored } from "@/lib/use-stored";
 import { compareValues, SortHeader, type Sort, type SortDir } from "./sortable";
 
@@ -113,6 +114,7 @@ export function DataGrid<R>({
   label?: string;
 }) {
   const router = useRouter();
+  const box = useFits<HTMLDivElement>(!!maxHeight);
   const [query, setQuery] = useState("");
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [toggleValues, setToggleValues] = useState<Record<string, boolean>>(() => Object.fromEntries(toggles.map((t) => [t.key, t.defaultOn ?? false])));
@@ -365,6 +367,7 @@ export function DataGrid<R>({
         </div>
       )}
       <div
+        ref={box}
         data-scroll
         className="cq relative overflow-auto focus-visible:-outline-offset-2"
         style={maxHeight ? { maxHeight } : undefined}
