@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { Waiting } from "@/components/core/wait";
 import { nameSeason, Sheet, useGraph, useOpenPage } from "@/components/core/sheet";
 import { copyText } from "@/components/core/windows";
-import { FilmLight, type FilmData } from "@/components/stage/film-light";
+import { LogLight, type LogData } from "@/components/stage/log-light";
 import { Stage } from "@/components/stage/stage";
 import { Weekends } from "@/components/stage/weekends";
 import { ButtonLink, EmptyState, buttonClass } from "@/components/ui/misc";
@@ -32,23 +32,23 @@ export function LogView({ career, year }: { career: number; /** Left out: every 
   return <Log core={core} year={year} />;
 }
 
-/** The weekends of a constructor as frames; those to come of the newest season stay without a picture. */
-function filmOf(core: Core, team: number, year?: string): FilmData {
+/** The weekends of a constructor of the log, with those of the newest season that are still to come. */
+function weekendsOf(core: Core, team: number, year?: string): LogData {
   const all = results(core);
   const ran = new Set(all.map((r) => r.raceId));
   const own = Map.groupBy(all.filter((r) => r.teamId === team), (r) => r.raceId);
   const seasons = seasonsOf(core, year);
-  const list = seasons.flatMap((s) => racesOf(core, s).map((r, i) => ({ r, no: i + 1, last: s === seasons.at(-1) }))).filter(({ r, last }) => ran.has(r) || last);
-  const frames = list.map(({ r, no }) => {
+  const list = seasons.flatMap((s) => racesOf(core, s).map((r, i) => ({ r, s, no: i + 1, last: s === seasons.at(-1) }))).filter(({ r, last }) => ran.has(r) || last);
+  const weekends = list.map(({ r, s, no }) => {
     const l = own.get(r) ?? [];
-    const cars = l.filter((q) => q.session === "race").map((q) => ({ from: q.gridPosition, to: q.finishPosition, points: q.points, out: !classified(q) }));
-    return { no, code: code(core, r), name: core.nodes[r].n, date: core.nodes[r].t ?? null, href: core.nodes[r].href ?? null, run: ran.has(r), points: Math.round(l.reduce((n, q) => n + q.points, 0) * 100) / 100, cars };
+    const cars = l.filter((q) => q.session === "race").map((q) => ({ who: core.nodes[q.driverId].n, from: q.gridPosition, to: q.finishPosition, points: q.points, out: !classified(q) }));
+    return { no, code: code(core, r), name: core.nodes[r].n, date: core.nodes[r].t ?? null, href: core.nodes[r].href ?? null, run: ran.has(r), year: core.nodes[s].a?.[0] ?? core.nodes[s].n, points: Math.round(l.reduce((n, q) => n + q.points, 0) * 100) / 100, cars };
   });
-  return { frames, color: core.nodes[team].c ?? null, most: Math.max(0, ...frames.map((f) => f.points)), field: Math.max(2, ...all.map((r) => Math.max(r.gridPosition ?? 0, r.finishPosition ?? 0))) };
+  return { weekends, color: core.nodes[team].c ?? null, most: Math.max(0, ...weekends.map((f) => f.points)), field: Math.max(2, ...all.map((r) => Math.max(r.gridPosition ?? 0, r.finishPosition ?? 0))) };
 }
 
 const cents = (n: number) => Math.round(n * 100) / 100;
-const summed = (film: FilmData) => film.frames.map((f, i) => ({ key: `${f.date} ${f.name}`, code: f.code, name: f.name, href: f.href, points: f.run ? f.points : null, total: cents(film.frames.slice(0, i + 1).reduce((n, x) => n + x.points, 0)) }));
+const summed = (log: LogData) => log.weekends.map((f, i) => ({ key: `${f.date} ${f.name}`, code: f.code, name: f.name, href: f.href, points: f.run ? f.points : null, total: cents(log.weekends.slice(0, i + 1).reduce((n, x) => n + x.points, 0)) }));
 
 function Log({ core, year }: { core: Core; year?: string }) {
   const first = core.career.playerTeam ?? standings(core, seasonsRun(core).at(-1)!, "team")[0]?.key ?? raced(core, "team")[0];
@@ -58,12 +58,12 @@ function Log({ core, year }: { core: Core; year?: string }) {
   const [notes, setNotes] = useStored<Diary>(`core:diary:${core.career.id}`, NO_NOTES, parseDiary);
   const sc = screenOf(core, spec);
   const team = sc?.nodes?.[0] ?? first;
-  const film = useMemo(() => filmOf(core, team, spec.year), [core, team, spec.year]);
+  const log = useMemo(() => weekendsOf(core, team, spec.year), [core, team, spec.year]);
   if (!sc) return null;
   // Left out: the notes of every season.
   const at = spec.year;
-  const run = film.frames.filter((f) => f.run);
-  const best = film.most > 0 ? run.findLast((f) => f.points === film.most) : undefined;
+  const run = log.weekends.filter((f) => f.run);
+  const best = log.most > 0 ? run.findLast((f) => f.points === log.most) : undefined;
   const points = Math.round(run.reduce((n, f) => n + f.points, 0) * 100) / 100;
   const [from, to] = [run[0]?.date, run.at(-1)?.date];
   return (
@@ -71,13 +71,13 @@ function Log({ core, year }: { core: Core; year?: string }) {
       <Stage
         title={TITLE}
         kicker={<>{core.nodes[team].n}{from && to && <span className="text-fg-3">{fmtDate(from.slice(0, 10))} to {fmtDate(to.slice(0, 10))}</span>}</>}
-        color={film.color}
+        color={log.color}
         tall
-        art={<FilmLight data={film} label={`${run.length} weekends of ${core.nodes[team].n} as the frames of a film, the newest in front. In each both cars run from their place on the grid to their place at the flag.${best ? ` The brightest is the ${best.name} with ${best.points} points.` : ""}`} />}
-        reads={`One frame is one weekend, the newest in front. In it each car runs from its place on the grid to its place at the flag, first place at the top. The strong lines scored, the orange ones stopped early, and a frame is as strong as its points.${film.frames.length > run.length ? " Empty frames are still to come." : ""}`}
+        art={<LogLight data={log} label={`${run.length} weekends of ${core.nodes[team].n} along one wall, the newest in front. Every driver is a line from the place on the grid to the place at the flag, and below stand the points of the weekend.${best ? ` The most were ${best.points}, at the ${best.name}.` : ""}`} />}
+        reads="From left to right the weekends, the newest in front. A line is a driver: within a weekend it runs from the grid to the flag, first place at the top, and the shaded band is where points are given. Orange stopped early. The light on the floor is what the weekend brought."
         meta={[{ label: "Weekends", value: run.length }, { label: "Points", value: points }, ...(best ? [{ label: "Best weekend", value: <>{best.points}<small>{best.name}</small></> }] : [])]}
       />
-      {film.frames.length <= 30 && <Weekends color={film.color} label={`Points of ${core.nodes[team].n}, weekend by weekend`} list={summed(film)} />}
+      {log.weekends.length <= 30 && <Weekends color={log.color} label={`Points of ${core.nodes[team].n}, weekend by weekend`} list={summed(log)} />}
       <Sheet core={core} sc={sc} spec={spec} set={(s) => { setSpec(s); nameSeason(core, s.year); }} open={open} say={say} label={sc.title} link={`/core?open=${encodeURIComponent(sayScreen(core, spec))}`} />
       <Notes key={at ?? "all"} core={core} year={at} notes={notes} setNotes={setNotes} post={() => copyText([screenMarkdown(core, sc, "log", Infinity), ...written(core, at, notes).map(([r, t]) => `**${plainMd(core.nodes[r].n)}**  \n${t}`)].join("\n\n"), say, "The log and your notes are copied as a post.")} />
       <p role="status" className="versus-note">{said}</p>

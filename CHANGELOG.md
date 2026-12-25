@@ -4,6 +4,37 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Title fight in a room, terminal and season log (Build 0.1.710)
+
+Added
+- Title fight: a pillar for every race on both sides, as high as the points it brought and white for a win, with the place and the points over the newest.
+- Title fight: a camera that stands on the side of whoever leads, goes over when the lead changes, and comes closer when it does.
+- Title fight: a wave over the floor when the lead changes hands, and a light upwards from every win.
+- Terminal: every part of a line in the colour of what it is, and a mark under a word that cannot follow.
+- Terminal: the rest of the likeliest line behind the caret, taken with Tab or the right arrow.
+- Terminal: what a line would give, shown above the completions while it is typed.
+- Terminal: what can be done next with the last answer, beside it.
+- Terminal: Ctrl R searches the earlier lines, and Ctrl L empties it.
+- Terminal: buttons to run an answer again, to copy it or all of them as text, and for the height.
+- Terminal: names of drivers or constructors as completions after `vs`, and the words of a grouping after `by`.
+
+Changed
+- Title fight: drawn as a room with depth, a horizon and a floor that reflects, in place of a flat ground.
+- Title fight: the border is a blade of light, as high as the lead.
+- Title fight: the word Champion rises out of the ground at the race that decides it, and stays behind there.
+- Title fight: it opens with both names over the whole width and five pairs of lamps as on a grid.
+- Title fight: the circuit of the round stands large over the horizon.
+- Title fight: at the end the pillars lie down as the rows of the drawing.
+- Terminal: rows are printed as tables whose names open their file, also after `head 5`.
+- Terminal: bars, courses and single figures are drawn instead of put together from signs.
+- Terminal: an empty one begins with the career and twelve lines to start from.
+- Season log: its picture shows every driver as a line from the grid to the flag, with the points of the weekend below, in place of a strip of film.
+- Compare drivers and constructors: the picture has a pillar for every race, like the title fight.
+
+Fixed
+- Terminal: times, money and shares keep their unit when rows are worked on; a pit stop of 2.260 s was printed as 2,260.
+- Core: the button of the terminal was pink on pink while it was open.
+
 ## Meaningful places, title fight and calmer light (Build 0.1.687)
 
 Added

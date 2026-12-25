@@ -1,21 +1,38 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type Ref } from "react";
+import { CornerDownLeft } from "lucide-react";
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type Ref } from "react";
 import { MEASURES } from "@/lib/core/ask";
 import { COMMANDS } from "@/lib/core/commands";
 import type { Core } from "@/lib/core/model";
 import { hints, SHELL } from "@/lib/core/shell";
+import { sense } from "@/lib/core/sense";
 import type { Kept } from "@/lib/core/windows";
+import { Ink } from "./ink";
 import { seek } from "./seek";
 
-/** The line at the lower edge: a name, a question or a query. Tab takes the first completion, the arrows walk the lines before. */
+/** The line at the lower edge: a name, a question or a query, coloured by what each part is. The rest of the likeliest line stands behind the
+ * caret; Tab or the right arrow takes it, the arrows walk the lines before, and Ctrl R searches them. Above it stands what the line would give. */
 export function Console({ core, run, past, inputRef, macros, kept, terminal, start = "", hint = "Name, question or window, such as standings 2026" }: { /** What was typed before the console was ready. */ start?: string; hint?: string; core: Core; run: (line: string) => void; past: string[]; inputRef: Ref<HTMLInputElement>; macros: Record<string, string>; kept: Kept[]; terminal: () => void }) {
   const [text, setText] = useState(start);
   const [back, setBack] = useState(-1);
   const [pick, setPick] = useState(-1);
   const [focus, setFocus] = useState(false);
   const id = useId();
-  const options = useMemo(() => (focus && text.trim() && back < 0 ? hints(core, text, macros, kept.map((k) => k.name)) : []), [core, text, focus, back, macros, kept]);
+  /** Only the lines of before are searched. */
+  const [early, setEarly] = useState(false);
+  const options = useMemo(() => {
+    if (!focus || back >= 0) return [];
+    const q = text.trim().toLowerCase();
+    if (early) return past.filter((l) => l.toLowerCase().includes(q)).slice(-9).reverse().map((line) => ({ line, note: "Earlier line" }));
+    return q ? hints(core, text, macros, kept.map((k) => k.name)) : [];
+  }, [core, text, focus, back, macros, kept, early, past]);
+  const rest = !early && focus && pick < 0 && text.trim() && options[0]?.line.toLowerCase().startsWith(text.toLowerCase()) ? options[0].line.slice(text.length) : "";
+  // What the line would give, a moment later than the typing, so that this never waits.
+  const late = useDeferredValue(focus && !early ? (pick >= 0 && options[pick] ? options[pick].line : text) : "");
+  const gives = useMemo(() => (late.trim().length > 1 && !/[|;]/.test(late) ? (sense(core, late)?.says ?? "") : ""), [core, late]);
+  const ink = useRef<HTMLSpanElement>(null);
+  const along = (el: HTMLInputElement) => { if (ink.current) ink.current.style.translate = `${-el.scrollLeft}px 0`; };
   const form = useRef<HTMLFormElement>(null);
   // The Core shows what the line means while it is typed: the completion that is chosen, or the line itself.
   const meant = focus ? (pick >= 0 && options[pick] ? options[pick].line : text) : "";
@@ -26,6 +43,7 @@ export function Console({ core, run, past, inputRef, macros, kept, terminal, sta
     setText("");
     setBack(-1);
     setPick(-1);
+    setEarly(false);
   };
   return (
     <form
@@ -39,9 +57,11 @@ export function Console({ core, run, past, inputRef, macros, kept, terminal, sta
       }}
     >
       <label htmlFor={`${id}-in`} className="core-prompt">
-        <span aria-hidden>&gt;</span>
-        <span className="sr-only">Name, question or query</span>
+        <span aria-hidden>{early ? "earlier" : ">"}</span>
+        <span className="sr-only">{early ? "Search the earlier lines" : "Name, question or query"}</span>
       </label>
+      <span className="core-line">
+      <span aria-hidden className="core-ink"><span ref={ink}><Ink core={core} line={text} />{rest && <em>{rest}</em>}</span></span>
       <input
         id={`${id}-in`}
         ref={inputRef}
@@ -52,9 +72,22 @@ export function Console({ core, run, past, inputRef, macros, kept, terminal, sta
           setPick(-1);
         }}
         onFocus={() => setFocus(true)}
-        onBlur={() => setFocus(false)}
+        onBlur={() => { setFocus(false); setEarly(false); }}
+        onScroll={(e) => along(e.currentTarget)}
+        onSelect={(e) => along(e.currentTarget)}
         onKeyDown={(e) => {
-          if (e.key === "Tab" && !e.shiftKey && options.length && text.trim()) {
+          if (e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === "r" && past.length) {
+            e.preventDefault();
+            setEarly(!early);
+            setBack(-1);
+            setPick(-1);
+          } else if (e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === "l") {
+            e.preventDefault();
+            run("cls");
+          } else if (rest && (e.key === "ArrowRight" || e.key === "End") && !e.shiftKey && !e.ctrlKey && e.currentTarget.selectionStart === text.length) {
+            e.preventDefault();
+            setText(options[0].line);
+          } else if (e.key === "Tab" && !e.shiftKey && options.length && text.trim()) {
             e.preventDefault();
             setText(`${options[Math.max(0, pick)].line} `);
             setPick(-1);
@@ -74,11 +107,12 @@ export function Console({ core, run, past, inputRef, macros, kept, terminal, sta
             terminal();
           } else if (e.key === "Escape") {
             e.stopPropagation();
-            if (text) setText("");
+            if (early) setEarly(false);
+            else if (text) setText("");
             else (e.target as HTMLInputElement).blur();
           }
         }}
-        placeholder={hint}
+        placeholder={early ? "Part of an earlier line" : hint}
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
@@ -87,15 +121,19 @@ export function Console({ core, run, past, inputRef, macros, kept, terminal, sta
         aria-expanded={options.length > 0}
         aria-controls={`${id}-list`}
         aria-activedescendant={pick >= 0 ? `${id}-${pick}` : undefined}
-        aria-autocomplete="list"
+        aria-autocomplete="both"
       />
-      <ul id={`${id}-list`} role="listbox" aria-label="Completions" className="core-options" hidden={!options.length}>
+      </span>
+      <div className="core-options" hidden={!options.length && !gives}>
+      {gives && <p className="core-gives"><CornerDownLeft aria-hidden className="size-3.5" /><span>{gives}</span></p>}
+      <ul id={`${id}-list`} role="listbox" aria-label="Completions" hidden={!options.length}>
         {options.map((o, i) => (
           <li key={o.line} id={`${id}-${i}`} role="option" aria-selected={i === pick} onPointerDown={(e) => { e.preventDefault(); go(o.line); }}>
-            <span>{o.line}</span><small>{o.note}</small>
+            <span><Ink core={core} line={o.line} /></span><small>{o.note}</small>
           </li>
         ))}
       </ul>
+      </div>
     </form>
   );
 }

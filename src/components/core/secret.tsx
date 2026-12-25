@@ -15,7 +15,7 @@ export function Play({ list, ms }: { list: string[]; ms: number }) {
     if (at >= list.length - 1) clearTimeout(t);
     return () => clearTimeout(t);
   }, [at, list.length, ms]);
-  return <pre className="core-play" aria-live="off">{list[Math.min(at, list.length - 1)]}</pre>;
+  return <pre className="core-told" aria-live="off">{list[Math.min(at, list.length - 1)]}</pre>;
 }
 
 /** Words in the colours of their cars, lit one after the other. */

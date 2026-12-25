@@ -82,6 +82,11 @@ export function screenText(c: Core, s: Screen, view?: string, limit?: number): s
 
 /** What a block holds as rows and columns, with numbers as numbers. */
 const about = (c: Core, node: number | undefined, other: string) => (node != null && c.nodes[node] ? KIND_LABEL[c.nodes[node].k][0] : other);
+/** How a number of a column is written where it has a unit: a time, money, a share. Null: as the number it is. */
+export const formOf = (b: Block) => (k: number, v: number): string | null => {
+  const a: { f?: Format | "node"; unit?: string } | undefined = b.is === "table" ? b.cols[k] : b.is === "bars" ? b : b.is === "lines" || b.is === "spread" ? b.y : b.is === "scatter" ? (k === 1 ? b.x : b.y) : undefined;
+  return !k || !a?.f || a.f === "node" ? null : ["lap", "time", "sec", "money", "share"].includes(a.f) || a.unit ? valueText(v, { f: a.f, unit: a.unit }) : null;
+};
 export function blockTable(c: Core, b: Block): { head: string[]; rows: (string | number | boolean | null)[][] } {
   const row = (r: Row, cols: Column[]) => cols.map((k, i) => (k.f === "node" ? cellText(c, r.v[i] ?? null, k) || null : (r.v[i] ?? null)));
   switch (b.is) {

@@ -136,7 +136,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
           score={{ label: "races ahead", a: first.h.raceAhead[0], b: first.h.raceAhead[1] }}
           kicker={`Compare drivers, ${span}`}
           art={<VersusLight data={duel} label={`${driverName(selected[0])} against ${driverName(selected[1])} in ${duel.rows.length} races both started, ${span}. The figures below hold the same.`} />}
-          reads="Every row is a race, lit on the side of the one who finished ahead. It moves the border one step towards the other; the last race is nearest."
+          reads="Every pillar is a race and stands on the side of the one who finished ahead. It moves the border one step towards the other; the last race is nearest."
         />
       ) : (
         <Stage title="Compare drivers" kicker={span} description={selected.length > 1 ? "The first two chosen have no race together here." : "Two of them meet in every race both started."} />

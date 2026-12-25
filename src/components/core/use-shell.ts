@@ -7,7 +7,7 @@ import { ask, plain, type Answer } from "@/lib/core/ask";
 import { command, COMMANDS, type Command } from "@/lib/core/commands";
 import { fmtCell, recordsUnder, type Core } from "@/lib/core/model";
 import { available, DESKS, readScreen, sayScreen, screenOf, whyNone, type Spec } from "@/lib/core/screens";
-import { blockTable, cellText, rowsText, screenText } from "@/lib/core/screens/text";
+import { blockTable, cellText, formOf, rowsText, screenText } from "@/lib/core/screens/text";
 import { FAMILY_LABEL, KIND_LABEL } from "@/lib/core/types";
 import { meant } from "@/lib/core/meant";
 import { secret, secretList, SECRET_IDS } from "@/lib/core/secrets";
@@ -157,7 +157,7 @@ export function useShell(x: ShellActs) {
     const spec = readScreen(core, line);
     const head = pipes.find((p): p is { head: number } => typeof p === "object" && "head" in p)?.head;
     const works = pipes.some(isWork);
-    const printed = (o: ReturnType<typeof work>, title: string): Out => (o.bad ? no(o.bad) : { say: title, text: o.text ?? (o.grid.rows.length ? rowsText(o.grid.head, o.grid.rows.slice(0, 60).map((r) => r.map((v) => (v == null ? "" : typeof v === "number" ? v.toLocaleString("en-GB", { maximumFractionDigits: 3 }) : String(v)))), o.grid.head.map((_, k) => o.grid.rows.some((r) => typeof r[k] === "number"))) + (o.grid.rows.length > 60 ? `\n… ${o.grid.rows.length - 60} more` : "") : "No row is left.") });
+    const printed = (o: ReturnType<typeof work>, title: string): Out => (o.bad ? no(o.bad) : { say: title, draw: o.draw, grid: o.text ? undefined : { ...o.grid, rows: o.grid.rows.slice(0, 60), more: Math.max(0, o.grid.rows.length - 60) }, text: o.text ?? (o.grid.rows.length ? rowsText(o.grid.head, o.grid.rows.slice(0, 60).map((r) => r.map((v, k) => (v == null ? "" : typeof v === "number" ? (o.grid.form?.(k, v) ?? v.toLocaleString("en-GB", { maximumFractionDigits: 3 })) : String(v)))), o.grid.head.map((_, k) => o.grid.rows.some((r) => typeof r[k] === "number"))) + (o.grid.rows.length > 60 ? `\n… ${o.grid.rows.length - 60} more` : "") : "No row is left.") });
     const has = (p: Pipe) => pipes.includes(p);
     const say: string[] = [];
     const prints = has("text") || head != null;
@@ -168,13 +168,13 @@ export function useShell(x: ShellActs) {
       if (!sc) { const why = whyNone(core, spec); return no(why.say, why.instead ? [sayScreen(core, why.instead)] : undefined); }
       if (!sc.views.length && sc.hints) return no(sc.sub ?? sc.title, sc.hints);
       if (!quiet) x.openScreen(spec);
-      if (works) {
+      if (works || (head != null && !has("text") && !has("csv") && !has("copy") && !has("count"))) {
         // Dates and money are read as they are shown, everything else keeps its number.
         const block = (sc.views.find((v) => v.id === spec.view) ?? sc.views[0])?.blocks.find((b) => b.is !== "figures" && b.is !== "poster") ?? sc.views[0]?.blocks[0];
         if (!block) return no("This window holds no rows.");
         const t = blockTable(core, block);
         const rows = block.is === "table" ? t.rows.map((r, j) => r.map((v, k) => (block.cols[k].f === "date" ? cellText(core, block.rows[j].v[k] ?? null, block.cols[k]) || null : v))) : t.rows;
-        return printed(work({ head: t.head, rows }, pipes), `${sc.title}${sc.sub ? `. ${sc.sub}` : ""}`);
+        return printed(work({ head: t.head, rows, form: formOf(block) }, pipes), `${sc.title}${sc.sub ? `. ${sc.sub}` : ""}`);
       }
       if (has("full")) desk.set((d) => { const w = front(d); return w && d.full !== w.id ? fill(d, w.id) : d; });
       if (has("csv")) exportCsv(core, sc, spec, (t) => say.push(t));
@@ -208,11 +208,12 @@ export function useShell(x: ShellActs) {
       // All rows of the question, not only those that are listed first.
       const sc = screenOf(core, { id: "answer", q: line }, until);
       const block = sc?.views.flatMap((v) => v.blocks).find((b) => b.is === "bars" || b.is === "table");
-      return printed(work(block ? blockTable(core, block) : { head: ["Name", "Value"], rows: a.rows.map((r) => [r.label, r.n ?? r.value]) }, pipes), `${a.title}. Read as ${a.read}`);
+      const t = block && blockTable(core, block);
+      return printed(work(t ? { ...t, head: t.head.map((h) => (h === "Value" ? a.title : h)), form: formOf(block) } : { head: ["Name", a.title], rows: a.rows.map((r) => [r.label, r.n ?? r.value]) }, pipes), `${a.title}. Read as ${a.read}`);
     }
     if (quiet && !prints) return { say: say.join(" ") };
     if (a.kind === "node" && a.focus != null) return { say: `${core.nodes[a.focus].n}: ${KIND_LABEL[core.nodes[a.focus].k][0].toLowerCase()}, ${recordsUnder(core, a.focus).length.toLocaleString("en-GB")} records.${say.length ? ` ${say.join(" ")}` : ""}` };
-    return { say: [`${a.title}${a.value ? `: ${a.value}` : ""}${a.lead ? `, ${a.lead}` : ""}.`, ...say, `Read as ${a.read}`].join(" "), rows: a.rows.slice(0, head ?? (has("text") ? 40 : 10)).map((r) => ({ label: r.label, sub: r.sub, value: r.value, node: r.node })) };
+    return { say: [`${a.title}${a.value ? `: ${a.value}` : ""}${a.lead ? `, ${a.lead}` : ""}.`, ...say, `Read as ${a.read}`].join(" "), rows: a.rows.slice(0, head ?? (has("text") ? 40 : 10)).map((r) => ({ label: r.label, sub: r.sub, value: r.value, node: r.node, share: r.share })) };
   };
 
   const run = (input: string) => {

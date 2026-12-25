@@ -21,9 +21,9 @@ import { sense } from "@/lib/core/sense";
 import { coreHref, placeOf } from "@/lib/core/place";
 import { available, changed, DESKS, parseSpec, readScreen, sayScreen, SCREENS, sameScreen, screenFor, screenOf } from "@/lib/core/screens";
 import type { Block } from "@/lib/core/screens/types";
-import { screenText } from "@/lib/core/screens/text";
+import { formOf, screenText } from "@/lib/core/screens/text";
 import { AXES, PLAIN_AXES, readAxes, SPACE_HALF, spaceSample } from "@/lib/core/shapes";
-import { hints, man, shell, steps, work } from "@/lib/core/shell";
+import { hints, inked, man, onward, shell, steps, work } from "@/lib/core/shell";
 import { arrange, closeAll, closeWindow, cycle, edge, fill, front, keep, lowerAll, MAX_WINDOWS, NO_WINDOWS, openWindow, parseKept, parseWindows, place, places, raiseAll, recall, reopen, shown, stretch, WAYS, type Windows } from "@/lib/core/windows";
 import { ALL_GROUPS } from "@/components/layout/nav";
 import { buildSyntheticDb, wrapAsGvas } from "./helpers/synthetic-save";
@@ -253,6 +253,42 @@ describe("the terminal", () => {
     expect(work(grid, steps("x | sort points | average")[0].pipes).text).toBe("Points, average: 13 (3 values, 1 without one)");
     expect(work(grid, steps("x | highest")[0].pipes).text).toBe("Wins, highest: 5, D (4 values)");
     expect(work(grid, steps("x | sort laps")[0].pipes).bad).toContain("points, wins");
+  });
+
+  it("colours a line without changing a sign of it", () => {
+    const d = core.nodes[ofKind(core, "driver")[0]].n;
+    for (const line of ["standings 2026 | sort wins | head 5", `${d} vs  x`, "results grid>10 position<=3; most wins|bars", '  man "a | b', "ž | | ;;", "money amount<-3m"]) expect(inked(core, line).map((x) => x.t).join("")).toBe(line);
+    const is = (line: string) => inked(core, line).filter((x) => x.t.trim()).map((x) => `${x.t}:${x.is}`);
+    expect(is("standings 2026 | sort wins")).toEqual(["standings:window", "2026:number", "|:sign", "sort:pipe", "wins:measure"]);
+    expect(is(`most wins ${d}`)).toContain(`${d}:name`);
+    expect(is("most wins | banana")).toContain("banana:bad");
+    // A word that is still being typed is not wrong yet.
+    expect(is("most wins | av")).toContain("av:pipe");
+  });
+
+  it("offers only next steps that can be read, and none after an order", () => {
+    for (const line of ["most wins", "standings", "standings | sort wins | head 5", "most wins | bars"]) {
+      const next = onward(core, line, ["Place", "Driver", "Points", "Wins"]);
+      expect(next.length, line).toBeGreaterThan(2);
+      for (const h of next) { expect(steps(h.line)[0].bad, h.line).toBeUndefined(); expect(h.line).not.toBe(line); }
+    }
+    for (const line of ["tile", "screens", "man wins"]) expect(onward(core, line)).toEqual([]);
+  });
+
+  it("completes the other side of a comparison with things of the same kind, and a grouping with its words", () => {
+    const [a, b] = ofKind(core, "driver").map((i) => core.nodes[i].n);
+    const l = hints(core, `${a} vs ${b.slice(0, 2)}`, {}, []);
+    expect(l.length).toBeGreaterThan(0);
+    expect(l.every((x) => x.note === "Driver")).toBe(true);
+    expect(hints(core, "wins by t", {}, []).map((x) => x.line)).toEqual(["wins by team"]);
+  });
+
+  it("writes a figure in the unit of its column", () => {
+    const bars = (f: "sec" | "int") => ({ is: "bars" as const, f, items: [] });
+    const grid = (f: "sec" | "int") => ({ head: ["Name", "Stop"], rows: [["A", 2260], ["B", 2500]], form: formOf(bars(f)) });
+    expect(work(grid("sec"), ["lowest"]).draw).toMatchObject({ is: "figure", value: "2.260 s", who: "A" });
+    expect(work(grid("int"), ["average"]).draw).toMatchObject({ is: "figure", value: "2,380" });
+    expect(work(grid("sec"), ["bars"]).draw).toMatchObject({ is: "bars", rows: [{ text: "2.260 s" }, { text: "2.500 s" }] });
   });
 
   it("reads orders and leaves questions alone", () => {

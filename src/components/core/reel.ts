@@ -8,11 +8,11 @@ type P3 = [number, number, number];
 /** How a run is told: seconds before its first race, how much slower than elsewhere it goes, and seconds after its last race. */
 export type Beat = { before: number; slow: number };
 /** Where a duel stands on its own, everything is known from the page around it. */
-export const QUICK: Beat = { before: 1.8, slow: 1 };
+export const QUICK: Beat = { before: 2.6, slow: 1 };
 /** In the show each round stands for about a second, so that its name can be read. */
-export const TOLD: Beat = { before: 2.4, slow: 1.75 };
+export const TOLD: Beat = { before: 3.6, slow: 1.75 };
 /** After the last race the camera takes a breath, then steps back for so many seconds. */
-export const BACK = { after: 0.7, long: 2.4 } as const;
+export const BACK = { after: 1, long: 3.2 } as const;
 /** Seconds in which the career comes in at the beginning of the show. */
 export const GROWS = 6.5;
 /** People read about four words a second from a screen; here they also look at the picture, so three. */

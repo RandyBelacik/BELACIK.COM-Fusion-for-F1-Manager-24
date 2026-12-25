@@ -29,7 +29,7 @@ function scene(p: Pen, d: DuelData) {
   // A few races stand where the words leave them free.
   const last = mix(p.h * (p.narrow ? 0.6 : 0.52), foot, clamp((n - 1) / 12));
   const cx = p.w * (0.5 + p.look[0] * 0.008);
-  const half = p.w * (p.narrow ? 0.46 : 0.43);
+  const half = p.w * (p.narrow ? 0.42 : 0.4);
   const near = 1 / (1 + deep);
   /** `i`: races gone, from 0 before the first to `n`; `side`: -1 at the edge of the second, who stands on the right, to 1 at the edge of the first. */
   const put = (i: number, side: number): [number, number, number] => {
@@ -43,7 +43,7 @@ function scene(p: Pen, d: DuelData) {
 
 function paint(p: Pen, d: DuelData) {
   const { c, ink, grow, h } = p;
-  const { n, put, border } = scene(p, d);
+  const { n, cx, half, put, border } = scene(p, d);
   const { best } = shapeOf(d);
   const tones = [tint(d.a.color, ink), tint(d.b.color, ink)];
   const u = out(grow * 1.05) * n;
@@ -63,7 +63,13 @@ function paint(p: Pen, d: DuelData) {
   }
   c.globalAlpha = 0.5; c.strokeStyle = ink.mute; c.lineWidth = 1; c.setLineDash([3, 7]);
   c.beginPath(); path([put(0, 0), put(n, 0)]); c.stroke(); c.setLineDash([]);
-  // Every race is a row, burning on the side of whoever was ahead, as long as it was worth.
+  // The horizon behind the ground.
+  const sky = c.createLinearGradient(p.w * 0.1, 0, p.w * 0.9, 0);
+  sky.addColorStop(0, alpha(tones[0], 0)); sky.addColorStop(0.35, alpha(tones[0], 0.8)); sky.addColorStop(0.65, alpha(tones[1], 0.8)); sky.addColorStop(1, alpha(tones[1], 0));
+  c.fillStyle = sky;
+  for (const [tall, a] of ink.paper ? [[1, 0.5]] : [[1.2, 0.7], [16, 0.05], [54, 0.03]]) { c.globalAlpha = a * smooth(grow * 3); c.fillRect(p.w * 0.1, y0 - tall / 2, p.w * 0.8, tall); }
+  // Every race is a line over the ground and a pillar at the edge of whoever was ahead, as high as it was worth.
+  const unit = h * (p.narrow ? 0.11 : 0.2);
   const beat = grow < 1 || p.at >= 0 ? -9 : ((p.t * 6) % (n + 30)) - 2;
   for (let i = 0; i < Math.min(n, Math.ceil(u)); i++) {
     const push = d.rows[i].push;
@@ -75,13 +81,27 @@ function paint(p: Pen, d: DuelData) {
     if (!push) { c.globalAlpha = 0.5 * show * calm; c.strokeStyle = ink.mute; c.lineWidth = 0.8; c.beginPath(); path([put(mid, -1), put(mid, 1)]); c.stroke(); continue; }
     const s = push > 0 ? 0 : 1;
     const edge = put(mid, s ? 1 : -1);
-    const long = mix(0.12, 1, Math.abs(push) / best) * show;
-    const end = mix(m[0], edge[0], long);
+    const end = edge[0];
     const run = Math.max(0, 1 - Math.abs(i - beat) / 3) * 0.5;
     const g = c.createLinearGradient(m[0], 0, end + (end === m[0] ? 1 : 0), 0);
-    g.addColorStop(0, alpha(tones[s], ink.paper ? 0.85 : 0.72)); g.addColorStop(0.35, alpha(tones[s], ink.paper ? 0.5 : 0.3)); g.addColorStop(1, alpha(tones[s], 0.04));
-    c.globalAlpha = p.at === i ? 1 : clamp((0.62 + run) * calm * mix(0.7, 1, m[2])); c.strokeStyle = g; c.lineWidth = thick;
+    g.addColorStop(0, alpha(tones[s], ink.paper ? 0.7 : 0.55)); g.addColorStop(1, alpha(tones[s], 0.12));
+    c.globalAlpha = p.at === i ? 1 : clamp((0.62 + run) * calm * mix(0.7, 1, m[2])); c.strokeStyle = g; c.lineWidth = Math.min(1.6, thick * 0.4);
     c.beginPath(); c.moveTo(m[0], m[1]); c.lineTo(end, m[1]); c.stroke();
+    const tall = unit * mix(0.06, 1, Math.abs(push) / best) * out(show);
+    const z = s ? 1 : -1;
+    const [a0, b0, f0] = [put(i + 0.86, z * 1.012), put(i + 0.86, z * (p.narrow ? 1.07 : 1.1)), put(i + 0.14, z * 1.012)];
+    const bright = p.at === i ? 1 : clamp((mix(0.55, 0.85, clamp(16 / n)) + run) * calm * mix(0.45, 1, m[2]));
+    const face = c.createLinearGradient(0, a0[1], 0, a0[1] - tall * a0[2]);
+    face.addColorStop(0, alpha(tones[s], 0.12)); face.addColorStop(1, alpha(tones[s], 0.95));
+    c.globalAlpha = bright; c.fillStyle = face;
+    c.beginPath(); path([a0, b0, [b0[0], b0[1] - tall * b0[2], 1], [a0[0], a0[1] - tall * a0[2], 1]], true); c.fill();
+    c.globalAlpha = bright * 0.5;
+    c.beginPath(); path([a0, f0, [f0[0], f0[1] - tall * f0[2], 1], [a0[0], a0[1] - tall * a0[2], 1]], true); c.fill();
+    c.globalAlpha = bright * mix(0.35, 1, clamp(16 / n)); c.strokeStyle = ink.paper ? tones[s] : "#ffffff"; c.lineWidth = Math.max(0.7, 1.8 * m[2]);
+    c.beginPath(); path([[a0[0], a0[1] - tall * a0[2], 1], [b0[0], b0[1] - tall * b0[2], 1]]); c.stroke();
+    const low = c.createLinearGradient(0, a0[1], 0, a0[1] + tall * 0.6 * a0[2] + 1);
+    low.addColorStop(0, alpha(tones[s], 0.22)); low.addColorStop(1, alpha(tones[s], 0));
+    c.fillStyle = low; c.beginPath(); path([a0, b0, [b0[0], b0[1] + tall * 0.6 * b0[2], 1], [a0[0], a0[1] + tall * 0.6 * a0[2], 1]], true); c.fill();
     if (p.at === i) { c.strokeStyle = ink.fg; c.lineWidth = 1.5; c.beginPath(); path([put(mid, -1), put(mid, 1)]); c.stroke(); }
   }
   // A season begins at a line across the whole ground.
@@ -91,6 +111,8 @@ function paint(p: Pen, d: DuelData) {
   let side: 0 | 1 = border(xs.find((x) => Math.abs(border(x)) > 0.001) ?? 0) >= 0 ? 0 : 1;
   const pieces: { side: 0 | 1; l: [number, number, number][] }[] = [{ side, l: [] }];
   for (const x of xs) { const b = border(x); const q = put(x, b); if (Math.abs(b) > 0.001 && (b > 0 ? 0 : 1) !== side) { side = b > 0 ? 0 : 1; pieces.at(-1)!.l.push(q); pieces.push({ side, l: [q] }); } else pieces.at(-1)!.l.push(q); }
+  // The blade of light on it is as high as the lead.
+  for (const x of pieces) { if (x.l.length < 2) continue; const up = x.l.map(([a, b, k]): [number, number] => [a, b - unit * k * (0.05 + 0.75 * Math.min(1, Math.abs(a - cx) / (half * k * REACH)))]); c.globalAlpha = calm * (ink.paper ? 0.2 : 0.22); c.fillStyle = tones[x.side]; c.beginPath(); path([...x.l, ...up.reverse().map((q): [number, number, number] => [...q, 1])], true); c.fill(); }
   for (const x of pieces) tube(p, () => path(x.l), tones[x.side], p.narrow ? 2 : 3, 0.8, ink.paper ? tones[x.side] : "#ffffff", 0.95);
   const [x, y] = put(u, border(u));
   halo(p, x, y, h * 0.08, tones[side], 0.4);
@@ -103,13 +125,13 @@ function paint(p: Pen, d: DuelData) {
 
 function words(p: Pen, d: DuelData) {
   const { n, put, border } = scene(p, d);
-  // The year stands at the left edge, on the line its season begins with.
+  // The year stands inside the left edge, on the line its season begins with.
   let low = -Infinity;
   for (const s of d.seasons) {
     const [x, y, k] = put(s.at, -1);
-    if (y - low < 16) continue;
+    if (y - low < 16 || n - s.at < 1) continue;
     low = y;
-    word(p, String(s.year), x - (p.narrow ? 4 : 12), y + 2, { face: "sans", weight: 850, size: p.narrow ? 11 : mix(13, 19, k), align: "right", a: smooth(p.grow * 3 - (s.at / n) * 2) });
+    word(p, String(s.year), x + (p.narrow ? 6 : 14), y - (p.narrow ? 8 : 12), { face: "sans", weight: 850, size: p.narrow ? 11 : mix(13, 19, k), a: smooth(p.grow * 3 - (s.at / n) * 2) });
   }
   // How far the border stands from the middle, at the front or at the race that is pointed at.
   const { sum } = shapeOf(d);

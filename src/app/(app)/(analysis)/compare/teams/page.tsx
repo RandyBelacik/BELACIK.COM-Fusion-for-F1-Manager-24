@@ -98,7 +98,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
           score={{ label: "points", a: stats[0].points, b: stats[1].points, text: fmtPoints }}
           kicker={`Compare constructors, ${span}`}
           art={<VersusLight data={duel} label={`${selected[0].name} against ${selected[1].name} over ${duel.rows.length} weekends, ${span}. The figures below hold the same.`} />}
-          reads="Every row is a weekend, lit on the side that scored more, as long as the points between them. It moves the border by as much; the last one is nearest."
+          reads="Every pillar is a weekend. It stands on the side that scored more, as high as the points between them. It moves the border by as much; the last one is nearest."
         />
       ) : (
         <Stage title="Compare constructors" kicker={span} description={ids.length > 1 ? "The first two chosen have no points here." : "Two of them meet in every race weekend."} />

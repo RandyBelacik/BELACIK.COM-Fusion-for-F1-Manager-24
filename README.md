@@ -97,7 +97,7 @@ season, race, contract and car part in PostgreSQL.
 
 | Two drivers in the arena | Poster of a driver |
 |---|---|
-| ![The Core: two drivers as two lights through the same races, the gap between them as the ground they hold](docs/screenshots/arena.png) | ![The poster studio with a driver as a city, a tower for every race](docs/screenshots/poster-driver.png) |
+| ![Two drivers against each other at the end of their run: a row for every race, and the border between them](docs/screenshots/arena.png) | ![The poster studio with a driver as a city, a tower for every race](docs/screenshots/poster-driver.png) |
 
 
 | | |

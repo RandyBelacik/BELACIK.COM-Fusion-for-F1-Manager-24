@@ -331,10 +331,11 @@ its value goes; what lies out of the plane the camera looks at opens into a soft
 - **Duels** (`lib/core/run.ts`, `components/core/reel.ts`): two drivers, constructors or seasons run against each other, race by race. The guided show tells every season this way, an answer to
   `Verstappen vs Norris` and a window that compares two run beside their figures, and *Run it* or `duel Verstappen Antonelli` puts one in front, with a year for one season, `duel 2027` for the first
   two of a table and `duel 2026 2027` for two seasons. The address of a duel can be shared inside the workspace.
-- **The arena** (`components/core/arena.ts`, `arena-view.tsx`): how a duel is drawn, in place of the Core. One ground, two sides and a border between them, which stands as far from the middle as one side leads in points. Every race adds a row at the front:
-  in its corners the points each side brought home, white for a win; the rows before it run back to the horizon. Two golden lines stand as far out as points can still be won, and once the border has crossed one of them the title is decided. Above the
-  horizon the circuit of the round is driven once, with the places of both beside it. It opens with both names, a cut between them and five lamps. At the race that decides the title the word *Champion* stands across the ground in gold. At the end the camera
-  rises until the whole season lies there as a drawing, a row for each race. The lead that is written is always the difference of the two figures beside the names. The strip below holds the lead of every round and jumps to any of them, also by keyboard;
+- **The arena** (`components/core/arena.ts`, `arena-view.tsx`): how a duel is drawn, in place of the Core. A room with one ground, two sides and a border between them, which stands as far from the middle as one side
+  leads in points. For every race a pillar rises on each side, as high as the points it brought, white for a win, with the place and the points over the newest. The blade of light on the border is as high as the lead. The camera travels with the front: it
+  stands on the side of whoever leads, goes over when the lead changes, comes closer when it does, and stands lower in a close fight. Two golden lines stand as far out as points can still be won, and once the border has crossed one of them the title is
+  decided: the word *Champion* rises out of the ground at that race and stays behind there. Over the horizon the circuit of the round is driven once. It opens with both names over the whole width and five pairs of lamps. At the end the camera rises until
+  every pillar lies as a row of a drawing, a row for each race. The lead that is written is always the difference of the two figures beside the names. The strip below holds the lead of every round and jumps to any of them, also by keyboard;
   *In the Core* takes the arena away and lets the same two run along their own lines in the Core, and so does taking the Core by hand. Lead changes, the decision and the last race pass more slowly. Reduced motion shows the end. While the arena covers the window
   the Core below is not painted. With a window over the whole width, as on a phone, the arena waits until the Core is seen again.
 - **Picture and video** are made in the browser from the canvas, with the name of the career, the date and what is open written on
@@ -398,7 +399,10 @@ Some lines are commands (`lib/core/commands.ts`): `globe`, `only 2025`, `from 20
 
 ### Terminal
 
-`` ` `` pressed twice, or the button beside the line, opens the terminal: every line with its answer as text, until the page is left.
+`` ` `` pressed twice, or the button beside the line, opens the terminal: every line with its answer, until the page is left. Rows are tables whose names open their
+file, `bars`, `spark` and single figures are drawn, and all of it can be copied as text. The parts of a line have the colour of what they are (`inked` in `lib/core/shell.ts`): what opens, a measure, a name, a figure, what is
+done with it; a word that cannot follow `|` is underlined. The rest of the likeliest line stands behind the caret (Tab or the right arrow takes it), and above the completions stands what the line would give. `Ctrl R` searches
+the earlier lines, `Ctrl L` empties the terminal. Beside the last answer stands what can be done with it next (`onward`).
 
 | Line | Does |
 |---|---|
