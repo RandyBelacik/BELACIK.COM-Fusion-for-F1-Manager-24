@@ -1,3 +1,4 @@
+import { shinesFull } from "@/lib/appearance";
 import { landDots } from "@/lib/core/geo";
 import type { Grade } from "@/lib/core/film";
 import type { FormationId, Layout } from "@/lib/core/layout";
@@ -344,7 +345,7 @@ const TRAIL_FS = `#version 300 es
 precision highp float; in vec2 uv; uniform sampler2D uTex, uWas; uniform float uStay; out vec4 o;
 void main() { o = vec4(max(texture(uTex, uv).rgb, texture(uWas, uv).rgb * uStay - 0.002), 1.0); }`;
 const FINAL_FS = `#version 300 es
-precision highp float; in vec2 uv; flat in float vOpen; uniform sampler2D uTex, uGlow, uHaze, uFloor, uStreak, uBeam, uTrail, uNowSoft; uniform vec3 uBg; uniform float uRays, uLong, uBloom, uPaper, uScan, uPitch, uFx, uClock, uExpo, uMist, uKeep; uniform vec3 uLow, uHigh, uRoom; uniform vec4 uRoomAt; out vec4 o;
+precision highp float; in vec2 uv; flat in float vOpen; uniform sampler2D uTex, uGlow, uHaze, uFloor, uStreak, uBeam, uTrail, uNowSoft; uniform vec3 uBg; uniform float uCalm, uRays, uLong, uBloom, uPaper, uScan, uPitch, uFx, uClock, uExpo, uMist, uKeep; uniform vec3 uLow, uHigh, uRoom; uniform vec4 uRoomAt; out vec4 o;
 float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 void main() {
   vec2 q = uv - 0.5; float edge = dot(q, q);
@@ -361,17 +362,20 @@ void main() {
   }
   // Glass at the edge of a lens bends red and blue apart, by a pixel or two.
   if (uFx > 0.5) { vec2 off = q * edge * 0.0065; c.r = texture(uTex, uv - off).r; c.b = texture(uTex, uv + off).b; }
-  c += texture(uGlow, uv).rgb * 1.55 * uBloom;
+  c += texture(uGlow, uv).rgb * mix(1.55, 0.85, uCalm) * uBloom;
   if (uFx > 0.5) {
     vec3 haze = texture(uHaze, uv).rgb;
     vec2 ripple = vec2(sin(uv.y * 190.0 + uClock * 0.7), cos(uv.y * 120.0 + uv.x * 16.0 - uClock * 0.5)) * vec2(0.0013, 0.0008);
     c += texture(uFloor, uv + ripple).rgb;
     c += haze * uMist * uBloom;
-    c += texture(uStreak, uv).rgb * vec3(0.9, 0.55, 1.0) * 0.30 * uBloom * uRays;
-    c += texture(uBeam, uv).rgb * 0.7 * uBloom * uRays;
+    c += texture(uStreak, uv).rgb * vec3(0.9, 0.55, 1.0) * mix(0.30, 0.10, uCalm) * uBloom * uRays;
+    c += texture(uBeam, uv).rgb * mix(0.7, 0.35, uCalm) * uBloom * uRays;
     c += max(vec3(0.0), texture(uTrail, uv).rgb - texture(uNowSoft, uv).rgb) * uLong;
   }
-  vec3 lit = 1.0 - exp(-c * 1.35 * uExpo * vOpen);
+  c *= 1.35 * uExpo * vOpen;
+  vec3 lit = 1.0 - exp(-c);
+  // Calm: a bright place stays in its colour and stops short of white, instead of burning out channel by channel.
+  if (uCalm > 0.0) { float top = max(c.r, max(c.g, c.b)); vec3 hue = c / max(top, 1e-4) * (1.0 - exp(-top)); lit = mix(lit, hue * (1.0 - 0.22 * smoothstep(0.6, 1.0, 1.0 - exp(-top))), 0.72 * uCalm); }
   // The colours of a film: the dark parts and the bright ones each take a tint, and as much of the own colour stays as the light allows.
   float lum = dot(lit, vec3(0.30, 0.55, 0.15));
   lit = clamp(mix(vec3(lum), lit, uKeep) * mix(uLow, uHigh, smoothstep(0.03, 0.75, lum)), 0.0, 1.0);
@@ -522,23 +526,26 @@ export function weave(t: Pick<Layout["threads"], "count" | "driver" | "team" | "
 export type Renderer = ReturnType<typeof createRenderer>;
 
 /** Null when the browser has no WebGL 2; the panels then work without the picture. */
-export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start: FormationId, theme: CoreTheme, hooks: { frame: () => void; quality?: (q: Quality) => void; /** The camera flies in. Without it only the light comes up. */ fly?: boolean }) {
+export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start: FormationId, theme: CoreTheme, hooks: { frame: () => void; quality?: (q: Quality) => void; /** The camera flies in. Without it only the light comes up. */ fly?: boolean; /** The graphics card could not build what draws the Core. */ broken?: () => void }) {
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
   if (!gl) return null;
   /** What is only glow needs half of the memory. */
   const small = !!gl.getExtension("EXT_color_buffer_float");
   const floats = small || !!gl.getExtension("EXT_color_buffer_half_float");
+  // Everything that is to be compiled is handed over at once and nobody asks how far it is: a browser then compiles side by side, away from the page.
+  const beside = gl.getExtension("KHR_parallel_shader_compile");
+  const built: WebGLProgram[] = [];
   const program = (vs: string, fs: string) => {
     const p = gl.createProgram()!;
     for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
       const s = gl.createShader(type)!;
       gl.shaderSource(s, src);
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
       gl.attachShader(p, s);
       gl.deleteShader(s);
     }
     gl.linkProgram(p);
+    built.push(p);
     const at = new Map<string, WebGLUniformLocation | null>();
     return { p, u: (n: string) => at.get(n) ?? (at.set(n, gl.getUniformLocation(p, n)), at.get(n)!) };
   };
@@ -554,6 +561,13 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   const beam = program(QUAD_VS, BEAM_FS);
   const trail = program(QUAD_VS, TRAIL_FS);
   const final = program(FINAL_VS, FINAL_FS);
+  const sound = () => gl.isContextLost() || built.every((p) => {
+    if (gl.getProgramParameter(p, gl.LINK_STATUS)) return true;
+    if (process.env.NODE_ENV !== "production") console.error(gl.getProgramInfoLog(p), ...(gl.getAttachedShaders(p) ?? []).map((s) => gl.getShaderInfoLog(s)));
+    return false;
+  });
+  let compiled = !beside;
+  if (compiled && !sound()) throw new Error("shader");
 
   const { count, threads } = layout;
   const cluster = new Float32Array(count * 3);
@@ -853,6 +867,11 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   function tick(at: number) {
     raf = 0;
     if (!alive || gl!.isContextLost()) return;
+    if (!compiled) {
+      if (!built.every((p) => gl!.getProgramParameter(p, beside!.COMPLETION_STATUS_KHR))) { raf = requestAnimationFrame(tick); return; }
+      compiled = true;
+      if (!sound()) { alive = false; hooks.broken?.(); return; }
+    }
     // A picture that only turns by itself needs no more than about eighty pictures a second, however fast the screen is.
     if (last && at - last < 9.5 && mix >= 1 && Math.abs(want.yaw - cam.yaw) < 0.03 && Math.abs(want.dist - cam.dist) < 0.02 && Math.abs(want.pitch - cam.pitch) < 0.02) {
       raf = requestAnimationFrame(tick);
@@ -1172,6 +1191,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     // Closer in, the spread light would lie over the edges like fog.
     gl!.uniform1f(final.u("uBloom"), bloom ? tuning.glow * (1 - 0.72 * n) * (0.45 + 0.55 * compact()) : 0);
     gl!.uniform1f(final.u("uRays"), compact());
+    gl!.uniform1f(final.u("uCalm"), shinesFull() ? 0 : 1);
     gl!.uniform1f(final.u("uAuto"), bloom ? 1 : 0);
     also(final, "uMean", 8, d3.tex);
     gl!.uniform1f(final.u("uMist"), 1 - 0.5 * n);

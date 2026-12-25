@@ -103,7 +103,7 @@ export function Backdrop({ core, glow }: { core: Core; glow: Glow | null }) {
         on = null;
         pace();
       });
-      looks.observe(document.documentElement, { attributes: true, attributeFilter: ["data-look", "data-motion"] });
+      looks.observe(document.documentElement, { attributes: true, attributeFilter: ["data-look", "data-motion", "data-shine"] });
       const size = new ResizeObserver(() => { place(); r.wake(); });
       size.observe(c);
       // On the way to the Core the page steps aside and the picture moves to where it stands there.

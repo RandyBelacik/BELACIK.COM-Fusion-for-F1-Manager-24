@@ -16,8 +16,8 @@ function shape(w: number, h: number, narrow: boolean, d: RidgeData) {
   const [x0, x1] = narrow ? [0, w] : [w * 0.44, w - 152];
   const most = Math.max(1, ...d.seasons.flatMap((s) => s.leads));
   const least = Math.min(0, ...d.seasons.flatMap((s) => s.leads));
-  // What lies below the line gets the room that is there, on the same scale as what lies above it.
-  const one = Math.min((row * (narrow ? 0.44 : d.seasons.length > 1 ? 1.3 : 0.62)) / most, (row * (narrow ? 0.2 : 0.29)) / Math.max(1e-6, -least));
+  // Every season keeps to its own row, above and below its line, so that no ridge runs into the next one; one scale for all of them.
+  const one = Math.min((row * (narrow ? 0.44 : 0.62)) / most, (row * 0.2) / Math.max(1e-6, -least));
   return { row, base: (i: number) => (i + 0.74) * row, x: (round: number) => x0 + (round / Math.max(1, d.rounds)) * (x1 - x0), one };
 }
 

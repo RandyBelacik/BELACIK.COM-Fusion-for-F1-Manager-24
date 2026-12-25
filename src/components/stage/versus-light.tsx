@@ -93,8 +93,10 @@ function paint(p: Pen, d: DuelData) {
     const bright = p.at === i ? 1 : clamp((mix(0.55, 0.85, clamp(16 / n)) + run) * calm * mix(0.45, 1, m[2]));
     const face = c.createLinearGradient(0, a0[1], 0, a0[1] - tall * a0[2]);
     face.addColorStop(0, alpha(tones[s], 0.12)); face.addColorStop(1, alpha(tones[s], 0.95));
-    c.globalAlpha = bright; c.fillStyle = face;
-    c.beginPath(); path([a0, b0, [b0[0], b0[1] - tall * b0[2], 1], [a0[0], a0[1] - tall * a0[2], 1]], true); c.fill();
+    const front = () => { c.beginPath(); path([a0, b0, [b0[0], b0[1] - tall * b0[2], 1], [a0[0], a0[1] - tall * a0[2], 1]], true); c.fill(); };
+    // A pillar covers those behind it: the light of fifty in a row would otherwise add up to white.
+    if (!ink.paper) { plain(p); c.globalAlpha = 0.8 * out(show); c.fillStyle = ink.bg; front(); shine(p); }
+    c.globalAlpha = bright; c.fillStyle = face; front();
     c.globalAlpha = bright * 0.5;
     c.beginPath(); path([a0, f0, [f0[0], f0[1] - tall * f0[2], 1], [a0[0], a0[1] - tall * a0[2], 1]], true); c.fill();
     c.globalAlpha = bright * mix(0.35, 1, clamp(16 / n)); c.strokeStyle = ink.paper ? tones[s] : "#ffffff"; c.lineWidth = Math.max(0.7, 1.8 * m[2]);

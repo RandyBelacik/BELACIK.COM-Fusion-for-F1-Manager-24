@@ -2,7 +2,7 @@
 
 import type { CarArea } from "@/components/car/car-drawing";
 import { carSoon } from "@/components/car/car-soon";
-import { carPick, carShot, inScene, NO_PICTURE, type CarItem } from "@/components/car/car-gl";
+import { cannot, carPick, carShot, inScene, NO_PICTURE, type CarItem } from "@/components/car/car-gl";
 import { Light, type Art } from "./canvas";
 import { clamp, eyeOf, halo, mix, out, plain, shine, smooth, turn, word, type Eye, type Pen } from "./light";
 import { heat, hush } from "./ops";
@@ -76,7 +76,7 @@ function paint(p: Pen, d: DevelopmentLightData) {
   const { c, ink } = p;
   const eye = viewOf(p);
   const { items } = scene(p, d);
-  const el = carShot({ w: p.w, h: p.h, scale: c.canvas.width / p.w, eye, paper: ink.paper, bg: ink.bg, fg: ink.fg, items });
+  const el = carShot({ w: p.w, h: p.h, scale: c.canvas.width / p.w, eye, paper: ink.paper, bg: ink.bg, fg: ink.fg, items }, p.grow < 1);
   if (!el) return;
   last.set(d, { eye, items });
   c.drawImage(el, 0, 0, p.w, p.h);
@@ -91,7 +91,7 @@ function paint(p: Pen, d: DevelopmentLightData) {
 function words(p: Pen, d: DevelopmentLightData) {
   const { ink } = p;
   const see = eyeOf(viewOf(p));
-  if (!last.has(d)) return word(p, NO_PICTURE, p.w - 24, 84, { size: 12, color: ink.mute, align: "right" });
+  if (!last.has(d)) return cannot() && word(p, NO_PICTURE, p.w - 24, 84, { size: 12, color: ink.mute, align: "right" });
   const a = smooth(p.grow * 4 - 3);
   if (a <= 0) return;
   const { tips } = scene(p, d);

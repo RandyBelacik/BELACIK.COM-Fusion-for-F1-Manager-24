@@ -89,6 +89,7 @@ export function LandingReel({ children, end }: { children: ReactNode; end: React
       let steps: number | null = null;
       const r = createRenderer(c, layout, form, { light: false, bg: [0.022, 0.016, 0.03] }, {
         fly: true,
+        broken: () => setDead(true),
         frame: () => {
           const { width, height } = r!.size();
           const dpr = Math.min(2, window.devicePixelRatio || 1);

@@ -65,7 +65,10 @@ export function Poster({ core, node, until, asked, open }: { core: Core; node: n
   const line = typed?.node === node ? typed.text : null;
   const made = useMemo((): Made | null => (data ? { design, ground: kept.ground, light: kept.light, words: kept.words, sub: line?.trim() || subOf(data, design, more.fight ?? null), figures: chosen(data, kept), more } : null), [data, design, kept, line, more]);
 
-  const grown = useRef("");
+  /** The drawing that builds itself up: what it is of, and since when. Another colour or a race that lights up goes on where it is. */
+  const built = useRef<{ key: string; from: number | null }>({ key: "", from: null });
+  const lit = useRef(-1);
+  const paint = useRef(() => {});
   useEffect(() => {
     const el = canvas.current;
     const ctx = el?.getContext("2d");
@@ -73,19 +76,17 @@ export function Poster({ core, node, until, asked, open }: { core: Core; node: n
     let frame = 0;
     let gone = false;
     const fonts = fontsOf();
-    const draw = (grow: number) => { ctx.setTransform(el.width / f.w, 0, 0, el.height / f.h, 0, 0); hit.current = drawPoster(ctx, f.w, f.h, data, made, fonts, { grow, at }); };
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
     const key = `${data.kind} ${data.node} ${made.design}`;
-    const start = () => {
-      if (gone) return;
-      if (calm || grown.current === key) return draw(1);
-      const t0 = performance.now();
-      const step = (t: number) => { if (gone) return; const k = Math.max(0, Math.min(1, (t - t0) / 2100)); draw(k); if (k < 1) frame = requestAnimationFrame(step); else grown.current = key; };
-      frame = requestAnimationFrame(step);
-    };
-    typeReady().then(start);
-    return () => { gone = true; cancelAnimationFrame(frame); };
-  }, [data, made, f, at]);
+    if (built.current.key !== key) built.current = { key, from: null };
+    const grow = () => { const { from } = built.current; return calm ? 1 : from == null ? 0 : Math.max(0, Math.min(1, (performance.now() - from) / 2100)); };
+    const draw = (k: number) => { ctx.setTransform(el.width / f.w, 0, 0, el.height / f.h, 0, 0); hit.current = drawPoster(ctx, f.w, f.h, data, made, fonts, { grow: k, at: lit.current }); };
+    const step = () => { if (gone) return; const k = grow(); draw(k); if (k < 1) frame = requestAnimationFrame(step); };
+    typeReady().then(() => { if (gone) return; built.current.from ??= performance.now(); paint.current = () => { if (grow() >= 1) draw(1); }; step(); });
+    return () => { gone = true; paint.current = () => {}; cancelAnimationFrame(frame); };
+  }, [data, made, f]);
+  // While it builds itself up the next frame shows it anyway.
+  useEffect(() => { lit.current = at; paint.current(); }, [at]);
   if (!data || !made) return <p className="core-note">No main race has been run yet.</p>;
 
   const pick = (d: DesignId) => { setOver({ asked, design: d }); setKept({ ...kept, design: d }); setAt(-1); };
@@ -256,7 +257,7 @@ function Seal({ core, node, design }: { core: Core; node: number; design?: strin
     const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); seen = true; task = setTimeout(draw, 0); } }, { rootMargin: "200px" });
     near.observe(el);
     const look = new MutationObserver(() => seen && draw());
-    look.observe(document.documentElement, { attributes: true, attributeFilter: ["data-look"] });
+    look.observe(document.documentElement, { attributes: true, attributeFilter: ["data-look", "data-shine"] });
     return () => { near.disconnect(); look.disconnect(); clearTimeout(task); };
   }, [core, node, design]);
   return <canvas ref={canvas} width={440} height={440} aria-hidden />;

@@ -9,6 +9,7 @@ import { useAllChartPrefs, useChartTheme, useEntityColors } from "@/components/c
 import { buttonClass } from "@/components/ui/misc";
 import { Segmented } from "@/components/ui/popover";
 import { ACCENTS, APPEARANCE_KEY, BEFORE_KEY, DEFAULT_APPEARANCE, DENSITY_KEY, parseAppearance, parseBefore, parseDensity } from "@/lib/appearance";
+import { useHeard } from "@/lib/heard";
 import { useStored } from "@/lib/use-stored";
 
 /** Invented lines that only show how a chart will look; the page says so. */
@@ -24,6 +25,7 @@ export function Settings() {
   const [look, setLook] = useStored(APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance);
   const [density, setDensity] = useStored(DENSITY_KEY, "default" as const, parseDensity);
   const [before, setBefore] = useStored(BEFORE_KEY, true, parseBefore);
+  const [heard, setHeard] = useHeard();
   const theme = useChartTheme();
   const { prefs, changed, update, replace, reset } = useAllChartPrefs();
   const { chosen, clear } = useEntityColors();
@@ -53,6 +55,12 @@ export function Settings() {
           </Choice>
           <Choice label="Motion" hint="System respects reduced motion. Off removes every transition.">
             <Segmented label="Motion" value={look.motion} onChange={(v) => setLook({ ...look, motion: v })} options={[{ id: "system", label: "System" }, { id: "off", label: "Off" }]} />
+          </Choice>
+          <Choice label="Shine" hint="How bright the pictures and the Core glow in the dark look. Calm keeps bright places in their colour, Full lets them burn white.">
+            <Segmented label="Shine" value={look.shine} onChange={(v) => setLook({ ...look, shine: v })} options={[{ id: "calm", label: "Calm" }, { id: "full", label: "Full" }]} />
+          </Choice>
+          <Choice label="Sound" hint="Title fights, the guided show and the replay can be heard. One switch for the whole site, also in the top bar and with the key M.">
+            <Segmented label="Sound" value={heard ? "on" : "off"} onChange={(v) => setHeard(v === "on")} options={[{ id: "off", label: "Muted" }, { id: "on", label: "On" }]} />
           </Choice>
           <Choice label="Core behind the pages" hint="The live picture under every page, and the findings it names in the console line when a page is left alone. It rests when nobody is at the page and is never drawn on a phone.">
             <Segmented label="Core behind the pages" value={look.behind} onChange={(v) => setLook({ ...look, behind: v })} options={[{ id: "on", label: "Show" }, { id: "off", label: "Hide" }]} />

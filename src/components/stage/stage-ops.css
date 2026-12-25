@@ -58,7 +58,7 @@
   .quick-where { display: block; margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.25rem; color: var(--color-fg-2); }
   .quick-beam { display: flex; gap: 3px; width: calc(var(--long) * 100%); min-width: 0; }
   .quick-beam > span { position: relative; min-width: 0; flex-basis: 0; background: linear-gradient(90deg, color-mix(in oklab, var(--tone) 46%, var(--color-bg)), var(--tone)); }
-  .quick > .quick-beam { height: 4.5rem; margin-top: 2.25rem; filter: drop-shadow(0 0 1.25rem color-mix(in oklab, var(--tone) 45%, transparent)); }
+  .quick > .quick-beam { height: 4.5rem; margin-top: 2.25rem; filter: drop-shadow(0 0 1.25rem color-mix(in oklab, var(--tone) calc(45% * var(--shed)), transparent)); }
   [data-look="light"] .quick > .quick-beam { filter: none; }
   /* The last instant of every stage burns. */
   .quick > .quick-beam > span::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 3px; background: #fff; }

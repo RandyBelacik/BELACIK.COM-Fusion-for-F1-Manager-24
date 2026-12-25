@@ -136,7 +136,7 @@ export function CoreBoot({ step = 0 }: { step?: number }) {
 
 const watchLook = (cb: () => void) => {
   const o = new MutationObserver(cb);
-  o.observe(document.documentElement, { attributes: true, attributeFilter: ["data-look", "data-motion", "data-accent"] });
+  o.observe(document.documentElement, { attributes: true, attributeFilter: ["data-look", "data-motion", "data-accent", "data-shine"] });
   const m = matchMedia("(prefers-reduced-motion: reduce)");
   m.addEventListener("change", cb);
   return () => {
@@ -146,7 +146,7 @@ const watchLook = (cb: () => void) => {
 };
 const readLook = () => {
   const h = document.documentElement;
-  return `${h.dataset.look === "light" ? "light" : "dark"} ${h.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "still" : "live"} ${h.dataset.accent ?? ""}`;
+  return `${h.dataset.look === "light" ? "light" : "dark"} ${h.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "still" : "live"} ${h.dataset.accent ?? ""} ${h.dataset.shine ?? ""}`;
 };
 const parseFlag = (raw: unknown, fallback: boolean) => (typeof raw === "boolean" ? raw : fallback);
 const parseSeen = (raw: unknown, fallback: string[]) => (Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string").slice(0, 5000) : fallback);
@@ -956,6 +956,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     try {
       r = createRenderer(c, layout, formRef.current, { light: false, bg: [0, 0, 0] }, {
         fly: true,
+        broken: () => setDrawn(false),
         frame: () => {
           if (sitting.current) return sitting.current(c);
           const { width, height } = r!.size();
@@ -1433,7 +1434,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     const racing = !!duel;
     // Of two seasons only the seasons are named: the names of their races would hide them.
     const named = shining?.second && own === shining.nodes ? [...new Set([shining.nodes[0], shining.second[0]].flatMap((r) => core.nodes[r]?.up?.filter((u) => core.nodes[u].k === "season") ?? []))] : own;
-    marked.current = { ...marked.current, stands, hovered: -1, beam: from && hint!.best >= 0 && pace === "live" ? { ...from, to: hint!.best, since: marked.current.beam?.to === hint!.best ? marked.current.beam.since : performance.now() } : null, selected: scene || hint ? -1 : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected, lit: racing ? [] : named.slice(0, 12), labels: focused ? near.filter((n) => core.nodes[n].k !== "table").slice(0, 9) : quiet ? subjects : form === "wall" || form === "dial" || form === "ridge" || form === "collider" || form === "tracks" ? [] : form === "globe" ? heavy("circuit", 24) : [...stars, ...heavy("team", tight ? 5 : 11), ...(form === "reactor" ? [] : heavy("driver", tight ? 2 : 6))], brief: !focused && !quiet, tones: scene?.duel ? new Map(scene.duel.sides.map((x, k) => [x.node, k ? SECOND_COLOR[tone] : FAMILY_COLOR[tone].track])) : undefined, old: !off.has("before") && !scene && part == null, links: record ? own : near.slice(0, 60) };
+    marked.current = { ...marked.current, stands, hovered: -1, beam: from && hint!.best >= 0 && pace === "live" ? { ...from, to: hint!.best, since: marked.current.beam?.to === hint!.best ? marked.current.beam.since : performance.now() } : null, selected: scene || hint ? -1 : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected, lit: racing ? [] : named.slice(0, 12), labels: focused ? near.filter((n) => core.nodes[n].k !== "table").slice(0, 9) : quiet ? subjects : form === "wall" || form === "dial" || form === "ridge" || form === "collider" || form === "tracks" ? [] : form === "globe" ? heavy("circuit", 24) : [...stars, ...heavy("team", tight ? 5 : 11), ...(form === "reactor" ? [] : heavy("driver", tight ? 2 : 6))], brief: !!scene || (!focused && !quiet), tones: scene?.duel ? new Map(scene.duel.sides.map((x, k) => [x.node, k ? SECOND_COLOR[tone] : FAMILY_COLOR[tone].track])) : undefined, old: !off.has("before") && !scene && part == null, links: record ? own : near.slice(0, 60) };
     // The camera moves when something else is in view, and stays where it was put otherwise.
     const at = scene ? -1 : hint ? hint.best : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected;
     const place = `${form} ${scene?.title ?? ""} ${hint?.best ?? ""} ${inView} ${life}`;
@@ -1509,7 +1510,8 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     const n = duel?.steps.length ?? 0;
     const whole = scene ? secondsOf(scene) : 0;
     const tail = duel ? Math.min(0.05, Math.max(0.004, (duel.steps[n - 1].t[0] - duel.steps[0].t[0]) * 0.12)) : 0;
-    const about = scene && !duel ? middleOf(layout, form, scene.refs.length ? scene.refs.map(([s, i]) => layout.first[s] + i) : scene.nodes) : null;
+    const mid = scene && !duel ? middleOf(layout, form, scene.refs.length ? scene.refs.map(([s, i]) => layout.first[s] + i) : scene.nodes) : null;
+    const about = mid && scene?.span && FRONT.has(form) ? { ...mid, part: true } : mid;
     const rings: RunNow["rings"] = [];
     let done = duel ? Math.floor(stepsAt(duel, reel.s, lead)) : 0;
     let [raf, last, struck] = [0, 0, false];

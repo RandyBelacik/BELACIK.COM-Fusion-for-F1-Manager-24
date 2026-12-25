@@ -21,6 +21,12 @@ describe("stored settings", () => {
     expect(parseAppearance({ rail: "huge", behind: 1 }, DEFAULT_APPEARANCE)).toMatchObject({ rail: "slim", behind: "on" });
   });
 
+  it("shines calmly unless the full strength is chosen", () => {
+    expect(DEFAULT_APPEARANCE.shine).toBe("calm");
+    expect(parseAppearance({ shine: "full" }, DEFAULT_APPEARANCE).shine).toBe("full");
+    expect(parseAppearance({ shine: "blinding" }, DEFAULT_APPEARANCE).shine).toBe("calm");
+  });
+
   it("accepts colours only as HEX, so nothing else reaches a style", () => {
     expect(parseHex("#ABC")).toBe("#aabbcc");
     expect(parseHex("338ced")).toBe("#338ced");

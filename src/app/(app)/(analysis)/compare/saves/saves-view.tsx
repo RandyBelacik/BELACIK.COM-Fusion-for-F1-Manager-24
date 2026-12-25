@@ -97,8 +97,9 @@ export function SavesView({ a, b, inView }: { a?: string; b?: string; inView: st
         title="Compare saves"
         kicker="Matched by name and date"
         description="A save opened here stays in this browser."
-        tall={!!A}
-        art={A || B ? <SunLight data={suns} label={`Two saves side by side: ${told}.${A && B ? ` ${suns.links.length} races are in both, ${apart} of them ended differently.` : ""}`} /> : undefined}
+        tall={!!(A ?? keys.a)}
+        /* The picture has its room from the first moment on, so that nothing moves once the saves are read. */
+        art={A || B || keys.a ? <SunLight data={suns} label={`Two saves side by side: ${told}.${A && B ? ` ${suns.links.length} races are in both, ${apart} of them ended differently.` : ""}`} /> : undefined}
         reads={A && B ? `Every ray is what a driver brought home from a weekend, race after race from the top, in the colour of the constructor. A thread joins a race that is in both; it takes colour where it ended differently, ${apart} of ${suns.links.length}.` : A || B ? "Every ray is what a driver brought home from a weekend, race after race from the top, in the colour of the constructor. The other side is still empty." : undefined}
       />
       <div className="pair">

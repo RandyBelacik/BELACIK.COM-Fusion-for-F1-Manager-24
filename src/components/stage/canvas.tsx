@@ -294,7 +294,7 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
       el.dataset.on = "";
     };
     Promise.all([art.before?.(), ...[`800 40px ${ink.sans}`, `500 12px ${ink.mono}`].map((x) => document.fonts.load(x))]).then(begin, begin);
-    looks.observe(document.documentElement, { attributes: true, attributeFilter: ["data-look", "data-accent", "data-motion"] });
+    looks.observe(document.documentElement, { attributes: true, attributeFilter: ["data-look", "data-accent", "data-motion", "data-shine"] });
     box.addEventListener("pointermove", move);
     box.addEventListener("pointerleave", leave);
     for (const e of ["scroll", "keydown", "touchstart"] as const) window.addEventListener(e, sign, { passive: true });

@@ -6,12 +6,12 @@ import type { Core } from "@/lib/core/model";
 import type { Run } from "@/lib/core/run";
 import { CHORDS, HOME_CHORD, toneOf, type Note } from "@/lib/core/score";
 import type { Scene } from "@/lib/core/story";
+import { useHeard } from "@/lib/heard";
 import { useStored } from "@/lib/use-stored";
 import { cuesOf } from "./cues";
 import type { Beat, Reel } from "./reel";
 import { createSound, type Sound } from "./sound";
 
-const parse = (raw: unknown, fallback: boolean) => (typeof raw === "boolean" ? raw : fallback);
 const parseLevel = (raw: unknown, fallback: number) => (typeof raw === "number" && raw >= 0 && raw <= 1 ? raw : fallback);
 /** A lead of so many points or more is the highest tone of a replay. */
 const FAR = 100;
@@ -24,7 +24,7 @@ export const useVolume = () => useStored("core:volume", 0.8, parseLevel);
 
 /** Lets the Core be heard: runs, scenes of the show and the replay. Off until it is turned on; this browser remembers it. */
 export function useSound({ core, reel, scene, sceneAt, run, beat, playing, replay }: { core: Core; reel: Reel; scene: Scene | null; sceneAt: number; run: Run | null; /** How the run is told. */ beat: Beat | undefined; /** Whether the show or the run goes on. */ playing: boolean; /** The race day a replay stands at. */ replay: number | null }): { on: boolean; set: (on: boolean) => void; sound: RefObject<Sound | null>; /** One tone at once, for something that was touched. */ touch: (n: Note) => void } {
-  const [on, set] = useStored("core:sound", false, parse);
+  const [on, set] = useHeard();
   const [level] = useVolume();
   const sound = useRef<Sound | null>(null);
   useEffect(() => {

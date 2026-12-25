@@ -155,7 +155,7 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
       {tab === tabs[0]?.id && (
         <div className="mt-10">
           <Skyline rows={skyline} large={skyline.length === 1} label="Both cars in every race, season by season" />
-          <p className="mt-4 text-xs text-fg-3">The better placed car stands on the line, the other one hangs under it. Longer is better, white is a win.</p>
+          <p className="mt-4 text-xs text-fg-3">The better placed car stands on the line, the other one hangs under it. Longer is better, the brightest are wins.</p>
         </div>
       )}
       {tab === tabs[0]?.id && rope && <CoreNotes career={team.sourceId} view={view} node={`team:${id}`} without="rank-wins" />}

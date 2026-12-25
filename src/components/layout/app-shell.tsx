@@ -3,8 +3,8 @@
 import type { SealRace } from "@/lib/seal";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Atom, Menu, PanelLeftClose, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Atom, Menu, PanelLeftClose, Volume2, VolumeX, X } from "lucide-react";
 import clsx from "clsx";
 import { CommandMenu, ShortcutsButton } from "./command-menu";
 import { APP_NAV, DATA_NAV, type NavGroup, type NavLink, groupFor, isActive } from "./nav";
@@ -13,6 +13,7 @@ import { useEntityCrumb } from "./entity-crumb";
 import { APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance } from "@/lib/appearance";
 import { parseView } from "@/lib/context";
 import { coreHref } from "@/lib/core/place";
+import { useHeard } from "@/lib/heard";
 import { useStored } from "@/lib/use-stored";
 import { useSeasonHref, useShownView } from "./season-in-view";
 import { ContextBar, type ContextSeason } from "./context-bar";
@@ -105,6 +106,43 @@ function RailNav({ pathname, onNavigate, ops = true, to }: { pathname: string; o
   );
 }
 
+/** The menu opens a moment after the pointer has come to rest on it, and closes a moment after it has left it for good: by where the pointer is, not by what lies under it, so that a change of page does not close it. */
+function useRail() {
+  const rail = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const el = rail.current;
+    if (!el) return;
+    let [is, wants]: [boolean, boolean] = [false, false];
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const want = (on: boolean, after: number) => {
+      if (on === wants) return;
+      wants = on;
+      clearTimeout(t);
+      if (on !== is) t = setTimeout(() => { is = on; setOpen(on); }, after);
+    };
+    const keyed = () => el.contains(document.activeElement) && !!document.activeElement?.matches(":focus-visible");
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || !el.offsetWidth) return;
+      const inside = e.clientX <= (is ? el.firstElementChild!.getBoundingClientRect().right + 12 : el.offsetWidth);
+      // A picture that is being turned or a line that is being dragged may pass over it.
+      if (inside && !is && e.buttons) return;
+      want(inside || keyed(), inside ? 90 : 220);
+    };
+    const left = (e: PointerEvent) => { if (!e.relatedTarget && e.clientX > 0) want(keyed(), 220); };
+    const focus = () => { if (keyed()) want(true, 0); };
+    const blur = (e: FocusEvent) => { if (!el.contains(e.relatedTarget as Node | null) && !el.matches(":hover")) want(false, 0); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && is && el.contains(document.activeElement)) { (document.activeElement as HTMLElement).blur(); want(false, 0); } };
+    window.addEventListener("pointermove", move, { passive: true });
+    document.addEventListener("pointerout", left);
+    el.addEventListener("focusin", focus);
+    el.addEventListener("focusout", blur);
+    el.addEventListener("keydown", key);
+    return () => { clearTimeout(t); window.removeEventListener("pointermove", move); document.removeEventListener("pointerout", left); el.removeEventListener("focusin", focus); el.removeEventListener("focusout", blur); el.removeEventListener("keydown", key); };
+  }, []);
+  return [rail, open] as const;
+}
+
 /** Desktop rail: a point for every page on a strand for every group, with signs and words while the pointer or the keyboard is on it. The words can be kept, except beside the Core. */
 export function AppRail({ ops }: { ops?: boolean }) {
   return <AppRailView pathname={usePathname()} ops={ops} to={useSeasonHref()} />;
@@ -114,8 +152,9 @@ export function AppRailView({ pathname, ops, to }: { pathname: string; ops?: boo
   const [look, setLook] = useStored(APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance);
   const wide = look.rail === "wide";
   const core = pathname === "/core";
+  const [rail, open] = useRail();
   return (
-    <aside aria-label="Menu" className="rail" data-core={core || undefined}>
+    <aside ref={rail} aria-label="Menu" data-open={open || undefined} className="rail" data-core={core || undefined}>
       <div className="rail-in">
         <div className="flex h-11 shrink-0 items-center overflow-hidden">
           {core ? <span aria-hidden className="grid h-11 w-[3.1875rem] shrink-0 place-items-center text-fg-3"><Menu className="size-4.5" strokeWidth={1.75} /></span> : (
@@ -194,6 +233,22 @@ function InTheCore({ pathname, seasons, to }: { pathname: string; seasons: Conte
   );
 }
 
+/** Mutes the whole site or lets it be heard, by the button or by the key M. */
+function Mute() {
+  const [on, set] = useHeard();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.key.toLowerCase() !== "m" || e.repeat || e.ctrlKey || e.metaKey || e.altKey || el?.isContentEditable || el?.matches?.("input:not([type=range]), textarea, select")) return;
+      set(!on);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [on, set]);
+  const Sign = on ? Volume2 : VolumeX;
+  return <button type="button" aria-pressed={!on} aria-label="Mute the site" title={on ? "Mute the site (M)" : "The site is muted. Let it be heard (M)"} onClick={() => set(!on)} className="bar-item grid size-7 shrink-0 place-items-center text-fg-2"><Sign aria-hidden className={clsx("size-4", on && "text-accent")} strokeWidth={1.75} /></button>;
+}
+
 /** Top bar: breadcrumbs, search and (below lg) the navigation sheet. */
 export function AppTopBar({ ops, context }: { ops?: boolean; context?: SeasonContext }) {
   return <AppTopBarView pathname={usePathname()} ops={ops} context={context} to={useSeasonHref()} />;
@@ -230,6 +285,7 @@ export function AppTopBarView({ pathname, ops, context, to }: { pathname: string
         <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
           {context && to && <InTheCore pathname={pathname} seasons={context.seasons} to={to} />}
           {context && context.seasons.length > 0 && <ContextBar seasons={context.seasons} current={context.current} seals={context.seals} />}
+          <Mute />
           <CommandMenu to={to} />
         </div>
       </div>

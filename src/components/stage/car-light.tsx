@@ -3,7 +3,7 @@
 import type { MouseEvent, PointerEvent } from "react";
 import { INTERNAL, type CarArea, type CarView } from "@/components/car/car-drawing";
 import { carSoon } from "@/components/car/car-soon";
-import { carPick, carShot, inScene, NO_PICTURE, type CarItem } from "@/components/car/car-gl";
+import { cannot, carPick, carShot, inScene, NO_PICTURE, type CarItem } from "@/components/car/car-gl";
 import { AREAS } from "@/components/car/car-solid";
 import { Light, type Art } from "./canvas";
 import { clamp, eyeOf, halo, mix, plain, shine, smooth, tint, turn, word, type Eye, type Pen } from "./light";
@@ -113,7 +113,7 @@ function paint(p: Pen, d: CarLightData) {
   const { c, ink } = p;
   const now = advance(p, d);
   const { eye, items } = now;
-  const el = carShot({ w: p.w, h: p.h, scale: c.canvas.width / p.w, eye, paper: ink.paper, bg: ink.bg, fg: ink.fg, items, floor: true });
+  const el = carShot({ w: p.w, h: p.h, scale: c.canvas.width / p.w, eye, paper: ink.paper, bg: ink.bg, fg: ink.fg, items, floor: true }, p.grow < 1);
   if (!el) return;
   shown.set(d, now);
   c.drawImage(el, 0, 0, p.w, p.h);
@@ -131,7 +131,7 @@ const floorOf = (p: Pen, d: CarLightData) => (d.middle ? p.h * 0.74 : p.h - 30);
 function words(p: Pen, d: CarLightData) {
   const { c, ink } = p;
   const now = shown.get(d);
-  if (!now) return word(p, NO_PICTURE, p.w - 24, 84, { size: 12, color: ink.mute, align: "right" });
+  if (!now) return cannot() && word(p, NO_PICTURE, p.w - 24, 84, { size: 12, color: ink.mute, align: "right" });
   // On a phone the picture is too small for names: the parts under it say the same.
   if (p.narrow) return;
   const [see, calm] = [eyeOf(now.eye), eyeOf(now.still)];

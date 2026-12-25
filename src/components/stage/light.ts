@@ -1,3 +1,4 @@
+import { shinesFull } from "@/lib/appearance";
 import { onDark, onLight } from "@/lib/color";
 
 /**
@@ -46,7 +47,7 @@ export function halo({ c, ink, narrow }: Pen, x: number, y: number, r: number, c
   if (r <= 0 || a <= 0) return;
   const g = c.createRadialGradient(x, y, 0, x, y, r);
   // On a small picture the same lights lie closer together, so each gives less.
-  const k = ink.paper ? a * 0.35 : narrow ? a * 0.6 : a;
+  const k = ink.paper ? a * 0.35 : (narrow ? a * 0.6 : a) * (shinesFull() ? 1 : 0.75);
   g.addColorStop(0, alpha(color, k));
   g.addColorStop(0.35, alpha(color, k * 0.34));
   g.addColorStop(1, alpha(color, 0));
@@ -64,7 +65,7 @@ export function tube({ c, ink, narrow }: Pen, path: () => void, color: string | 
   pass(width * 7, 0.045 * heat * skirt, color);
   pass(width * 3.2, 0.11 * heat * skirt, color);
   pass(width * 1.25, 0.35 + 0.6 * heat, color);
-  pass(Math.max(0.6, width * 0.42), 0.85 * heat * heat, core);
+  pass(Math.max(0.6, width * 0.42), (shinesFull() ? 0.85 : 0.6) * heat * heat, core);
   c.globalAlpha = 1;
 }
 
@@ -111,6 +112,8 @@ const sheets = new WeakMap<HTMLCanvasElement, HTMLCanvasElement[]>();
  */
 export function bloom(el: HTMLCanvasElement, c: CanvasRenderingContext2D, power: number, /** The light of the last frame counts again: at rest nobody sees that it is one frame old. */ again = false, /** Where the mouse carries a light, from 0 to 1 across and down, and how strong it is. */ torch?: readonly [number, number, number], /** The colour of the ground. It is taken out of the soft picture, so that only light shines and the dark stays dark. */ ground?: string) {
   if (power <= 0) return;
+  const full = shinesFull();
+  if (!full) power *= 0.6;
   let steps = sheets.get(el);
   if (!steps) sheets.set(el, (steps = [4, 8, 16, 32, 16, 8, 4].map(() => document.createElement("canvas"))));
   const [flare, near, sum] = [steps[4], steps[5], steps[6]];
@@ -158,7 +161,7 @@ export function bloom(el: HTMLCanvasElement, c: CanvasRenderingContext2D, power:
   all.globalCompositeOperation = "copy";
   all.drawImage(soft[0], 0, 0);
   all.globalCompositeOperation = "lighter";
-  all.globalAlpha = 0.34;
+  all.globalAlpha = full ? 0.34 : 0.14;
   all.drawImage(flare, 0, 0, sum.width, sum.height);
   if (torch && torch[2] > 0.01) {
     const [w, h] = [soft[1].width, soft[1].height];

@@ -8,7 +8,9 @@ export type Density = "compact" | "default" | "comfortable";
 export type Motion = "system" | "off";
 /** `slim`: icons, with the words while the pointer is on the menu. */
 export type Rail = "slim" | "wide";
-export type Appearance = { look: Look; accent: Accent; motion: Motion; rail: Rail; /** Whether the Core stands behind the pages. */ behind: "on" | "off" };
+/** How much the pictures shine: `calm` keeps the colours of bright places, `full` lets them burn out to white. */
+export type Shine = "calm" | "full";
+export type Appearance = { look: Look; accent: Accent; motion: Motion; rail: Rail; /** Whether the Core stands behind the pages. */ behind: "on" | "off"; shine: Shine };
 
 export const APPEARANCE_KEY = "fusion:appearance";
 /** Row height of every table. Shared with the button in the table toolbar. */
@@ -16,7 +18,7 @@ export const DENSITY_KEY = "grid:density";
 /** Whether records from before the career are shown beside those of the career. One switch for every page and the Core. */
 export const BEFORE_KEY = "fusion:before";
 export const parseBefore = (raw: unknown, fallback: boolean) => (typeof raw === "boolean" ? raw : fallback);
-export const DEFAULT_APPEARANCE: Appearance = { look: "dark", accent: "plasma", motion: "system", rail: "slim", behind: "on" };
+export const DEFAULT_APPEARANCE: Appearance = { look: "dark", accent: "plasma", motion: "system", rail: "slim", behind: "on", shine: "calm" };
 
 export const LOOKS: Look[] = ["dark", "light", "system"];
 export const ACCENTS: { id: Accent; label: string; dark: string; light: string }[] = [
@@ -39,8 +41,21 @@ export function parseAppearance(raw: unknown, fallback: Appearance = DEFAULT_APP
     motion: pick(r.motion, ["system", "off"] as const, fallback.motion),
     rail: pick(r.rail, ["slim", "wide"] as const, fallback.rail),
     behind: pick(r.behind, ["on", "off"] as const, fallback.behind),
+    shine: pick(r.shine, ["calm", "full"] as const, fallback.shine),
   };
 }
+/** Whether the pictures may shine as far as they can. Only in the browser. */
+export const shinesFull = () => {
+  if (typeof document === "undefined" || typeof MutationObserver === "undefined") return false;
+  // Asked many times in every frame, so it is read once and again only when it changes.
+  if (full === null) {
+    const read = () => { full = document.documentElement.dataset.shine === "full"; };
+    read();
+    new MutationObserver(read).observe(document.documentElement, { attributes: true, attributeFilter: ["data-shine"] });
+  }
+  return full === true;
+};
+let full: boolean | null = null;
 export const parseDensity = (raw: unknown, fallback: Density = "default"): Density => pick(raw, DENSITIES, fallback);
 
 /** Runs before the first paint and again whenever a choice changes. Self-contained, because its source is inlined. */
@@ -63,6 +78,8 @@ export function applyAppearance(appearanceKey: string, densityKey: string, befor
   else delete h.dataset.motion;
   if (a.rail === "wide") h.dataset.rail = "wide";
   else delete h.dataset.rail;
+  if (a.shine === "full") h.dataset.shine = "full";
+  else delete h.dataset.shine;
   if (d === "compact" || d === "comfortable") h.dataset.density = d;
   else delete h.dataset.density;
   if (read(beforeKey) === false) h.dataset.before = "off";

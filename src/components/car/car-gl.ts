@@ -133,21 +133,36 @@ void main() {
 type Kit = { el: HTMLCanvasElement; gl: WebGL2RenderingContext; u: (n: string) => WebGLUniformLocation | null };
 let kit: Kit | null = null;
 let without = false;
-function ready(): Kit | null {
+let coming: { el: HTMLCanvasElement; gl: WebGL2RenderingContext; p: WebGLProgram; beside: { COMPLETION_STATUS_KHR: number } | null } | null = null;
+/** Whether this browser cannot draw it at all. */
+export const cannot = () => without;
+/** `patient`: nothing while the browser still compiles, instead of holding the page until it is done. */
+function ready(patient: boolean): Kit | null {
   if (kit && !kit.gl.isContextLost()) return kit;
   if (without) return null;
+  if (!coming || coming.gl.isContextLost()) begin();
+  if (!coming) return null;
+  if (patient && coming.beside && !coming.gl.getProgramParameter(coming.p, coming.beside.COMPLETION_STATUS_KHR)) return null;
+  const { el, gl, p } = coming;
+  coming = null;
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) { if (process.env.NODE_ENV !== "production") console.error(gl.getProgramInfoLog(p), ...(gl.getAttachedShaders(p) ?? []).map((s) => gl.getShaderInfoLog(s))); without = true; return null; }
+  return (kit = furnish(el, gl, p));
+}
+function begin() {
   const el = document.createElement("canvas");
   const gl = el.getContext("webgl2", { antialias: true, alpha: false, preserveDrawingBuffer: false });
-  if (!gl) { without = true; return null; }
+  if (!gl) { without = true; return; }
   const p = gl.createProgram()!;
   for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]] as const) {
     const s = gl.createShader(type)!;
     gl.shaderSource(s, src);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) { if (process.env.NODE_ENV !== "production") console.error(gl.getShaderInfoLog(s)); without = true; return null; }
     gl.attachShader(p, s);
   }
   gl.linkProgram(p);
+  coming = { el, gl, p, beside: gl.getExtension("KHR_parallel_shader_compile") };
+}
+function furnish(el: HTMLCanvasElement, gl: WebGL2RenderingContext, p: WebGLProgram): Kit {
   gl.useProgram(p);
   const { corners, faces } = carSolid();
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -162,8 +177,7 @@ function ready(): Kit | null {
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
   const seen = new Map<string, WebGLUniformLocation | null>();
-  kit = { el, gl, u: (n) => { if (!seen.has(n)) seen.set(n, gl.getUniformLocation(p, n)); return seen.get(n)!; } };
-  return kit;
+  return { el, gl, u: (n) => { if (!seen.has(n)) seen.set(n, gl.getUniformLocation(p, n)); return seen.get(n)!; } };
 }
 const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
 
@@ -183,8 +197,8 @@ function quality(): number {
 }
 
 /** The picture of a moment, to be laid under everything else of a stage: it fills its ground. */
-export function carShot(shot: CarShot): HTMLCanvasElement | null {
-  const k = ready();
+export function carShot(shot: CarShot, /** Nothing while the browser still prepares it; the next frame asks again. */ patient = false): HTMLCanvasElement | null {
+  const k = ready(patient);
   if (!k) return null;
   const { el, gl, u } = k;
   const { w, h, eye, paper } = shot;

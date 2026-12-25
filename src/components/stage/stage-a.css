@@ -221,7 +221,7 @@
 }
 /* How every title was won: a row for each season with its champion, and behind the rows one picture of all their leads. */
 @layer components {
-  .ridges { --high: 9.75rem; container-type: inline-size; margin: 0.5rem 0 3.5rem; }
+  .ridges { --high: 13rem; container-type: inline-size; margin: 0.5rem 0 3.5rem; }
   .ridges > h2 { font-size: 0.9375rem; font-stretch: 112%; font-weight: 700; color: var(--color-fg); }
   .ridges-field { position: relative; padding-top: 1.5rem; }
   .ridges-art { position: absolute; left: -24px; top: calc(1.5rem - 24px); width: calc(100% + 48px); height: calc(100% - 1.5rem + 48px); max-width: none; opacity: 0; transition: opacity 0.5s; touch-action: pan-y; mask: linear-gradient(transparent, #000 24px calc(100% - 24px), transparent), linear-gradient(90deg, transparent, #000 24px calc(100% - 24px), transparent); mask-composite: intersect; }

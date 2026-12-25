@@ -356,6 +356,10 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
             <Kbd>[</Kbd> <Kbd>]</Kbd>
           </dt>
           <dd className="text-fg-2">Season before, season after</dd>
+          <dt>
+            <Kbd>m</Kbd>
+          </dt>
+          <dd className="text-fg-2">Mute the site, or let it be heard</dd>
           {Object.entries(GO_KEYS).map(([k, v]) => (
             <div key={k} className="contents">
               <dt>
