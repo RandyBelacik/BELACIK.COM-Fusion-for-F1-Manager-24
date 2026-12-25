@@ -14,6 +14,20 @@ export type Glow = { key: string; nodes: readonly number[]; refs: readonly Recor
 /** Waits until the browser has nothing better to do: the page is in use while this picture is still being made. */
 const idle = () => new Promise<void>((r) => ("requestIdleCallback" in window ? requestIdleCallback(() => r(), { timeout: 1500 }) : setTimeout(r, 60)));
 
+/** What says that the Core is about to be seen under the picture of a page. */
+const CALLS = { keydown: "*", popstate: null, pointerdown: "a, button, input", pointerover: 'a[href^="/core"]' };
+/**
+ * Under the picture of a page nobody sees the Core, and building it was seen as a stutter in that picture. There it is built when
+ * something is typed, another page is opened, or the mouse comes to a way to the Core.
+ */
+const called = (until: AbortSignal) => new Promise<void>((done) => {
+  if (!document.querySelector(".stage:not(.is-bare)")) return done();
+  const stop = new AbortController();
+  const end = () => { stop.abort(); done(); };
+  until.addEventListener("abort", end, { signal: stop.signal });
+  for (const [e, on] of Object.entries(CALLS)) window.addEventListener(e, (x) => { if (!on || (x.target as Element).closest?.(on)) end(); }, { passive: true, capture: true, signal: stop.signal });
+});
+
 /** How long the picture turns after the last sign of the person at the page. Then it rests, and costs nothing. */
 const AWAKE = 25_000;
 
@@ -31,7 +45,10 @@ export function Backdrop({ core, glow }: { core: Core; glow: Glow | null }) {
   useEffect(() => {
     let gone = false;
     let off = () => {};
+    const left = new AbortController();
     (async () => {
+      await called(left.signal);
+      if (gone) return;
       const [{ layoutOf }, { createRenderer }, { paint, tint }] = await Promise.all([import("./load"), import("./gl"), import("./marks")]);
       await idle();
       if (gone) return;
@@ -41,11 +58,17 @@ export function Backdrop({ core, glow }: { core: Core; glow: Glow | null }) {
       if (gone || !c) return;
       const isLight = () => document.documentElement.dataset.look === "light";
       const theme = () => { const hex = getComputedStyle(c).getPropertyValue("--color-bg").trim(); return { light: isLight(), bg: (/^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) : [0, 0, 0]) as [number, number, number] }; };
-      const r = createRenderer(c, layout, "reactor", theme(), { frame: () => {} });
-      if (!r) return;
+      // One step at a time, so that the page can draw in between.
       let light = isLight();
       const colours = () => paint(core, layout, "team", light);
       let p = colours();
+      await idle();
+      if (gone) return;
+      const r = createRenderer(c, layout, "reactor", theme(), { frame: () => {} });
+      if (!r) return;
+      off = () => r.destroy();
+      await idle();
+      if (gone) return;
       let painted = light;
       r.tune({ glow: 0.6, size: 0.8, lines: 0.8, turn: 0.7, scan: 0 });
       const place = () => { const w = c.clientWidth; r.shift(w > 1100 ? 0.5 : 0.42, 0.42, 0.95); };
@@ -138,7 +161,7 @@ export function Backdrop({ core, glow }: { core: Core; glow: Glow | null }) {
         r.destroy();
       };
     })().catch(() => {});
-    return () => { gone = true; shine.current = null; off(); };
+    return () => { gone = true; left.abort(); shine.current = null; off(); };
   }, [core]);
   useEffect(() => {
     wanted.current = now;
