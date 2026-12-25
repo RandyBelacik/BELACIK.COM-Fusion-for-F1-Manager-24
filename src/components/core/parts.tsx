@@ -369,7 +369,7 @@ export function AnswerFile({ a, line, ...p }: Shared & { a: Answer; line: string
   );
 }
 
-export function SignalList({ list, show, active }: { list: Signal[]; show: (s: Signal) => void; active: string | null }) {
+export function SignalList({ list, show, active, lit }: { list: Signal[]; show: (s: Signal) => void; active: string | null; /** The one the Core shows by itself at the moment. */ lit?: string }) {
   return (
     <>
       <p className="core-kind">Found by rules, not by a language model</p>
@@ -377,7 +377,7 @@ export function SignalList({ list, show, active }: { list: Signal[]; show: (s: S
       <ul className="mt-3 space-y-px">
         {list.map((s) => (
           <li key={s.id}>
-            <button type="button" className="core-signal" aria-pressed={active === s.id} onClick={() => show(s)} title={s.rule}>
+            <button type="button" className="core-signal" data-lit={lit === s.id || undefined} aria-pressed={active === s.id} onClick={() => show(s)} title={s.rule}>
               <span className="flex items-baseline justify-between gap-3">
                 <span className="text-fg-3">{s.title}</span>
                 <b>{s.value}</b>

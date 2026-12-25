@@ -2,6 +2,7 @@ import { col, day, isoDay, ofKind, recordDay, type Core } from "./model";
 import { results, type CoreResult } from "./facts";
 import { sums } from "./forms";
 import type { FormationId, Layout } from "./layout";
+import { placer } from "./placer";
 import { ranks } from "./shapes";
 
 /**
@@ -9,7 +10,7 @@ import { ranks } from "./shapes";
  * eye first, but each keeps to the rule of the others: every place in them is a value of the record, and `reads` says which.
  */
 type V3 = [number, number, number];
-type Placed = Pick<Layout, "count" | "nodeCount" | "positions" | "time" | "team" | "first" | "threads">;
+type Placed = Pick<Layout, "count" | "nodeCount" | "positions" | "time" | "team" | "first" | "threads"> & { /** The places are known already: only what they are read against is worked out. */ filled?: boolean };
 export const FIGURES = ["galaxy", "tunnel", "bloom", "aurora", "nova", "knot", "fountain"] as const satisfies readonly FormationId[];
 type Id = (typeof FIGURES)[number];
 /** What a shape is read against: lines and words, in its own room. */
@@ -201,7 +202,8 @@ export function layoutFigures(c: Core, l: Placed, noise: (n: number) => number):
     },
   };
 
-  const put = (id: Id, i: number, p: V3) => l.positions[id].set(p, i * 3);
+  const put = placer<Id>(l.positions, FIGURES);
+  const draw = placer<Id>(l.threads.positions, FIGURES);
   const petal = (r: CoreResult) => petalOf.get(`${r.seasonId} ${r.driverId}`) ?? -1;
   const of = (r: CoreResult): At => ({ t: share(r.day), q: r.finishPosition != null ? Math.min(1, (r.finishPosition - 1) / 21) : 1.05, won: r.points / most, slot: slot.get(r.teamId) ?? 0, petal: petal(r) });
   const place = (id: Id, r: CoreResult, v?: number): V3 => shapes[id].at(of(r), v);
@@ -212,7 +214,7 @@ export function layoutFigures(c: Core, l: Placed, noise: (n: number) => number):
   const kinds = Map.groupBy(c.nodes.map((_, i) => i), (i) => c.nodes[i].k);
   const at = new Map<number, number>();
   for (const own of kinds.values()) own.forEach((i, k) => at.set(i, (k + 0.5) / own.length));
-  c.nodes.forEach((x, i) => {
+  if (!l.filled) c.nodes.forEach((x, i) => {
     if (x.k === "table") return;
     const u = at.get(i)!;
     const [n1, n2, n3] = [noise(i + 3), noise(i + 5), noise(i + 9)];
@@ -234,7 +236,7 @@ export function layoutFigures(c: Core, l: Placed, noise: (n: number) => number):
 
   // --- Records ----------------------------------------------------------------------------------------------------------------
   const byRace = new Map(list.map((r) => [`${r.driverId} ${r.raceId}`, r]));
-  c.sets.forEach((s, si) => {
+  if (!l.filled) c.sets.forEach((s, si) => {
     if (s.family === "archive") {
       // What the save holds beyond the career stays the wide shell around these shapes too.
       const [a, z] = [l.first[si] * 3, (l.first[si] + s.rows.length) * 3];
@@ -284,7 +286,8 @@ export function layoutFigures(c: Core, l: Placed, noise: (n: number) => number):
   };
 
   // --- Lines ------------------------------------------------------------------------------------------------------------------
-  const { from, to, part, driver, team, time, heat, count } = l.threads;
+  const { from, to, part, driver, team, time, heat } = l.threads;
+  const count = l.filled ? 0 : l.threads.count;
   const byPoint = new Map(list.map((r) => [l.first[r.ref[0]] + r.ref[1], r]));
   const arrives = new Set<number>();
   for (let i = 0; i < count; i++) if (driver[i] >= 0) arrives.add(to[i]);
@@ -300,7 +303,7 @@ export function layoutFigures(c: Core, l: Placed, noise: (n: number) => number):
         const f = shapes[id].field;
         // A ray stands on one moment: both its ends are at the time of the first.
         const upright = id === "aurora" || id === "nova";
-        l.threads.positions[id].set(f ? f(upright ? time[pair] : time[i], s, k % 9, end, heat[upright ? pair : i], upright ? ray : 0) : id === "bloom" ? vein(team[i], time[pair], time[i], k % 9) : [0, BASIN, 0], i * 3);
+        draw(id, i, f ? f(upright ? time[pair] : time[i], s, k % 9, end, heat[upright ? pair : i], upright ? ray : 0) : id === "bloom" ? vein(team[i], time[pair], time[i], k % 9) : [0, BASIN, 0]);
       }
       continue;
     }
@@ -322,7 +325,7 @@ export function layoutFigures(c: Core, l: Placed, noise: (n: number) => number):
         const early = opens && part[pair] < 0.5;
         p = place(id, early ? a : b, opens ? (early ? u * 2 : u * 2 - 1) : u);
       } else p = shapes[id].at(way);
-      l.threads.positions[id].set(p, i * 3);
+      draw(id, i, p);
     }
   }
 

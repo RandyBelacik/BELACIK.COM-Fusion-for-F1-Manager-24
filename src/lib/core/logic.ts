@@ -1,6 +1,7 @@
 import { circuitOf, results, type CoreResult } from "./facts";
 import { sums } from "./forms";
 import type { FormationId, Layout } from "./layout";
+import { placer } from "./placer";
 import { col, day, isoDay, ofKind, recordDay, type Core } from "./model";
 import { ranks } from "./shapes";
 
@@ -11,7 +12,7 @@ import { ranks } from "./shapes";
  * the place, so that a line stays on the form it belongs to.
  */
 type V3 = [number, number, number];
-type Placed = Pick<Layout, "count" | "nodeCount" | "positions" | "time" | "team" | "first" | "threads">;
+type Placed = Pick<Layout, "count" | "nodeCount" | "positions" | "time" | "team" | "first" | "threads"> & { /** The places are known already: only what they are read against is worked out. */ filled?: boolean };
 export const LOGIC = ["pyramid", "ladder", "web", "sun", "funnel", "balance", "lattice", "pulse"] as const satisfies readonly FormationId[];
 type Id = (typeof LOGIC)[number];
 export type Logic = Record<Id, { lines: V3[][]; labels: { p: V3; text: string; head?: boolean }[] }>;
@@ -221,15 +222,19 @@ export function layoutLogic(c: Core, l: Placed, noise: (n: number) => number): L
     },
   };
 
-  const put = (id: Id, i: number, p: V3) => l.positions[id].set(p, i * 3);
-  const place = (id: Id, r: CoreResult): V3 => shapes[id].put(shapes[id].of(r));
+  const put = placer<Id>(l.positions, LOGIC);
+  const draw = placer<Id>(l.threads.positions, LOGIC);
+  const measured = Object.fromEntries(LOGIC.map((id) => [id, new Map<CoreResult, number[]>()])) as Record<Id, Map<CoreResult, number[]>>;
+  /** What a shape reads from a result, read once. */
+  const known = (id: Id, r: CoreResult) => measured[id].get(r) ?? measured[id].set(r, shapes[id].of(r)).get(r)!;
+  const place = (id: Id, r: CoreResult): V3 => shapes[id].put(known(id, r));
 
   // --- Things ---------------------------------------------------------------------------------------------------------------
   const last = new Map<number, CoreResult>();
   for (const r of list) if ((last.get(r.driverId)?.day ?? -Infinity) <= r.day) last.set(r.driverId, r);
   const at = new Map<number, number>();
   for (const own of Map.groupBy(c.nodes.map((_, i) => i), (i) => c.nodes[i].k).values()) own.forEach((i, k) => at.set(i, (k + 0.5) / own.length));
-  c.nodes.forEach((x, i) => {
+  if (!l.filled) c.nodes.forEach((x, i) => {
     if (x.k === "table") return;
     const u = at.get(i)!;
     const [n1, n2, n3] = [noise(i + 3), noise(i + 5), noise(i + 9)];
@@ -253,7 +258,7 @@ export function layoutLogic(c: Core, l: Placed, noise: (n: number) => number): L
 
   // --- Records ----------------------------------------------------------------------------------------------------------------
   const held = new Map(list.map((r) => [`${r.driverId} ${r.raceId}`, r]));
-  c.sets.forEach((s, si) => {
+  if (!l.filled) c.sets.forEach((s, si) => {
     if (s.family === "archive") {
       const [a, z] = [l.first[si] * 3, (l.first[si] + s.rows.length) * 3];
       for (const id of LOGIC) {
@@ -289,7 +294,8 @@ export function layoutLogic(c: Core, l: Placed, noise: (n: number) => number): L
   });
 
   // --- Lines ------------------------------------------------------------------------------------------------------------------
-  const { from, to, part, driver, team, time, heat, count } = l.threads;
+  const { from, to, part, driver, team, time, heat } = l.threads;
+  const count = l.filled ? 0 : l.threads.count;
   // Two shapes show what a constructor scored at a weekend: as a bar from the inner to the outer edge of its sector, and as one over its circuit.
   const weekends = [...byRace].map(([race, own]) => ({ race, t: share(own[0].day), season: own[0].seasonId })).sort((a, b) => a.t - b.t);
   const nearest = (t: number) => { let [a, b] = [0, weekends.length - 1]; while (b - a > 1) { const x = (a + b) >> 1; if (weekends[x].t <= t) a = x; else b = x; } return weekends[b] && Math.abs(weekends[b].t - t) < Math.abs(weekends[a].t - t) ? weekends[b] : weekends[a]; };
@@ -314,15 +320,15 @@ export function layoutLogic(c: Core, l: Placed, noise: (n: number) => number): L
       if (!end && time[i] < (time[i - 1] ?? 0)) k9++;
       const b = weekends.length ? bar(team[i], time[pair], k9 % 9, end, heat[pair]) : null;
       // In the other shapes a constructor has no line of its own; what is not drawn rests on the ground.
-      for (const id of LOGIC) l.threads.positions[id].set((id === "sun" || id === "lattice") && b ? b[id] : shapes[id].dated(time[i], slot.get(team[i]) ?? 0, 0, 0, 0, 0), i * 3);
+      for (const id of LOGIC) draw(id, i, (id === "sun" || id === "lattice") && b ? b[id] : shapes[id].dated(time[i], slot.get(team[i]) ?? 0, 0, 0, 0, 0));
       continue;
     }
     const [a, b] = [byPoint.get(from[i]), byPoint.get(to[i])];
     if (!a || !b) continue;
     const [u, e] = [part[i], ease(part[i])];
     for (const id of LOGIC) {
-      const [x, y] = [shapes[id].of(a), shapes[id].of(b)];
-      l.threads.positions[id].set(shapes[id].put(x.map((v, k) => mix(v, y[k], k ? e : u))), i * 3);
+      const [x, y] = [known(id, a), known(id, b)];
+      draw(id, i, shapes[id].put(x.map((v, k) => mix(v, y[k], k ? e : u))));
     }
   }
 

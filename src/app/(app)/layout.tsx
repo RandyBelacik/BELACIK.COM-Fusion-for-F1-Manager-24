@@ -5,9 +5,11 @@ import { AppRail, AppRailView, AppTopBar, AppTopBarView } from "@/components/lay
 import { Deck } from "@/components/core/deck";
 import { FollowMarks } from "@/components/layout/follow";
 import { DropSave } from "@/components/layout/drop-save";
+import { Flight } from "@/components/layout/flight";
 import { FixtureBanner } from "@/components/layout/fixture-banner";
 import type { ContextSeason } from "@/components/layout/context-bar";
-import { resolveSeason } from "@/services/data";
+import { listSeals, resolveSeason } from "@/services/data";
+import type { SealRace } from "@/lib/seal";
 import { hasOperationsData, saveDates } from "@/services/extended";
 
 /** Workspaces are private: crawlers may fetch a page, but never list it. */
@@ -29,6 +31,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </main>
         <Suspense fallback={null}>
           <DropSave />
+          <Flight />
         </Suspense>
         {/* Last in the column, stuck to the window: the console of the Core and the notice of the demo appear without moving the page. */}
         <div className="foot">
@@ -54,8 +57,8 @@ async function Rail() {
 async function TopBar() {
   const ops = await operations();
   // The page itself reports a database error; the bar then only loses its season picker.
-  const context = await seasonContext().catch(() => ({ seasons: [], current: "" }));
-  return <AppTopBar ops={ops} context={context} />;
+  const [context, seals] = await Promise.all([seasonContext().catch(() => ({ seasons: [], current: "" })), listSeals().catch(() => new Map<number, SealRace[]>())]);
+  return <AppTopBar ops={ops} context={{ ...context, seals: Object.fromEntries([...seals].slice(0, 8)) }} />;
 }
 
 async function Foot() {

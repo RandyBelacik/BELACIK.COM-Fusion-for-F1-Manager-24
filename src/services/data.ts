@@ -10,6 +10,7 @@ import { cookies } from "next/headers";
 import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { getCurrentWorkspace } from "@/lib/workspace";
+import type { SealRace } from "@/lib/seal";
 import type { StoredProfile } from "@/ingestion/registry/coverage";
 import { circuits, dataSources, drivers, importProfiles, imports, qualifyingResults, qualifyingStages, raceResults, races, seasons, type SeasonRulesJson, sourceSnapshots, teams } from "@/db/schema";
 import type { QualifyingFact, ResultFact, StageFact } from "@/lib/analytics";
@@ -86,6 +87,21 @@ export const listSeasons = cache(async (): Promise<SeasonSummary[]> => {
     .groupBy(seasons.id, dataSources.id)
     .orderBy(desc(seasons.year), asc(dataSources.name));
   return rows;
+});
+
+/** Who won every main race of each career of the workspace, for its seal. Cached per request: the header and the page both show it. */
+export const listSeals = cache(async (): Promise<Map<number, SealRace[]>> => {
+  const { db, workspaceId } = await scoped();
+  const rows = await db
+    .select({ source: seasons.sourceId, year: seasons.year, round: races.round, won: raceResults.driverId, color: teams.color })
+    .from(races)
+    .innerJoin(seasons, eq(seasons.id, races.seasonId))
+    .innerJoin(dataSources, eq(dataSources.id, seasons.sourceId))
+    .leftJoin(raceResults, and(eq(raceResults.raceId, races.id), eq(raceResults.session, "race"), eq(raceResults.finishPosition, 1)))
+    .leftJoin(teams, eq(teams.id, raceResults.teamId))
+    .where(eq(dataSources.workspaceId, workspaceId))
+    .orderBy(asc(seasons.year), asc(races.round));
+  return new Map([...Map.groupBy(rows, (r) => r.source)].map(([id, l]) => [id, l.map(({ year, round, won, color }) => ({ year, round, won, color }))]));
 });
 
 /** The season shown when the visitor has not chosen one: most recently imported, then most recent year. */

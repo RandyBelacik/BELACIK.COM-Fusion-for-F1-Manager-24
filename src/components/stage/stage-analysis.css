@@ -249,6 +249,11 @@
   @media (width < 30rem) { .looks { gap: 0.5rem; } .looks > button { width: 5.5rem; } .setting .seg { max-width: 100%; } .setting .seg > button { padding-inline: 0.75rem; } }
 
   /* The careers of a workspace, their names as large as names */
+  .careers > li:has(> .seal) { grid-template-columns: 11rem minmax(0, 1fr) auto; }
+  .careers .career-seal { grid-row: 1 / span 3; width: 11rem; height: 11rem; margin-block: 0.25rem; }
+  html:not([data-look="light"]) .careers .seal { filter: drop-shadow(0 0 10px color-mix(in oklab, var(--color-accent) 45%, transparent)); }
+  .careers > li:has(> .seal) > dl { grid-column: 2 / -1; }
+  @media (width < 48rem) { .careers > li:has(> .seal) { grid-template-columns: minmax(0, 1fr) auto; } .careers .career-seal { grid-row: auto; grid-column: 1 / -1; justify-self: center; width: 13rem; height: 13rem; } .careers > li:has(> .seal) > dl { grid-column: 1 / -1; grid-row: auto; } }
   .careers > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.75rem 1.5rem; padding-block: 1rem 1.25rem; border-top: 1px solid var(--color-line-strong); }
   .career-name { min-width: 0; flex: 0 1 34rem; border: 0; border-bottom: 1px solid transparent; background: none; padding: 0.125rem 0; font-size: clamp(1.125rem, 2vw, 1.625rem); font-stretch: 116%; font-weight: 800; line-height: 2.25rem; letter-spacing: -0.015em; color: var(--color-fg); text-overflow: ellipsis; field-sizing: content; }
   input.career-name:hover { border-color: var(--color-line-strong); }

@@ -19,6 +19,8 @@ export type Art<T> = {
   swing?: number;
   /** It goes on moving after it has come out. */
   alive?: boolean;
+  /** What has to be there before the first picture, such as a body that is built beside the page. */
+  before?: () => Promise<unknown>;
   /** Seconds it takes to come out. */
   takes?: number;
   /** The moment shown when nothing may move. */
@@ -33,6 +35,15 @@ const LEAST = 500_000;
 /** Milliseconds a moving frame may take before the picture is painted smaller. One value for the visit, so that the next page begins with what suits the device. */
 const SLOW = 11;
 let room = MOST;
+const ROOM_KEY = "fusion:room";
+/** What suited the device last time, and a little more, so that a better day is noticed. */
+let known = false;
+const recall = () => {
+  if (known) return;
+  known = true;
+  try { const v = Number(localStorage.getItem(ROOM_KEY)); if (v >= LEAST && v < MOST) room = Math.min(MOST, v * 1.25); } catch { /* without storage every visit finds it anew */ }
+};
+const remember = () => { try { localStorage.setItem(ROOM_KEY, String(Math.round(room))); } catch { /* as above */ } };
 
 /** The picture as the page shows it. */
 const HOME_ = { yaw: 0, pitch: 0, x: 0, y: 0, z: 1 };
@@ -140,6 +151,7 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
     const el = canvas.current!;
     const c = el.getContext("2d", { alpha: false });
     if (!c) return;
+    recall();
     let [w, h, raf, began, last, seen, gone] = [0, 0, 0, 0, 0, false, false];
     let ink = inkNow(el);
     let heard = performance.now();
@@ -207,7 +219,7 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
         const from = performance.now();
         draw(t);
         cost += (performance.now() - from - cost) * 0.25;
-        if (goes && cost > SLOW && room > LEAST) { room = Math.max(LEAST, room * 0.65); cost *= 0.65; fit(room); draw(t); }
+        if (goes && cost > SLOW && room > LEAST) { room = Math.max(LEAST, room * 0.65); cost *= 0.65; fit(room); draw(t); remember(); }
       }
       if (goes) raf = requestAnimationFrame(step);
       else if (room < MOST && !sharp) {
@@ -241,7 +253,7 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
       near.observe(el);
       el.dataset.on = "";
     };
-    Promise.all([`800 40px ${ink.sans}`, `500 12px ${ink.mono}`].map((x) => document.fonts.load(x))).then(begin, begin);
+    Promise.all([art.before?.(), ...[`800 40px ${ink.sans}`, `500 12px ${ink.mono}`].map((x) => document.fonts.load(x))]).then(begin, begin);
     looks.observe(document.documentElement, { attributes: true, attributeFilter: ["data-look", "data-accent", "data-motion"] });
     box.addEventListener("pointermove", move);
     for (const e of ["scroll", "keydown", "touchstart"] as const) window.addEventListener(e, sign, { passive: true });

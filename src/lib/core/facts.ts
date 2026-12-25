@@ -20,6 +20,11 @@ export const rounds = (c: Core) => once(c, "rounds", () => {
   for (const season of ofKind(c, "season")) c.below[season].filter((n) => c.nodes[n].k === "race").sort((a, b) => (c.nodes[a].t ?? "").localeCompare(c.nodes[b].t ?? "")).forEach((n, i) => out.set(n, i + 1));
   return out;
 });
+/** Every finished race of the career in the order of the seasons and rounds: the races the heart beats for (`lib/heart.ts`), in the same order as in the seal. */
+export const ran = (c: Core) => once(c, "ran", () => {
+  const won = new Map(results(c).filter((r) => r.session === "race" && r.finishPosition === 1).map((r) => [r.raceId, r]));
+  return [...won.values()].sort((a, b) => a.day - b.day || a.round - b.round);
+});
 /** Every result of the career by date, sprints included. */
 export const results = (c: Core) => once(c, "results", () => readResults(c));
 function readResults(c: Core): CoreResult[] {

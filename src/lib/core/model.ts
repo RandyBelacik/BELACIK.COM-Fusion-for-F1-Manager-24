@@ -16,13 +16,24 @@ export type Core = CoreGraph & {
   set: (id: string) => RecordSet | undefined;
 };
 
-export const day = (iso: string) => Math.floor(Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / 86_400_000);
-export const isoDay = (d: number) => new Date(d * 86_400_000).toISOString().slice(0, 10);
+/** Keeps answers: a career has some thousand days and asks for them a million times. */
+function remembered<K, V>(f: (k: K) => V): (k: K) => V {
+  const known = new Map<K, V>();
+  return (k) => {
+    let v = known.get(k);
+    if (v === undefined) { if (known.size > 40_000) known.clear(); known.set(k, (v = f(k))); }
+    return v;
+  };
+}
+export const day = remembered((iso: string) => Math.floor(Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / 86_400_000));
+export const isoDay = remembered((d: number) => new Date(d * 86_400_000).toISOString().slice(0, 10));
 
+const columns = new WeakMap<RecordSet, Map<string, number>>();
 /** Column of a field in a row: links come first. */
 export const col = (s: RecordSet, key: string) => {
-  const i = s.fields.findIndex((f) => f.k === key);
-  return i < 0 ? -1 : s.links.length + i;
+  let own = columns.get(s);
+  if (!own) columns.set(s, (own = new Map(s.fields.map((f, i) => [f.k as string, s.links.length + i] as const).reverse())));
+  return own.get(key) ?? -1;
 };
 
 /** Joins the archive of the save to the career, so tables are nodes like any other. */

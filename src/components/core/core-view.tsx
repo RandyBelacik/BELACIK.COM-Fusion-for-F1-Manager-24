@@ -11,7 +11,7 @@ import { ask, type Answer } from "@/lib/core/ask";
 import { about, type Note } from "@/lib/core/about";
 import { askPin, MAX_PINS, nodePin, parsePins, recordPin, resolve, type Pin } from "@/lib/core/board";
 import { STYLES, yearWindow, type Command } from "@/lib/core/commands";
-import { championshipOn, results, seasonOf, standings } from "@/lib/core/facts";
+import { championshipOn, ran, results, seasonOf, standings } from "@/lib/core/facts";
 import { onDark, onLight } from "@/lib/color";
 import { FAMILY_ORDER, FIELD_LINES, FORMATIONS, LINE_LIGHT, placeSpace, type FormationId } from "@/lib/core/layout";
 import { findNode, fmtCell, isoDay, neighbours, nodeKey, ofKind, recordLine, recordsUnder, type Core, type RecordRef } from "@/lib/core/model";
@@ -40,7 +40,7 @@ import { canRecord, film, inkOf, picture, save, type Caption, type Recording } f
 import { Console, Manual } from "./console";
 import { ShapeGallery } from "./shape-gallery";
 import type { Sitting } from "./share-studio";
-import { builtCore, loadCore, session, type Loaded } from "./load";
+import { allShapes, builtCore, loadCore, session, type Loaded } from "./load";
 import { createRenderer, drawnWidth, FRONT, HOME, type Renderer, type Tuning } from "./gl";
 import { Live } from "./live";
 import { COLOR_BY, drawMarks, FAMILY_COLOR, guides, paint, PLACE_COLOR, raceAt, rivals, SECOND_COLOR, spaceGuide, tint, UNMARKED, yearColor, yearsOf, type ColorBy, type Guide, type Marked, type Memory, type Words } from "./marks";
@@ -56,6 +56,9 @@ import { entrance, landsAt, noteOf } from "@/lib/core/score";
 import { backAt, counted, createReel, drawRun, GROWS, headsAt, middleOf, QUICK, secondAt, secondsOf, shoot as aimAt, sinceEnd, stepsAt, TOLD, type RunNow } from "./reel";
 import { FilmLook, Show } from "./show";
 import { Terminal } from "./terminal";
+import { thoughtsOf } from "@/lib/core/thoughts";
+import { EVERY, onBeat } from "@/lib/heart";
+import { useThoughts } from "./use-thoughts";
 import { useAwake } from "./use-awake";
 import { useShell, useWindows } from "./use-shell";
 import { useSound, useVolume } from "./use-sound";
@@ -230,7 +233,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   const [cover, setCover] = useState<{ x: number; y: number; w: number; h: number }[]>([]);
   const [lamp, setLamp] = useState(true);
   /** What the line that is being typed points at, and the place it is typed in. */
-  const [hint, setHint] = useState<(Sense & { from: { x: number; y: number; flat: boolean } | null }) | null>(null);
+  const [typed, setHint] = useState<(Sense & { from: { x: number; y: number; flat: boolean } | null }) | null>(null);
   const [buried, setBuried] = useState(false);
   const seen = useMemo(() => new Set(stored), [stored]);
   const look = useSyncExternalStore(watchLook, readLook, () => "dark live ");
@@ -280,6 +283,13 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   /** The windows change with the races only. */
   const until = raceDay == null ? Infinity : (days.findLast((d) => d <= raceDay) ?? 0);
   const inFront = many && lamp && !views.length ? front(wm.state) : null;
+  const muse = useCallback((shown: ReadonlySet<string>) => {
+    const at = new Map(core.nodes.map((n, i) => [nodeKey(n), i]));
+    return thoughtsOf(core, stars, [...stored].reverse().flatMap((k) => at.get(k) ?? []), shown);
+  }, [core, stars, stored]);
+  // Nothing is open, nothing runs and nobody touches it: the Core goes through what it has found.
+  const { thought, idle } = useThoughts(turning && pace === "live" && !typed && !views.length && !inFront && !told && !playing && !menu && !framing && !gallery && !tuning && !sharing && !board && !alone && part == null && today == null && !dropped.size, muse);
+  const hint = useMemo(() => typed ?? (thought && { key: `thought ${thought.id}`, nodes: thought.nodes, best: thought.nodes[0] ?? -1, refs: thought.refs, says: thought.text, from: null }), [typed, thought]);
   const shining = useMemo(() => (inFront ? screenOf(core, inFront.spec, until) : null), [core, inFront, until]);
   /** Two that were asked for in one line, through the races the answer counted. */
   const asked = useMemo(() => {
@@ -356,6 +366,16 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   /** How far in the camera is and what it sees, written without drawing the page again. */
   const depth = useRef<HTMLOutputElement>(null);
   const sees = useRef<HTMLSpanElement>(null);
+  const felt = useRef<HTMLSpanElement>(null);
+  useEffect(() => onBeat((b) => {
+    const race = ran(core)[b.race];
+    if (!race || ran(core).length !== b.of) return;
+    renderer.current?.beat(race.raceId);
+    const el = felt.current;
+    if (!el) return;
+    el.textContent = `${core.nodes[race.raceId].n}, won by ${core.nodes[race.driverId].n}`;
+    el.animate([{ opacity: 0.35 }, { opacity: 1, offset: 0.12 }, { opacity: 0.55 }], { duration: EVERY, easing: "ease-out" });
+  }), [core]);
   /** The thing in focus from close up, as a button. */
   const nearest = useRef<HTMLButtonElement>(null);
   const params = useSearchParams();
@@ -1222,7 +1242,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   useEffect(() => {
     const fit = () => {
       if (!stage.current || sharing) return;
-      const wide = wideWindow() && !wideOpen;
+      const wide = wideWindow() && !wideOpen && !idle;
       const b = stage.current.getBoundingClientRect();
       // The widest strip that no panel and no window covers: the shape stands in its middle and shrinks to it.
       const taken: [number, number][] = wide ? [...stage.current.querySelectorAll(".core-side")].flatMap((e): [number, number][] => { const r = e.getBoundingClientRect(); return !r.width || getComputedStyle(e).visibility === "hidden" ? [] : [e.classList.contains("is-left") ? [0, 268] : [b.width - 348, b.width]]; }) : [];
@@ -1267,7 +1287,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       clearTimeout(later);
       window.removeEventListener("resize", fit);
     };
-  }, [bare, told, wideOpen, tuning, sheet, form, layout, inView, life, cover, some, many, leftOn, rightOn, shell.open, tall, sharing, duel]);
+  }, [bare, told, wideOpen, idle, tuning, sheet, form, layout, inView, life, cover, some, many, leftOn, rightOn, shell.open, tall, sharing, duel]);
 
   // On a phone the row of shapes is wider than the window: the chosen one is moved into it.
   useEffect(() => {
@@ -1343,6 +1363,8 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     r.light(state, thread, wait, comesOn.length ? () => reel.s : null);
     // A window that comes to the front is felt in the picture, at the first thing it is about.
     if (wait && shining && !hint && !scene && own.length) r.wave(own[0], 0.55);
+    // A thought begins where the first thing it is about stands.
+    if (thought && wait && !scene && own.length) r.wave(own[0], 0.8);
     const heavy = (k: "team" | "driver" | "circuit", n: number) => [...ofKind(core, k)].sort((a, b) => core.touching[b].length - core.touching[a].length).slice(0, n);
     // The archive is labelled by subject: the largest table of each stands for it.
     const subjects = quiet && !focused ? [...Map.groupBy(ofKind(core, "table"), (i) => core.nodes[i].d ?? "").values()].map((l) => l.reduce((a, b) => (core.touching[b].length > core.touching[a].length ? b : a))) : [];
@@ -1381,7 +1403,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     }
     clicked.current = false;
     r.wake();
-  }, [core, layout, form, off, selected, answer, record, signal, picked, noted, board, pinNodes, refs, scene, alone, part, life, shining, hint, inFront, inView, pace, tone, sharing, duel, stars, comesOn, reel]);
+  }, [core, layout, form, off, selected, answer, record, signal, picked, noted, board, pinNodes, refs, scene, alone, part, life, shining, hint, thought, inFront, inView, pace, tone, sharing, duel, stars, comesOn, reel]);
 
   // The show, and every duel in front: two lights run through the same races, the camera goes with them.
   useEffect(() => { Object.assign(film_.current, { on: !!told, playing: told ? told.playing : !held, takes: takesOf(style), force: forceOf(style) }); }, [told, held, style]);
@@ -1491,7 +1513,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     let [t, idle] = [0, 0];
     const rest: FormationId[] = ["city", "crown", "galaxy", "pyramid"];
     const next = () => { if (!gone && rest.length) t = window.setTimeout(() => { const go = () => { if (gone) return; renderer.current?.ready(rest.shift()!); next(); }; if ("requestIdleCallback" in window) idle = requestIdleCallback(go, { timeout: 4000 }); else go(); }, 1200); };
-    next();
+    void allShapes(layout).then(() => { if (!gone) next(); });
     return () => { gone = true; clearTimeout(t); if ("cancelIdleCallback" in window) cancelIdleCallback(idle); };
   }, [layout, life]);
 
@@ -1751,7 +1773,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
         </header>
         <div className="core-scroll" key={signal ? "" : inView}>
           {upTo && !manual && !board && !live && <p className="core-note is-warn mb-3">{part != null ? `The picture shows the dated records of ${part} only.` : `The picture stands at ${upTo}.`} What is written here covers the whole career.</p>}
-          {live ? <Live core={core} at={today} light={tone === "light"} open={open} point={point} /> : file ?? <SignalList list={found} active={signal?.id ?? null} show={(s) => (signal?.id === s.id ? back() : go([{ is: "signal", s }], "push"))} />}
+          {live ? <Live core={core} at={today} light={tone === "light"} open={open} point={point} /> : file ?? <SignalList list={found} active={signal?.id ?? null} lit={thought?.id} show={(s) => (signal?.id === s.id ? back() : go([{ is: "signal", s }], "push"))} />}
         </div>
       </section>
 
@@ -1762,6 +1784,11 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
         </>
       )}
       {live && !told && <div className="core-float"><Live core={core} at={today} light={tone === "light"} brief /></div>}
+      {thought && !told && (
+        <button type="button" className="core-thought" onClick={() => (thought.own ? open(thought.nodes[0]) : go([{ is: "signal", s: thought }], "push"))}>
+          <span>{thought.title}</span><b>{thought.value}</b><em>{thought.text}{thought.why && <small>{thought.why}</small>}</em>
+        </button>
+      )}
       {told && <Show lands={lands} heard={heard} setHeard={setHeard} ambient={told.ambient} reel={reel} scenes={scenes} at={told.at} playing={told.playing} still={pace !== "live"} look={style} setLook={setStyle} name={(i) => core.nodes[i].n} who={whose} go={(at) => { setForm(scenes[at].form); setTold({ ...told, at }); }} setPlaying={(playing) => setTold({ ...told, playing })} close={endShow} seek={seek} />}
       {tuning && (
         <section className="core-tune" aria-label="Tune the picture">
@@ -1784,6 +1811,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
           </span>
           <button ref={nearest} type="button" hidden className="core-near" title="Open what is in focus (N)" onClick={openNear}><i aria-hidden />Near <b /></button>
           <span ref={sees} className="core-sees" />
+          <span ref={felt} className="core-beat" title="The Core beats once for every finished race, from the first to the newest" />
           <span role="status" className="ml-auto truncate">{filming ? <span className="core-rec">Recording</span> : notice ? <span key={notice.id} className="text-fg">{notice.text}</span> : null}</span>
           {!filming && !notice && <span className="whitespace-nowrap">{now <= 1 ? <>up to {upTo} <button type="button" className="core-tool text-accent" onClick={() => { setPlaying(false); setNow(2); }}>{part == null ? "Today" : year != null ? `All of ${year}` : "All of this part"}</button></> : `${core.total.toLocaleString("en-GB")} records`}</span>}
           <span className="flex">

@@ -2,6 +2,7 @@ import { outlineOf } from "../tracks";
 import { col, day, isoDay, ofKind, recordDay, type Core } from "./model";
 import { circuitOf, once, results, type CoreResult } from "./facts";
 import type { FormationId, Layout } from "./layout";
+import { placer } from "./placer";
 import { circuits, ranks } from "./shapes";
 
 /**
@@ -10,7 +11,7 @@ import { circuits, ranks } from "./shapes";
  * grid, and in which order a circuit was left. Deterministic, and every place in them has a written meaning.
  */
 type V3 = [number, number, number];
-type Placed = Pick<Layout, "count" | "nodeCount" | "positions" | "time" | "team" | "set" | "row" | "first" | "threads" | "family">;
+type Placed = Pick<Layout, "count" | "nodeCount" | "positions" | "time" | "team" | "set" | "row" | "first" | "threads" | "family"> & { /** The places are known already: only what they are read against is worked out. */ filled?: boolean };
 const TAU = Math.PI * 2;
 export const MORE = ["crown", "tree", "orbits", "hourglass", "tracks"] as const satisfies readonly FormationId[];
 type Id = (typeof MORE)[number];
@@ -69,7 +70,7 @@ export const sums = (c: Core) => once(c, "sums after a weekend", () => {
 
 export function layoutForms(c: Core, l: Placed, noise: (n: number) => number): Forms {
   const list = results(c).filter((r) => r.session === "race");
-  const put = (id: Id, i: number, p: V3) => l.positions[id].set(p, i * 3);
+  const put = placer<Id>(l.positions, MORE);
   const [lo, hi] = c.span;
   const share = (d: number) => Math.min(1, Math.max(0, (d - lo) / Math.max(1, hi - lo)));
   const teams = ofKind(c, "team");
@@ -201,7 +202,7 @@ export function layoutForms(c: Core, l: Placed, noise: (n: number) => number): F
   c.nodes.forEach((n, i) => (kinds.get(n.k) ?? kinds.set(n.k, []).get(n.k)!).push(i));
   const disc = (u: number, r: number, y: number): V3 => [Math.cos(TAU * u) * r, y, Math.sin(TAU * u) * r];
   const top = Math.max(0, seasons.length - 1);
-  c.nodes.forEach((n, i) => {
+  if (!l.filled) c.nodes.forEach((n, i) => {
     if (n.k === "table") return;
     const mine = kinds.get(n.k)!;
     const u = (mine.indexOf(i) + 0.5) / mine.length;
@@ -271,7 +272,7 @@ export function layoutForms(c: Core, l: Placed, noise: (n: number) => number): F
   });
 
   // --- Records ----------------------------------------------------------------------------------------------------------------
-  c.sets.forEach((s, si) => {
+  if (!l.filled) c.sets.forEach((s, si) => {
     if (s.family === "archive") return;
     const link = (k: string) => s.links.indexOf(k as never);
     const [T, P, R, Y, C] = [link("team"), link("driver") >= 0 ? link("driver") : link("staff"), link("race"), link("past"), link("circuit")];
@@ -335,7 +336,7 @@ export function layoutForms(c: Core, l: Placed, noise: (n: number) => number): F
     });
   });
   // The archive stays the wide shell around these shapes too.
-  c.sets.forEach((s, si) => {
+  if (!l.filled) c.sets.forEach((s, si) => {
     if (s.family !== "archive") return;
     const [a, z] = [l.first[si] * 3, (l.first[si] + s.rows.length) * 3];
     for (const id of MORE) {
@@ -345,7 +346,8 @@ export function layoutForms(c: Core, l: Placed, noise: (n: number) => number): F
   });
 
   // --- Lines ------------------------------------------------------------------------------------------------------------------
-  const { from, to, part, driver, team, time, count } = l.threads;
+  const { from, to, part, driver, team, time } = l.threads;
+  const count = l.filled ? 0 : l.threads.count;
   const byPoint = new Map(list.map((r) => [l.first[r.ref[0]] + r.ref[1], r]));
   const reached = new Set<number>();
   for (let i = 0; i < count; i++) if (driver[i] >= 0) reached.add(to[i]);
@@ -361,8 +363,9 @@ export function layoutForms(c: Core, l: Placed, noise: (n: number) => number): F
     return mix(l2[a][1], l2[b][1], (d - l2[a][0]) / Math.max(1, l2[b][0] - l2[a][0]));
   };
   let strand = 0;
+  const draw = placer<Id>(l.threads.positions, MORE);
   for (let i = 0; i < count; i++) {
-    const line = (id: Id, p: V3) => l.threads.positions[id].set(p, i * 3);
+    const line = (id: Id, p: V3) => draw(id, i, p);
     // Both ends of a piece belong to the same part of a shape.
     const pair = i - (i % 2);
     if (driver[i] < 0) {

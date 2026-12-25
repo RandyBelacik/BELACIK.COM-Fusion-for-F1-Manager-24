@@ -2,6 +2,7 @@
 
 import type { MouseEvent, PointerEvent } from "react";
 import { INTERNAL, type CarArea, type CarView } from "@/components/car/car-drawing";
+import { carSoon } from "@/components/car/car-soon";
 import { carPick, carShot, inScene, NO_PICTURE, type CarItem } from "@/components/car/car-gl";
 import { AREAS } from "@/components/car/car-solid";
 import { Light, type Art } from "./canvas";
@@ -182,7 +183,7 @@ function hit(x: number, y: number, _w: number, _h: number, d: CarLightData): num
   return area ? d.tags.findIndex((t) => t.area === area) : -1;
 }
 
-const art: Art<CarLightData> = { paint, words, hit, alive: true, takes: 2.6, rest: 0, bloom: 0.5 };
+const art: Art<CarLightData> = { paint, words, hit, before: carSoon, alive: true, takes: 2.6, rest: 0, bloom: 0.5 };
 
 /** The car in a dark studio. Pressing a part chooses it, pointing at one tells the page. */
 export function CarLight({ data, label, onPick, onPoint }: { data: CarLightData; label: string; onPick: (area: CarArea) => void; onPoint?: (area: CarArea | null) => void }) {

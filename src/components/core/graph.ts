@@ -1,7 +1,7 @@
 import { createCore, type Core } from "@/lib/core/model";
 import type { CoreGraph } from "@/lib/core/types";
 import { forgetSides } from "@/lib/core/versus";
-import { builtCore, forgetCore } from "./load";
+import { builtCore, forgetCore, keepText } from "./load";
 
 /**
  * The records of a career without the picture: for the notes on the pages and the answers in the search. The Core that is
@@ -17,7 +17,10 @@ export function graphFor(career: number | null): Promise<Core> {
   if (known) return known;
   const made = fetch(`/api/core?part=career${career != null ? `&source=${career}` : ""}`, { cache: "no-store" }).then(async (r) => {
     if (!r.ok) throw new Error(String(r.status));
-    return createCore((await r.json()) as CoreGraph);
+    const text = await r.text();
+    const core = createCore(JSON.parse(text) as CoreGraph);
+    keepText(core, text);
+    return core;
   });
   kept.set(key, made);
   // After a failure the next try waits a while, or every pause in typing would ask again.

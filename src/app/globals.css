@@ -759,6 +759,73 @@ dialog[open]::backdrop,
 .wipe {
   animation: wipe 0.6s var(--ease-move) both;
 }
+/* The pressed name on its way to the head of the page it opened. */
+.flight {
+  position: fixed;
+  z-index: 60;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+/* Every race of a row in a line of marks, one unit wide each, whatever the width. */
+.trace {
+  display: block;
+  width: 100%;
+  min-width: 8rem;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.62;
+}
+.trace-win {
+  stroke: var(--color-fg);
+}
+.trace-out {
+  stroke: var(--color-neg);
+}
+html:not([data-look="light"]) .trace-win {
+  filter: drop-shadow(0 0 3px var(--color-accent));
+}
+/* The seal of a career: a ray for every race in the colour of its winner. */
+.seal {
+  flex: none;
+  fill: none;
+  overflow: visible;
+}
+.seal-rim {
+  stroke: var(--color-line);
+  stroke-width: 0.3;
+}
+.seal-ahead {
+  stroke: var(--color-fg-3);
+  stroke-width: 0.6;
+}
+.seal path[pathLength] {
+  stroke-dasharray: 1;
+  animation: seal-ray 0.7s var(--ease-stage) calc(var(--k) * 1.4s) backwards;
+}
+@keyframes seal-ray {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.seal-link {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+@media (width < 40rem) {
+  .seal-link {
+    display: none;
+  }
+}
+/* The ray of the race the heart beats for; only its script makes it visible. */
+.seal-beat {
+  stroke: var(--color-fg);
+  stroke-linecap: round;
+  opacity: 0;
+  filter: drop-shadow(0 0 5px var(--color-accent)) drop-shadow(0 0 2px var(--color-accent));
+}
 /* Tab panels and page bodies cross-fade; the marker of the active page and tab moves to its new place. */
 ::view-transition-old(root),
 ::view-transition-new(root) {

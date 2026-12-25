@@ -118,7 +118,7 @@ export function bloom(el: HTMLCanvasElement, c: CanvasRenderingContext2D, power:
     if (s.width !== w || s.height !== h) [s.width, s.height] = [w, h];
     const x = s.getContext("2d", { alpha: false })!;
     x.globalCompositeOperation = "copy";
-    x.imageSmoothingQuality = i ? "low" : "medium";
+    x.imageSmoothingQuality = "low";
     x.drawImage(from, 0, 0, w, h);
     from = s;
   });

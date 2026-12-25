@@ -93,6 +93,8 @@ export type RichCell = {
   least?: string;
   /** Where a value lies among all of its kind, each from 0 (worst) to 1 (best). `label` says it in words. */
   strip?: { field: number[]; own: number; ownColor?: string; rival?: number; label: string };
+  /** Every race in its order, one mark each: how high it stands is the place, a dot at the foot a race that was not finished. */
+  trace?: { races: number; last: number; marks: readonly (readonly [race: number, place: number])[]; color?: string | null; label: string };
 };
 export type StatCell = Primitive | RichCell;
 
@@ -200,6 +202,7 @@ export function StatTable({
           csv: c.noExport ? undefined : (r) => rich(r.cells[c.key]).v,
           render: (r) => {
             const x = rich(r.cells[c.key]);
+            if (x.trace) return <Trace {...x.trace} />;
             if (x.strip && x.v == null) return <Strip {...x.strip} />;
             if (format === "pos" && x.t == null) return <PositionCell position={typeof x.v === "number" ? x.v : null} />;
             const text = x.t ?? formatCell(x.v, format);
@@ -323,6 +326,23 @@ function Strip({ field, own, ownColor, rival, label }: NonNullable<RichCell["str
       {rival != null && <span className={clsx(dot, "size-3 border-2 border-fg-2")} style={{ left: at(rival) }} />}
       <span className={clsx(dot, "size-2.5 bg-fg ring-2 ring-panel")} style={{ left: at(own), background: ownColor }} />
     </span>
+  );
+}
+
+/** The life of a driver or a constructor in one line: as many places as races, a win the full height and lit. */
+function Trace({ races, last, marks, color, label }: NonNullable<RichCell["trace"]>) {
+  const H = 20;
+  const high = (p: number) => 3 + ((H - 3) * (last - p)) / Math.max(1, last - 1);
+  const bars = (own: typeof marks) => own.map(([r, p]) => `M${r + 0.5} ${H}V${(H - high(p)).toFixed(1)}`).join("");
+  const wins = marks.filter(([, p]) => p === 1);
+  const out = marks.filter(([, p]) => !p);
+  return (
+    <svg viewBox={`0 0 ${Math.max(1, races)} ${H + 3}`} preserveAspectRatio="none" className="trace" style={{ color: teamColor(color) }} role="img" aria-label={label}>
+      <title>{label}</title>
+      <path d={bars(marks.filter(([, p]) => p > 1))} opacity={0.75} />
+      <path d={bars(wins)} className="trace-win" />
+      <path d={out.map(([r]) => `M${r + 0.5} ${H + 1}v2`).join("")} className="trace-out" />
+    </svg>
   );
 }
 

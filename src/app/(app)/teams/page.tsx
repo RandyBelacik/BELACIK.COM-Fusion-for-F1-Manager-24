@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Welcome } from "@/components/layout/welcome";
-import { fieldOf, spanText } from "@/components/stage/people";
+import { fieldOf, spanText, traceText, tracesOf } from "@/components/stage/people";
 import { Stage } from "@/components/stage/stage";
 import { TeamsLight } from "@/components/stage/teams-light";
 import "@/components/stage/stage-people.css";
@@ -53,6 +53,7 @@ async function Teams({ searchParams }: { searchParams: PageProps<"/teams">["sear
   const facts = every || !season ? null : await loadFacts(chosen ? { seasonId: chosen.id } : { sourceId: season.sourceId });
   const data = facts && fieldOf(facts.results, all.map((r) => ({ id: r.id, name: r.name, color: r.color })), new Map(seasons.map((s) => [s.id, s.year])));
   const span = spanText(chosen ? [chosen.year] : seasons.filter((s) => every || s.sourceId === season?.sourceId).map((s) => s.year));
+  const traces = facts && tracesOf(facts.results, "teamId");
   return (
     <>
       <Stage
@@ -81,6 +82,7 @@ async function Teams({ searchParams }: { searchParams: PageProps<"/teams">["sear
           columns={[
             { key: "name", label: "Constructor" },
             ...(every ? [{ key: "career", label: "Career", mute: true, filter: "All careers" }] : []),
+            ...(traces ? [{ key: "trace", label: "Every race", noExport: true, priority: 2 as const, title: `The better car in every race of ${span}, in order. The higher the mark, the better the place; bright and full height is a win, red at the foot neither car finished` }] : []),
             { key: "lineup", label: "Drivers, latest season", mute: true, priority: 3 },
             ...(scope === "season" ? [] : [{ key: "titles", label: "Titles", format: "int" as const, title: "Finished seasons won" }]),
             { key: "races", label: "Races", format: "int" },
@@ -98,6 +100,7 @@ async function Teams({ searchParams }: { searchParams: PageProps<"/teams">["sear
             cells: {
               name: { v: r.name, color: r.color, badge: r.sourceKind === "dev_fixture" ? "Demo" : undefined },
               career: r.sourceName,
+              trace: traces?.has(r.id) ? { v: null, trace: { ...traces.get(r.id)!, color: r.color, label: traceText(r.name, traces.get(r.id)!, span) } } : null,
               lineup: r.lineup.join(", ") || null,
               titles: countCell(r.tally, "titles"),
               races: countCell(r.tally, "starts"),

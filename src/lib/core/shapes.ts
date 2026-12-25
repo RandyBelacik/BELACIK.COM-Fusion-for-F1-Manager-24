@@ -1,13 +1,14 @@
 import { day, isoDay, ofKind, recordDay, type Core } from "./model";
 import { once, results, seasonOf, type CoreResult } from "./facts";
-import type { FormationId, Layout } from "./layout";
+import type { Layout } from "./layout";
+import { placer } from "./placer";
 
 /**
  * Five shapes that are built from the results of the drivers: the city, the dial, the ridge, the collider and the space
  * with three axes of the user's choice. Like the others they are deterministic and every place in them has a written meaning.
  */
 type V3 = [number, number, number];
-type Placed = Pick<Layout, "count" | "nodeCount" | "positions" | "time" | "team" | "set" | "row" | "first" | "threads" | "family">;
+type Placed = Pick<Layout, "count" | "nodeCount" | "positions" | "time" | "team" | "set" | "row" | "first" | "threads" | "family"> & { /** The places are known already: only what they are read against is worked out. */ filled?: boolean };
 const TAU = Math.PI * 2;
 
 /** The points a driver had in the championship of the season after each result, by record. */
@@ -182,7 +183,8 @@ const STEPS = [0, 0.09, 0.17, 0.25, 0.38, 0.5, 0.59, 0.67, 0.75, 0.88, 1];
 
 export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): Shapes {
   const list = results(c).filter((r) => r.session === "race");
-  const put = (id: FormationId, i: number, p: V3) => l.positions[id].set(p, i * 3);
+  const own5 = ["city", "dial", "ridge", "collider", "space"] as const;
+  const put = placer(l.positions, own5);
   const teams = ofKind(c, "team");
   const pasts = ofKind(c, "past");
   const [lo, hi] = c.span;
@@ -274,7 +276,7 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
   // --- Things ------------------------------------------------------------------------------------------------------
   const kinds = new Map<string, number[]>();
   c.nodes.forEach((n, i) => (kinds.get(n.k) ?? kinds.set(n.k, []).get(n.k)!).push(i));
-  c.nodes.forEach((n, i) => {
+  if (!l.filled) c.nodes.forEach((n, i) => {
     if (n.k === "table") return;
     const mine = kinds.get(n.k)!;
     const u = (mine.indexOf(i) + 0.5) / mine.length;
@@ -312,7 +314,7 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
       : [W / 2 + 0.1 + 0.3 * noise(i), floor, l.team[i] >= 0 ? yard(l.team[i]) : (noise(i + 4) - 0.5) * D]);
   });
 
-  c.nodes.forEach((n, i) => {
+  if (!l.filled) c.nodes.forEach((n, i) => {
     if (n.k === "table" || n.k === "past" || n.k === "former") return;
     const mine = kinds.get(n.k)!;
     const u = (mine.indexOf(i) + 0.5) / mine.length;
@@ -327,7 +329,7 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
   });
 
   // --- Records -----------------------------------------------------------------------------------------------------
-  c.sets.forEach((s, si) => {
+  if (!l.filled) c.sets.forEach((s, si) => {
     if (s.family === "archive") return;
     const link = (k: string) => s.links.indexOf(k as never);
     const [T, P, R, Y] = [link("team"), link("driver") >= 0 ? link("driver") : link("staff"), link("race"), link("past")];
@@ -387,9 +389,9 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
     });
   });
   // The archive stays the wide shell around these shapes too.
-  c.sets.forEach((s, si) => {
+  if (!l.filled) c.sets.forEach((s, si) => {
     if (s.family !== "archive") return;
-    for (const id of ["city", "dial", "ridge", "collider", "space"] as const) {
+    for (const id of own5) {
       const [a, z] = [l.first[si] * 3, (l.first[si] + s.rows.length) * 3];
       l.positions[id].set(l.positions.reactor.subarray(a, z), a);
       for (const n of ofKind(c, "table")) put(id, n, [...l.positions.reactor.subarray(n * 3, n * 3 + 3)] as V3);
@@ -397,12 +399,14 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
   });
 
   // --- Lines -------------------------------------------------------------------------------------------------------
-  const { from, to, part, driver, team, count } = l.threads;
+  const { from, to, part, driver, team } = l.threads;
+  const count = l.filled ? 0 : l.threads.count;
   const byPoint = new Map(list.map((r) => [point(r), r]));
   let strand = 0;
+  const draw = placer(l.threads.positions, own5);
   for (let i = 0; i < count; i++) {
     const u = part[i];
-    const line = (id: FormationId, p: V3) => l.threads.positions[id].set(p, i * 3);
+    const line = (id: (typeof own5)[number], p: V3) => draw(id, i, p);
     if (driver[i] < 0) {
       // The street around the district, as hot as the points of the constructor.
       const p = plot.get(team[i]);

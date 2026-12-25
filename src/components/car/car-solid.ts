@@ -43,6 +43,9 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const signed = (x: number, e: number) => Math.sign(x) * Math.abs(x) ** e;
 
 let made: Solid | null = null;
+/** Hands over a body that was built elsewhere (`car-soon.ts`). */
+export const carGiven = (solid: Solid) => void (made ??= solid);
+export const carThere = () => made != null;
 /** Built once, when first asked for. */
 export function carSolid(): Solid {
   if (made) return made;

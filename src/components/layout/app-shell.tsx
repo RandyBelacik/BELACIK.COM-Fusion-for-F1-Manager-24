@@ -1,5 +1,6 @@
 "use client";
 
+import type { SealRace } from "@/lib/seal";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -16,7 +17,7 @@ import { useStored } from "@/lib/use-stored";
 import { useSeasonHref, useShownView } from "./season-in-view";
 import { ContextBar, type ContextSeason } from "./context-bar";
 
-type SeasonContext = { seasons: ContextSeason[]; current: string };
+type SeasonContext = { seasons: ContextSeason[]; current: string; /** The seal of each career, by its id. */ seals?: Record<number, SealRace[]> };
 
 /*
  * Application chrome: a persistent left rail listing every page (one level per group, like Grafana or
@@ -229,7 +230,7 @@ export function AppTopBarView({ pathname, ops, context, to }: { pathname: string
         </div>
         <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
           {context && to && <InTheCore pathname={pathname} seasons={context.seasons} to={to} />}
-          {context && context.seasons.length > 0 && <ContextBar seasons={context.seasons} current={context.current} />}
+          {context && context.seasons.length > 0 && <ContextBar seasons={context.seasons} current={context.current} seals={context.seals} />}
           <CommandMenu to={to} />
         </div>
       </div>

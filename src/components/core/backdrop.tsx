@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { sense } from "@/lib/core/sense";
+import { ran } from "@/lib/core/facts";
+import { onBeat } from "@/lib/heart";
 import type { Core, RecordRef } from "@/lib/core/model";
 import { listen } from "./seek";
 
@@ -33,7 +35,7 @@ export function Backdrop({ core, glow }: { core: Core; glow: Glow | null }) {
       const [{ layoutOf }, { createRenderer }, { paint, tint }] = await Promise.all([import("./load"), import("./gl"), import("./marks")]);
       await idle();
       if (gone) return;
-      const layout = layoutOf(core);
+      const layout = await layoutOf(core);
       await idle();
       const c = canvas.current;
       if (gone || !c) return;
@@ -116,11 +118,13 @@ export function Backdrop({ core, glow }: { core: Core; glow: Glow | null }) {
         diving = setTimeout(() => { delete document.documentElement.dataset.dive; place(); }, 2500);
       };
       document.addEventListener("click", dive, true);
+      const calm = onBeat((b) => { const races = ran(core); if (on && races.length === b.of) r.beat(races[b.race].raceId); });
       shine.current = (g) => { pace(); draw(g); };
       pace();
       c.dataset.on = "";
       document.documentElement.dataset.behind = "";
       off = () => {
+        calm();
         clearTimeout(asleep);
         clearTimeout(diving);
         document.removeEventListener("click", dive, true);

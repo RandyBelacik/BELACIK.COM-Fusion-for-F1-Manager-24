@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Welcome } from "@/components/layout/welcome";
 import { DriversLight } from "@/components/stage/drivers-light";
-import { spanText, spectraOf } from "@/components/stage/people";
+import { spanText, spectraOf, traceText, tracesOf } from "@/components/stage/people";
 import { Stage } from "@/components/stage/stage";
 import "@/components/stage/stage-people.css";
 import { StatTable } from "@/components/tables/stat-table";
@@ -54,6 +54,7 @@ async function Drivers({ searchParams }: { searchParams: PageProps<"/drivers">["
   const colors = new Map(teams.map((t) => [t.id, t.color]));
   const data = facts && spectraOf(facts.results, rows.map((r) => ({ id: r.id, name: r.name, short: r.lastName })), (t) => colors.get(t) ?? null);
   const span = spanText(chosen ? [chosen.year] : seasons.filter((s) => every || s.sourceId === season?.sourceId).map((s) => s.year));
+  const traces = facts && tracesOf(facts.results, "driverId");
   return (
     <>
       <Stage
@@ -87,6 +88,7 @@ async function Drivers({ searchParams }: { searchParams: PageProps<"/drivers">["
           columns={[
             { key: "name", label: "Driver" },
             { key: "number", label: "No.", format: "int", mute: true, firstDir: "asc", priority: 3 },
+            ...(traces ? [{ key: "trace", label: "Every race", noExport: true, priority: 2 as const, title: `Every race of ${span} in its order. The higher the mark, the better the place; bright and full height is a win, red at the foot not finished` }] : []),
             { key: "team", label: "Last constructor", mute: true, filter: "All constructors", priority: 2 },
             { key: "nationality", label: "Nationality", mute: true, hidden: true },
             ...(every ? [{ key: "career", label: "Career", mute: true, filter: "All careers" }] : []),
@@ -108,6 +110,7 @@ async function Drivers({ searchParams }: { searchParams: PageProps<"/drivers">["
             href: `/drivers/${r.id}?season=${view}`,
             cells: {
               name: { v: r.name, color: r.teamColor, badge: r.sourceKind === "dev_fixture" ? "Demo" : undefined },
+              trace: traces?.has(r.id) ? { v: null, trace: { ...traces.get(r.id)!, color: r.teamColor, label: traceText(r.name, traces.get(r.id)!, span) } } : null,
               number: r.number,
               team: r.teamName,
               nationality: r.nationality,

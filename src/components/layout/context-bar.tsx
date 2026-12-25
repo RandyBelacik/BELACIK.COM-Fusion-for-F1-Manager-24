@@ -1,5 +1,7 @@
 "use client";
 
+import type { SealRace } from "@/lib/seal";
+import { Heart } from "./heart";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useTransition } from "react";
 import clsx from "clsx";
@@ -18,7 +20,7 @@ const remember = (view: string) => {
  * What every page counts: the entire save, or one season of it as a filter, with the in-game date of the save behind it.
  * A choice keeps the current page where that makes sense and is remembered for the next page.
  */
-export function ContextBar({ seasons, current }: { seasons: ContextSeason[]; current: string }) {
+export function ContextBar({ seasons, current, seals }: { seasons: ContextSeason[]; current: string; seals?: Record<number, SealRace[]> }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -91,6 +93,7 @@ export function ContextBar({ seasons, current }: { seasons: ContextSeason[]; cur
   const state = showsState(pathname);
   return (
     <div className={clsx("flex min-w-0 items-center gap-2 transition-opacity", pending && "opacity-60")} role="group" data-season-shown={state ? (season.asOf ? fmtDate(season.asOf) : "") : whole ? "Entire career" : season.year} aria-label="Career and season" aria-busy={pending || undefined}>
+      {seals?.[career] && <Heart career={career} races={seals[career]} />}
       {careers.length > 1 ? (
         <select
           aria-label="Career"

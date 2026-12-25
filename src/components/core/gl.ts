@@ -36,6 +36,12 @@ vec3 swirl(vec3 p, float mid) {
   float a = mid * 1.15 / (0.45 + length(p.xz));
   p.xz = mat2(cos(a), sin(a), -sin(a), cos(a)) * p.xz;
   return p * (1.0 - 0.34 * mid);
+}
+// The front of a wave pushes what it passes away from its beginning, and lets it fall back.
+vec3 push(vec3 p) {
+  vec3 d = p - uPing.xyz; float far = length(d);
+  float w = (far - uPing.w) / 0.2;
+  return p + d / max(far, 1e-3) * exp(-w * w) * uPingA * 0.1;
 }`;
 const POINT_VS = `#version 300 es
 ${COMET}
@@ -62,6 +68,7 @@ void main() {
   float a = aInfo.w * 6.283 + p.y * 3.0;
   p = swirl(p, mid) + vec3(cos(a), sin(a * 1.7), sin(a)) * mid * 0.16;
   p += vec3(sin(uClock * 0.6 + aInfo.w * 40.0), cos(uClock * 0.5 + aInfo.w * 70.0), sin(uClock * 0.4 + aInfo.w * 90.0)) * 0.004 * uLive * min(1.0, -(uView * vec4(p, 1.0)).z / uReach);
+  p = push(p);
   // The picture on the black glass below: the same point, as deep under the floor as it stands above it.
   float over = p.y - uMirror.x;
   if (uMirror.y > 0.0) p.y = uMirror.x - over;
@@ -141,6 +148,7 @@ void main() {
   float m = uMix * uMix * (3.0 - 2.0 * uMix);
   vec3 pa = mix(aFromA, aToA, m), pb = mix(aFromB, aToB, m);
   float mid = sin(3.14159 * m); if (mid > 0.001) { pa = swirl(pa, mid); pb = swirl(pb, mid); }
+  if (uPingA > 0.0) { pa = push(pa); pb = push(pb); }
   vec3 p = b ? pb : pa; vec2 info = b ? aInfoB : aInfoA; vec3 colour = b ? aColorB : aColorA;
   float over = p.y - uMirror.x;
   vec3 real = p;
@@ -645,7 +653,6 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   let waveAt: [number, number, number] = [0, 0, 0];
   let waveR = 9;
   let waveA = 0;
-  let beat = 0;
   let hover = -1;
   /** The first seconds: the light comes up while the camera arrives. */
   let arrive = 0;
@@ -732,8 +739,6 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     if (stands) floor = shine < 0.05 || !live ? floorAt(current) : floor + (floorAt(current) - floor) * k;
     shift = [shift[0] + (stand.x - shift[0]) * k, shift[1] + (stand.y - shift[1]) * k];
     room += (stand.room - room) * k;
-    // Now and then a faint wave leaves the middle, as long as nothing is chosen.
-    if (live && !calm && waveR > 6 && spin && (beat += dt) > 7) [waveAt, waveR, waveA, beat] = [[0, 0, 0], 0, 0.3, 0];
     if (waveR <= 6) waveR = live ? waveR + dt * (1.5 + waveR * 0.5) : 9;
     cam.yaw += (want.yaw - cam.yaw) * k;
     cam.pitch += (want.pitch - cam.pitch) * k;
@@ -1003,7 +1008,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
 
   const wave = (at: [number, number, number], strength: number) => {
     if (!live) return;
-    [waveAt, waveR, waveA, beat] = [at, 0, strength, 0];
+    [waveAt, waveR, waveA] = [at, 0, strength];
     wake();
   };
   /** What the wheel comes closer to: the point nearest to the pointer, kept for as long as the wheel keeps turning. */
@@ -1209,6 +1214,8 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     /** The middle of the free part of the window. */
     middle: (): [number, number] => [((1 + shift[0]) / 2) * width, ((1 - shift[1]) / 2) * height],
     /** A wave of light from a point through the whole Core. */
+    /** The heartbeat: a faint wave from one race. It waits its turn: a wave with a meaning, a still picture and a picture at rest are left alone. */
+    beat: (i: number) => { if (live && !calm && spin && waveR > 4.5) wave([to[i * 3], to[i * 3 + 1], to[i * 3 + 2]], 0.28); },
     wave: (i: number, strength = 1) => wave(i < 0 ? [0, 0, 0] : [to[i * 3], to[i * 3 + 1], to[i * 3 + 2]], strength),
     /** The point under the pointer or named by a list, drawn larger. */
     hover(i: number) {

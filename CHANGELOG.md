@@ -4,6 +4,29 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Idle mode, career seal and faster shapes (Build 0.1.569)
+
+Added
+- Idle mode: when nobody touches the Core, its controls fade out and it goes through its findings one by one, with their records lit. Any movement ends it.
+- The idle mode begins with the drivers and constructors that are followed or were opened, and says so.
+- A page that is left alone for a while names a finding in its console line, first about what the page shows. It opens as a window.
+- The Core has a slow pulse: a faint wave from one finished race after the other, from the first to the newest.
+- The race of the pulse is named with its winner under the picture of the Core.
+- Every career has a seal, drawn from who won which race. It stands in the top bar and leads into the Core.
+- The ray of the race lights up in the seal with every pulse.
+- The list of careers shows the seals large, with an explanation.
+- Poster design *Seal*.
+- Drivers: a column with every race as a row of marks.
+- Constructors: a column with every race as a row of marks.
+- Reliability: the condition of every fitted part as a wall, with the most worn one named.
+- A driver or constructor that is pressed in a list moves into the title of its page.
+
+Changed
+- The shapes of the Core are calculated beside the page, so the page stays usable meanwhile.
+- The body of the car is calculated beside the page.
+- A wave in the Core moves the points and lines it passes.
+- The glow of the pictures on the pages takes fewer calculations.
+
 ## Synchronised sound, movable pictures and a stronger terminal (Build 0.1.552)
 
 Added

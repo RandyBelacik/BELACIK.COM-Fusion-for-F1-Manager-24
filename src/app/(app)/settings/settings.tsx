@@ -54,7 +54,7 @@ export function Settings() {
           <Choice label="Motion" hint="System respects reduced motion. Off removes every transition.">
             <Segmented label="Motion" value={look.motion} onChange={(v) => setLook({ ...look, motion: v })} options={[{ id: "system", label: "System" }, { id: "off", label: "Off" }]} />
           </Choice>
-          <Choice label="Core behind the pages" hint="The live picture under every page. It rests when nobody is at the page and is never drawn on a phone.">
+          <Choice label="Core behind the pages" hint="The live picture under every page, and the findings it names in the console line when a page is left alone. It rests when nobody is at the page and is never drawn on a phone.">
             <Segmented label="Core behind the pages" value={look.behind} onChange={(v) => setLook({ ...look, behind: v })} options={[{ id: "on", label: "Show" }, { id: "off", label: "Hide" }]} />
           </Choice>
           <Choice label="Menu" hint="Icons that open under the pointer, or the words always beside them. In the Core it is always slim.">

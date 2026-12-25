@@ -5,9 +5,10 @@ import { AppWindow, PanelLeft, SquareTerminal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSeasonHref } from "@/components/layout/season-in-view";
-import { type Core, type RecordRef } from "@/lib/core/model";
+import { ofKind, type Core, type RecordRef } from "@/lib/core/model";
 import { placeOf } from "@/lib/core/place";
 import { readScreen, sayScreen, screenFor, screenOf, type Spec } from "@/lib/core/screens";
+import { thoughtsOf } from "@/lib/core/thoughts";
 import { arrange, closeAll, focus as toFront, front, openWindow, raiseAll, shown } from "@/lib/core/windows";
 import { useFollowed } from "@/components/layout/follow";
 import { whoOf, withFollowed } from "@/lib/follow";
@@ -20,6 +21,7 @@ import { ScreenMenu } from "./screen-menu";
 import { TAKEN } from "./seek";
 import { Terminal } from "./terminal";
 import { useShell, useWindows } from "./use-shell";
+import { useThoughts } from "./use-thoughts";
 import { copyText, WindowArea, WindowBar } from "./windows";
 
 const parseTall = (raw: unknown, fallback: number) => (typeof raw === "number" && raw >= 16 && raw <= 78 ? raw : fallback);
@@ -90,13 +92,20 @@ export default function DeckLive({ core, year, every, pathname, start, send, foc
   }, [up, menu]);
 
   const inFront = up ? front(wm.state) : undefined;
-  const glow = useMemo((): Glow | null => {
+  const theirs = useMemo((): Glow | null => {
     // In front a window, else what the page itself is about: the windows that would show the same.
     const specs = inFront ? [inFront.spec] : (placeOf(pathname, year, every) ?? "").split(";").flatMap((l) => (l ? (readScreen(core, l) ?? []) : [])).slice(0, 1);
     const sc = specs[0] && screenOf(core, specs[0]);
     if (!sc) return null;
     return { key: sayScreen(core, specs[0]), nodes: sc.nodes ?? [], refs: sc.refs ?? [], ...(sc.second ? { second: sc.second } : {}) };
   }, [core, inFront, pathname, year, every]);
+  // Left alone, a page is told what the Core has found: first about what the page is about, then about those that are followed.
+  const muse = useCallback((known: ReadonlySet<string>) => {
+    const near = theirs && theirs.nodes.length < 3 ? theirs.nodes : [];
+    return thoughtsOf(core, starred.flatMap((f) => ofKind(core, f.k).find((n) => core.nodes[n].n === f.n) ?? []), near, known);
+  }, [core, theirs, starred]);
+  const { thought } = useThoughts(behind && !up && !menu && !shell.open && !notice, muse, "page");
+  const glow = useMemo((): Glow | null => (thought ? { key: `thought ${thought.id}`, nodes: thought.nodes, refs: thought.refs } : theirs), [thought, theirs]);
   const count = wm.state.list.length;
   return (
     <>
@@ -118,6 +127,11 @@ export default function DeckLive({ core, year, every, pathname, start, send, foc
         <div className="deck-row">
           <button type="button" className="core-play core-tell" aria-expanded={menu} title="Every window there is" onClick={() => setMenuAt(menu ? null : pathname)}><PanelLeft aria-hidden className="size-4" /><span className="max-sm:sr-only">Windows</span></button>
           <Console core={core} run={run} past={shell.lines} macros={shell.macros} kept={wm.kept} inputRef={input} terminal={() => shell.setOpen(!shell.open)} start={start} hint={HINT} />
+          {thought && (
+            <button key={thought.id} type="button" className="core-thought deck-thought" title={`${thought.text}. Opens it`} onClick={() => (thought.own ? open(thought.nodes[0]) : openScreen({ id: "records", q: `find:${thought.id}` }))}>
+              <span>{thought.title}</span><b>{thought.value}</b><em>{thought.text}</em>
+            </button>
+          )}
           <span role="status" className="deck-says">{notice && <span key={notice.id}>{notice.text}</span>}</span>
           {count > 0 && !up && <button type="button" className="core-play core-tell" title="The windows that are open, here and in the Core" onClick={() => { wm.set((d) => (shown(d).length ? d : raiseAll(d))); setUpAt(pathname); const w = front(wm.state); if (w) wm.set((d) => toFront(d, w.id)); }}><AppWindow aria-hidden className="size-4" />{count}<span className="max-sm:sr-only">{count === 1 ? "window" : "windows"}</span></button>}
           <button type="button" className="core-play" aria-label="Terminal" title="Terminal: every line with its answer (Ctrl and `)" aria-expanded={shell.open} onClick={() => { shell.setOpen(!shell.open); input.current?.focus(); }}><SquareTerminal aria-hidden className="size-4" /></button>

@@ -144,6 +144,8 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
 - One look for pages and Core: `components/core/deck.tsx` (console and windows on every page) and `backdrop.tsx` (the Core behind it) are loaded after the page by `app-shell`; settings `rail` and `behind` in `lib/appearance.ts`.
   `/patterns` and `/compare/seasons` are windows laid out as pages (`core/sheet.tsx`), so a figure is written once, in `lib/core/screens/patterns.ts` or `seasons.ts` with functions of `lib/analytics/patterns.ts` and `seasons.ts`.
   The Elo rating is a model and is labelled so; points of another era compare scales, never "who would have won". Two seasons are compared over the rounds both have run unless asked otherwise.
+- Idle mode and pulse (`lib/core/thoughts.ts`, `core/use-thoughts.ts`, `lib/heart.ts`, `lib/seal.ts`): the Core is the "brain and heart" of the site (the owner's words), but it must not feel overwhelming or forced: what happens by itself is
+  rare, small, made of stored records, and ends with the first movement. Shapes are placed in a worker (`lib/core/lay-out.ts`); a worker file never imports a module that creates that worker (the build hangs).
 - Two against each other are a `Run` (`lib/core/run.ts`): the arena over the Core (`core/arena*`), the duel on it, the front of *Compare* and the posters read the same steps. The race film (`stage/*`, `lib/analytics/race-run.ts`)
   runs cars at their average pace, along the outline in driving direction (`scripts/build-geo.mjs`), and says so.
 - Posters: data in `lib/core/poster.ts` (`DESIGNS`, `readsOf`), drawing in `core/poster-designs.ts` and `poster-wheel.ts` with `poster-kit.ts`, the studio in `core/poster.tsx`. A new design needs an entry in `DESIGNS`, a case in

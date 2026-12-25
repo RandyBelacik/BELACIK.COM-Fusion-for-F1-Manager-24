@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CareersLight, type CareerRing } from "@/components/stage/careers-light";
 import { Stage } from "@/components/stage/stage";
 import "@/components/stage/stage-analysis.css";
 import { Badge } from "@/components/ui/badge";
+import { Seal } from "@/components/ui/seal";
 import { buttonClass, EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { webMutationsEnabled } from "@/lib/mutations";
 import { WORKSPACE_RETENTION_DAYS } from "@/ingestion/workspaces";
 import { getCurrentWorkspace } from "@/lib/workspace";
-import { listSeasons, listSources } from "@/services/data";
+import { listSeals, listSeasons, listSources } from "@/services/data";
 import { getDb } from "@/db/client";
 import { listCareers } from "@/ingestion/career";
 import { deleteSourceAction, deleteWorkspaceAction, loadFixtureAction, removeFixtureAction, renameSourceAction } from "../actions";
@@ -30,7 +32,7 @@ export default function SourcesPage({ searchParams }: PageProps<"/data/sources">
 
 async function Sources({ searchParams }: { searchParams: PageProps<"/data/sources">["searchParams"] }) {
   await connection();
-  const [sources, seasons, ws, sp, h] = await Promise.all([listSources(), listSeasons(), getCurrentWorkspace(), searchParams, headers()]);
+  const [sources, seasons, ws, sp, h, seals] = await Promise.all([listSources(), listSeasons(), getCurrentWorkspace(), searchParams, headers(), listSeals()]);
   const careers = new Map((ws ? await listCareers(await getDb(), ws.id) : []).map((c) => [c.id, c]));
   const enabled = webMutationsEnabled();
   const hasFixture = sources.some((s) => s.kind === "dev_fixture");
@@ -56,10 +58,12 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
       )}
       <section>
         <h2 className="leaf-title">Careers</h2>
+        {seals.size > 0 && <p className="mb-4 max-w-3xl text-[13px] leading-5 text-fg-2">Every career has a seal: a ring for each season from the inside out, a ray for each race in the colour of the constructor that won it. The longest rays are those of whoever won most often that season. It also stands in the header, and as a <Link href="/poster" className="underline decoration-line-strong underline-offset-4 hover:text-fg">poster</Link>.</p>}
         {sources.length ? (
           <ul className="careers">
             {sources.map((s) => (
               <li key={s.id}>
+                {seals.has(s.id) && <Seal races={seals.get(s.id)!} label={`Seal of ${s.name}`} className="career-seal" />}
                 {s.kind === "dev_fixture" ? (
                   <p className="career-name">
                     {s.name} <Badge tone="warn">Demo</Badge>

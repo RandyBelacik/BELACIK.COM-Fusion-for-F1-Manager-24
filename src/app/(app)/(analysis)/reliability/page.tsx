@@ -6,6 +6,7 @@ import { Welcome } from "@/components/layout/welcome";
 import { Stage } from "@/components/stage/stage";
 import { Stops } from "@/components/stage/stops";
 import { ThreadLight, type ThreadData } from "@/components/stage/thread-light";
+import { Wear } from "@/components/stage/wear";
 import { StatTable, type StatCell } from "@/components/tables/stat-table";
 import { EmptyState, PageSkeleton } from "@/components/ui/misc";
 import { pickTab, Tabs } from "@/components/ui/tabs";
@@ -167,6 +168,8 @@ function FittedParts({ ov, parts }: { ov: Overview; parts: Awaited<ReturnType<ty
   const types = PART_ORDER.filter((p) => parts.some((x) => x.partType === p));
   const cars = ov.teamTable.flatMap((t) => [1, 2].map((car) => ({ t, car, own: parts.filter((p) => p.teamId === t.key && p.car === car) }))).filter((c) => c.own.length);
   return (
+    <>
+    <Wear cars={cars.map(({ t, car, own }) => ({ key: `${t.key}-${car}`, team: t.team.name, car, color: t.team.color, href: `/teams/${t.key}?tab=car`, parts: types.flatMap((p) => { const x = own.find((o) => o.partType === p); return x?.condition == null ? [] : [{ name: humanize(p), condition: x.condition }]; }) })).filter((c) => c.parts.length)} />
     <StatTable
       id="fitted-parts"
       level="primary"
@@ -198,6 +201,7 @@ function FittedParts({ ov, parts }: { ov: Overview; parts: Awaited<ReturnType<ty
         },
       }))}
     />
+    </>
   );
 }
 

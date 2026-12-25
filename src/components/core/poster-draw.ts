@@ -3,7 +3,7 @@ import { bloom, grain } from "@/components/stage/light";
 import { circuits, city, climb, duel, letters, pulse, type Hit, type More } from "./poster-designs";
 import { flat, pressOf, prime, words, type Box, type Fonts, type GroundId, type LightId, type WordsId } from "./poster-kit";
 import { spiral, stamps, vinyl } from "./poster-more";
-import { barcode, peaks, score, seeds } from "./poster-new";
+import { barcode, peaks, score, seal as sealed, seeds } from "./poster-new";
 import { wheel } from "./poster-wheel";
 
 /** Sizes a picture to share can take, in the units it is drawn in. */
@@ -62,6 +62,7 @@ export function drawPoster(ctx: CanvasRenderingContext2D, w: number, h: number, 
       case "barcode": return barcode(k, art);
       case "seeds": return seeds(k, art);
       case "peaks": return peaks(k, art);
+      case "seal": return sealed(k, art);
       case "climb": return m.more.climb?.lines.length ? climb(k, art, m.more.climb) : wheel(k, art, !!seal);
       default: return wheel(k, art, !!seal);
     }

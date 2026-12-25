@@ -5,7 +5,7 @@ import { bestAt, isMany, type Hit } from "./poster-designs";
 import { flat, glow, lit, mono, tag, type Box, type Press } from "./poster-kit";
 import { worth } from "./poster-more";
 
-/** Four more designs: the career as a score that could be played, as a barcode, as the seeds of a sunflower and as ranges of mountains. */
+/** Five more designs: the career as a seal, as a score that could be played, as a barcode, as the seeds of a sunflower and as ranges of mountains. */
 
 /** The seasons of a poster; one without a name where there is none. */
 const parts = (k: Press) => (k.p.arcs.length ? k.p.arcs : [{ label: "", from: 0, to: k.p.slots.length - 1, place: null, champion: false }]);
@@ -219,4 +219,54 @@ export function peaks(k: Press, art: Box): Hit {
   });
   flat(k); mono(k, 14 * u); c.textAlign = "left";
   return (x, y) => { let [near, d] = [-1, 60 * u]; tops.forEach(([a, b], i) => { const q = Math.hypot((a - x) * 1.4, (b - y) * 0.7); if (q < d) [near, d] = [i, q]; }); return near; };
+}
+
+/** The seal: a ring for each season from the inside out and a ray for each race, clockwise. It is the drawing of `lib/seal.ts` as large as a sheet. */
+export function seal(k: Press, art: Box): Hit {
+  const { c, p, u, ink } = k;
+  const best = bestAt(k);
+  const own = worth(k);
+  const rings = parts(k);
+  const [cx, cy] = [(art.left + art.right) / 2, (art.top + art.base) / 2];
+  const R = Math.min(art.right - art.left, art.base - art.top) / 2 - 6 * u;
+  const hole = R * (rings.length > 1 ? 0.2 : 0.3);
+  const step = (R - hole) / rings.length;
+  // The top stays open: there each ring says which season it is.
+  const open = rings.length > 1 || rings[0].label ? 0.062 : 0;
+  const spots: { a: number; from: number; to: number }[] = [];
+  glow(k, cx, cy, R * 1.15, best.findLast((b) => b)?.color ? k.hue(best.findLast((b) => b)!.color) : k.hot, 0.16 * smooth(k.grow * 2));
+  rings.forEach((ring, s) => {
+    const inner = hole + s * step;
+    const long = step * 0.88;
+    const n = ring.to - ring.from + 1;
+    const wins = new Map<number, number>();
+    for (let i = ring.from; i <= ring.to; i++) { const b = best[i]; if (b) wins.set(b.who, (wins.get(b.who) ?? 0) + 1); }
+    const most = Math.max(0, ...wins.values());
+    const thick = Math.min(19 * u, ((TAU * (1 - open) * inner) / n) * 0.62);
+    flat(k); c.strokeStyle = ink.line; c.lineWidth = 1 * u; c.globalAlpha = smooth(k.grow * 3); c.beginPath(); c.arc(cx, cy, inner - step * 0.05, 0, TAU); c.stroke();
+    for (let i = ring.from; i <= ring.to; i++) {
+      const a = TAU * (open / 2 + (1 - open) * ((i - ring.from + 0.5) / n)) - TAU / 4;
+      const b = best[i];
+      const v = isMany(k) ? (b ? (wins.get(b.who) === most ? 1 : 0.46) : null) : own[i] == null ? null : 0.12 + 0.88 * own[i]! ** 1.3;
+      const to = inner + long * (v ?? 0.05) * out(turn(k.grow, i, p.slots.length, 0.35));
+      spots[i] = { a, from: inner, to: inner + long };
+      const [ca, sa] = [Math.cos(a), Math.sin(a)];
+      const win = !isMany(k) && b?.place === 1;
+      const dim = k.at >= 0 && k.at !== i ? 0.28 : 1;
+      const col = v == null ? k.bad : win ? k.hot : k.hue(b!.color);
+      const ray = (w: number) => { c.lineWidth = w; c.beginPath(); c.moveTo(cx + ca * inner, cy + sa * inner); c.lineTo(cx + ca * to, cy + sa * to); c.stroke(); };
+      c.lineCap = "butt"; c.strokeStyle = col;
+      if (!ink.paper && k.ground !== "colour" && (win || (isMany(k) && v === 1))) { lit(k); for (const [w, a] of [[1.35, 0.14], [1.8, 0.07], [2.5, 0.04]]) { c.globalAlpha = a * dim; ray(thick * w); } }
+      flat(k); c.globalAlpha = dim * (isMany(k) && v !== 1 ? 0.8 : 1); ray(thick);
+      if (k.at === i) tag(k, p.slots[i].code, cx + ca * (inner + long + 4 * u), cy + sa * (inner + long + 4 * u), { size: 20 });
+    }
+    if (ring.label) tag(k, ring.label, cx, cy - inner - long * 0.5 + 6 * u, { size: Math.min(20, (TAU * open * (inner + long * 0.5)) / u / 3.4), color: ring.champion ? ink.gold : ink.mute, a: smooth(k.grow * 3 - 0.6) });
+  });
+  flat(k);
+  return (x, y) => {
+    const [d, a] = [Math.hypot(x - cx, y - cy), Math.atan2(y - cy, x - cx)];
+    let [near, most] = [-1, 0.12];
+    spots.forEach((s, i) => { if (!s || d < s.from || d > s.to) return; const off = Math.abs(Math.atan2(Math.sin(a - s.a), Math.cos(a - s.a))); if (off < most) [near, most] = [i, off]; });
+    return near;
+  };
 }

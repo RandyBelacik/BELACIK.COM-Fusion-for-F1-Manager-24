@@ -1,6 +1,7 @@
 import { col, day, recordDay, type Core } from "./model";
 import { outlineOf } from "../tracks";
 import { layoutShapes, layoutSpace, PLAIN_AXES, type Axes, type Shapes, type SpaceFrame } from "./shapes";
+import { placer } from "./placer";
 import { layoutForms, MORE, type Forms } from "./forms";
 import { FIGURES, layoutFigures, type Figures } from "./figures";
 import { layoutLogic, LOGIC, type Logic } from "./logic";
@@ -103,7 +104,13 @@ export type Layout = {
   figures: Figures;
   logic: Logic;
   space: SpaceFrame;
+  /** Takes in the shapes of a group that were placed elsewhere. What is already there stays. */
+  take: (group: number, places: Places) => void;
 };
+/** The places of some shapes: of the points and of the ends of the lines. */
+export type Places = { points: Partial<Record<FormationId, Float32Array>>; lines: Partial<Record<FormationId, Float32Array>> };
+/** What a layout begins with, worked out in a worker (`layout-worker.ts`) and handed over without a copy. */
+export type Laid = Pick<Layout, "family" | "heat" | "time" | "team" | "set" | "row" | "first"> & { places: Places; threads: Omit<Layout["threads"], "positions"> };
 
 /** The shapes placed here; the others are in shapes.ts and forms.ts. */
 const OUTSIDE = ["reactor", "vortex", "cortex", "helix", "globe", "wall"] as const;
@@ -134,7 +141,7 @@ export const orbit = (a: number, r: number, y = 0): V3 => {
 const REACTOR = { R: 1.06, a: 0.66, turns: 3 };
 
 /** Shapes that are placed together. The first set is there from the beginning, because every picture starts with it. */
-const TOGETHER: readonly (readonly FormationId[])[] = [["city", "dial", "ridge", "collider", "space"], MORE, FIGURES, LOGIC];
+export const TOGETHER: readonly (readonly FormationId[])[] = [["city", "dial", "ridge", "collider", "space"], MORE, FIGURES, LOGIC];
 /** Room for the places of every shape, taken when a shape is first asked for. */
 function onDemand(long: () => number): Record<FormationId, Float32Array> {
   const held = new Map<FormationId, Float32Array>();
@@ -143,18 +150,20 @@ function onDemand(long: () => number): Record<FormationId, Float32Array> {
   return out;
 }
 
-export function layoutCore(c: Core): Layout {
+export function layoutCore(c: Core, laid?: Laid): Layout {
   const nodeCount = c.nodes.length;
   const count = nodeCount + c.total;
   const positions = onDemand(() => count * 3);
-  const family = new Uint8Array(count);
-  const heat = new Float32Array(count);
-  const time = new Float32Array(count).fill(-1);
-  const team = new Int32Array(count).fill(-1);
-  const set = new Int16Array(count).fill(-1);
-  const row = new Int32Array(count);
-  const first: number[] = [];
-  const put = (id: FormationId, i: number, p: V3) => positions[id].set(p, i * 3);
+  const family = laid?.family ?? new Uint8Array(count);
+  const heat = laid?.heat ?? new Float32Array(count);
+  const time = laid?.time ?? new Float32Array(count).fill(-1);
+  const team = laid?.team ?? new Int32Array(count).fill(-1);
+  const set = laid?.set ?? new Int16Array(count).fill(-1);
+  const row = laid?.row ?? new Int32Array(count);
+  const first: number[] = laid?.first ?? [];
+  const hold = (into: Record<FormationId, Float32Array>, from: Partial<Record<FormationId, Float32Array>>) => { for (const id of Object.keys(from) as FormationId[]) Object.defineProperty(into, id, { configurable: true, enumerable: true, value: from[id] }); };
+  if (laid) hold(positions, laid.places.points);
+  const put = placer(positions, [...OUTSIDE, "archive"]);
 
   const teams = c.nodes.flatMap((n, i) => (n.k === "team" ? [i] : []));
   const slot = new Map(teams.map((t, i) => [t, i]));
@@ -266,7 +275,7 @@ export function layoutCore(c: Core): Layout {
   c.nodes.forEach((n, i) => (kinds.get(n.k) ?? kinds.set(n.k, []).get(n.k)!).push(i));
   const rank = c.nodes.map((n, i) => kinds.get(n.k)!.indexOf(i));
   const cortexTeam = new Map(teams.map((t, i) => [t, sphere(i, teams.length, 0.98)]));
-  c.nodes.forEach((n, i) => {
+  if (!laid) c.nodes.forEach((n, i) => {
     const total = kinds.get(n.k)!.length;
     const k = rank[i];
     const t = n.t ? at(day(n.t)) : -1;
@@ -340,7 +349,7 @@ export function layoutCore(c: Core): Layout {
 
   // --- Records ---
   let p = nodeCount;
-  c.sets.forEach((s, si) => {
+  if (!laid) c.sets.forEach((s, si) => {
     first.push(p);
     const teamCol = s.links.indexOf("team");
     const personCol = s.links.findIndex((k) => k === "driver" || k === "staff");
@@ -447,24 +456,33 @@ export function layoutCore(c: Core): Layout {
   const years = [...Map.groupBy(calendar.filter((n) => c.nodes[n].t), (n) => Number(c.nodes[n].t!.slice(0, 4)))].map(([year, l]) => ({ year, x: column.get(l[0])! - W.w / calendar.length / 2 }));
   const wall = { years, rows: [...ranked.map((n) => ({ node: n, y: line.get(n)! })), ...teams.map((n, i) => ({ node: n, y: band(i) }))], width: W.w, height: W.top };
   // Thirty-two shapes of a long career are millions of numbers. A page that shows one of them does not wait for the others.
-  const lines = threads();
+  const lines = laid ? { ...laid.threads, positions: onDemand(() => laid.threads.count * 3) } : threads();
+  if (laid) hold(lines.positions, laid.places.lines);
+  const filled = new Set<number>();
   const ready = new Set<number>();
   const need = (id: FormationId) => {
     const at = TOGETHER.findIndex((g) => g.includes(id));
     if (at < 0 || ready.has(at)) return;
     ready.add(at);
-    if (at === 0) { parts.shapes = layoutShapes(c, layout, noise); parts.space = placeSpace(c, layout, PLAIN_AXES); }
-    else if (at === 1) parts.forms = layoutForms(c, layout, noise);
-    else if (at === 2) parts.figures = layoutFigures(c, layout, noise);
-    else parts.logic = layoutLogic(c, layout, noise);
+    const l = filled.has(at) ? { ...plain, filled: true } : layout;
+    if (at === 0) { parts.shapes = layoutShapes(c, l, noise); if (l === layout) parts.space = placeSpace(c, layout, PLAIN_AXES); }
+    else if (at === 1) parts.forms = layoutForms(c, l, noise);
+    else if (at === 2) parts.figures = layoutFigures(c, l, noise);
+    else parts.logic = layoutLogic(c, l, noise);
   };
   const parts: Partial<Pick<Layout, "shapes" | "forms" | "figures" | "logic" | "space">> = {};
-  const view = (from: Record<FormationId, Float32Array>) => { const out = {} as Record<FormationId, Float32Array>; for (const { id } of FORMATIONS) Object.defineProperty(out, id, { enumerable: true, get: () => { need(id); return from[id]; } }); return out; };
+  const view = (from: Record<FormationId, Float32Array>) => { const out = {} as Record<FormationId, Float32Array>; for (const { id } of FORMATIONS) Object.defineProperty(out, id, { enumerable: true, configurable: true, get: () => { need(id); const a = from[id]; Object.defineProperty(out, id, { enumerable: true, value: a }); return a; } }); return out; };
+  const plain = { count, nodeCount, family, heat, time, team, set, row, first, wall, positions: view(positions), threads: { ...lines, positions: view(lines.positions) } };
   const layout: Layout = {
-    count, nodeCount, family, heat, time, team, set, row, first, wall,
-    positions: view(positions), threads: { ...lines, positions: view(lines.positions) },
+    ...plain,
+    take(group, places) {
+      if (ready.has(group)) return;
+      hold(positions, places.points);
+      hold(lines.positions, places.lines);
+      filled.add(group);
+    },
     get shapes() { need("city"); return parts.shapes!; },
-    get space() { need("space"); return parts.space!; },
+    get space() { need("space"); return (parts.space ??= layoutSpace(c, layout, PLAIN_AXES)); },
     get forms() { need("crown"); return parts.forms!; },
     get figures() { need("galaxy"); return parts.figures!; },
     get logic() { need("pyramid"); return parts.logic!; },

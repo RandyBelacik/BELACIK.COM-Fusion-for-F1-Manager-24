@@ -229,8 +229,8 @@ measurable*, *Conversion unavailable*. There is no *Estimated value*, because no
 Motion confirms a change and is never needed to understand it: the plate slides to the chosen tab, parts leave along the axis they
 are mounted on (320 ms), the dots of a table light up when it has been read, menus fade in
 (100 ms). A stage opens once and its title rises into it (900 ms; the text is there from the start). The film of the landing page is moved by scrolling and by nothing else. In the Core a line runs from a name, or from the word being typed, to its point, an answer lights up in the order of its dates, and a window that comes to the front sends one wave. After an import the Core grows by date for 14 seconds;
-the figure beside it is the number of records drawn at that moment. Nothing loops except the mark of a running stage, the light that passes over a loading page and the slow turn
-of the Core, which stops while something is in view. `prefers-reduced-motion` or *Motion: Off* removes it.
+the figure beside it is the number of records drawn at that moment. A name that is pressed in a list moves into the title of the page it opens. Nothing loops except the mark of a running stage, the light that passes over a loading page, the slow turn
+of the Core, which stops while something is in view, and its pulse every 7 seconds. What the application does by itself stays rare and small: it begins only when nobody is reading or pressing, and ends with the first movement. `prefers-reduced-motion` or *Motion: Off* removes it.
 
 ## Earlier directions
 

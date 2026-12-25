@@ -33,6 +33,24 @@ export function spectraOf(results: readonly ResultFact[], people: { id: number; 
   return drivers.length ? { races: order.size, last: lastOf(main), colors: teams.map(color), drivers } : null;
 }
 
+export type Trace = { races: number; last: number; marks: [race: number, place: number][] };
+/** Every main race of each driver or constructor in its order, 0 for one that was not finished. For a constructor its better car counts. */
+export function tracesOf(results: readonly ResultFact[], by: "driverId" | "teamId"): Map<number, Trace> {
+  const main = mainOf(results).filter((r) => r.status !== "dns");
+  const order = new Map(orderOf(main).map((r, i) => [r, i]));
+  const last = lastOf(main);
+  return new Map([...Map.groupBy(main, (r) => r[by])].map(([id, own]) => {
+    const best = new Map<number, number>();
+    for (const r of own) { const [at, p] = [order.get(r.raceId)!, placeOf(r) ?? 0]; const was = best.get(at); if (!was || (p && p < was)) best.set(at, p); }
+    return [id, { races: order.size, last, marks: [...best].sort((a, b) => a[0] - b[0]) }];
+  }));
+}
+/** The same in words. */
+export const traceText = (name: string, t: Trace, span: string) => {
+  const [done, wins] = [t.marks.filter(([, p]) => p).length, t.marks.filter(([, p]) => p === 1).length];
+  return `${name}, ${span}: ${t.marks.length} of ${t.races} ${t.races === 1 ? "race" : "races"}, ${done} finished, ${wins} won`;
+};
+
 export type WheelRay = { race: number; says: string; place: number | null; /** 1 for a win, 0 for the last place. */ q: number | null; color: Colour };
 export type WheelData = { rays: WheelRay[]; arcs: { year: number; from: number; to: number; place: number | null; champion: boolean }[] };
 /** Every main race one driver started, as a ray of the wheel. */

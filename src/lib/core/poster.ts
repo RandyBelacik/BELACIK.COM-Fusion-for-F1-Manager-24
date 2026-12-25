@@ -261,6 +261,7 @@ export const DESIGNS = [
   { id: "barcode", label: "Barcode", of: ["driver", "team", "season", "career"] },
   { id: "seeds", label: "Seeds", of: ["driver", "team", "season", "career"] },
   { id: "peaks", label: "Peaks", of: ["driver", "team", "season", "career"] },
+  { id: "seal", label: "Seal", of: ["driver", "team", "season", "career"] },
 ] as const satisfies readonly { id: string; label: string; of: readonly PosterData["kind"][] }[];
 export type DesignId = (typeof DESIGNS)[number]["id"];
 /** The design a poster takes: the one that was asked for where it can be drawn, else the one that suits what it is about. */
@@ -277,7 +278,7 @@ export function readsOf(p: PosterData, d: DesignId): string {
     city: "One tower for each car, in the order at the flag, with a storey for every place it was ahead of.",
     letters: "One stripe for each car, in the order at the flag, read like a line of text.",
     circuits: p.race?.known === false ? "Nobody has the outline of this circuit, so a ring stands for it, with a line around it for every lap. Lights: where the cars of the winner's lap were when the winner finished." : "The circuit in the colour of the car that won, with a line around it for every lap. Lights: where the cars of the winner's lap were when the winner finished.",
-    pulse: "", duel: "", climb: "", spiral: "", vinyl: "", stamps: "", score: "", barcode: "", seeds: "", peaks: "",
+    pulse: "", duel: "", climb: "", spiral: "", vinyl: "", stamps: "", score: "", barcode: "", seeds: "", peaks: "", seal: "",
   }[d];
   return {
     wheel: p.kind === "career" ? "Every race, clockwise by date, the winner of each at the rim. The lines are the ten best drivers of the career by points; the brightest is the first." : p.kind === "season" ? "One line for each driver, the winner of a race at the rim. Bright: the champion, second and third." : "One ray for each race, clockwise by date. The further out, the better the finish. A mark inside: not classified.",
@@ -293,6 +294,7 @@ export function readsOf(p: PosterData, d: DesignId): string {
     barcode: many ? "One bar for each race in the colour of the car that won. The broader, the more wins its winner had by then." : "One bar for each race. The broader, the better the finish; a win is white and reaches below the others.",
     seeds: many ? "One seed for each race, the first in the middle, in the colour of the car that won. The fuller, the more wins its winner had by then." : "One seed for each race, the first in the middle. The fuller, the better the finish; a win is white, an empty one in red has no place.",
     peaks: many ? "A range for each season, the newest in front, and a summit for each race. The higher, the more wins its winner had by then; the cap has the colour of the car that won." : "A range for each season, the newest in front, and a summit for each race. The higher, the better the finish; a win has snow on it. The crags between the summits say nothing.",
+    seal: many ? "A ring for each season from the inside out and a ray for each race, clockwise, in the colour of the car that won. The longest are those of whoever won most often that season." : "A ring for each season from the inside out and a ray for each race, clockwise. The longer, the better the finish; a win is white, a red mark has no place.",
     climb: many ? "Points added up from race to race, one line for each driver." : "Points added up from race to race, one line for each season, all from the same start. Thin: everybody else in the best of them.",
   }[d];
 }

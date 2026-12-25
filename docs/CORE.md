@@ -379,6 +379,18 @@ While typing, lines are offered with a note on what each does. The arrows go thr
 It understands English only, one question at a time, and only what is stored. A real assistant would need a language model
 behind an API key with running costs; that is a decision of the owner and belongs to thesis chapter 2.6.
 
+## Idle mode and pulse
+
+Both show stored records only, and both are quiet on purpose: they add nothing that has to be read.
+
+- **Idle mode.** After 20 seconds without a movement, and only while nothing is open or chosen, the controls of the Core fade out and it goes through its findings: one stays for 9 seconds, 6 seconds lie between two.
+  The records of the finding light up, a press on it opens it, any other movement brings everything back at once. The order is written in `lib/core/thoughts.ts`: first those that are followed, then those opened last (the line below says which of the two), then the
+  rest; what was shown before on this device comes last. There is no language model: a finding is a rule with its records (`signals.ts`).
+- **On a page** the same happens in the console line only, after 40 seconds and at most once a minute, beginning with what the page is about. On a phone, where the records are not loaded with a page, it does not. *Core behind the pages: Hide* ends it.
+- **Pulse** (`lib/heart.ts`, `layout/heart.tsx`). Every 7 seconds a faint wave starts at the point of one finished race, from the first of the career to the newest and again from the start; the line under the picture names the race and its winner.
+  The ray of the same race lights up in the seal in the top bar. A wave with a meaning of its own goes first. *Motion: Off* and reduced motion stop it.
+- **Seal** (`lib/seal.ts`): a ring for every season from the inside out, a ray for every race clockwise in the colour of the constructor that won; the rays of the driver with the most wins of the season run through the whole ring.
+
 ## Drawing
 
 `components/core/gl.ts` draws points and lines with WebGL 2 without a library; Three.js would cost about 135 KB for what
@@ -387,6 +399,7 @@ is a handful of shaders. `marks.ts` writes the labels on a second canvas and kee
 Every light in the picture belongs to a record. Lines are ribbons with soft edges. The glow is spread in five steps of half the size each, so it is tight and wide at once; the haze in the room and the reflection
 in the floor are made of the light of the points and add none of their own. The Earth of the globe is the one body that is not data. Shapes that are read like a table (wall, dial, ridge, space, tracks, archive) have no blur.
 
+- The places of all points in all shapes are calculated in a worker (`lay-out.ts`, `layout-worker.ts`) and handed over group by group; without a worker the page does it itself. `tests/core-layout-worker.test.ts` checks that both ways give the same places.
 - Points and lines are smoothed in the shader, so nothing is drawn with several samples per pixel. The glow is kept in a format without transparency, with half the memory.
 - Levels of quality lower the sharpness, the effects, the pieces a line is made of and, last, the glow. The time of the pictures decides, about twice a second, one to three levels at once,
   and the level is remembered in the browser. A held picture keeps every piece of a line. While the Core only turns, it draws about 80 pictures a second at most.

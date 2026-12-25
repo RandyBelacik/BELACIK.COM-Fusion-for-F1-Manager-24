@@ -1,6 +1,7 @@
 "use client";
 
 import type { CarArea } from "@/components/car/car-drawing";
+import { carSoon } from "@/components/car/car-soon";
 import { carPick, carShot, inScene, NO_PICTURE, type CarItem } from "@/components/car/car-gl";
 import { Light, type Art } from "./canvas";
 import { clamp, eyeOf, halo, mix, out, plain, shine, smooth, turn, word, type Eye, type Pen } from "./light";
@@ -117,7 +118,7 @@ function hit(x: number, y: number, _w: number, _h: number, d: DevelopmentLightDa
   return area ? d.parts.findIndex((q) => q.area === (area === "cockpit" ? "body" : area)) : -1;
 }
 
-const art: Art<DevelopmentLightData> = { paint, words, hit, alive: true, takes: 3.4, rest: 0, bloom: 0.55 };
+const art: Art<DevelopmentLightData> = { paint, words, hit, before: carSoon, alive: true, takes: 3.4, rest: 0, bloom: 0.55 };
 
 const percent = (x: number | null) => (x == null ? "share not stored" : `${Math.round(x * 100)}% of the work done`);
 /** The car of a constructor apart in space, a sheet of light for every design of the season. */

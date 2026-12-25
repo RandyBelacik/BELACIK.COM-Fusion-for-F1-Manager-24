@@ -66,4 +66,26 @@
   @container (width < 44rem) { .weekends-bar > b { font-size: 9px; } .weekends li small { height: 2.25rem; margin-inline: auto; padding: 0.375rem 0 0; writing-mode: vertical-rl; } .weekends-bar { bottom: 2.25rem; } .weekends-bar > i { width: 78%; } }
   @media (prefers-reduced-motion: reduce) { .weekends-bar > i { animation: none; } }
   html[data-motion="off"] .weekends-bar > i { animation: none; }
+
+  /* Every fitted part of the field as a cell that empties. */
+  .fitted { container-type: inline-size; margin-block: 1.5rem 2.5rem; }
+  .fitted-worst { display: flex; flex-wrap: wrap; align-items: end; gap: 0.25rem 1rem; margin-bottom: 1.75rem; }
+  .fitted-worst > b { font-size: clamp(3.5rem, 11cqi, 8.5rem); font-stretch: 125%; font-weight: 850; line-height: 0.8; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
+  .fitted-worst > span { max-width: 20rem; font-size: 15px; line-height: 1.375rem; color: var(--color-fg-2); border-left: 3px solid var(--c); padding-left: 0.75rem; }
+  .fitted-worst:hover > span { color: var(--color-fg); }
+  .fitted > ol { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0 clamp(0.5rem, 1.2cqi, 1.25rem); }
+  .fitted li > a { display: block; }
+  .fitted-cars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 6px; height: clamp(8rem, 17cqi, 14rem); }
+  .fitted-cars > span { display: flex; gap: 2px; height: 100%; }
+  .fitted-cars i { position: relative; flex: 1; background: color-mix(in oklab, var(--c) 9%, transparent); }
+  .fitted-cars i::before { content: ""; position: absolute; inset: auto 0 0; height: calc(var(--v) * 100%); border-top: 2px solid color-mix(in oklab, var(--c) 40%, #fff); background: linear-gradient(0deg, color-mix(in oklab, var(--c) 18%, transparent), color-mix(in oklab, var(--c) 85%, transparent)); transform-origin: 0 100%; animation: sky 1s var(--ease-stage) both; }
+  .fitted-cars i[data-low] { background: color-mix(in oklab, var(--color-neg) 20%, transparent); }
+  .fitted-cars i[data-low]::before { border-color: var(--color-neg); background: var(--color-neg); box-shadow: 0 0 1.25rem var(--color-neg); }
+  :root[data-look="light"] .fitted-cars i::before { border-color: var(--c); box-shadow: none; }
+  .fitted li small { display: block; margin-top: 0.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; line-height: 1rem; color: var(--color-fg-2); }
+  .fitted li > a:hover small { color: var(--color-fg); text-decoration: underline; text-underline-offset: 3px; }
+  .fitted > p { margin-top: 1rem; max-width: 46rem; font-size: 12px; line-height: 1.125rem; color: var(--color-fg-3); }
+  @container (width < 52rem) { .fitted > ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem 0.75rem; } .fitted-cars { height: 6rem; } .fitted-cars > span { gap: 1px; } }
+  @media (prefers-reduced-motion: reduce) { .fitted-cars i::before { animation: none; } }
+  html[data-motion="off"] .fitted-cars i::before { animation: none; }
 }

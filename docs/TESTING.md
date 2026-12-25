@@ -41,6 +41,7 @@ PGlite in memory, which is PostgreSQL itself, so constraints and migrations are 
 | `before` | History of a save: contradictions are left empty and counted, stored once, not lost by a later save, never joined to the career, read only by its owner |
 | `import-stages` | The stages shown are those the adapter reports, in order and with its counts; a run that failed claims nothing after it |
 | `changelog` | Releases read from the changelog: every entry with its kind and full text, as many as the build number says |
+| `alive`, `core-layout-worker` | Seal, order of the pulse, order of the findings in idle mode, every race as marks; places calculated in the worker equal those of the page |
 | `build-number` | The build number equals the number of changes in the changelog |
 | `analysis-workspace`, `context`, `search`, `color` | Analysis data equal the standings, season carried between pages, search and page links limited to the workspace, distinguishable team colours |
 
