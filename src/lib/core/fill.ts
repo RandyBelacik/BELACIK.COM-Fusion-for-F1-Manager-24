@@ -1,4 +1,4 @@
-import type { CoreResult } from "./facts";
+import { nowAt, weekendOf, type CoreResult } from "./facts";
 import type { FormationId, Layout } from "./layout";
 import { col, day, isoDay, ofKind, recordDay, type Core } from "./model";
 import { placer } from "./placer";
@@ -41,10 +41,12 @@ export function weekendsOf(byRace: Map<number, CoreResult[]>, share: (d: number)
   };
 }
 
-export function fill<Id extends FormationId>(c: Core, l: ToFill, noise: (n: number) => number, { ids, shapes, list, share, slot, low, thing, field }: {
+export function fill<Id extends FormationId>(c: Core, l: ToFill, noise: (n: number) => number, { ids, shapes, list, share, slot, low, thing, row: ownRow, field }: {
   ids: readonly Id[]; shapes: Record<Id, FilledShape>; list: CoreResult[]; share: (d: number) => number; slot: Map<number, number>; low: (p: number | null) => number;
   /** A place of its own for a driver who raced or a circuit. */
   thing?: (id: Id, i: number, kind: "racer" | "circuit") => V3 | null;
+  /** A place of its own for a record that is not the result of a race: its set and row, the race it stands at, its constructor and its day. */
+  row?: (id: Id, si: number, ri: number, r: CoreResult | undefined, own: number, day: number | null, n: V3) => V3 | null;
   /** A point on one of the nine lines of a constructor: which line, the piece it belongs to (when it begins and what was scored there, 0 to 1) and the end of it, and the same at the point itself. */
   field?: (id: Id, team: number, k: number, piece: { t: number; won: number; end: 0 | 1 }, here: { t: number; won: number }) => V3 | null;
 }): void {
@@ -81,12 +83,14 @@ export function fill<Id extends FormationId>(c: Core, l: ToFill, noise: (n: numb
         : r ? place(id, r).map((v, k) => v + (k === 1 ? 0.045 : 0)) as V3
         : x.k === "circuit" && (own_ = thing?.(id, i, "circuit")) ? own_
         : x.k === "circuit" || own < 0 ? s.edge(u, n1)
-        : s.dated(t ?? n2, own, 2, n1, n2, n3));
+        // What has no date belongs to the present state.
+        : t == null ? s.state(own, n1, ...nowAt(own, slot.size, 0, n2, n3))
+        : s.dated(t, own, 2, n1, n2, n3));
     }
   });
 
   // --- Records ----------------------------------------------------------------------------------------------------------------
-  const held = new Map(list.map((r) => [`${r.driverId} ${r.raceId}`, r]));
+  const held = weekendOf(c);
   if (!l.filled) c.sets.forEach((s, si) => {
     if (s.family === "archive") {
       const [a, z] = [l.first[si] * 3, (l.first[si] + s.rows.length) * 3];
@@ -98,7 +102,7 @@ export function fill<Id extends FormationId>(c: Core, l: ToFill, noise: (n: numb
     }
     const link = (k: string) => s.links.indexOf(k as never);
     const [P, M, Y] = [link("driver") >= 0 ? link("driver") : link("staff"), link("race"), link("past")];
-    const [placed, session] = [col(s, "position"), col(s, "session")];
+    const placed = col(s, "position");
     const deep = s.family === "people" ? 0 : s.family === "money" ? 1 : 2;
     s.rows.forEach((row, ri) => {
       const i = l.first[si] + ri;
@@ -110,14 +114,16 @@ export function fill<Id extends FormationId>(c: Core, l: ToFill, noise: (n: numb
         for (const id of ids) put(id, i, shapes[id].old(((k < 0 ? n1 * pasts.length : k + n1) || 0) / Math.max(1, pasts.length), p != null ? low(p) : n2, n3));
         return;
       }
-      const r = P >= 0 && M >= 0 ? held.get(`${row[P]} ${row[M]}`) : undefined;
-      const main = s.id === "results" && row[session] === "race";
+      const r = M >= 0 ? held(P >= 0 ? (row[P] as number) : -1, l.team[i], row[M] as number) : undefined;
+      const main = r?.ref[0] === si && r.ref[1] === ri;
       const d = recordDay(c, s, row);
       for (const id of ids) {
-        if (r && main) put(id, i, place(id, r));
+        if (r && main) { put(id, i, place(id, r)); continue; }
+        const own_ = ownRow?.(id, si, ri, r, own, d, [n1, n2, n3]);
+        if (own_) put(id, i, own_);
         // Everything else of the weekend stands close to the result.
-        else if (r) { const p = place(id, r); put(id, i, [p[0] + (n1 - 0.5) * 0.045, p[1] + (n2 - 0.5) * 0.045, p[2] + (n3 - 0.5) * 0.045]); }
-        else put(id, i, d == null ? shapes[id].state(own, n1, n2, n3) : shapes[id].dated(share(d), own, deep, n1, n2, n3));
+        else if (r) { const q = place(id, r); put(id, i, [q[0] + (n1 - 0.5) * 0.045, q[1] + (n2 - 0.5) * 0.045, q[2] + (n3 - 0.5) * 0.045]); }
+        else put(id, i, d == null ? shapes[id].state(own, n1, ...nowAt(own, slot.size, deep, n2, n3)) : shapes[id].dated(share(d), own, deep, n1, n2, n3));
       }
     });
   });

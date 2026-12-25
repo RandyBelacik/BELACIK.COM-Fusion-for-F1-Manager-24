@@ -49,6 +49,24 @@ function readResults(c: Core): CoreResult[] {
   return out;
 }
 
+/**
+ * The main race a record of a weekend stands at: that of its own driver, and where the driver did not race, or the record names a car only,
+ * that of the better placed car of its constructor.
+ */
+export const weekendOf = (c: Core) => once(c, "weekend of a record", () => {
+  const [own, car] = [new Map<string, CoreResult>(), new Map<string, CoreResult>()];
+  for (const r of results(c)) {
+    if (r.session !== "race") continue;
+    own.set(`${r.driverId} ${r.raceId}`, r);
+    const k = `${r.teamId} ${r.raceId}`;
+    const was = car.get(k);
+    if (!was || (r.finishPosition ?? 99) < (was.finishPosition ?? 99)) car.set(k, r);
+  }
+  return (driver: number, team: number, race: number): CoreResult | undefined => (race < 0 ? undefined : (own.get(`${driver} ${race}`) ?? car.get(`${team} ${race}`)));
+});
+/** The present state has no date. In every shape it is ordered the same way: around by constructor, and from the inside out people, money and factory. */
+export const nowAt = (slot: number, n: number, deep: number, a: number, b: number): [around: number, out: number] => [slot < 0 ? a : (slot + 0.06 + 0.88 * a) / Math.max(1, n), (deep + 0.05 + 0.9 * b) / 3];
+
 /** Rows of a set that link a driver, a constructor and a race, in the form the analytics use. */
 function sessions<T>(c: Core, id: string, make: (at: (k: string) => Cell, base: { raceId: number; seasonId: number; round: number; driverId: number; teamId: number; day: number; ref: RecordRef }) => T | null): T[] {
   const si = c.sets.findIndex((s) => s.id === id);

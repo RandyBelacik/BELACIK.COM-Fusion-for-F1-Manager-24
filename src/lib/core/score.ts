@@ -15,8 +15,16 @@ export const tone = (i: number) => LOW * 2 ** ((Math.floor(i / SCALE.length) * 1
 /** The tone for a value between 0 (lowest) and 1 (highest). */
 export const toneOf = (share: number) => tone(Math.round(Math.min(1, Math.max(0, share)) * (TONES - 1)));
 
+/**
+ * What stands under the tones: chords made of the same scale, so that every tone fits every chord. They only say where a story stands: a new
+ * chord for a new scene and for every fourth race of a run, and home again at the end.
+ */
+export const CHORDS: readonly (readonly number[])[] = [[110, 164.81, 196, 261.63], [87.31, 130.81, 220, 261.63], [130.81, 196, 246.94, 329.63], [98, 146.83, 220, 293.66]];
+/** The chord a story ends on. */
+export const HOME_CHORD = 2;
+
 /** One moment that can be heard: `side` -1 to 1 from left to right. */
-export type Note = { hz: number; side: number; /** Someone won this weekend; the lead changed hands; it was decided. */ won?: boolean; turn?: boolean; end?: boolean };
+export type Note = { hz: number; side: number; /** The second side of a duel has a voice of its own. */ second?: boolean; /** Someone won this weekend; the lead changed hands; it was decided. */ won?: boolean; turn?: boolean; end?: boolean };
 
 /** A run as notes, one for each step: as high as the lead is large, from the side of whoever took more points. */
 export function notesOf(run: Run): Note[] {
@@ -26,7 +34,7 @@ export function notesOf(run: Run): Note[] {
   return run.steps.map(({ points, won }, i) => {
     const before = run.steps[i - 1]?.points ?? [0, 0];
     const more = points[0] - before[0] - (points[1] - before[1]);
-    return { hz: toneOf(gaps[i] / most), side: Math.sign(more) * -0.7 || 0, won: won >= 0, turn: i > 0 && lead[i] !== lead[i - 1], end: i === run.decided };
+    return { hz: toneOf(gaps[i] / most), side: Math.sign(more) * -0.7 || 0, ...(more < 0 ? { second: true } : {}), won: won >= 0, turn: i > 0 && lead[i] !== lead[i - 1], end: i === run.decided };
   });
 }
 

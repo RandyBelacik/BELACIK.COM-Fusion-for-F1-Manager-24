@@ -289,6 +289,16 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
     get rosette(): Guide { return layout.halls.rosette; },
     get hive(): Guide { return layout.halls.hive; },
     get cascade(): Guide { return layout.halls.cascade; },
+    get abacus(): Guide { return layout.ways.abacus; },
+    get sheets(): Guide { return layout.ways.sheets; },
+    get comets(): Guide { return layout.ways.comets; },
+    get river(): Guide { return layout.ways.river; },
+    get ropes(): Guide { return layout.ways.ropes; },
+    get arch(): Guide { return layout.ways.arch; },
+    get fan(): Guide { return layout.ways.fan; },
+    get harp(): Guide { return layout.ways.harp; },
+    get tide(): Guide { return layout.ways.tide; },
+    get atom(): Guide { return layout.ways.atom; },
     archive: { lines: [circle(1.3, 0)], labels: [] },
   }));
 
@@ -298,7 +308,7 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
   }
 }
 
-export type Marked = { selected: number; hovered: number; lit: number[]; labels: number[]; /** Names only, when nothing is chosen. */ brief: boolean; /** The time before the career is shown. */ old: boolean; links: number[]; /** Areas of the window that panels cover: no label goes there. */ covered: [number, number, number, number][]; /** How close the camera is, 0 to 3; from 1 on one thing is in focus, and only it, some names and the values of its nearest records are written. */ level: number; focus: number; names: number[]; values: number[]; /** Since when the pointer is on what it is on. */ hoveredAt: number; /** Colours of their own for a few names: the two sides of a duel. */ tones?: ReadonlyMap<number, string>; /** When the chosen thing was chosen, for the frame that closes in on it. */ since: number; /** A line that runs from a place on the window, the search, to the thing it means. */ beam: { x: number; y: number; /** Runs across first, not up. */ flat: boolean; /** From a name that is only pointed at. */ quiet?: boolean; to: number; since: number } | null };
+export type Marked = { /** Things that are written at a record of what is told instead of at their own place (`lib/core/stands.ts`). */ stands?: ReadonlyMap<number, number>; selected: number; hovered: number; lit: number[]; labels: number[]; /** Names only, when nothing is chosen. */ brief: boolean; /** The time before the career is shown. */ old: boolean; links: number[]; /** Areas of the window that panels cover: no label goes there. */ covered: [number, number, number, number][]; /** How close the camera is, 0 to 3; from 1 on one thing is in focus, and only it, some names and the values of its nearest records are written. */ level: number; focus: number; names: number[]; values: number[]; /** Since when the pointer is on what it is on. */ hoveredAt: number; /** Colours of their own for a few names: the two sides of a duel. */ tones?: ReadonlyMap<number, string>; /** When the chosen thing was chosen, for the frame that closes in on it. */ since: number; /** A line that runs from a place on the window, the search, to the thing it means. */ beam: { x: number; y: number; /** Runs across first, not up. */ flat: boolean; /** From a name that is only pointed at. */ quiet?: boolean; to: number; since: number } | null };
 export const UNMARKED: Marked = { selected: -1, hovered: -1, lit: [], labels: [], brief: true, old: false, links: [], covered: [], level: 0, focus: -1, names: [], values: [], hoveredAt: 0, since: 0, beam: null };
 /** What was written in the frame before: labels keep their place and come and go softly. */
 export type Memory = { shown: Map<number, { a: number; draw: () => void }>; place: Map<number, number>; at: number; live: boolean };
@@ -321,6 +331,7 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
   const quiet = r.morphing();
+  const stand = (i: number) => m.stands?.get(i) ?? i;
   ctx.lineWidth = 1;
   if (!quiet) {
     ctx.strokeStyle = ink.line;
@@ -415,7 +426,7 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
   }
   if (m.beam) {
     // From the search to what it means: the line is drawn towards the thing, then dots keep running along it.
-    const s = r.project(m.beam.to);
+    const s = r.project(stand(m.beam.to));
     if (s) {
       const [x0, y0] = [m.beam.x, m.beam.y];
       const age = Math.max(0, at - m.beam.since) / 1000;
@@ -475,7 +486,7 @@ export function drawMarks(ctx: CanvasRenderingContext2D, r: Renderer, core: Core
   let shown = 1;
   const dim = (x: number) => { ctx.globalAlpha = x * shown; };
   const tag = (i: number, strong: boolean, brief = false, mark = false) => {
-    const s = r.project(i);
+    const s = r.project(stand(i));
     if (!s || s[0] < 0 || s[1] < 0 || s[0] > width || s[1] > height) return;
     // On the globe a name on the far side would seem to belong to the near one.
     if (g.ball && !strong && s[2] > (r.projectAt(0, 0, 0)?.[2] ?? 0) + 0.1) return;

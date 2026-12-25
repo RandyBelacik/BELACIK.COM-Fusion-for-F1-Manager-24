@@ -59,7 +59,7 @@ function Chapters({ scenes, at, go, reel, run }: { scenes: Scene[]; at: number; 
   return (
     <span className="film-chapters" role="group" aria-label="Scenes">
       {scenes.map((x, i) => (
-        <button key={x.id} type="button" title={x.title} aria-label={`Scene ${i + 1}: ${x.title}`} aria-current={i === at ? "step" : undefined} data-state={i < at ? "done" : i === at ? "now" : undefined} style={{ flexGrow: secondsOf(x) }} onClick={() => go(i)}>
+        <button key={x.id} type="button" title={x.act ? `${x.act}: ${x.title}` : x.title} data-first={(i > 0 && x.act !== scenes[i - 1].act) || undefined} aria-label={`Scene ${i + 1}: ${x.title}`} aria-current={i === at ? "step" : undefined} data-state={i < at ? "done" : i === at ? "now" : undefined} style={{ flexGrow: secondsOf(x) }} onClick={() => go(i)}>
           <i>{i === at && <b ref={fill} />}</i>
         </button>
       ))}
@@ -128,7 +128,7 @@ export function Show({ heard, setHeard, ambient, reel, scenes, name, at, go, clo
   return (
     <section ref={root} tabIndex={-1} data-film className="core-show" aria-label="Guided show" data-idle={(idle && !open) || undefined} data-frame={look.frame} data-words={ambient && look.words === "all" ? "few" : look.words} data-over={still ? "true" : undefined}>
       <div key={s.id} className="core-scene" data-duel={s.duel ? "" : undefined} style={who[0] && ({ "--hue": who[0].color } as CSSProperties)} aria-live="polite">
-        <p className="film-kind">{s.head}</p>
+        <p className="film-kind">{s.act && !s.head.startsWith(s.act) && s.act !== s.head && <b>{s.act}</b>}{s.head}</p>
         <div className="film-title">
           <h2><Rising text={s.title} /></h2>
           {s.duel?.run && !still && <p aria-hidden data-round />}

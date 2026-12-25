@@ -270,6 +270,19 @@ void main() {
 }`;
 const QUAD_VS = `#version 300 es
 out vec2 uv; void main() { uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0); }`;
+/**
+ * The picture exposes itself, as a camera does: the more of the window is bright, and the brighter it is, the less light is let in.
+ * It is read from the picture that was made smaller for the glow, once a frame. A thin drawing is left as it is.
+ */
+const FINAL_VS = `#version 300 es
+out vec2 uv; flat out float vOpen; uniform sampler2D uMean; uniform float uAuto;
+void main() {
+  uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+  float s = 0.0, b = 0.0;
+  for (int i = 0; i < 12; i++) for (int j = 0; j < 9; j++) { vec3 t = textureLod(uMean, (vec2(float(i), float(j)) + 0.5) / vec2(12.0, 9.0), 0.0).rgb; float l = min(6.0, max(t.r, max(t.g, t.b))); s += l; b += l * l; }
+  float peak = b / max(s, 1e-3);
+  vOpen = 1.0 / (1.0 + uAuto * (1.6 * s / 108.0 + 0.55 * max(0.0, peak - 0.35)));
+}`;
 /** The light is spread in steps: each picture half as large as the last, then back up, so that a glow is tight and wide at once. */
 const DOWN_FS = `#version 300 es
 precision highp float; in vec2 uv; uniform sampler2D uTex; uniform vec2 uStep; uniform float uFirst; out vec4 o;
@@ -331,7 +344,7 @@ const TRAIL_FS = `#version 300 es
 precision highp float; in vec2 uv; uniform sampler2D uTex, uWas; uniform float uStay; out vec4 o;
 void main() { o = vec4(max(texture(uTex, uv).rgb, texture(uWas, uv).rgb * uStay - 0.002), 1.0); }`;
 const FINAL_FS = `#version 300 es
-precision highp float; in vec2 uv; uniform sampler2D uTex, uGlow, uHaze, uFloor, uStreak, uBeam, uTrail, uNowSoft; uniform vec3 uBg; uniform float uLong, uBloom, uPaper, uScan, uPitch, uFx, uClock, uExpo, uMist, uKeep; uniform vec3 uLow, uHigh, uRoom; uniform vec4 uRoomAt; out vec4 o;
+precision highp float; in vec2 uv; flat in float vOpen; uniform sampler2D uTex, uGlow, uHaze, uFloor, uStreak, uBeam, uTrail, uNowSoft; uniform vec3 uBg; uniform float uRays, uLong, uBloom, uPaper, uScan, uPitch, uFx, uClock, uExpo, uMist, uKeep; uniform vec3 uLow, uHigh, uRoom; uniform vec4 uRoomAt; out vec4 o;
 float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 void main() {
   vec2 q = uv - 0.5; float edge = dot(q, q);
@@ -354,11 +367,11 @@ void main() {
     vec2 ripple = vec2(sin(uv.y * 190.0 + uClock * 0.7), cos(uv.y * 120.0 + uv.x * 16.0 - uClock * 0.5)) * vec2(0.0013, 0.0008);
     c += texture(uFloor, uv + ripple).rgb;
     c += haze * uMist * uBloom;
-    c += texture(uStreak, uv).rgb * vec3(0.9, 0.55, 1.0) * 0.30 * uBloom;
-    c += texture(uBeam, uv).rgb * 0.85 * uBloom;
+    c += texture(uStreak, uv).rgb * vec3(0.9, 0.55, 1.0) * 0.30 * uBloom * uRays;
+    c += texture(uBeam, uv).rgb * 0.7 * uBloom * uRays;
     c += max(vec3(0.0), texture(uTrail, uv).rgb - texture(uNowSoft, uv).rgb) * uLong;
   }
-  vec3 lit = 1.0 - exp(-c * 1.35 * uExpo);
+  vec3 lit = 1.0 - exp(-c * 1.35 * uExpo * vOpen);
   // The colours of a film: the dark parts and the bright ones each take a tint, and as much of the own colour stays as the light allows.
   float lum = dot(lit, vec3(0.30, 0.55, 0.15));
   lit = clamp(mix(vec3(lum), lit, uKeep) * mix(uLow, uHigh, smoothstep(0.03, 0.75, lum)), 0.0, 1.0);
@@ -428,19 +441,29 @@ export const HOME: Record<FormationId, Camera> = {
   rosette: { yaw: 0, pitch: -1.04, dist: 5.6, target: [0, 0, 0] },
   hive: { yaw: 0.4, pitch: -0.66, dist: 5.9, target: [0, 0, 0] },
   cascade: { yaw: 0.26, pitch: -0.1, dist: 5.4, target: [0, 0, 0] },
+  abacus: { yaw: 0.62, pitch: -0.5, dist: 5.6, target: [0, -0.2, 0] },
+  sheets: { yaw: 0.62, pitch: -0.2, dist: 6.4, target: [0.25, 0, 0] },
+  comets: { yaw: 0.2, pitch: -0.86, dist: 6.2, target: [0, 0, 0] },
+  river: { yaw: 0.2, pitch: -0.08, dist: 5.4, target: [0, 0, 0] },
+  ropes: { yaw: 0.16, pitch: -0.12, dist: 5.2, target: [0, 0, 0] },
+  arch: { yaw: 0.24, pitch: -0.14, dist: 5.6, target: [0, 0, 0] },
+  fan: { yaw: 0.24, pitch: -0.12, dist: 5.5, target: [0, 0, 0] },
+  harp: { yaw: 0.2, pitch: -0.12, dist: 5.2, target: [0, 0.05, 0] },
+  tide: { yaw: 0.4, pitch: -0.26, dist: 5.6, target: [0, 0, 0] },
+  atom: { yaw: 0.3, pitch: -0.1, dist: 6.1, target: [0, 0, 0] },
   archive: { yaw: 0, pitch: 0.2, dist: 4.2, target: [0, 0, 0] },
 };
 /** Shapes that are read from one side: they are turned to it and do not turn on their own. */
-export const FRONT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge", "tunnel", "aurora", "ladder", "sun", "balance", "lattice", "pulse", "shell", "wings", "rosette", "cascade"]);
+export const FRONT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge", "tunnel", "aurora", "ladder", "sun", "balance", "lattice", "pulse", "shell", "wings", "rosette", "cascade", "abacus", "sheets", "river", "ropes", "arch", "fan", "harp", "tide"]);
 /** Light of points and lines, so that a thin drawing is as bright to the eye as a dense one. */
-const GAIN: Partial<Record<FormationId, [points: number, lines: number]>> = { globe: [1.25, 0.2], vortex: [1.5, 1.4], wall: [3.3, 2.8], dial: [3.4, 3], ridge: [2.6, 2.2], space: [3.6, 2.6], city: [1.25, 1], cortex: [1.3, 0.8], helix: [2, 2.2], crown: [1.25, 1.3], orbits: [2.3, 2], hourglass: [1.1, 0.4], tracks: [2.2, 3.4], galaxy: [1.7, 1.1], tunnel: [1.6, 1.2], bloom: [1.6, 1], aurora: [1.5, 0.15], nova: [1.3, 0.15], knot: [1.2, 0.75], fountain: [1.4, 0.26], pyramid: [2.3, 1], ladder: [1.6, 1.3], web: [2.2, 0.6], sun: [1.5, 0.2], funnel: [2.6, 1.1], shell: [1.4, 1], wings: [1.9, 0.6], colosseum: [3.2, 0.35], eight: [2.4, 1.2], medusa: [1.9, 1], rosette: [2.6, 0.4], hive: [2, 1.5], cascade: [1.7, 1.2], balance: [2.9, 0.8], lattice: [1.4, 0.16], pulse: [1.8, 0.8], archive: [2.4, 1], tree: [2, 1.8], collider: [1.9, 1.05] };
+const GAIN: Partial<Record<FormationId, [points: number, lines: number]>> = { globe: [1.25, 0.2], vortex: [1.5, 1.4], wall: [3.3, 2.8], dial: [3.4, 3], ridge: [2.6, 2.2], space: [3.6, 2.6], city: [1.25, 1], cortex: [1.3, 0.8], helix: [2, 2.2], crown: [1.25, 1.3], orbits: [2.3, 2], hourglass: [1.1, 0.4], tracks: [2.2, 3.4], galaxy: [1.7, 1.1], tunnel: [1.6, 1.2], bloom: [1.6, 1], aurora: [1.5, 0.15], nova: [1.3, 0.15], knot: [1.2, 0.75], fountain: [1.4, 0.26], pyramid: [2.3, 1], ladder: [1.6, 1.3], web: [2.2, 0.6], sun: [1.5, 0.2], funnel: [2.6, 1.1], shell: [1.4, 1], wings: [1.9, 0.6], colosseum: [3.2, 0.35], eight: [2.4, 1.2], medusa: [1.9, 1], rosette: [2.6, 0.4], hive: [2, 1.5], cascade: [1.7, 1.2], abacus: [2.4, 1], sheets: [2.2, 0.8], comets: [2.6, 0.8], river: [1.8, 0.8], ropes: [2, 1.4], arch: [2.2, 1], fan: [1.8, 1.3], harp: [2.4, 1], tide: [2, 1], atom: [2.4, 0.8], balance: [2.9, 0.8], lattice: [1.4, 0.16], pulse: [1.8, 0.8], archive: [2.4, 1], tree: [2, 1.8], collider: [1.9, 1.05] };
 const ONE: [number, number] = [1, 1];
 /** Shapes that are read like a table: a lens that blurs would take away what they say. */
-const FLAT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge", "space", "tracks", "archive", "ladder", "sun", "balance", "lattice", "rosette", "cascade"]);
+const FLAT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge", "space", "tracks", "archive", "ladder", "sun", "balance", "lattice", "rosette", "cascade", "abacus", "sheets", "river", "ropes", "fan", "tide"]);
 /** Shapes that stand on something, so that it can mirror them. The others hang in the room or are looked at from above. */
-const STANDS: ReadonlySet<FormationId> = new Set(["reactor", "vortex", "helix", "globe", "wall", "city", "ridge", "space", "collider", "crown", "hourglass", "bloom", "aurora", "fountain", "pyramid", "ladder", "lattice", "colosseum", "hive", "cascade", "shell"]);
+const STANDS: ReadonlySet<FormationId> = new Set(["reactor", "vortex", "helix", "globe", "wall", "city", "ridge", "space", "collider", "crown", "hourglass", "bloom", "aurora", "fountain", "pyramid", "ladder", "lattice", "colosseum", "hive", "cascade", "shell", "abacus", "sheets", "arch", "fan", "harp"]);
 /** Shapes that are much wider than high: how far they are turned onto their side on a phone, and how much larger they fit then. Those that are read from left to right stay level and get smaller, so that both ends are seen. */
-const ROLL: Partial<Record<FormationId, [angle: number, larger: number]>> = { reactor: [1.36, 1.32], galaxy: [1.3, 1.24], knot: [1.2, 1.2], collider: [1.36, 1.24], orbits: [1.36, 1.16], ladder: [0, 0.72], cascade: [0, 0.74], wings: [0, 0.76], eight: [1.3, 1.16], tracks: [0, 0.8], lattice: [0, 0.8], pulse: [0, 0.76], aurora: [0, 0.74], ridge: [0, 0.82], balance: [0, 0.82] };
+const ROLL: Partial<Record<FormationId, [angle: number, larger: number]>> = { reactor: [1.36, 1.32], galaxy: [1.3, 1.24], knot: [1.2, 1.2], collider: [1.36, 1.24], orbits: [1.36, 1.16], ladder: [0, 0.72], cascade: [0, 0.74], abacus: [0, 0.8], sheets: [0, 0.74], river: [0, 0.74], ropes: [0, 0.74], arch: [0, 0.8], fan: [0, 0.74], harp: [0, 0.8], tide: [0, 0.76], wings: [0, 0.76], eight: [1.3, 1.16], tracks: [0, 0.8], lattice: [0, 0.8], pulse: [0, 0.76], aurora: [0, 0.74], ridge: [0, 0.82], balance: [0, 0.82] };
 /** The floor of a shape: just below all but its last few points. */
 function floorOf(p: Float32Array, count: number): number {
   const y = Float32Array.from({ length: count }, (_, i) => p[i * 3 + 1]).sort();
@@ -473,7 +496,7 @@ function crowd(p: Float32Array, count: number): Float32Array {
 }
 
 /** How much of the silk between the lines of a constructor is seen in a shape. Where the lines are bars or towers it would fill them in. */
-const VEIL: Partial<Record<FormationId, number>> = { reactor: 1.5, collider: 0.7, crown: 1, tree: 1, orbits: 1, galaxy: 1.3, tunnel: 0.5, aurora: 0.5, nova: 0.3, knot: 0.9, vortex: 1, helix: 1, shell: 1.1, wings: 1.1, medusa: 1.2, eight: 0.6 };
+const VEIL: Partial<Record<FormationId, number>> = { reactor: 1.5, collider: 0.7, crown: 1, tree: 1, orbits: 1, galaxy: 1.3, tunnel: 0.5, aurora: 0.5, nova: 0.3, knot: 0.9, vortex: 1, helix: 1, shell: 1.1, wings: 1.1, medusa: 1.2, eight: 0.6, river: 1.1, atom: 0.5 };
 /** Triangles between neighbouring lines of the same constructor. A line begins where the time jumps back; two of the same length that follow one another are neighbours. */
 export function weave(t: Pick<Layout["threads"], "count" | "driver" | "team" | "time">): Uint32Array {
   const lines: { from: number; pieces: number; team: number }[] = [];
@@ -530,7 +553,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   const air = program(QUAD_VS, AIR_FS);
   const beam = program(QUAD_VS, BEAM_FS);
   const trail = program(QUAD_VS, TRAIL_FS);
-  const final = program(QUAD_VS, FINAL_FS);
+  const final = program(FINAL_VS, FINAL_FS);
 
   const { count, threads } = layout;
   const cluster = new Float32Array(count * 3);
@@ -1021,17 +1044,19 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       gl.bindVertexArray(landVao);
       gl.drawArrays(gl.POINTS, 0, landDrawn);
     }
+    // A line is never thinner than a pixel, so on a small window the same lines lie closer and would add up to a blot.
+    const thin = 0.25 + 0.75 * compact();
     const silk = mirror || !fx || look.light ? 0 : (VEIL[current] ?? 0) * tuning.lines;
     if (silk && cloth.length) {
       common(veil);
-      gl.uniform1f(veil.u("uFade"), threadFade * silk);
+      gl.uniform1f(veil.u("uFade"), threadFade * silk * thin);
       gl.uniform1f(veil.u("uGain"), 1);
       gl.bindVertexArray(veilVao);
       gl.drawElements(gl.TRIANGLES, cloth.length, gl.UNSIGNED_INT, 0);
     }
     if (threads.count) {
       common(lines);
-      gl.uniform1f(lines.u("uFade"), threadFade * tuning.lines);
+      gl.uniform1f(lines.u("uFade"), threadFade * tuning.lines * thin);
       gl.uniform1f(lines.u("uGain"), gain[1]);
       gl.uniform2f(lines.u("uMirror"), floor, mirror);
       gl.uniform2f(lines.u("uWindow"), w / 2, h / 2);
@@ -1145,7 +1170,10 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     also(final, "uFloor", 3, pool2.tex);
     also(final, "uStreak", 4, long2.tex);
     // Closer in, the spread light would lie over the edges like fog.
-    gl!.uniform1f(final.u("uBloom"), bloom ? tuning.glow * (1 - 0.72 * n) : 0);
+    gl!.uniform1f(final.u("uBloom"), bloom ? tuning.glow * (1 - 0.72 * n) * (0.45 + 0.55 * compact()) : 0);
+    gl!.uniform1f(final.u("uRays"), compact());
+    gl!.uniform1f(final.u("uAuto"), bloom ? 1 : 0);
+    also(final, "uMean", 8, d3.tex);
     gl!.uniform1f(final.u("uMist"), 1 - 0.5 * n);
     gl!.uniform1f(final.u("uFx"), rich && bloom ? 1 : 0);
     gl!.uniform1f(final.u("uExpo"), arrive * arrive * (3 - 2 * arrive) * (1 + flare));
@@ -1162,6 +1190,8 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     tri();
   }
 
+  /** 1 on the window of a computer, less the smaller the picture is drawn. */
+  function compact() { return Math.min(1, Math.max(0.35, Math.min(width, height * 1.4) / 900)); }
   /** 0 at the usual distance of a shape, 1 when the camera is three times as close. */
   function nearness() {
     const n = Math.min(1, Math.max(0, HOME[current].dist / cam.dist - 1.15) / 1.85);
@@ -1531,7 +1561,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       for (const x of [...Object.values(b), ...Object.values(lb)]) gl.deleteBuffer(x);
       gl.deleteBuffer(landPoints);
       for (const v of [pointVao, ...lineVaos.values(), quadVao, landVao]) gl.deleteVertexArray(v);
-      for (const p of [points, lines, veil, down, up, haze, streak, ground, air, final]) gl.deleteProgram(p.p);
+      for (const p of [points, lines, veil, down, up, haze, streak, ground, air, beam, trail, final]) gl.deleteProgram(p.p);
     },
   };
 }

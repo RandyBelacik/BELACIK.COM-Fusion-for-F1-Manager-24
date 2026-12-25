@@ -1,5 +1,5 @@
 import { col, day, isoDay, ofKind, recordDay, type Core } from "./model";
-import { results, type CoreResult } from "./facts";
+import { nowAt, results, weekendOf, type CoreResult } from "./facts";
 import { sums } from "./forms";
 import type { FormationId, Layout } from "./layout";
 import { placer } from "./placer";
@@ -230,12 +230,13 @@ export function layoutFigures(c: Core, l: Placed, noise: (n: number) => number):
         : x.k === "team" ? s.team(slot.get(i) ?? 0)
         : r ? place(id, r).map((v, k) => v + (k === 1 ? 0.045 : 0)) as V3
         : x.k === "circuit" || own < 0 ? s.edge(u, n1)
-        : s.dated(t ?? n2, own, 2, n1, n2, n3));
+        : t == null ? s.state(own, n1, ...nowAt(own, n, 0, n2, n3))
+        : s.dated(t, own, 2, n1, n2, n3));
     }
   });
 
   // --- Records ----------------------------------------------------------------------------------------------------------------
-  const byRace = new Map(list.map((r) => [`${r.driverId} ${r.raceId}`, r]));
+  const held = weekendOf(c);
   if (!l.filled) c.sets.forEach((s, si) => {
     if (s.family === "archive") {
       // What the save holds beyond the career stays the wide shell around these shapes too.
@@ -248,7 +249,7 @@ export function layoutFigures(c: Core, l: Placed, noise: (n: number) => number):
     }
     const link = (k: string) => s.links.indexOf(k as never);
     const [P, M, Y] = [link("driver") >= 0 ? link("driver") : link("staff"), link("race"), link("past")];
-    const [placed, session] = [col(s, "position"), col(s, "session")];
+    const placed = col(s, "position");
     const deep = s.family === "people" ? 0 : s.family === "money" ? 1 : 2;
     s.rows.forEach((row, ri) => {
       const i = l.first[si] + ri;
@@ -260,8 +261,8 @@ export function layoutFigures(c: Core, l: Placed, noise: (n: number) => number):
         for (const id of FIGURES) put(id, i, shapes[id].old(((k < 0 ? n1 * pasts.length : k + n1) || 0) / Math.max(1, pasts.length), p != null ? Math.min(1, (p - 1) / 21) : n2, n3));
         return;
       }
-      const r = P >= 0 && M >= 0 ? byRace.get(`${row[P]} ${row[M]}`) : undefined;
-      const main = s.id === "results" && row[session] === "race";
+      const r = M >= 0 ? held(P >= 0 ? (row[P] as number) : -1, l.team[i], row[M] as number) : undefined;
+      const main = r?.ref[0] === si && r.ref[1] === ri;
       const d = recordDay(c, s, row);
       for (const id of FIGURES) {
         if (r && main) put(id, i, place(id, r));
@@ -270,7 +271,7 @@ export function layoutFigures(c: Core, l: Placed, noise: (n: number) => number):
           const p = id === "bloom" ? onPetal(petals[petal(r)], Math.min(1, Math.max(0.02, 0.06 + 0.94 * ((share(r.day) - petals[petal(r)].first) / (petals[petal(r)].last - petals[petal(r)].first)) + (n1 - 0.5) * 0.05)), 2 * n2 - 1) : place(id, r, 0.06 + 0.9 * n1);
           const z = id === "bloom" ? 0.012 : id === "fountain" ? 0.018 : id === "knot" ? 0.05 : 0.06;
           put(id, i, [p[0] + (n1 - 0.5) * z, p[1] + (n2 - 0.5) * z, p[2] + (n3 - 0.5) * z]);
-        } else put(id, i, d == null ? shapes[id].state(own, n1, n2, n3) : shapes[id].dated(share(d), own, deep, n1, n2, n3));
+        } else put(id, i, d == null ? shapes[id].state(own, n1, ...nowAt(own, n, deep, n2, n3)) : shapes[id].dated(share(d), own, deep, n1, n2, n3));
       }
     });
   });

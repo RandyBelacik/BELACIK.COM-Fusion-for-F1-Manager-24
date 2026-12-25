@@ -1,5 +1,5 @@
 import { day, isoDay, ofKind, recordDay, type Core } from "./model";
-import { once, results, seasonOf, type CoreResult } from "./facts";
+import { nowAt, once, results, seasonOf, weekendOf, type CoreResult } from "./facts";
 import type { Layout } from "./layout";
 import { placer } from "./placer";
 
@@ -259,7 +259,6 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
   const top = Math.max(1, ...list.map((r) => r.points));
   const unit = 0.9 / top;
   const floor = -0.42;
-  const high = new Map(list.map((r) => [`${r.driverId} ${r.raceId}`, r]));
   const yard = (n: number) => D / 2 + 0.1 + 0.3 * ((teamRank.get(n) ?? teams.length) / Math.max(1, teams.length));
 
   // --- Collider: a disc per season on one axis, around it a coil of everything else, one turn per year -------------
@@ -328,6 +327,7 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
       : spin(front + 0.1 * noise(i), noise(i + 2), 0.12 + 0.7 * noise(i + 4)));
   });
 
+  const held = weekendOf(c);
   // --- Records -----------------------------------------------------------------------------------------------------
   if (!l.filled) c.sets.forEach((s, si) => {
     if (s.family === "archive") return;
@@ -349,26 +349,25 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
         put("collider", i, spin(behind - 0.9 + 0.8 * u, n2, 0.12 + 0.34 * Math.sqrt(n3)));
         return;
       }
-      const main = s.id === "results" ? high.get(`${who} ${race}`) : undefined;
-      const own = main?.ref[0] === si && main.ref[1] === ri;
-      const result = high.get(`${who} ${race}`);
+      const result = held(who, team, race);
+      const own = result?.ref[0] === si && result.ref[1] === ri;
       const d = recordDay(c, s, r);
       const when = d == null ? null : Math.min(1, Math.max(0, (d - lo) / Math.max(1, hi - lo)));
 
       // City: on the floor of the weekend; what has no weekend lies in the streets of the constructor, by its date.
-      const stay = result ? towers.get(`${result.teamId} ${who}`) : undefined;
+      const stay = result ? towers.get(`${result.teamId} ${result.driverId}`) : undefined;
       const lot = plot.get(team);
       if (stay && result) {
         const f = stay.races.get(race)!;
         const [a, b] = own ? [-stay.half, -stay.half] : square(n1, stay.half);
         put("city", i, [stay.x + a, up(stay.floors[f] + (own ? 0 : n2 * (stay.floors[f + 1] - stay.floors[f]))), stay.z + b]);
       } else if (lot) {
-        const [a, b] = when == null ? [(n1 - 0.5) * 2 * lot.half * 0.86, (n2 - 0.5) * 2 * lot.half * 0.86] : square(when, lot.half * (0.93 + 0.07 * n2));
+        const [a, b] = when == null ? [(n1 - 0.5) * 2 * lot.half * 0.86, (nowAt(-1, 1, s.family === "people" ? 0 : s.family === "money" ? 1 : 2, 0, n2)[1] - 0.5) * 2 * lot.half * 0.86] : square(when, lot.half * (0.93 + 0.07 * n2));
         put("city", i, [lot.x + a, GROUND + (when == null ? 0 : 0.012 * n3), lot.z + b]);
       } else put("city", i, around(when ?? n1, when == null ? 2.42 + 0.2 * n2 : 1.9 + 0.08 * n2, GROUND));
 
       // Dial: results by place, everything else on the edge of its ring; without a date in the hub.
-      if (d == null) put("dial", i, around(team >= 0 ? (teams.indexOf(team) + 0.15 + 0.7 * n1) / teams.length : n1, 0.05 + 0.32 * Math.sqrt(n2), 0.16 + 0.16 * (n3 - 0.5)));
+      if (d == null) put("dial", i, ((v) => around(v[0], 0.05 + 0.32 * Math.sqrt(v[1]), 0.16 + 0.16 * (n3 - 0.5)))(nowAt(teams.indexOf(team), teams.length, s.family === "people" ? 0 : s.family === "money" ? 1 : 2, n1, n2)));
       else {
         const [at, u] = [ring(d), clock(d)];
         const layer = s.family === "people" ? 0.05 : s.family === "money" ? 0.1 : -0.05;
@@ -377,12 +376,12 @@ export function layoutShapes(c: Core, l: Placed, noise: (n: number) => number): 
 
       // Collider: results on the disc of their season, the rest on the coil, undated in the rod.
       const wire = s.family === "people" ? 1.24 : s.family === "money" ? 1.32 : 1.4;
-      put("collider", i, d == null ? spin(behind + (front - behind) * n1, n2, 0.045 * Math.sqrt(n3))
+      put("collider", i, d == null ? spin(behind + (front - behind) * n1, ...((v): [number, number] => [v[0], 0.05 * Math.sqrt(v[1])])(nowAt(teams.indexOf(team), teams.length, s.family === "people" ? 0 : s.family === "money" ? 1 : 2, n2, n3)))
         : result ? spin(disc(ring(d)) + (own ? 0 : (n3 - 0.5) * 0.05), clock(d) + (own ? 0 : (n1 - 0.5) * 0.008), away(rankOf(result)) + (own ? 0 : (n2 - 0.5) * 0.03))
         : coil(d, wire + 0.03 * n2, (n3 - 0.5) * 0.03));
 
       // Ridge: the weekend fills the hill below its result.
-      const z = rowOf.get(who);
+      const z = rowOf.get(result?.driverId ?? who);
       if (result && z != null) put("ridge", i, [column.get(race)! + (own ? 0 : (n1 - 0.5) * (W / calendar.length) * 0.5), floor + result.points * unit * (own ? 1 : n2), z + (own ? 0 : (n3 - 0.5) * 0.012)]);
       else if (d != null) put("ridge", i, [across(d) + (n1 - 0.5) * 0.012, floor + 0.01 * n3, z ?? yard(team) + (n2 - 0.5) * 0.02]);
       else put("ridge", i, [W / 2 + 0.08 + 0.34 * n1, floor + 0.02 * n3, z ?? yard(team) + (n2 - 0.5) * 0.05]);

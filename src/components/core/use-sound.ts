@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { championshipOn } from "@/lib/core/facts";
 import type { Core } from "@/lib/core/model";
 import type { Run } from "@/lib/core/run";
-import { tone, toneOf, type Note } from "@/lib/core/score";
+import { CHORDS, HOME_CHORD, toneOf, type Note } from "@/lib/core/score";
 import type { Scene } from "@/lib/core/story";
 import { useStored } from "@/lib/use-stored";
 import { cuesOf } from "./cues";
@@ -52,8 +52,8 @@ export function useSound({ core, reel, scene, sceneAt, run, beat, playing, repla
     });
     return () => { off(); s.hold(false); };
   }, [on, core, scene, run, beat, reel]);
-  // A low tone under every scene, which climbs from one to the next.
-  useEffect(() => { if (on) sound.current?.under(scene && playing ? tone(sceneAt % 5) : null); }, [on, scene, sceneAt, playing]);
+  // A chord under every scene, another one for the next; the last scene is at home. A run changes its chords itself.
+  useEffect(() => { if (on) sound.current?.under(!playing || (!scene && !run) ? null : scene?.id === "end" ? HOME_CHORD : sceneAt % CHORDS.length); }, [on, scene, sceneAt, playing, run]);
   // A replay: at each new day of a race the lead of the championship.
   const last = useRef<{ day: number; leader: number } | null>(null);
   useEffect(() => {

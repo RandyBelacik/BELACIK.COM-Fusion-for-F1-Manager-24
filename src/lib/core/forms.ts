@@ -1,6 +1,6 @@
 import { outlineOf } from "../tracks";
 import { col, day, isoDay, ofKind, recordDay, type Core } from "./model";
-import { circuitOf, once, results, type CoreResult } from "./facts";
+import { circuitOf, nowAt, once, results, weekendOf, type CoreResult } from "./facts";
 import type { FormationId, Layout } from "./layout";
 import { placer } from "./placer";
 import { circuits, ranks } from "./shapes";
@@ -78,7 +78,7 @@ export function layoutForms(c: Core, l: Placed, noise: (n: number) => number): F
   const teamRank = ranks(c, "teamId");
   const driverRank = ranks(c, "driverId");
   const byRank = [...teams].sort((a, b) => (teamRank.get(a) ?? 99) - (teamRank.get(b) ?? 99) || a - b);
-  const of = new Map(list.map((r) => [`${r.driverId} ${r.raceId}`, r]));
+  const of = weekendOf(c);
   const rankOf = (r: { finishPosition: number | null }) => (r.finishPosition != null ? Math.min(1, (r.finishPosition - 1) / 21) : 1.05);
   const seasons = ofKind(c, "season").filter((s) => list.some((r) => r.seasonId === s)).sort((a, b) => c.nodes[a].n.localeCompare(c.nodes[b].n));
   const yearOf = (s: number) => Number(c.nodes[s].n.match(/\d{4}/)?.[0] ?? 0);
@@ -184,6 +184,22 @@ export function layoutForms(c: Core, l: Placed, noise: (n: number) => number): F
     if (r.finishPosition == null) { const p = spotOf.get(node); const a = TAU * noise(r.driverId * 31 + 7); return p ? [p.x + Math.cos(a) * p.size * 0.05, layer(r.raceId), p.z + Math.sin(a) * p.size * 0.05] : [0, -2, 0]; }
     return track(node, 1 - 1e-4 - (Math.min(22, r.finishPosition) - 1 + back) / 22, layer(r.raceId)) ?? [0, -2, 0];
   };
+  /** A place in the order of another session of the weekend: along the same outline, a little inside or outside of it. */
+  const beside = (node: number, back: number, y: number, wide: number): V3 | null => { const p = spotOf.get(node); const m = track(node, 1 - 1e-4 - back / 22, y); return p && m ? [p.x + (m[0] - p.x) * wide, y, p.z + (m[2] - p.z) * wide] : null; };
+  const held = [...new Map(list.map((r) => [r.raceId, r.day]))].sort((a, b) => a[1] - b[1]);
+  /** The race a day leads up to; after the last one that is run, the last. */
+  const towards = (d: number) => { let [a, b] = [0, held.length - 1]; while (a < b) { const m = (a + b) >> 1; if (held[m][1] >= d) b = m; else a = m + 1; } return held[a]?.[0] ?? -1; };
+  /** Around the circuit of the next race: a part of the ring for each constructor, the layer of that race. */
+  const around_ = (d: number, team: number, deep: number, n1: number, n2: number): V3 | null => {
+    const race = towards(d);
+    const p = race < 0 ? undefined : spotOf.get(circuitOf(c, race));
+    if (!p) return null;
+    const a = TAU * nowAt(teams.indexOf(team), teams.length, 0, n1, 0)[0];
+    const r = cell * (0.425 + 0.02 * deep + 0.012 * n2);
+    return [p.x + Math.cos(a) * r, layer(race), p.z + Math.sin(a) * r];
+  };
+  /** Where a constructor scored the most points: there it stands. */
+  const best = new Map([...Map.groupBy(results(c), (r) => r.teamId)].map(([t, l2]) => [t, [...Map.groupBy(l2, (r) => circuitOf(c, r.raceId))].map(([n, x]) => [n, x.reduce((s, r) => s + r.points, 0)] as const).filter(([n]) => spotOf.has(n)).sort((a, b) => b[1] - a[1] || order.indexOf(a[0]) - order.indexOf(b[0]))[0]?.[0] ?? -1]));
   const [halfX, halfZ] = [(cols * cell) / 2 + 0.16, (lines * cell) / 2 + 0.16];
   const frame = (t: number, out = 0): V3 => {
     const v = ((((t * 4) % 4) + 4) % 4);
@@ -243,7 +259,8 @@ export function layoutForms(c: Core, l: Placed, noise: (n: number) => number): F
       put("tree", i, bough(top, i, 1.06));
       put("orbits", i, sun.get(i)!);
       put("hourglass", i, disc(a / TAU, 1.5, 0));
-      put("tracks", i, frame((teams.indexOf(i) + 0.5) / teams.length, 0.3));
+      const p = spotOf.get(best.get(i) ?? -1);
+      put("tracks", i, p ? [p.x + Math.cos(a) * cell * 0.16, BASE + step * (layers.get(p.node)?.length ?? 1) + 0.09, p.z + Math.sin(a) * cell * 0.16] : frame((teams.indexOf(i) + 0.5) / teams.length, 0.3));
     } else if (r) {
       const q = rankOf(r);
       const lead = crown(share(r.day), sumOf.get(`${i} ${r.raceId}`) ?? 0);
@@ -252,7 +269,9 @@ export function layoutForms(c: Core, l: Placed, noise: (n: number) => number): F
       put("tree", i, bough(s, r.teamId, Math.min(1, v + 0.05), 0.3, (sides.get(`${r.seasonId} ${r.teamId} ${i}`) ?? 0) * 1.1));
       put("orbits", i, orbit(r, Math.min(1, share(r.day) + 0.03), q));
       put("hourglass", i, disc((driverRank.get(i) ?? 0) / Math.max(1, driverRank.size), 1.5, -TALL));
-      put("tracks", i, frame((driverRank.get(i) ?? 0) / Math.max(1, driverRank.size), 0.42));
+      // Above the place where the last race ended.
+      const m = lap(r);
+      put("tracks", i, [m[0], m[1] + 0.05, m[2]]);
     } else if (n.k === "circuit") {
       put("crown", i, disc(u, 1.86, FLOOR - 0.04));
       put("tree", i, disc(u, 1.3, GROUND));
@@ -261,13 +280,14 @@ export function layoutForms(c: Core, l: Placed, noise: (n: number) => number): F
       const p = spotOf.get(i);
       put("tracks", i, p ? [p.x, BASE + step * (layers.get(i)?.length ?? 1) + 0.03, p.z] : frame(u, 0.54));
     } else {
-      const at = t ?? noise(i + 5);
-      const [s, v] = d != null ? moment(d) : [top, 0.55 + 0.4 * noise(i + 5)];
+      // What has no date is of today.
+      const at = t ?? 1;
+      const [s, v] = d != null ? moment(d) : [top, 0.92 + 0.08 * noise(i + 5)];
       put("crown", i, team >= 0 ? disc((teams.indexOf(team) + 0.15 + 0.7 * j) / teams.length, 0.12 + 0.24 * noise(i + 5), FLOOR) : disc(j, 1.96, FLOOR - 0.04));
       put("tree", i, team >= 0 ? bough(s, team, v, -0.12 - 0.2 * j, (noise(i + 8) - 0.5) * 2.2) : disc(j, 0.9 + 0.3 * noise(i + 5), GROUND));
       put("orbits", i, team >= 0 ? around(team, 0.435 + 0.03 * j, turn(at)) : disc(j, RIM + 0.44, 0));
       put("hourglass", i, team >= 0 ? disc((direction.get(team) ?? 0) / TAU + 0.05 * (j - 0.5), 1.5 + 0.12 * noise(i + 5), 0.2 * (noise(i + 8) - 0.5)) : disc(j, 1.62, TALL));
-      put("tracks", i, frame(team >= 0 ? (teams.indexOf(team) + 0.15 + 0.7 * j) / teams.length : at, 0.34 + 0.06 * noise(i + 8)));
+      put("tracks", i, (d != null ? around_(d, team, 2, j, noise(i + 8)) : null) ?? frame(team >= 0 ? (teams.indexOf(team) + 0.15 + 0.7 * j) / teams.length : 1, 0.34 + 0.06 * noise(i + 8)));
     }
   });
 
@@ -296,12 +316,12 @@ export function layoutForms(c: Core, l: Placed, noise: (n: number) => number): F
         put("tracks", i, under ?? [mix(-halfX, halfX, u), BASE - 0.95 + 0.06 * n3, mix(-halfZ, halfZ, n2)]);
         return;
       }
-      const result = who >= 0 && race >= 0 ? of.get(`${who} ${race}`) : undefined;
-      const own = s.id === "results" && result?.ref[0] === si && result.ref[1] === ri;
+      const result = of(who, team, race);
+      const own = result?.ref[0] === si && result.ref[1] === ri;
       const d = recordDay(c, s, r);
       if (result && d != null) {
         const [t, q] = [share(result.day), rankOf(result)];
-        const sum = sumOf.get(`${who} ${race}`) ?? 0;
+        const sum = sumOf.get(`${result.driverId} ${race}`) ?? 0;
         put("crown", i, own ? crown(t, sum) : crown(t + (n1 - 0.5) * 0.006, sum * (0.04 + 0.96 * n2)));
         const p = leaf(result);
         put("tree", i, own ? p : [p[0] + (n1 - 0.5) * 0.05, p[1] - 0.09 * n2, p[2] + (n3 - 0.5) * 0.05]);
@@ -309,19 +329,23 @@ export function layoutForms(c: Core, l: Placed, noise: (n: number) => number): F
         put("orbits", i, own ? o : [o[0] + (n1 - 0.5) * 0.03, o[1] + (n2 - 0.5) * 0.05, o[2] + (n3 - 0.5) * 0.03]);
         const up = start(result);
         put("hourglass", i, own || up == null ? glass(t, up ?? q, q, own ? 1 : 0.94 + 0.05 * n1) : glass(t + (n3 - 0.5) * 0.004, up, q, s.id === "qualifying" ? 0 : 0.02 + 0.96 * n1));
+        // Qualifying and the sprint have an order of their own; everything else lies behind the car it belongs to.
+        const mine = !own && placed >= 0 && s.id !== "awards" ? (r[placed] as number | null) : null;
+        const other = mine ? beside(circuitOf(c, race), Math.min(21, mine - 1), layer(race) + (n2 - 0.5) * step * 0.12, s.id === "results" ? 0.93 : 0.86) : null;
         const m = lap(result, own ? 0 : n1);
-        put("tracks", i, own ? m : [m[0] + (n3 - 0.5) * 0.02 * cell, m[1] + (n2 - 0.3) * step * 0.4, m[2] + (noise(i + 59) - 0.5) * 0.02 * cell]);
+        put("tracks", i, other ?? (own ? m : [m[0] + (n3 - 0.5) * 0.02 * cell, m[1] + (n2 - 0.3) * step * 0.4, m[2] + (noise(i + 59) - 0.5) * 0.02 * cell]));
         return;
       }
       if (d == null) {
         // The present state: the floor of the crown, the trunk, the suns, the axis of the hourglass, the frame around the tracks.
-        const a = team >= 0 ? (teams.indexOf(team) + 0.08 + 0.84 * n1) / teams.length : n1;
-        put("crown", i, disc(a, 0.04 + 0.4 * Math.sqrt(n2), FLOOR + 0.02 * n3));
+        const deep = s.family === "people" ? 0 : s.family === "money" ? 1 : 2;
+        const [a, out] = nowAt(teams.indexOf(team), teams.length, deep, n1, n2);
+        put("crown", i, disc(a, 0.04 + 0.4 * Math.sqrt(out), FLOOR + 0.02 * n3));
         const v = n1 ** 1.25;
-        put("tree", i, disc(n2, (0.02 + 0.05 * Math.sqrt(n3)) * (1 + 4.5 * (1 - v) ** 7), mix(GROUND, summit, v)));
+        put("tree", i, disc(a, (0.02 + 0.05 * Math.sqrt(n3)) * (1 + 4.5 * (1 - v) ** 7), mix(GROUND, summit, v)));
         put("orbits", i, team >= 0 ? (() => { const p = sun.get(team) ?? [0, 0, 0]; const y = 1 - 2 * n1; const w = 0.095 * Math.cbrt(n3); const z = Math.sqrt(1 - y * y) * w; return [p[0] + Math.cos(TAU * n2) * z, p[1] + y * w, p[2] + Math.sin(TAU * n2) * z] as V3; })() : disc(n1, RIM * (0.2 + 0.8 * Math.sqrt(n2)), (n3 - 0.5) * 0.04));
-        put("hourglass", i, disc(n2, 0.03 * Math.sqrt(n3) * (1 + 2 * Math.abs(n1 - 0.5)), (n1 - 0.5) * 2 * TALL));
-        put("tracks", i, frame(a, 0.14 + 0.16 * n2));
+        put("hourglass", i, disc(a, 0.03 * Math.sqrt(n3) * (1 + 2 * Math.abs(n1 - 0.5)), (n1 - 0.5) * 2 * TALL));
+        put("tracks", i, frame(a, 0.14 + 0.16 * out));
         return;
       }
       const t = share(d);
@@ -332,7 +356,7 @@ export function layoutForms(c: Core, l: Placed, noise: (n: number) => number): F
       put("orbits", i, team >= 0 ? around(team, 0.43 + 0.022 * deep + 0.016 * n1, turn(t), (n2 - 0.5) * 0.02) : rim(t, (n1 - 0.5) * 0.06));
       put("hourglass", i, disc(turn(t) / TAU, 1.02 + 0.05 * deep + 0.03 * n1, (n2 - 0.5) * 0.05));
       const p = race >= 0 ? spotOf.get(circuitOf(c, race)) : undefined;
-      put("tracks", i, p ? [p.x + (n1 - 0.5) * p.size * 0.16, layer(race), p.z + (n2 - 0.5) * p.size * 0.16] : frame(t, 0.03 * deep + 0.03 * n1));
+      put("tracks", i, p ? [p.x + (n1 - 0.5) * p.size * 0.16, layer(race), p.z + (n2 - 0.5) * p.size * 0.16] : (around_(d, team, deep, n2, n1) ?? frame(t, 0.03 * deep + 0.03 * n1)));
     });
   });
   // The archive stays the wide shell around these shapes too.

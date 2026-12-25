@@ -1,6 +1,6 @@
 import { noise } from "@/lib/core/layout";
 import { leaders, type Run } from "@/lib/core/run";
-import { entrance, landsAt, notesOf, toneOf, type Entry, type Note } from "@/lib/core/score";
+import { CHORDS, entrance, HOME_CHORD, landsAt, notesOf, toneOf, type Entry, type Note } from "@/lib/core/score";
 import type { Core } from "@/lib/core/model";
 import type { Scene } from "@/lib/core/story";
 import { BACK, GROWS, secondAt, TOLD, type Beat } from "./reel";
@@ -21,6 +21,10 @@ export type Cue = { at: number } & (
   | { is: "point"; side: number; hz: number }
   /** A blow from below: the start of a race, the harder the closer the fight. */
   | { is: "beat"; loud: number }
+  /** The pulse of a race: four of them, so that its pace is heard. */
+  | { is: "tick"; loud: number }
+  /** The chord under everything changes. */
+  | { is: "pad"; chord: number }
   /** What leads up to a change of the lead or the decision. */
   | { is: "rise"; long: number }
   /** A chord that closes: how many tones it has. */
@@ -49,6 +53,10 @@ export function cuesOfRun(run: Run, beat: Beat): Cue[] {
     const long = to - from;
     const close = 1 - Math.abs(was[0] - was[1]) / most;
     out.push({ at: from, is: "beat", loud: 0.25 + 0.5 * close }, { at: from, is: "lap", long, loud: 0.5 });
+    // Four races to a chord; the last one leads home.
+    if (i === run.decided) out.push({ at: from + 0.8 * long, is: "pad", chord: HOME_CHORD });
+    if (i % 4 === 0) out.push({ at: from, is: "pad", chord: (i / 4) % CHORDS.length });
+    for (let k = 1; k < 4; k++) out.push({ at: from + (k / 4) * long, is: "tick", loud: (0.35 + 0.65 * close) * (k === 2 ? 1 : 0.6) });
     if ((i > 0 && lead[i] !== lead[i - 1]) || i === run.decided) out.push({ at: from, is: "rise", long });
     if (run.kind !== "season") for (const side of [0, 1] as const) {
       const got = Math.round(points[side] - was[side]);
@@ -62,7 +70,7 @@ export function cuesOfRun(run: Run, beat: Beat): Cue[] {
   });
   // The camera steps back, every race comes on once more as a ray, and the chord stands when the last one is there.
   const end = secondAt(run, n, beat) + BACK.after;
-  out.push({ at: end, is: "air", long: BACK.long, loud: 0.6 });
+  out.push({ at: end, is: "air", long: BACK.long, loud: 0.6 }, { at: end, is: "pad", chord: HOME_CHORD });
   const wins = lead[n - 1];
   const got = run.steps.map(({ points }, i) => points[wins] - (run.steps[i - 1]?.points[wins] ?? 0));
   const best = Math.max(1, ...got);

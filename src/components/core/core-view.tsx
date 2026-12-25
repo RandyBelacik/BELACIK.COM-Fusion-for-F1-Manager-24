@@ -57,6 +57,7 @@ import { backAt, counted, createReel, drawRun, GROWS, headsAt, middleOf, QUICK, 
 import { FilmLook, Show } from "./show";
 import { Terminal } from "./terminal";
 import { thoughtsOf } from "@/lib/core/thoughts";
+import { standsOf } from "@/lib/core/stands";
 import { EVERY, onBeat } from "@/lib/heart";
 import { onTilt, still } from "@/lib/tilt";
 import { textScale } from "@/lib/text-scale";
@@ -1330,7 +1331,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       // In a low strip over a file the two need all of it: the controls come back with the room.
       const low = !wide && below - above < 220;
       stage.current.toggleAttribute("data-low", low);
-      room.current = told ? (b.width >= 760 ? [b.width * 0.02, b.height * 0.07, b.width * 0.96, b.height * 0.68] : [0, b.height * 0.08, b.width, b.height * 0.56]) : [seenAt[0] + 8, above + 4, across - 16, Math.max(120, (wide ? foot - 56 : low ? below - 4 : below - 48) - above)];
+      room.current = told ? (b.width >= 760 ? [b.width * 0.02, b.height * 0.085, b.width * 0.96, Math.max(b.height * 0.55, Math.min(b.height, ...edge(".core-scene[data-duel]", "top")) - b.height * 0.1)] : [0, b.height * 0.08, b.width, b.height * 0.56]) : [seenAt[0] + 8, above + 4, across - 16, Math.max(120, (wide ? foot - 56 : low ? below - 4 : below - 48) - above)];
       stage.current.style.setProperty("--room", `${seenAt[0]}px`);
       stage.current.style.setProperty("--room-w", `${across}px`);
       stage.current.style.setProperty("--room-b", `${b.height - (wide ? foot : below)}px`);
@@ -1382,6 +1383,8 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     const lights = scene ? scene.refs : hint ? hint.refs : shining ? (shining.refs ?? []) : refs;
     const own = scene ? scene.nodes : hint ? hint.nodes : noted ? [...new Set([...(selected >= 0 ? [selected] : []), ...noted.nodes])] : record ? core.sets[record[0]].links.map((_, i) => core.sets[record[0]].rows[record[1]][i] as number).filter((n) => n >= 0) : answer ? answer.a.nodes : signal ? signal.nodes : picked ? [...picked.nodes] : board ? pinNodes : selected >= 0 ? [selected] : (shining?.nodes ?? NO_NODES);
     const near = !scene && !hint && !noted && !record && !answer && !signal && !picked && selected >= 0 ? neighbours(core, selected).map((x) => x.node) : [];
+    // What is told of a driver is written where it happened, and not where the driver has a place.
+    const stands = scene?.duel || selected >= 0 && !hint && !scene && !noted ? new Map<number, number>() : standsOf(core, layout, own, lights);
     const focused = lights.length + own.length + near.length > 0;
     if (focused) {
       for (let i = 0; i < layout.count; i++) state[i] = alone && !scene ? 0 : Math.min(state[i], scene ? 0.44 : i < layout.nodeCount ? 0.16 : 0.2);
@@ -1417,9 +1420,11 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     litNow.current = about;
     r.light(state, thread, wait, comesOn.length ? () => reel.s : null);
     // A window that comes to the front is felt in the picture, at the first thing it is about.
-    if (wait && shining && !hint && !scene && own.length) r.wave(own[0], 0.55);
+    if (wait && shining && !hint && !scene && own.length) r.wave(stands.get(own[0]) ?? own[0], 0.55);
     // A thought begins where the first thing it is about stands.
-    if (thought && wait && !scene && own.length) r.wave(own[0], 0.8);
+    if (thought && wait && !scene && own.length) r.wave(stands.get(own[0]) ?? own[0], 0.8);
+    // A phone has room for a few names only.
+    const tight = r.size().width < 700;
     const heavy = (k: "team" | "driver" | "circuit", n: number) => [...ofKind(core, k)].sort((a, b) => core.touching[b].length - core.touching[a].length).slice(0, n);
     // The archive is labelled by subject: the largest table of each stands for it.
     const subjects = quiet && !focused ? [...Map.groupBy(ofKind(core, "table"), (i) => core.nodes[i].d ?? "").values()].map((l) => l.reduce((a, b) => (core.touching[b].length > core.touching[a].length ? b : a))) : [];
@@ -1428,7 +1433,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     const racing = !!duel;
     // Of two seasons only the seasons are named: the names of their races would hide them.
     const named = shining?.second && own === shining.nodes ? [...new Set([shining.nodes[0], shining.second[0]].flatMap((r) => core.nodes[r]?.up?.filter((u) => core.nodes[u].k === "season") ?? []))] : own;
-    marked.current = { ...marked.current, hovered: -1, beam: from && hint!.best >= 0 && pace === "live" ? { ...from, to: hint!.best, since: marked.current.beam?.to === hint!.best ? marked.current.beam.since : performance.now() } : null, selected: scene || hint ? -1 : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected, lit: racing ? [] : named.slice(0, 12), labels: focused ? near.filter((n) => core.nodes[n].k !== "table").slice(0, 9) : quiet ? subjects : form === "wall" || form === "dial" || form === "ridge" || form === "collider" || form === "tracks" ? [] : form === "globe" ? heavy("circuit", 24) : [...stars, ...heavy("team", 11), ...(form === "reactor" ? [] : heavy("driver", 6))], brief: !focused && !quiet, tones: scene?.duel ? new Map(scene.duel.sides.map((x, k) => [x.node, k ? SECOND_COLOR[tone] : FAMILY_COLOR[tone].track])) : undefined, old: !off.has("before") && !scene && part == null, links: record ? own : near.slice(0, 60) };
+    marked.current = { ...marked.current, stands, hovered: -1, beam: from && hint!.best >= 0 && pace === "live" ? { ...from, to: hint!.best, since: marked.current.beam?.to === hint!.best ? marked.current.beam.since : performance.now() } : null, selected: scene || hint ? -1 : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected, lit: racing ? [] : named.slice(0, 12), labels: focused ? near.filter((n) => core.nodes[n].k !== "table").slice(0, 9) : quiet ? subjects : form === "wall" || form === "dial" || form === "ridge" || form === "collider" || form === "tracks" ? [] : form === "globe" ? heavy("circuit", 24) : [...stars, ...heavy("team", tight ? 5 : 11), ...(form === "reactor" ? [] : heavy("driver", tight ? 2 : 6))], brief: !focused && !quiet, tones: scene?.duel ? new Map(scene.duel.sides.map((x, k) => [x.node, k ? SECOND_COLOR[tone] : FAMILY_COLOR[tone].track])) : undefined, old: !off.has("before") && !scene && part == null, links: record ? own : near.slice(0, 60) };
     // The camera moves when something else is in view, and stays where it was put otherwise.
     const at = scene ? -1 : hint ? hint.best : record ? layout.first[record[0]] + record[1] : answer || signal ? -1 : selected;
     const place = `${form} ${scene?.title ?? ""} ${hint?.best ?? ""} ${inView} ${life}`;
@@ -1504,7 +1509,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     const n = duel?.steps.length ?? 0;
     const whole = scene ? secondsOf(scene) : 0;
     const tail = duel ? Math.min(0.05, Math.max(0.004, (duel.steps[n - 1].t[0] - duel.steps[0].t[0]) * 0.12)) : 0;
-    const about = scene && !duel ? middleOf(layout, form, [...scene.nodes, ...scene.refs.map(([s, i]) => layout.first[s] + i)]) : null;
+    const about = scene && !duel ? middleOf(layout, form, scene.refs.length ? scene.refs.map(([s, i]) => layout.first[s] + i) : scene.nodes) : null;
     const rings: RunNow["rings"] = [];
     let done = duel ? Math.floor(stepsAt(duel, reel.s, lead)) : 0;
     let [raf, last, struck] = [0, 0, false];

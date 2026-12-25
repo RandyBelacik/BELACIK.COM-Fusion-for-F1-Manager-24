@@ -1,11 +1,13 @@
 import { col, day, recordDay, type Core } from "./model";
 import { outlineOf } from "../tracks";
+import { nowAt } from "./facts";
 import { layoutShapes, layoutSpace, PLAIN_AXES, type Axes, type Shapes, type SpaceFrame } from "./shapes";
 import { placer } from "./placer";
 import { layoutForms, MORE, type Forms } from "./forms";
 import { FIGURES, layoutFigures, type Figures } from "./figures";
 import { layoutLogic, LOGIC, type Logic } from "./logic";
 import { HALLS, layoutHalls, type Halls } from "./halls";
+import { layoutWays, WAYS, type Ways } from "./ways";
 import type { Family } from "./types";
 
 /**
@@ -28,7 +30,7 @@ export const FORMATIONS = [
   { id: "tree", label: "Tree", reads: "Upwards: seasons. Each direction is a constructor, and a bough grows outwards from January to December. Leaves: results, the better the higher above the bough. Trunk: the present state. Roots: before the career." },
   { id: "orbits", label: "Orbits", reads: "Every sun is a constructor, the best scorer in the middle. Its drivers circle it, one turn is the whole career. Whoever changes sides flies across. The rim: race weekends." },
   { id: "hourglass", label: "Hourglass", reads: "Above: the place on the grid. Below: the place at the flag, winners at the axis. Around: date. Each line is one race of a driver; one that ends nearer to the axis than it began gained places." },
-  { id: "tracks", label: "Tracks", reads: "Every circuit as its outline, with a layer for each race held there, the oldest at the bottom. Along it: the order at the flag, a twenty-second part of the lap for each place. Inside: retirements. Outlines are open data." },
+  { id: "tracks", label: "Tracks", reads: "Every circuit as its outline, with a layer for each race held there, the oldest at the bottom. Along it: the order at the flag, a twenty-second part of the lap for each place; on the inner line the order in qualifying. Inside: retirements. The ring around a circuit: what happened in the weeks before its race. Outlines are open data." },
   { id: "galaxy", label: "Galaxy", reads: "Every spiral arm is a constructor, winding outwards from the first day to the last. Across an arm: finishing place, with the winners on its raised edge. In the middle: the present state." },
   { id: "tunnel", label: "Tunnel", reads: "Into the depth: date, the first race at the mouth. Around the wall: finishing place, clockwise from the winner at the top. The more points, the further from the wall. The light at the end: the present state." },
   { id: "bloom", label: "Bloom", reads: "Every petal is one driver in one season, the champion first and then in the order of the table. Its length: points. From base to tip: the rounds. On the rib: wins; towards the edge: the later places. The newest season stands in the middle." },
@@ -52,13 +54,23 @@ export const FORMATIONS = [
   { id: "rosette", label: "Rosette", reads: "Every sector is a circuit, in the order the career came to them, its visits side by side. From the middle outwards: finishing place, winners inside. The outer rays: points of the constructors at that weekend." },
   { id: "hive", label: "Hive", reads: "Every cell is a driver, the best scorer in the middle, the others around by points. Upwards: date, winding around the cell. The better the place, the wider the coil." },
   { id: "cascade", label: "Cascade", reads: "Across: date. The upper edge is whoever led the championship after that weekend. The deeper a line falls, the more points behind. Into the depth: constructors. Every season starts again at the top. The pool at the end: the present state." },
+  { id: "abacus", label: "Abacus", reads: "Across: the place on the grid. Into the depth: the place at the flag, wins at the back. Every result is a bead on the pile of its pair, so a high pile is what usually happens. On the line from corner to corner nobody gained or lost." },
+  { id: "sheets", label: "Sheets", reads: "A weekend from left to right: practice, the parts of qualifying, its order, the sprint and the race, a sheet each. On every sheet: the place, the best on top, and the date into the depth." },
+  { id: "comets", label: "Comets", reads: "Every race weekend is a comet, its winner the head. In the tail: everybody else, as far back as they were seconds behind, then a step for each lap, then those who retired. Around: date. Across a tail: constructors. In the middle: the present state." },
+  { id: "river", label: "River", reads: "Every constructor is a stream, from the first day on the left to the last. Height: its place in the championship after that weekend. Width: its points for each of the leader's. In the water: results, the better place on top. Every season starts again." },
+  { id: "ropes", label: "Ropes", reads: "Every constructor is a rope and its two cars are the strands, the best scorer on top. Whoever finished ahead lies on top, so the rope turns when that changes. The more places between the two, the wider it is. Across: date." },
+  { id: "arch", label: "Arch", reads: "Around the arch: the age on the day of the race, the youngest on the left. Outwards: finishing place, winners on the outer edge. Into the depth: date. Without a date of birth: under the middle." },
+  { id: "fan", label: "Fan", reads: "Every driver starts in the same corner. Across: how many races they have started in this career. Upwards: the points collected in them, sprints included. The steeper a line, the faster it scored. Into the depth: drivers by points." },
+  { id: "harp", label: "Harp", reads: "Every string is a race weekend, by date from left to right, and as long as there were cars that finished. The beads: results, the winner at the top. On the ground below: retirements." },
+  { id: "tide", label: "Tide", reads: "Across: date. Above the level: every income, below it every spending, as far out as the amount is large. Into the depth: constructors, the best scorer in front. On the level: results and everything else with a date." },
+  { id: "atom", label: "Atom", reads: "Every orbit is a constructor and once around it is the whole career. The shells, from the inside: won, on the podium, in the points, finished, not finished. The core: the present state." },
   { id: "archive", label: "Archive", reads: "Every dot on the sphere is one field of the save, grouped by subject. Pink: read by Fusion. Blue: not read. The career is the ball inside." },
 ] as const;
 export type FormationId = (typeof FORMATIONS)[number]["id"];
 /** Light of the lines of constructors and of drivers, where one of them is the skin and the other the point of a shape. */
-export const LINE_LIGHT: Partial<Record<FormationId, [field: number, driver: number]>> = { reactor: [1, 0.3], crown: [0.5, 1.5], tree: [0.8, 0.9], orbits: [0.8, 1.6], tracks: [0, 1.8], galaxy: [0.8, 0.6], tunnel: [0.8, 1.1], bloom: [0.9, 0.5], aurora: [0.8, 0.9], nova: [0.8, 0.9], knot: [1, 0.35], fountain: [0, 1.4], pyramid: [0, 0.9], ladder: [0, 1.6], web: [0, 0.8], sun: [1, 0.6], funnel: [0, 0.8], balance: [0, 0.9], lattice: [1, 0.6], pulse: [0, 1], shell: [1, 0.45], wings: [0.7, 0.5], colosseum: [1, 0.7], eight: [0.5, 1], medusa: [0.8, 1.1], rosette: [1, 0.8], hive: [0, 1.3], cascade: [0, 1.6] };
+export const LINE_LIGHT: Partial<Record<FormationId, [field: number, driver: number]>> = { reactor: [1, 0.3], crown: [0.5, 1.5], tree: [0.8, 0.9], orbits: [0.8, 1.6], tracks: [0, 1.8], galaxy: [0.8, 0.6], tunnel: [0.8, 1.1], bloom: [0.9, 0.5], aurora: [0.8, 0.9], nova: [0.42, 0.9], knot: [1, 0.35], fountain: [0, 1.4], pyramid: [0, 0.9], ladder: [0, 1.6], web: [0, 0.8], sun: [1, 0.6], funnel: [0, 0.8], balance: [0, 0.9], lattice: [1, 0.6], pulse: [0, 1], shell: [1, 0.45], wings: [0.7, 0.5], colosseum: [1, 0.7], eight: [0.5, 1], medusa: [0.8, 1.1], rosette: [1, 0.8], hive: [0, 1.3], cascade: [0, 1.6], abacus: [0, 0.12], sheets: [0, 0.5], comets: [0.1, 0.04], river: [1, 0.5], ropes: [0, 1.6], arch: [0, 0.9], fan: [0, 1.7], harp: [0, 0.3], tide: [0, 0.15], atom: [0.55, 0.45] };
 /** Shapes in which the lines of the constructors mean something. */
-export const FIELD_LINES: ReadonlySet<FormationId> = new Set(["reactor", "city", "collider", "crown", "tree", "orbits", "galaxy", "tunnel", "bloom", "aurora", "nova", "knot", "sun", "lattice", "shell", "rosette", "wings", "medusa", "eight", "colosseum"]);
+export const FIELD_LINES: ReadonlySet<FormationId> = new Set(["reactor", "city", "collider", "crown", "tree", "orbits", "galaxy", "tunnel", "bloom", "aurora", "nova", "knot", "sun", "lattice", "shell", "rosette", "wings", "medusa", "eight", "colosseum", "comets", "river", "atom"]);
 export const FAMILY_ORDER: Family[] = ["track", "people", "money", "factory", "archive", "before"];
 
 type V3 = [number, number, number];
@@ -113,6 +125,7 @@ export type Layout = {
   figures: Figures;
   logic: Logic;
   halls: Halls;
+  ways: Ways;
   space: SpaceFrame;
   /** Takes in the shapes of a group that were placed elsewhere. What is already there stays. */
   take: (group: number, places: Places) => void;
@@ -151,7 +164,7 @@ export const orbit = (a: number, r: number, y = 0): V3 => {
 const REACTOR = { R: 1.06, a: 0.66, turns: 3 };
 
 /** Shapes that are placed together. The first set is there from the beginning, because every picture starts with it. */
-export const TOGETHER: readonly (readonly FormationId[])[] = [["city", "dial", "ridge", "collider", "space"], MORE, FIGURES, LOGIC, HALLS];
+export const TOGETHER: readonly (readonly FormationId[])[] = [["city", "dial", "ridge", "collider", "space"], MORE, FIGURES, LOGIC, HALLS, WAYS];
 /** Room for the places of every shape, taken when a shape is first asked for. */
 function onDemand(long: () => number): Record<FormationId, Float32Array> {
   const held = new Map<FormationId, Float32Array>();
@@ -334,9 +347,9 @@ export function layoutCore(c: Core, laid?: Laid): Layout {
       put("helix", i, [Math.cos(a) * 1.2, 0.9 - (1.8 * s) / Math.max(1, teams.length - 1), Math.sin(a) * 0.95]);
     } else {
       const a = (TAU * (s + noise(i + 5))) / Math.max(1, teams.length);
-      const dated = t >= 0 ? t : noise(i + 11);
+      const dated = t >= 0 ? t : 1;
       put("reactor", i, n.k === "design" ? reactor(dated, s, 1.12, bell(i)) : home[i] >= 0 ? [Math.cos(a) * (0.95 + 0.25 * noise(i + 2)), (noise(i) - 0.5) * 0.5, Math.sin(a) * (0.95 + 0.25 * noise(i + 2))] : sphere(k, total, 2.2));
-      put("vortex", i, n.k === "design" ? [Math.cos(TAU * dated) * (1 + 0.3 * noise(i)), -1.15, Math.sin(TAU * dated) * (1 + 0.3 * noise(i))] : [Math.cos(a) * 1.45, 0.2 + noise(i), Math.sin(a) * 1.45]);
+      put("vortex", i, n.k === "design" && t >= 0 ? [Math.cos(TAU * dated) * (1 + 0.3 * noise(i)), -1.15, Math.sin(TAU * dated) * (1 + 0.3 * noise(i))] : [Math.cos(a) * 1.45, 0.2 + noise(i), Math.sin(a) * 1.45]);
       put("cortex", i, near(n.k === "driver" ? 0.2 : n.k === "staff" ? 0.27 : 0.34));
       const x = helix(dated, false, n.k === "design" ? 0.95 : 1.1);
       put("helix", i, [x[0] + bell(i) * 0.08, x[1], x[2] + bell(i + 3) * 0.08]);
@@ -422,8 +435,10 @@ export function layoutCore(c: Core, laid?: Laid): Layout {
       // Reactor: dated records in the tube, the present state in the column.
       put("reactor", i, t >= 0 ? reactor(t, sl, q >= 0 ? q : 0.55 + 0.45 * noise(i), j1, j2) : [Math.cos(i) * waist(i), (noise(i + 3) - 0.5) * 2.1, Math.sin(i) * waist(i)]);
       // Vortex: places in the funnel, the rest on its floor.
-      const spread = 0.4 + 0.95 * Math.sqrt(noise(i + 2));
-      put("vortex", i, t >= 0 && q >= 0 ? vortex(t + j1 * 0.008, q, j2) : [Math.cos(TAU * (t >= 0 ? t : noise(i))) * spread, -1.12 + j2 * 0.025, Math.sin(TAU * (t >= 0 ? t : noise(i))) * spread]);
+      // On the floor by date in three rings, people, money and factory; what has no date lies in the middle, a sector for each constructor.
+      const deep = s.family === "people" ? 0 : s.family === "money" ? 1 : 2;
+      const [side, out] = t >= 0 ? [t, 0.62 + 0.25 * deep + 0.2 * noise(i + 2)] : ((v) => [v[0], 0.5 * Math.sqrt(v[1])])(nowAt(teams.indexOf(owner), teams.length, deep, noise(i), noise(i + 2)));
+      put("vortex", i, t >= 0 && q >= 0 ? vortex(t + j1 * 0.008, q, j2) : [Math.cos(TAU * side) * out, -1.12 + j2 * 0.025, Math.sin(TAU * side) * out]);
       // Helix: undated records describe the day of the save, so they gather at the lower end.
       const hp = helix(t >= 0 ? t : 1, s.family === "track", undefined, q >= 0 ? q : 0.5);
       const w = t >= 0 ? (q >= 0 ? 0.018 : 0.07) : 0.13;
@@ -466,7 +481,7 @@ export function layoutCore(c: Core, laid?: Laid): Layout {
 
   const years = [...Map.groupBy(calendar.filter((n) => c.nodes[n].t), (n) => Number(c.nodes[n].t!.slice(0, 4)))].map(([year, l]) => ({ year, x: column.get(l[0])! - W.w / calendar.length / 2 }));
   const wall = { years, rows: [...ranked.map((n) => ({ node: n, y: line.get(n)! })), ...teams.map((n, i) => ({ node: n, y: band(i) }))], width: W.w, height: W.top };
-  // Forty shapes of a long career are millions of numbers. A page that shows one of them does not wait for the others.
+  // Fifty shapes of a long career are millions of numbers. A page that shows one of them does not wait for the others.
   const lines = laid ? { ...laid.threads, positions: onDemand(() => laid.threads.count * 3) } : threads();
   if (laid) hold(lines.positions, laid.places.lines);
   const filled = new Set<number>();
@@ -480,9 +495,10 @@ export function layoutCore(c: Core, laid?: Laid): Layout {
     else if (at === 1) parts.forms = layoutForms(c, l, noise);
     else if (at === 2) parts.figures = layoutFigures(c, l, noise);
     else if (at === 3) parts.logic = layoutLogic(c, l, noise);
-    else parts.halls = layoutHalls(c, l, noise);
+    else if (at === 4) parts.halls = layoutHalls(c, l, noise);
+    else parts.ways = layoutWays(c, l, noise);
   };
-  const parts: Partial<Pick<Layout, "shapes" | "forms" | "figures" | "logic" | "halls" | "space">> = {};
+  const parts: Partial<Pick<Layout, "shapes" | "forms" | "figures" | "logic" | "halls" | "ways" | "space">> = {};
   const view = (from: Record<FormationId, Float32Array>) => { const out = {} as Record<FormationId, Float32Array>; for (const { id } of FORMATIONS) Object.defineProperty(out, id, { enumerable: true, configurable: true, get: () => { need(id); const a = from[id]; Object.defineProperty(out, id, { enumerable: true, value: a }); return a; } }); return out; };
   const plain = { count, nodeCount, family, heat, time, team, set, row, first, wall, positions: view(positions), threads: { ...lines, positions: view(lines.positions) } };
   const layout: Layout = {
@@ -499,6 +515,7 @@ export function layoutCore(c: Core, laid?: Laid): Layout {
     get figures() { need("galaxy"); return parts.figures!; },
     get logic() { need("pyramid"); return parts.logic!; },
     get halls() { need("shell"); return parts.halls!; },
+    get ways() { need("abacus"); return parts.ways!; },
   };
   return layout;
 

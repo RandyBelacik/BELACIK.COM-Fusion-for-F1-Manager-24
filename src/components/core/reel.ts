@@ -229,13 +229,26 @@ const OWN: Partial<Record<FormationId, Move>> = {
   rosette: { dist: [0.55, 0.95], pitch: [0.42, 0], yaw: 0.12 },
   hive: { dist: [0.55, 0.95], pitch: [0.3, 0], yaw: 0.1 },
   cascade: { dist: [0.62, 0.94], pitch: [0.1, 0], yaw: 0.07 },
+  // Low over the piles; past the sheets of a weekend; out of the middle of the comets; down the river and along the ropes; under the arch; up the fan.
+  abacus: { dist: [0.6, 0.95], pitch: [0.3, 0], yaw: 0.09 },
+  sheets: { dist: [0.62, 0.95], pitch: [0.08, 0], yaw: 0.1 },
+  comets: { dist: [0.42, 0.96], pitch: [0.42, 0], yaw: 0.1 },
+  river: { dist: [0.6, 0.93], pitch: [0.04, 0], yaw: 0.06 },
+  ropes: { dist: [0.55, 0.93], pitch: [0.06, 0], yaw: 0.06 },
+  arch: { dist: [0.62, 0.95], pitch: [0.1, 0], yaw: 0.08 },
+  fan: { dist: [0.66, 0.95], pitch: [0.08, 0], yaw: 0.07 },
+  harp: { dist: [0.6, 0.95], pitch: [0.1, 0], yaw: 0.1 },
+  tide: { dist: [0.6, 0.95], pitch: [0.2, 0], yaw: 0.08 },
+  atom: { dist: [0.45, 0.96], pitch: [0.2, 0], yaw: 0.12 },
   wall: { dist: [0.66, 0.94], pitch: [0, 0], yaw: 0.05 },
   tracks: { dist: [0.7, 0.92], pitch: [0.36, 0.08], yaw: 0.05 },
 };
 /** The first scene: from far outside, while the career comes in. */
 const OPENING: Move = { dist: [1.7, 0.94], pitch: [-0.42, 0.08], yaw: 0.16 };
+/** What a scene lights: its middle, and how far it reaches from there. */
+export type Spot = { at: P3; wide: number };
 /** Points the camera at a scene: `share` of it has passed, `dt` seconds since the last call. `about` is the middle of what is lit; `force` how far the camera dares to go. */
-export function shoot(r: NonNullable<Renderer>, form: FormationId, at: number, share: number, dt: number, about: P3 | null, force = 1) {
+export function shoot(r: NonNullable<Renderer>, form: FormationId, at: number, share: number, dt: number, about: Spot | null, force = 1) {
   const home = HOME[form];
   const flat = FRONT.has(form);
   const m = at < 0 ? OPENING : (OWN[form] ?? MOVES[at % MOVES.length]);
@@ -243,21 +256,24 @@ export function shoot(r: NonNullable<Renderer>, form: FormationId, at: number, s
   const e = 0.82 * ease(share) + 0.18 * Math.min(1, share);
   const k = (flat && !m.deep ? 0.7 : 1) * force;
   const to = ([a, b]: [number, number]) => a + (b - a) * e;
-  r.camera.dist = home.dist * Math.max(0.3, 1 + (to(m.dist) - 1) * k);
+  // A single moment is a small place in a large shape: first the whole is seen, then the camera goes to where it happened.
+  const small = about ? Math.max(0, 1 - about.wide / 0.55) : 0;
+  const goes = small * ease(Math.min(1, Math.max(0, share - 0.12) / 0.5)) * force;
+  r.camera.dist = home.dist * Math.max(0.3, 1 + (to(m.dist) - 1) * k) * (1 - 0.56 * goes);
   r.camera.pitch = home.pitch + to(m.pitch) * k;
   if (flat) r.camera.yaw = face(home.yaw + m.yaw * (share - 0.5) * 4 * force, r.camera.yaw);
   else r.camera.yaw += m.yaw * dt * force;
-  const near = about ? 0.5 * e : 0;
-  const target = home.target.map((v, i) => v + ((about?.[i] ?? 0) - v) * near) as P3;
+  const near = about ? Math.max(0.5 * e, 0.96 * goes) : 0;
+  const target = home.target.map((v, i) => v + ((about?.at[i] ?? 0) - v) * near) as P3;
   if (m.deep) target[2] += to(m.deep) * Math.min(1.15, force);
-  if (m.up) target[1] += to(m.up) * k;
+  if (m.up) target[1] += to(m.up) * k * (1 - goes);
   r.camera.target = target;
 }
 /** The middle of what a scene lights, in a shape: null when it is spread over all of it. */
-export function middleOf(l: Layout, form: FormationId, points: readonly number[]): P3 | null {
+export function middleOf(l: Layout, form: FormationId, points: readonly number[]): Spot | null {
   if (!points.length || points.length > 400) return null;
   const p = l.positions[form];
   const mid: P3 = [0, 0, 0];
   for (const i of points) for (const k of [0, 1, 2]) mid[k] += p[i * 3 + k] / points.length;
-  return mid;
+  return { at: mid, wide: Math.max(...points.map((i) => Math.hypot(...[0, 1, 2].map((k) => p[i * 3 + k] - mid[k])))) };
 }
