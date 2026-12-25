@@ -39,7 +39,7 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000"}`;
   // The picture: every career as a ring, a loop for each race of its seasons.
   const rings = sources
-    .map((s): CareerRing => ({ name: s.name.replace(/^F1 Manager 24 · /, ""), demo: s.kind === "dev_fixture", seasons: seasons.filter((x) => x.sourceId === s.id).map((x) => ({ year: x.year, done: x.completedRaces, total: x.totalRaces })).sort((a, b) => a.year - b.year) }))
+    .map((s): CareerRing => ({ name: s.name.replace(/^F1 Manager 24 · /, ""), demo: s.kind === "dev_fixture", seasons: seasons.filter((x) => x.sourceId === s.id).map((x) => ({ year: x.year, done: x.completedRaces, total: x.totalRaces, won: (seals.get(s.id) ?? []).filter((r) => r.year === x.year && r.won != null).sort((a, b) => a.round - b.round).map((r) => r.color) })).sort((a, b) => a.year - b.year) }))
     .filter((r) => r.seasons.some((y) => y.done))
     .slice(0, 5);
   return (
@@ -49,7 +49,7 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
         size="Workspace"
         description="No account: this browser remembers your workspace."
         art={rings.length > 0 && <CareersLight data={rings} label={`${rings.length === 1 ? "The career" : `${rings.length} careers`} of this workspace as rings: ${rings.map((r) => `${r.name}, ${r.seasons.map((y) => `${y.year} with ${y.done} of ${y.total} races`).join(", ")}`).join("; ")}.`} />}
-        reads={rings.length ? "Every ring is a career, every loop a race, clockwise from the back. Dim loops are still to come." : undefined}
+        reads={rings.length ? "Every ring is a career, every loop a race in the colour of the constructor that won it, clockwise from the back. Dim loops are still to come." : undefined}
       />
       {sp.link === "unknown" && (
         <p role="alert" className="note is-bad mb-8 text-neg">

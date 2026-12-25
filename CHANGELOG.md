@@ -4,6 +4,46 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Meaningful places, title fight and calmer light (Build 0.1.687)
+
+Added
+- Core: shape Abacus, a pile of results for every pair of grid place and finish.
+- Core: shape Sheets, every session of a weekend as a sheet, from practice to the race.
+- Core: shape Comets, every race weekend with its winner as the head and the field in the tail by its gaps.
+- Core: shape River, every constructor as a stream at its place in the championship.
+- Core: shape Ropes, the two cars of a constructor as strands, the one that finished ahead on top.
+- Core: shape Arch, every result at the age of its driver.
+- Core: shape Fan, points against races started, one line for every driver.
+- Core: shape Harp, a string for every race weekend with its finishers as beads.
+- Core: shape Tide, every income above the level and every spending below it.
+- Core: shape Atom, a shell each for wins, podiums, points, finishes and retirements.
+- Core: a finding about a moment writes the name of whoever it is about at that record.
+- Guided show: chapters for the seasons, the drivers, the moments, what lies behind them and the present, shown in the bar.
+- Guided show: the newest seasons also tell the fight of the constructors and the race of the year.
+- Guided show: the camera flies to the circuit a moment happened at.
+- Sound: a chord under every scene that follows the chapter, in place of one constant tone.
+
+Changed
+- Core: in the shape Tracks everything with a date stands around the circuit of its weekend, and qualifying and sprint have their own lines on the outline.
+- Core: records without a date keep the order of their constructors in every shape, instead of being scattered.
+- Core: it measures its own brightness and closes like a camera where too much light comes together, most of all on a phone.
+- Title fight: drawn anew as two grounds and a border that stands as far from the middle as the lead in points.
+- Title fight: every race is a row with the points of both in its corners, and gold lines close in as fewer points can still be won.
+- Title fight: at the end the camera rises until the whole season lies there as a drawing that can be read row by row.
+- Title fight: on a computer the words of the scene stand in one row below the picture, never over it.
+- Sound: the first side of a duel is a bell and the second a plucked string, so the two can be told apart by ear.
+- Sound: lamps and transitions are softer, and quiet tones are no longer lost under loud ones.
+- Page pictures on a phone: about half as much spread light, on every page.
+- Overview: every race is a gate in the colour of its winner, side by side from left to right, with the line of the followed team across them.
+- Season: the picture turns the rounds that have been run towards the reader, from left to right.
+- Constructor: one car above the middle and one below, so that both can be compared race by race.
+- Compare drivers and compare constructors: the opening picture speaks the language of the title fight, a row for every race.
+- Workspace: every loop of a career has the colour of the constructor that won the race.
+- Season log: the film is larger and closer.
+- Import history: the layers no longer burn out in the middle.
+- Page pictures: the spread light comes back in one copy instead of three, which takes between a seventh and two fifths of the work off a picture that follows the mouse.
+- Page pictures: the row that belongs to a thing lights up once the pointer rests on it, so moving across a picture stays smooth.
+
 ## Shapes, posters, title fight and navigation (Build 0.1.653)
 
 Added

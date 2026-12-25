@@ -348,13 +348,15 @@ function paintArena(p: Pen, { core, run, tones, u, back, box, since = 99, before
       const [x, y, z] = put(i - 0.47, -1);
       if ((e <= 0.5 && z < 0.36) || (e > 0.5 && (i - 1) % every)) continue;
       const a = f * lit(i) * (e > 0 && e < 1 ? Math.abs(e - 0.5) * 2 : 1);
-      word(p, s.codes[i - 1], x + 7, y, { size: mix(clamp(16 * z, 10, 16), Math.min(line, tall * 0.8, 15), e), weight: 700, color: s.got[i - 1][0] > 0 ? (ink.paper ? "#ffffff" : "#0b0710") : ink.mute, a });
-      if (narrow || run.kind === "season") continue;
+      // Rows thinner than a word have their names beside the ground.
+      const beside = every > 1;
+      word(p, s.codes[i - 1], beside ? x - 8 : x + 7, y, { align: beside ? "right" : "left", size: mix(clamp(16 * z, 10, 16), Math.min(line, tall * every * 0.8, 15), e), weight: 700, color: s.got[i - 1][0] > 0 && !beside ? (ink.paper ? "#ffffff" : "#0b0710") : ink.mute, a });
+      if (narrow || beside || run.kind === "season") continue;
       const place = (k: 0 | 1) => { const q = run.steps[i - 1].place[k]; return q != null ? `P${q}` : ""; };
       for (const k of [0, 1] as const) {
         const long = CORNER * (s.got[i - 1][k] / s.best);
         const q = put(i - 0.47, k ? 1 - long : -1 + long);
-        word(p, place(k), q[0] + (k ? -8 : 8) + (k ? 0 : s.got[i - 1][0] > 0 ? 0 : 34), q[1], { size: mix(clamp(15 * z, 10, 15), Math.min(line, tall * 0.8, 15), e), color: ink.fg, weight: run.steps[i - 1].won === k ? 700 : 500, align: k ? "right" : "left", a: a * (run.steps[i - 1].won === k ? 1 : 0.7) });
+        word(p, place(k), q[0] + (k ? -8 : 8) + (k ? 0 : s.got[i - 1][0] > 0 ? 0 : 34), q[1], { size: mix(clamp(15 * z, 10, 15), Math.min(line, tall * every * 0.8, 15), e), color: ink.fg, weight: run.steps[i - 1].won === k ? 700 : 500, align: k ? "right" : "left", a: a * (run.steps[i - 1].won === k ? 1 : 0.7) });
       }
     }
     // What the gold lines are, where the first of them comes into the ground.

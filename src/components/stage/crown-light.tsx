@@ -11,10 +11,10 @@ export type CrownData = { /** In the order of the table. */ strands: Strand[]; /
 
 /** Steps between two rounds, so that the way around stays round in a short season too. */
 const fineOf = (d: CrownData) => Math.max(4, Math.ceil(84 / Math.max(1, d.rounds)));
-/** Where the last round of a season stands, seen from above, and the opening beside it. */
-const [END, GAP] = [1.12, 0.46];
+/** Where the middle of what has been run stands, seen from above, and the opening between the last round and the first. */
+const [END, GAP] = [0.12, 0.46];
 /** Height of the leader at the end, against the half width of the ring. */
-const TALL = 1.02;
+const TALL = 0.94;
 type Seen = { at: [number, number, number][][] };
 const seen = new WeakMap<CrownData, Seen>();
 
@@ -26,12 +26,13 @@ function scene(p: Pen, d: CrownData) {
     far: 4.4,
     zoom: p.narrow ? Math.min(p.w * 0.265, p.h * 0.34) : Math.min(p.w * 0.19, p.h * 0.42),
     x: p.w * (p.narrow ? 0.42 : 0.635),
-    y: p.h * (p.narrow ? 0.69 : 0.62),
+    y: p.h * (p.narrow ? 0.69 : 0.64),
   });
   const most = Math.max(1, ...d.strands.map((s) => s.points.at(-1) ?? 0));
   /** After `round` rounds, `up` of the way to the points of the leader. */
   const at = (round: number, up: number) => {
-    const turn = END - GAP - (round / Math.max(1, d.rounds)) * (TAU - GAP);
+    // What has been run lies on the side of the reader and goes from left to right.
+    const turn = END + ((round - d.led.length / 2) / Math.max(1, d.rounds)) * (TAU - GAP);
     const r = 1 + 0.24 * up * up;
     return eye(Math.sin(turn) * r, up * TALL, Math.cos(turn) * r);
   };
@@ -95,8 +96,8 @@ function paint(p: Pen, d: CrownData) {
     const lead = i === 0;
     const passes: [number, number, string | null][] = ink.paper
       ? [[lead ? 4 : i === 1 ? 3 : chosen ? 3 : 1.1, lead || i === 1 || chosen ? 1 : 0.55, null]]
-      : lead || chosen ? [[24, 0.05, null], [10, 0.13, null], [4.6, 0.9, null], [2.4, 1, "#ffffff"]]
-      : i === 1 ? [[16, 0.05, null], [7, 0.13, null], [3.2, 0.95, null], [1.1, 0.8, "#ffffff"]]
+      : lead || chosen ? [[10, 0.1, null], [4.4, 0.9, null], [1.5, 0.9, "#ffffff"]]
+      : i === 1 ? [[7, 0.1, null], [3, 0.95, null], [0.9, 0.7, "#ffffff"]]
       : i === 2 ? [[7, 0.07, null], [1.9, 0.75, null]] : [[1.15, 0.46, null]];
     const jump = i > 2 && !chosen ? 2 : 1;
     // Wide and faint strokes meet without overlapping, or every joint would show as a bead.
@@ -114,7 +115,7 @@ function paint(p: Pen, d: CrownData) {
     const [x, y, k] = all[i].at(-1)!;
     const col = i === 0 && gold != null && head >= gold ? ink.gold : colors[i];
     const big = (i === 0 ? 1 : i < 3 ? 0.62 : 0.34) * (p.narrow ? 0.55 : 1);
-    if (s.points.at(-1)) halo(p, x, y, 46 * big * k, col, i < 3 ? 0.9 : 0.5);
+    if (s.points.at(-1)) halo(p, x, y, 32 * big * k, col, i < 3 ? 0.9 : 0.5);
     c.globalAlpha = 1; c.fillStyle = ink.paper ? col : i < 3 ? "#ffffff" : col;
     c.beginPath(); c.arc(x, y, Math.max(1, 5 * big * k), 0, 7); c.fill();
   });
@@ -155,7 +156,7 @@ function hit(x: number, y: number, _w: number, _h: number, d: CrownData) {
   return best;
 }
 
-const art: Art<CrownData> = { paint, words, hit, alive: true, takes: 3, rest: 0, bloom: 0.5 };
+const art: Art<CrownData> = { paint, words, hit, alive: true, takes: 3, rest: 0, bloom: 0.36 };
 
 /** A championship as a crown: once around is the season, height is points, and whoever led holds the curtain under the strands. */
 export function CrownLight({ data, label }: { data: CrownData; label: string }) {

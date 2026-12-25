@@ -126,7 +126,7 @@ async function Team({ params, searchParams }: Pick<PageProps<"/teams/[id]">, "pa
           </>
         }
         art={rope && <TeamLight data={rope} label={`Both cars of ${team.name} in ${rope.races.length} races, ${span}. The tables below hold every result.`} />}
-        reads={rope && "The two cars wind through every race, the last one nearest: the further from the middle, the better the finish. Thick where both scored; the largest dots are wins."}
+        reads={rope && "One car above the middle, one below, through every race, the last one nearest: the further out, the better the finish. Thick where both scored; the largest dots are wins."}
         actions={
           <>
             <ButtonLink href={`/compare/teams?ids=${[id, rival?.key].filter(Boolean).join(",")}&season=${view}`}>Compare</ButtonLink>

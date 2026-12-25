@@ -61,7 +61,7 @@ scope, at most three figures, and one sentence that says how the picture is read
 | Rule | Reason |
 |---|---|
 | Every mark is a stored or calculated value of the career in view, for the season in view where one is chosen | A picture without data would be a poster of nothing. Where there is nothing to draw the stage is bare |
-| One idea for each page, taken from what the page is about: a race is its final gaps, a season its points as a crown, qualifying one wire of pole with every driver as far off it as the median gap | A page is recognised before it is read |
+| One idea for each page, taken from what the page is about: a race is its final gaps, a season its points as a crown, a comparison two grounds and the border between them, qualifying one wire of pole with every driver as far off it as the median gap | A page is recognised before it is read |
 | The picture carries its sentence (`reads`) and a description for those who do not see it (`label`), and everything in it is also text or a table on the page | The canvas is never the only way to something |
 | Light is computed: a hot white core, a skirt in the colour, a bloom drawn from a small copy of the picture. `paint` shines, `words` stays sharp above it | Names and figures stay readable |
 | Light look: the same drawing in ink, multiplied onto bone paper, without glow | It is a page of its own, not the dark one inverted |
@@ -78,7 +78,7 @@ the pointer, link of an item), `stage.tsx` the frame with the title. One file `<
 **Every picture can be taken in hand** (`canvas.tsx`): drag turns what has depth and moves what is flat, `Shift` or two fingers move, the buttons, a pinch or `Ctrl` with the wheel zoom, a double click
 or the reset button brings it back, and one button opens it over the whole window (`Esc` closes). Arrow keys, `+`, `−` and `0` do the same. A page still scrolls when the wheel turns or one finger moves up over a picture. Opened over the window, a picture can come out again from its beginning and be saved as a PNG
 (`keep.ts`). In the dark look the picture a page opens with throws its light on what stands below it (`.stage-air`), and it leans with a device held in a hand (`lib/tilt.ts`).
-What burns brightest in it draws a thin line of light to both sides, the mouse brightens what is under it, and the ground is taken out before the light is spread (`bloom` in `light.ts`), so that the dark stays black.
+What burns brightest in it draws a thin line of light to both sides, the mouse brightens what is under it, and the ground is taken out before the light is spread (`bloom` in `light.ts`), so that the dark stays black. All of it is put together at a quarter of the size and laid over the picture in one copy. Below 720 pixels a picture spreads about half as much light, because its marks lie closer together; the Core measures its own mean brightness and lowers its exposure (`uMean` in `core/gl.ts`).
 A picture follows a hand at every frame the computer can draw; at rest it is drawn at every second one and its spread light at every fourth.
 
 **Computer first** (asked for by the owner, 2026-12-25). Up to 1920 by 1080 one rem is 16 px. On a larger window the page grows with it, by a sixth at 2560 by 1440 and by half at most: the rule is the font size of `html` in

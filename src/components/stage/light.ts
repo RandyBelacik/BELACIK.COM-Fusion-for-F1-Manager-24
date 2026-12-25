@@ -42,10 +42,11 @@ export const shine = (p: Pen) => { p.c.globalCompositeOperation = p.ink.paper ? 
 export const plain = (p: Pen) => { p.c.globalCompositeOperation = "source-over"; p.c.globalAlpha = 1; };
 
 /** A soft round light. */
-export function halo({ c, ink }: Pen, x: number, y: number, r: number, color: string, a = 1) {
+export function halo({ c, ink, narrow }: Pen, x: number, y: number, r: number, color: string, a = 1) {
   if (r <= 0 || a <= 0) return;
   const g = c.createRadialGradient(x, y, 0, x, y, r);
-  const k = ink.paper ? a * 0.35 : a;
+  // On a small picture the same lights lie closer together, so each gives less.
+  const k = ink.paper ? a * 0.35 : narrow ? a * 0.6 : a;
   g.addColorStop(0, alpha(color, k));
   g.addColorStop(0.35, alpha(color, k * 0.34));
   g.addColorStop(1, alpha(color, 0));
@@ -54,13 +55,14 @@ export function halo({ c, ink }: Pen, x: number, y: number, r: number, color: st
 }
 
 /** A tube of light along a path: a wide dim skirt, a body in its colour, a white-hot core. `heat` 0 to 1; `all` weakens the whole of it. */
-export function tube({ c, ink }: Pen, path: () => void, color: string | CanvasGradient, width: number, heat = 1, core: string | CanvasGradient = "#ffffff", all = 1) {
+export function tube({ c, ink, narrow }: Pen, path: () => void, color: string | CanvasGradient, width: number, heat = 1, core: string | CanvasGradient = "#ffffff", all = 1) {
   c.lineCap = "round";
   c.lineJoin = "round";
   const pass = (w: number, a: number, s: string | CanvasGradient) => { if (a * all <= 0.003) return; c.globalAlpha = a * all; c.lineWidth = w; c.strokeStyle = s; c.beginPath(); path(); c.stroke(); };
   if (ink.paper) { pass(width * 1.5, 0.3 + 0.6 * heat, color); c.globalAlpha = 1; return; }
-  pass(width * 7, 0.045 * heat, color);
-  pass(width * 3.2, 0.11 * heat, color);
+  const skirt = narrow ? 0.5 : 1;
+  pass(width * 7, 0.045 * heat * skirt, color);
+  pass(width * 3.2, 0.11 * heat * skirt, color);
   pass(width * 1.25, 0.35 + 0.6 * heat, color);
   pass(Math.max(0.6, width * 0.42), 0.85 * heat * heat, core);
   c.globalAlpha = 1;
@@ -104,13 +106,14 @@ export function outline(path: string): { p: [number, number][]; at: (share: numb
 const sheets = new WeakMap<HTMLCanvasElement, HTMLCanvasElement[]>();
 /**
  * Bright places shine over their surroundings: the picture made small in steps and laid back over itself, wide and soft. Copying a whole
- * canvas is the dearest thing a stage does, so the first copy is a quarter as wide and as high, and everything after it works on that.
+ * canvas is the dearest thing a stage does, so the first copy is a quarter as wide and as high, and everything after it works on that; all of it comes back
+ * in one copy.
  */
 export function bloom(el: HTMLCanvasElement, c: CanvasRenderingContext2D, power: number, /** The light of the last frame counts again: at rest nobody sees that it is one frame old. */ again = false, /** Where the mouse carries a light, from 0 to 1 across and down, and how strong it is. */ torch?: readonly [number, number, number], /** The colour of the ground. It is taken out of the soft picture, so that only light shines and the dark stays dark. */ ground?: string) {
   if (power <= 0) return;
   let steps = sheets.get(el);
-  if (!steps) sheets.set(el, (steps = [4, 8, 16, 32, 16, 8].map(() => document.createElement("canvas"))));
-  const [flare, near] = [steps[4], steps[5]];
+  if (!steps) sheets.set(el, (steps = [4, 8, 16, 32, 16, 8, 4].map(() => document.createElement("canvas"))));
+  const [flare, near, sum] = [steps[4], steps[5], steps[6]];
   const soft = steps.slice(0, 4);
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
@@ -134,10 +137,6 @@ export function bloom(el: HTMLCanvasElement, c: CanvasRenderingContext2D, power:
     x.drawImage(steps[i], 0, 0, steps[i - 1].width, steps[i - 1].height);
     x.globalAlpha = 1;
   }
-  c.globalCompositeOperation = "lighter";
-  c.imageSmoothingQuality = "low";
-  c.globalAlpha = power;
-  c.drawImage(steps[0], 0, 0, el.width, el.height);
   // What burns brightest draws a thin line of light to both sides, as in the lens of a film camera: the soft picture times itself, twice, pulled wide.
   const [fw, fh] = [soft[2].width, soft[2].height];
   if (!old || flare.width !== fw) {
@@ -152,8 +151,15 @@ export function bloom(el: HTMLCanvasElement, c: CanvasRenderingContext2D, power:
     for (const far of [1, 2, 4, 8]) { x.globalAlpha = 0.42; x.drawImage(flare, far, 0); x.drawImage(flare, -far, 0); }
     x.globalAlpha = 1;
   }
-  c.globalAlpha = power * 0.34;
-  c.drawImage(flare, 0, 0, el.width, el.height);
+  // What is laid over the picture is put together small.
+  if (sum.width !== soft[0].width || sum.height !== soft[0].height) [sum.width, sum.height] = [soft[0].width, soft[0].height];
+  const all = sum.getContext("2d", { alpha: false })!;
+  all.imageSmoothingQuality = "low";
+  all.globalCompositeOperation = "copy";
+  all.drawImage(soft[0], 0, 0);
+  all.globalCompositeOperation = "lighter";
+  all.globalAlpha = 0.34;
+  all.drawImage(flare, 0, 0, sum.width, sum.height);
   if (torch && torch[2] > 0.01) {
     const [w, h] = [soft[1].width, soft[1].height];
     if (near.width !== w || near.height !== h) [near.width, near.height] = [w, h];
@@ -168,9 +174,14 @@ export function bloom(el: HTMLCanvasElement, c: CanvasRenderingContext2D, power:
     g.addColorStop(1, "transparent");
     x.fillStyle = g;
     x.fillRect(0, 0, w, h);
-    c.globalAlpha = Math.min(1, power * 1.5) * torch[2];
-    c.drawImage(near, 0, 0, el.width, el.height);
+    all.globalAlpha = torch[2];
+    all.drawImage(near, 0, 0, sum.width, sum.height);
   }
+  all.globalAlpha = 1;
+  c.globalCompositeOperation = "lighter";
+  c.imageSmoothingQuality = "low";
+  c.globalAlpha = power;
+  c.drawImage(sum, 0, 0, el.width, el.height);
   c.restore();
 }
 

@@ -100,7 +100,7 @@ export function matchScene(c: Core, { sides, season }: Match): Scene | null {
     const gap = tidy(last.points[0] - last.points[1]);
     return {
       id: `match-${a}-${b}`, form: "collider", head: `Season against season, the first ${rounds} rounds of both`, title: gap ? `The leader of ${yearOf(c, gap > 0 ? a : b)} had more points` : "Both leaders had as many points",
-      text: `${ptsText(Math.abs(gap))} apart after ${rounds} rounds. The two lights stand at the winners of the same round.`, nodes: [], refs: [],
+      text: `${ptsText(Math.abs(gap))} apart after ${rounds} rounds. Every row is the same round of both seasons, with the points of whoever leads each table then.`, nodes: [], refs: [],
       duel: { over: finished(c, a) && finished(c, b), gap, rounds, run, sides: [side(a, 0), side(b, 1)] },
     };
   }

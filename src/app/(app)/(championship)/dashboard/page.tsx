@@ -136,7 +136,7 @@ const readGates = ({ gates, own }: CorridorData) => `${gates.length > 1 ? "Every
 const sayGates = ({ gates, own }: CorridorData) => {
   const won = Map.groupBy(gates, (g) => g.winner);
   const best = gates.filter((g) => g.best != null).sort((a, b) => a.best! - b.best!)[0];
-  return `A corridor of ${gates.length} ${gates.length === 1 ? "race" : "races"}. Won by ${[...won].sort((a, b) => b[1].length - a[1].length).slice(0, 5).map(([who, l]) => `${who} ${l.length}`).join(", ")}.${own && best ? ` Best of ${own.name}: P${best.best}, ${best.name}.` : ""}`;
+  return `${gates.length} ${gates.length === 1 ? "race" : "races"} as gates. Won by ${[...won].sort((a, b) => b[1].length - a[1].length).slice(0, 5).map(([who, l]) => `${who} ${l.length}`).join(", ")}.${own && best ? ` Best of ${own.name}: P${best.best}, ${best.name}.` : ""}`;
 };
 
 /** The entire save: every season beside the others, the title that is being fought for now, and who has the most of everything. */

@@ -51,7 +51,7 @@ function paint(p: Pen, d: LayersData) {
   const [s, k] = [Math.sin(spin), Math.cos(spin)];
   shine(p);
   const mid = lay({ ...p, grow: 1 }, d);
-  { const [x, y] = mid[n - 1].at(0, 0); halo(p, x, mix(y, mid[0].at(0, 0)[1], 0.5), Math.min(p.w, p.h) * 0.8, ink.accent, 0.13 * smooth(p.grow * 2)); }
+  { const [x, y] = mid[n - 1].at(0, 0); halo(p, x, mix(y, mid[0].at(0, 0)[1], 0.5), Math.min(p.w, p.h) * 0.8, ink.accent, 0.07 * smooth(p.grow * 2)); }
   all.forEach((l, i) => {
     if (l.come <= 0) return;
     const newest = i === n - 1;
@@ -64,7 +64,7 @@ function paint(p: Pen, d: LayersData) {
     // The records.
     const f = points[i];
     const [cx, cy] = l.at(0, 0);
-    if (f.length) halo(p, cx, cy, (l.at(l.r, 0)[0] - cx) * 0.9, col, 0.35 * heat);
+    if (f.length) halo(p, cx, cy, (l.at(l.r, 0)[0] - cx) * 0.9, col, 0.1 * heat);
     const size = p.narrow ? 1 : 1.35;
     for (const [part, color] of [[0, col], [1, ink.paper ? ink.fg : "#ffffff"]] as const) {
       c.fillStyle = color;
@@ -117,7 +117,7 @@ function hit(x: number, y: number, w: number, h: number, d: LayersData) {
   return -1;
 }
 
-const art: Art<LayersData> = { paint, words, hit, alive: true, takes: 2.4, rest: 3, bloom: 0.55 };
+const art: Art<LayersData> = { paint, words, hit, alive: true, takes: 2.4, rest: 3, bloom: 0.32 };
 
 /** Every import as a layer of points laid on those before it. */
 export function LayersLight({ data, label }: { data: LayersData; label: string }) {

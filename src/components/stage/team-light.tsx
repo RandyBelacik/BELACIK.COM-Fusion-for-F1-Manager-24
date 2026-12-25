@@ -11,18 +11,16 @@ const wide = (q: number) => 0.07 + 0.5 * q;
 /** `front`: 1 on the side of the reader, -1 behind the middle. */
 type Spot = [x: number, y: number, k: number, front: number];
 
-/** The two strands wind around a line that comes from far on the left towards the reader: one place on it for every race. */
+/** One strand above and one below a line that comes from far on the left towards the reader: one place on it for every race. The band sways a little, so that its depth can be seen. */
 function scene(p: Pen, d: RopeData) {
   const n = d.races.length;
-  const eye = eyeOf({ yaw: p.look[0] * 0.05, pitch: 0.1 + p.look[1] * 0.05, far: 3.2, zoom: p.narrow ? p.w * 0.37 : Math.min(p.w * 0.28, p.h * 0.58), x: p.narrow ? p.w * 0.5 : p.w * 0.66, y: p.h * (p.narrow ? 0.58 : 0.465) });
-  const turns = clamp(n / 9, 0.6, 8);
-  const back = (1 - out(p.grow)) * 1.2;
-  const roll = p.t * 0.12 + 0.6 - back;
+  const eye = eyeOf({ yaw: p.look[0] * 0.05, pitch: 0.1 + p.look[1] * 0.05, far: 3.2, zoom: p.narrow ? p.w * 0.37 : Math.min(p.w * 0.245, p.h * 0.58), x: p.narrow ? p.w * 0.5 : p.w * 0.66, y: p.h * (p.narrow ? 0.56 : 0.455) });
+  const roll = 0.26 + Math.sin(p.t * 0.23) * 0.2 + p.look[1] * 0.12 - (1 - out(p.grow)) * 1.2;
   /** `u`: 0 for the first race, 1 for the last; `r`: distance from the middle, to one side for one car and to the other for the other. */
   return (u: number, r: number, more = 0): Spot => {
-    const a = u * turns * TAU + roll + more;
+    const a = roll + more + 0.34 * Math.sin(u * 5.2);
     const s = n > 1 ? u : 0.75;
-    return [...eye(mix(-2.75, 1.5, s) + Math.sin(a) * r * 0.42, mix(0.2, -0.04, s) + 0.1 * Math.sin(s * 4.2 + 0.4) + Math.cos(a) * r, mix(-3.4, 0.95, s) + Math.sin(a) * r * 0.9), Math.sin(a) * Math.sign(r)];
+    return [...eye(mix(-2.6, 0.98, s) + Math.sin(a) * r * 0.42, mix(0.2, -0.04, s) + 0.1 * Math.sin(s * 4.2 + 0.4) + Math.cos(a) * r, mix(-3.2, 0.6, s) + Math.sin(a) * r * 0.9), Math.sin(a) * Math.sign(r)];
   };
 }
 const kept = new WeakMap<RopeData, { q: [(number | null)[], (number | null)[]]; at: Spot[] }>();
@@ -47,7 +45,7 @@ function paint(p: Pen, d: RopeData) {
   c.lineCap = "round";
   c.lineJoin = "round";
   const near = at(0.85, 0);
-  halo(p, near[0], near[1], p.h * 0.9, col, 0.17 * smooth(grow * 2));
+  halo(p, near[0], near[1], p.h * 0.9, col, 0.08 * smooth(grow * 2));
   // A hoop where a season begins: as wide as a win.
   for (const s of d.seasons) {
     c.beginPath();
@@ -104,7 +102,7 @@ function paint(p: Pen, d: RopeData) {
       if (car[1] > 3) continue;
       const [x, y, k] = at(u(i), side[m] * r);
       const won = car[1] === 1;
-      halo(p, x, y, (won ? 34 : 14) * k, col, won ? 0.85 : 0.45);
+      halo(p, x, y, (won ? 24 : 11) * k, col, won ? 0.7 : 0.35);
       c.globalAlpha = 1; c.fillStyle = won ? (ink.paper ? ink.fg : "#ffffff") : col; c.beginPath(); c.arc(x, y, (won ? 5 : 2.6) * k, 0, TAU); c.fill();
     }
   }
@@ -159,10 +157,10 @@ const hit = (x: number, y: number, w: number, h: number, d: RopeData) => {
   kept.get(d)?.at.forEach(([a, b], i) => { if (Math.abs(y - b) > h * 0.34) return; const e = Math.abs(x - a); if (e < near) [best, near] = [i, e]; });
   return best;
 };
-const art: Art<RopeData> = { paint, words, hit, alive: true, takes: 2.6, rest: 0, bloom: 0.45 };
+const art: Art<RopeData> = { paint, words, hit, alive: true, takes: 2.6, rest: 0, bloom: 0.36 };
 
 const said = (car: RopeCar, names: string[]) => (car ? `${names[car[0]]} ${car[1] ? `P${car[1]}` : "not classified"}` : null);
-/** The two cars of a constructor as strands of light that wind around each other through every race, the last one nearest. */
+/** The two cars of a constructor as strands of light, one above and one below the middle, through every race, the last one nearest. */
 export function TeamLight({ data, label }: { data: RopeData; label: string }) {
   return <Light data={data} art={art} label={label} says={(i) => `${data.races[i].name}: ${data.races[i].cars.map((x) => said(x, data.drivers)).filter(Boolean).join(", ")}`} href={(i) => `/races/${data.races[i].id}`} />;
 }

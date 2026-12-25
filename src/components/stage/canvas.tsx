@@ -136,7 +136,13 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
   const [own, setOwn] = useState(false);
   const opens = useRef(href);
   useEffect(() => { opens.current = href; });
-  useEffect(() => (own && at >= 0 ? mark(pathOf(opens.current?.(at))) : undefined), [own, at]);
+  // Only what the pointer stays on is looked for on the page: each mark makes the browser work the styles of the page out again.
+  useEffect(() => {
+    if (!own || at < 0) return;
+    let undo = () => {};
+    const wait = setTimeout(() => { undo = mark(pathOf(opens.current?.(at))); }, 110);
+    return () => { clearTimeout(wait); undo(); };
+  }, [own, at]);
   useEffect(() => {
     if (!art.hit || !opens.current) return;
     let map: Map<string, number> | null = null;
@@ -166,11 +172,12 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
     let scrolled = -1e9;
     let look: [number, number] = [0, 0];
     let eye: [number, number] = [0, 0];
-    let [leans, painted] = [false, 0];
+    let [leans, painted, soften] = [false, 0, 0];
     /** The light the mouse carries over the picture, and when the mouse last moved in it. */
     let [torch, carried] = [0, -1e9];
     /** When something in the picture last moved by hand; then every frame counts. */
     let atRest = false;
+    let moves = false;
     const quiet = matchMedia("(prefers-reduced-motion: reduce)");
     const still = () => quiet.matches || document.documentElement.dataset.motion === "off";
     const takes = (art.takes ?? 1.8) * 1000;
@@ -196,7 +203,7 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
       place.current.turns = hand.used;
       c.restore();
       if (!ink.paper) {
-        bloom(el, c, art.bloom ?? 0.55, atRest && painted % 2 === 1, calm ? undefined : [(eye[0] + 1) / 2, (eye[1] + 1) / 2, torch], ink.bg);
+        bloom(el, c, (art.bloom ?? 0.45) * (pen.narrow ? 0.5 : 0.85), pen.grow === 1 && !moves && soften++ % 2 === 1, calm ? undefined : [(eye[0] + 1) / 2, (eye[1] + 1) / 2, torch], ink.bg);
         const [far, soft] = [air.current, spread(el)];
         if (far && soft && (painted++ % 4 === 0 || pen.grow === 1 && !art.alive)) {
           const x = far.getContext("2d", { alpha: false })!;
@@ -236,6 +243,7 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
       const goes = travels || !still() && (growing || drifting || (!!art.alive && t - heard < AWAKE));
       // The page comes first: a picture never takes more than a third of the time. What a hand moves follows at every frame, what only lives at every second one.
       atRest = !growing && !travels && !drifting;
+      moves = travels;
       if (t - last > Math.max(atRest ? 30 : 0, cost * (travels ? 1.5 : 3))) {
         if (goes && sharp) { sharp = false; fit(room); }
         const dt = Math.min(0.1, (t - last) / 1000);

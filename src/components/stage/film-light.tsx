@@ -21,8 +21,8 @@ function lay(p: Pick<Pen, "w" | "h" | "narrow" | "look" | "t" | "grow">, d: Film
   const rise = tall * 1.16;
   const all = rise * Math.max(0, turns - 0.5) + tall;
   const open = out(p.grow);
-  const zoom = (p.narrow ? Math.min(p.w * 0.33, p.h * 0.52) : Math.min(p.h * 0.48, p.w * 0.225)) * Math.min(1, 1.02 / all);
-  const see = eyeOf({ yaw: p.look[0] * 0.09, pitch: 0.24 + p.look[1] * 0.05, far: 3.6, zoom, x: p.narrow ? p.w * 0.47 : p.w * 0.71, y: p.narrow ? p.h * 0.5 : p.h * 0.41 });
+  const zoom = (p.narrow ? Math.min(p.w * 0.33, p.h * 0.52) : Math.min(p.h * 0.62, p.w * 0.27)) * Math.min(1, 1.02 / all);
+  const see = eyeOf({ yaw: p.look[0] * 0.09, pitch: 0.24 + p.look[1] * 0.05, far: 3.6, zoom, x: p.narrow ? p.w * 0.47 : p.w * 0.66, y: p.narrow ? p.h * 0.5 : p.h * 0.44 });
   const newest = 0.62 + (1 - open) * 2.4 + Math.sin(p.t * 0.11) * 0.05;
   const step = wide; // radians at radius 1
   /** `s` frames before the newest edge of the exposed film; negative is still to come. */

@@ -35,7 +35,7 @@ season, race, contract and car part in PostgreSQL.
 
 | Feature | What you get |
 |---|---|
-| <img src="docs/assets/icons/atom.svg" width="20" align="absmiddle" alt=""> **The Core** | Every record of the career as one living graph in forty formations. 56 kinds of windows bring the tables and charts of the whole application over it, side by side and linked. The closer the camera, the more is written beside each point, and what is typed lights up before `Enter`. A console and a terminal answer questions such as `most wins 2025` or `who can still win the title`, on every page; a guided show, a replay, a pinboard and export as picture, video or CSV complete it ([how it works](docs/CORE.md)). It grows before your eyes while a save is imported |
+| <img src="docs/assets/icons/atom.svg" width="20" align="absmiddle" alt=""> **The Core** | Every record of the career as one living graph in fifty formations. 56 kinds of windows bring the tables and charts of the whole application over it, side by side and linked. The closer the camera, the more is written beside each point, and what is typed lights up before `Enter`. A console and a terminal answer questions such as `most wins 2025` or `who can still win the title`, on every page; a guided show, a replay, a pinboard and export as picture, video or CSV complete it ([how it works](docs/CORE.md)). It grows before your eyes while a save is imported |
 | <img src="docs/assets/icons/history.svg" width="20" align="absmiddle" alt=""> **The entire save** | Every page counts the whole career first and one season on request. First wins, ages, streaks and lifetime totals of real drivers include their real results before the save, or only the save if you prefer |
 | <img src="docs/assets/icons/trophy.svg" width="20" align="absmiddle" alt=""> **Championship** | Standings after every round, the title fight, a results grid and a printable season report |
 | <img src="docs/assets/icons/flag.svg" width="20" align="absmiddle" alt=""> **Race weekends** | Gaps, grid to finish, overtakes, pit stops, weather and safety cars |
@@ -57,7 +57,7 @@ season, race, contract and car part in PostgreSQL.
 
 | Overview | Analysis workspace |
 |---|---|
-| ![Overview: a corridor with a gate for every race in the colour of its winner](docs/screenshots/overview.png) | ![Analysis workspace: three drivers compared over a season on one round axis](docs/screenshots/analysis.png) |
+| ![Overview: a gate for every race in the colour of its winner, and the line of one team across them](docs/screenshots/overview.png) | ![Analysis workspace: three drivers compared over a season on one round axis](docs/screenshots/analysis.png) |
 
 | Race weekend | Data explorer |
 |---|---|
@@ -81,7 +81,7 @@ season, race, contract and car part in PostgreSQL.
 
 | All shapes of the Core | The Core, Crown formation |
 |---|---|
-| ![The forty shapes, each with what its places mean](docs/screenshots/shapes.png) | ![The Core: points of the season as height, so the line on top leads the championship](docs/screenshots/crown.png) |
+| ![The fifty shapes, each with what its places mean](docs/screenshots/shapes.png) | ![The Core: points of the season as height, so the line on top leads the championship](docs/screenshots/crown.png) |
 
 | The Core, Galaxy formation | The Core, Bloom formation |
 |---|---|
