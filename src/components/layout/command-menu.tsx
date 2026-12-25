@@ -360,6 +360,10 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
             <Kbd>m</Kbd>
           </dt>
           <dd className="text-fg-2">Mute the site, or let it be heard</dd>
+          <dt>
+            <Kbd>Ctrl</Kbd> <Kbd>b</Kbd>
+          </dt>
+          <dd className="text-fg-2">Names in the menu, or only the signs</dd>
           {Object.entries(GO_KEYS).map(([k, v]) => (
             <div key={k} className="contents">
               <dt>

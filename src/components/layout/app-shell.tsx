@@ -3,8 +3,8 @@
 import type { SealRace } from "@/lib/seal";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Atom, Menu, PanelLeftClose, Volume2, VolumeX, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Atom, Menu, PanelLeftClose, PanelLeftOpen, Volume2, VolumeX, X } from "lucide-react";
 import clsx from "clsx";
 import { CommandMenu, ShortcutsButton } from "./command-menu";
 import { APP_NAV, DATA_NAV, type NavGroup, type NavLink, groupFor, isActive } from "./nav";
@@ -49,11 +49,12 @@ function RailItem({ link, pathname, onNavigate, muted, to = same }: { link: NavL
         href={to(link.href)}
         onClick={onNavigate}
         aria-current={here ? "page" : undefined}
-        title={link.description ? `${link.label}: ${link.description}` : link.label}
+        data-name={link.label}
+        data-about={link.description}
         className={clsx("rail-item", muted && "is-quiet")}
       >
+        {here && <span aria-hidden className="rail-here" />}
         <span aria-hidden className="rail-spot">
-          {here && <span className="rail-here" />}
           <Icon className="rail-icon" strokeWidth={1.75} />
         </span>
         <span className="rail-word truncate">{link.label}</span>
@@ -68,13 +69,10 @@ function RailGroup({ group, pathname, onNavigate, muted, to }: { group: NavGroup
   return (
     <div className="rail-group" data-here={here || undefined}>
       {group.children.length > 1 && (
-        <>
-          <div className="rail-word rail-title">
-            {group.label}
-            {muted && <span className="mono text-[0.6875rem] font-normal text-fg-3">Needs a real save</span>}
-          </div>
-          <span aria-hidden className="rail-side">{group.label}</span>
-        </>
+        <div className="rail-word rail-title">
+          {group.label}
+          {muted && <span className="mono text-[0.6875rem] font-normal text-fg-3">Needs a real save</span>}
+        </div>
       )}
       <ul className="rail-strand">
         {group.children.map((c) => (
@@ -106,66 +104,49 @@ function RailNav({ pathname, onNavigate, ops = true, to }: { pathname: string; o
   );
 }
 
-/** The menu opens a moment after the pointer has come to rest on it, and closes a moment after it has left it for good: by where the pointer is, not by what lies under it, so that a change of page does not close it. */
-function useRail() {
-  const rail = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const el = rail.current;
-    if (!el) return;
-    let [is, wants]: [boolean, boolean] = [false, false];
-    let t: ReturnType<typeof setTimeout> | undefined;
-    const want = (on: boolean, after: number) => {
-      if (on === wants) return;
-      wants = on;
-      clearTimeout(t);
-      if (on !== is) t = setTimeout(() => { is = on; setOpen(on); }, after);
-    };
-    const keyed = () => el.contains(document.activeElement) && !!document.activeElement?.matches(":focus-visible");
-    const move = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" || !el.offsetWidth) return;
-      const inside = e.clientX <= (is ? el.firstElementChild!.getBoundingClientRect().right + 12 : el.offsetWidth);
-      // A picture that is being turned or a line that is being dragged may pass over it.
-      if (inside && !is && e.buttons) return;
-      want(inside || keyed(), inside ? 90 : 220);
-    };
-    const left = (e: PointerEvent) => { if (!e.relatedTarget && e.clientX > 0) want(keyed(), 220); };
-    const focus = () => { if (keyed()) want(true, 0); };
-    const blur = (e: FocusEvent) => { if (!el.contains(e.relatedTarget as Node | null) && !el.matches(":hover")) want(false, 0); };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && is && el.contains(document.activeElement)) { (document.activeElement as HTMLElement).blur(); want(false, 0); } };
-    window.addEventListener("pointermove", move, { passive: true });
-    document.addEventListener("pointerout", left);
-    el.addEventListener("focusin", focus);
-    el.addEventListener("focusout", blur);
-    el.addEventListener("keydown", key);
-    return () => { clearTimeout(t); window.removeEventListener("pointermove", move); document.removeEventListener("pointerout", left); el.removeEventListener("focusin", focus); el.removeEventListener("focusout", blur); el.removeEventListener("keydown", key); };
-  }, []);
-  return [rail, open] as const;
-}
-
-/** Desktop rail: a point for every page on a strand for every group, with signs and words while the pointer or the keyboard is on it. The words can be kept, except beside the Core. */
+/** Desktop rail: a sign for every page, and beside it its name while the pointer or the keyboard is on it. The button above, or Ctrl and B, keeps all names open. */
 export function AppRail({ ops }: { ops?: boolean }) {
   return <AppRailView pathname={usePathname()} ops={ops} to={useSeasonHref()} />;
 }
 
+/** What the pointer or the keyboard is on, and the height of its middle in the window. */
+type Tip = { label: string; about?: string; y: number };
+
 export function AppRailView({ pathname, ops, to }: { pathname: string; ops?: boolean; to?: ToHref }) {
   const [look, setLook] = useStored(APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance);
   const wide = look.rail === "wide";
-  const core = pathname === "/core";
-  const [rail, open] = useRail();
+  const [tip, setTip] = useState<Tip | null>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "b" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.repeat || (e.target as HTMLElement | null)?.isContentEditable || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      setTip(null);
+      setLook({ ...look, rail: wide ? "slim" : "wide" });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [look, wide, setLook]);
+  const show = (e: { target: EventTarget }) => {
+    const el = (e.target as Element).closest<HTMLElement>("[data-name]");
+    if (!el) return setTip(null);
+    const b = el.getBoundingClientRect();
+    setTip({ label: el.dataset.name!, about: el.dataset.about, y: b.top + b.height / 2 });
+  };
+  const hide = () => setTip(null);
+  const says = wide ? "Show only the signs" : "Show the names";
+  const Sign = wide ? PanelLeftClose : PanelLeftOpen;
   return (
-    <aside ref={rail} aria-label="Menu" data-open={open || undefined} className="rail" data-core={core || undefined}>
+    <aside aria-label="Menu" className="rail" onPointerOver={(e) => e.pointerType === "mouse" && show(e)} onPointerLeave={hide} onFocus={(e) => e.target.matches(":focus-visible") && show(e)} onBlur={hide} onScrollCapture={hide} onClick={hide}>
       <div className="rail-in">
         <div className="flex h-11 shrink-0 items-center overflow-hidden">
-          {core ? <span aria-hidden className="grid h-11 w-[3.1875rem] shrink-0 place-items-center text-fg-3"><Menu className="size-4.5" strokeWidth={1.75} /></span> : (
-            <button type="button" aria-pressed={wide} aria-label="Keep the menu open" title={wide ? "Show only the points" : "Keep the menu open"} onClick={() => setLook({ ...look, rail: wide ? "slim" : "wide" })} className="grid h-11 w-[3.1875rem] shrink-0 place-items-center text-fg-2 hover:text-accent">
-              {wide ? <PanelLeftClose aria-hidden className="size-4.5" strokeWidth={1.75} /> : <Menu aria-hidden className="size-4.5" strokeWidth={1.75} />}
-            </button>
-          )}
-          <Link href="/core" tabIndex={-1} aria-hidden className="rail-word shrink-0"><Wordmark compact /></Link>
+          <button type="button" aria-expanded={wide} aria-label={says} title={wide ? `${says} (Ctrl B)` : undefined} data-name={says} data-about="Ctrl B" onClick={() => setLook({ ...look, rail: wide ? "slim" : "wide" })} className="grid h-11 w-[3.1875rem] shrink-0 place-items-center text-fg-2 hover:text-accent">
+            <Sign aria-hidden className="size-4.5" strokeWidth={1.75} />
+          </button>
+          <Link href="/core" tabIndex={-1} aria-hidden className={clsx("rail-word shrink-0", !wide && "pointer-events-none")}><Wordmark compact /></Link>
         </div>
         <RailNav pathname={pathname} ops={ops} to={to} />
       </div>
+      {tip && !wide && <p aria-hidden className="rail-tip" style={{ top: tip.y }}>{tip.label}{tip.about && <span>{tip.about}</span>}</p>}
     </aside>
   );
 }

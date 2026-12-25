@@ -64,7 +64,7 @@ export const APP_NAV: NavGroup[] = [
       { href: "/races", label: "Calendar and results", icon: Flag, description: "Rounds of a season and each race classification", keywords: "schedule rounds grand prix classification weather safety car sprint podium sponsor target overtakes" },
       { href: "/drivers", label: "Drivers", icon: UserRound, description: "Totals, profiles and career records of every driver", keywords: "ratings attributes ability overall wins podiums poles career records teammate age sponsor targets met" },
       { href: "/teams", label: "Constructors", icon: Shield, description: "Totals and profiles of every constructor", keywords: "teams car budget both cars points against the field compare rival board confidence target history" },
-      { href: "/poster", label: "Posters", icon: Aperture, description: "The career, a season, a race, a driver or a constructor as one picture, in twenty designs", keywords: "picture image wallpaper art share png download print portrait" },
+      { href: "/poster", label: "Posters", icon: Aperture, description: "The career, a season, a race, a driver or a constructor as one picture, in twenty-six designs", keywords: "picture image wallpaper art share png download print portrait" },
       { href: "/before", label: "Before the career", icon: Hourglass, description: "Final tables, race results and totals the save holds from before the career", keywords: "history historic records past seasons all-time 2020 2021 2022 2023 champions titles former drivers archive old results", past: true },
     ],
   },
