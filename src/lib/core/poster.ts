@@ -267,6 +267,12 @@ export const DESIGNS = [
   { id: "orbits", label: "Orbits", of: ["driver", "team", "season", "career"] },
   { id: "wings", label: "Wings", of: ["driver", "team", "season", "career"] },
   { id: "helix", label: "Helix", of: ["driver", "team", "season", "career"] },
+  { id: "flag", label: "Flag", of: ["driver", "team", "season", "career"] },
+  { id: "tread", label: "Tread", of: ["driver", "team", "season", "career"] },
+  { id: "grid", label: "Grid", of: ["driver", "team", "season", "career"] },
+  { id: "stars", label: "Stars", of: ["season", "career"] },
+  { id: "ribbon", label: "Ribbon", of: ["driver", "team", "season", "career"] },
+  { id: "prism", label: "Prism", of: ["driver", "team", "season", "career"] },
 ] as const satisfies readonly { id: string; label: string; of: readonly PosterData["kind"][] }[];
 export type DesignId = (typeof DESIGNS)[number]["id"];
 /** The design a poster takes: the one that was asked for where it can be drawn, else the one that suits what it is about. */
@@ -283,7 +289,7 @@ export function readsOf(p: PosterData, d: DesignId): string {
     city: "One tower for each car, in the order at the flag, with a storey for every place it was ahead of.",
     letters: "One stripe for each car, in the order at the flag, read like a line of text.",
     circuits: p.race?.known === false ? "Nobody has the outline of this circuit, so a ring stands for it, with a line around it for every lap. Lights: where the cars of the winner's lap were when the winner finished." : "The circuit in the colour of the car that won, with a line around it for every lap. Lights: where the cars of the winner's lap were when the winner finished.",
-    pulse: "", duel: "", climb: "", spiral: "", vinyl: "", stamps: "", score: "", barcode: "", seeds: "", peaks: "", seal: "", iris: "", aurora: "", orbits: "", wings: "", helix: "",
+    pulse: "", duel: "", climb: "", spiral: "", vinyl: "", stamps: "", score: "", barcode: "", seeds: "", peaks: "", seal: "", iris: "", aurora: "", orbits: "", wings: "", helix: "", flag: "", tread: "", grid: "", stars: "", ribbon: "", prism: "",
   }[d];
   return {
     wheel: p.kind === "career" ? "Every race, clockwise by date, the winner of each at the rim. The lines are the ten best drivers of the career by points; the brightest is the first." : p.kind === "season" ? "One line for each driver, the winner of a race at the rim. Bright: the champion, second and third." : "One ray for each race, clockwise by date. The further out, the better the finish. A mark inside: not classified.",
@@ -305,6 +311,12 @@ export function readsOf(p: PosterData, d: DesignId): string {
     orbits: `${p.arcs.length > 1 ? "An orbit for each season, the first innermost" : "Eight races on each orbit, the first innermost"}, and a world for each race. ${many ? "The larger, the more wins its winner had by then, in the colour of the car that won." : "The larger, the better the finish; a win is white and has a ring, an empty circle has no place."}`,
     wings: `A feather for each race, the first lowest, the same on both wings. ${many ? "The longer, the more wins its winner had by then, in the colour of the car that won." : "The longer, the better the finish; a win ends in white, a red one has no place."}`,
     helix: `Two strands wind through the races by date, with a rung for each. ${many ? "It is lit as far as its winner had wins by then, in the colour of the car that won." : "It is lit as far as the share of the field it was ahead of; a win is white, a broken one has no place."}`,
+    flag: `Every light square of the flag is a race, line by line. ${many ? "The stronger its colour, the more wins its winner had by then, in the colour of the car that won." : "The stronger its colour, the better the finish; a win is white, a red square has no place."}`,
+    tread: `Every block of the tread is a race, the first at the top. ${many ? "The fuller, the more wins its winner had by then, in the colour of the car that won." : "The fuller, the better the finish; a win is white, an empty red block has no place."}`,
+    grid: `A box on the grid for every race, the first in front and the newest towards the horizon. ${many ? "The higher its light, the more wins its winner had by then, in the colour of the car that won." : "The higher its light, the better the finish; a win is white, a red box has no place."}`,
+    stars: "A star for every race, from left to right by date, in the colour of the car that won. The higher, the more wins its winner had by then; a line joins the wins of one driver.",
+    ribbon: `One band through all races, from left to right by date. ${many ? "The wider, the more wins the winner had by then, in the colour of the car that won." : "The wider, the better the finish; a white line marks a win, a red knot a race without a place."}`,
+    prism: `One beam goes in, and every race comes out as a ray. ${many ? "On top those whose winner had the most wins by then, in the colour of the car that won." : "The best finish is on top and the widest; a win leaves the glass white, a red ray at the foot has no place."}`,
     climb: many ? "Points added up from race to race, one line for each driver." : "Points added up from race to race, one line for each season, all from the same start. Thin: everybody else in the best of them.",
   }[d];
 }
