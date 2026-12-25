@@ -98,7 +98,7 @@ printable season report on white paper. Navigation is defined once in `layout/na
 
 The application uses a **left rail** (`layout/app-shell.tsx`) that lists every page, one level under its group, like
 Grafana or DataGrip. Below 1024 px it becomes a sheet opened from the top bar. The **top bar** holds the breadcrumbs
-(group, page, then the driver, constructor or race), the career and season in view, and search. The rail is drawn like the Core: a strand for every group, a point for every page, the page in view as its sign in light. Under the pointer or the keyboard it opens as glass with signs and words, each at the height of its point, so that nothing moves; a device without a pointer that hovers sees the signs from the start; the button at its top, or *Menu* in the settings, keeps it open. The chosen season is
+(group, page, then the driver, constructor or race), the career and season in view, and search. It opens 90 ms after the pointer has come to rest on it and closes 220 ms after it has left, by where the pointer is (`useRail`), so that a change of page under it closes nothing. Beside the search stands the mute button of the site. The rail is drawn like the Core: a strand for every group, a point for every page, the page in view as its sign in light. Under the pointer or the keyboard it opens with signs and words, each at the height of its point, so that nothing moves; a device without a pointer that hovers sees the signs from the start; the button at its top, or *Menu* in the settings, keeps it open. The chosen season is
 carried from page to page in the address (`lib/context.ts`), so a drill-down from a season stays in it.
 
 | Group | Pages |
@@ -351,3 +351,7 @@ Skip link, visible focus ring, `aria-current` on navigation, labelled controls, 
 counts, `role="img"` + labels on charts, reduced-motion support. Dialogs use the native `<dialog>`
 element (focus trapping and Escape handled by the browser). Matrix tints on the dark panes were computed with the WCAG
 formula: body text 7.1:1 or more, the small sprint numbers 4.5:1 or more.
+
+## Shine
+
+Light belongs to data, and too much of it hides the data. The calm look is the standard: the glow of a stage (`bloom`, `halo`, `tube` in `stage/light.ts`), of the Core (`uCalm` in `core/gl.ts`) and of drawn bars (`--tame`, `--shed` in `globals.css`) is held back, and what is bright keeps its colour. *Settings, Shine, Full* sets `data-shine` on `<html>` and gives the full strength back. Things that stand behind one another cover one another instead of adding up to white.

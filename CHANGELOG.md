@@ -4,6 +4,47 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Calmer light, sound switch and a full review (Build 0.1.743)
+
+Added
+- Mute for the whole site: a button in the top bar on every page and the key M, remembered by the browser.
+- Settings: sound on or off.
+- Settings: shine, calm or full.
+- Title fight: a golden line under the wins of the leader that fills until nobody can catch up, with the points still to win.
+- Title fight: at the deciding race gold runs once through all pillars of the champion.
+- Title fight: points of a sprint are named beside those of the race.
+- Title fight: both cars of a constructor are named with their places.
+- Sheets: a sheet for the grid, and a thread for every car of the newest season from its place on the grid to the flag.
+- Tide: the water shows what a constructor took in and paid around each day.
+
+Changed
+- Core: bright places keep their colour and stop short of white, with less glow, streaks and beams around them.
+- Page pictures: less glow and thinner white cores in the dark look.
+- Season bars of drivers and constructors, the best weekend and fitted designs: brighter ends in their own colour, with less light around them.
+- Title fight: pillars of won races are a lighter tone of the driver instead of white.
+- Title fight: the points of a race rise at both sides after its flag, along a light on the front, instead of flying in from the outline of the circuit.
+- Title fight: Champion stands over the horizon in front of a golden sky, with the rounds that were left, instead of rising out of the ground.
+- Compare drivers and constructors: a pillar covers those behind it, so that a row of fifty no longer adds up to white.
+- Guided show: the season a scene is about stands in the middle and closer.
+- Guided show: every figure carries its unit, and titles name the race or the champion.
+- Guided show: the season in progress is told by its lead and its first three, not as if it were over.
+- Guided show: the fastest pit stop stands among the moments, on its circuit; the scenes about costs and balances are gone.
+- Tide: the days the ledger covers take most of the width.
+- Sheets: the newest weekend stands in front.
+- Abacus: every pile stands on a rod.
+- Core and car pictures: what the graphics card needs is compiled beside the page instead of before it, where the browser can do that.
+
+Fixed
+- Seasons: in "How every title was won" a lead could run into the graph of the season above it; every season now keeps to its own row, on one scale.
+- Guided show: figures ran through values that were never true, such as places and ages, while they counted up.
+- Title fight: points of a sprint were shown as if they belonged to the place in the race.
+- Posters: pointing at a race started the drawing again.
+- Sidebar: it closed under the pointer after a click and shifted its words while it opened.
+- Compare saves: the page jumped down once the first save was read.
+- Qualifying: the unit of the closest pole stood on a line of its own.
+- Drivers: names without points in the course of the season were too faint to read.
+- Calendar: the link to the circuits of the career could not be told from the text around it.
+
 ## Title fight in a room, terminal and season log (Build 0.1.710)
 
 Added
