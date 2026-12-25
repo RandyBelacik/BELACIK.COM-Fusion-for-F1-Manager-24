@@ -24,8 +24,11 @@ export function baseOption({ theme, prefs, exporting, motion = true }: ChartEnv)
     // The pointer moves a cursor; it does not light up every line at that round.
     axisPointer: { triggerEmphasis: false },
     animation: motion && !exporting,
-    animationDuration: 240,
-    animationEasing: "cubicOut" as const,
+    // A chart is drawn once from left to right; what changes afterwards changes at once.
+    animationDuration: 900,
+    animationDurationUpdate: 240,
+    animationEasing: "cubicInOut" as const,
+    animationEasingUpdate: "cubicOut" as const,
     tooltip: {
       show: prefs.tooltip !== "off" && !exporting,
       trigger: prefs.tooltip === "item" ? ("item" as const) : ("axis" as const),
@@ -63,7 +66,7 @@ export function lineSeries({ theme, prefs }: ChartEnv, caps: ChartCaps, opts: { 
   const isolated = opts.onlyPoint;
   const size = prefs.points || opts.points === 1 ? prefs.pointSize : 0;
   // The lines that were chosen shine in the dark look, as those of the Core do.
-  const glow = !context && theme.name === "dark" ? { shadowBlur: 12, shadowColor: `${color}8c` } : {};
+  const glow = !context && theme.name === "dark" ? { shadowBlur: 18, shadowColor: `${color}c0` } : {};
   // A chart that shows a value only under the pointer needs a mark to point at.
   const marks = !context && (size > 0 || prefs.tooltip === "item");
   return {
@@ -83,6 +86,17 @@ export function lineSeries({ theme, prefs }: ChartEnv, caps: ChartCaps, opts: { 
     z: context ? 1 : 3,
     emphasis: { focus: context ? undefined : ("series" as const), lineStyle: { width: (context ? 1 : prefs.lineWidth) + 1.25, color: context ? theme.ink : undefined }, areaStyle: undefined },
     blur: { lineStyle: { opacity: 0.25 } },
+  };
+}
+
+/** The newest value of a line as a point of light, so that the eye finds where it stands now. */
+export function headOf({ theme, prefs }: ChartEnv, color: string, values: readonly (number | null)[]) {
+  const last = values.findLastIndex((v) => v != null);
+  if (last < 0 || prefs.shape === "bar") return undefined;
+  const size = prefs.lineWidth * 1.5 + 5;
+  return {
+    silent: true, animation: false, symbol: "circle", symbolSize: size, label: { show: false }, data: [{ coord: [last, values[last]!] as [number, number] }],
+    itemStyle: theme.name === "dark" ? { color: "#ffffff", borderColor: color, borderWidth: 2, shadowBlur: 20, shadowColor: color } : { color: theme.surface, borderColor: color, borderWidth: 2.5 },
   };
 }
 

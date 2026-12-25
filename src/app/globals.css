@@ -898,7 +898,8 @@ html:not([data-look="light"]) .trace-win {
   pointer-events: none;
 }
 /* What frames the page stays where it is, and above it. */
-[data-shell="app"] > .rail {
+/* The name stands on the glass itself: on the element around it, it would keep the glass from blurring the page. */
+[data-shell="app"] .rail-in {
   view-transition-name: app-rail;
 }
 .app-bar {
@@ -922,7 +923,8 @@ html:not([data-look="light"]) .trace-win {
 ::view-transition-new(app-foot) {
   animation: none;
 }
-::view-transition-group(flight) {
+::view-transition-group(flight),
+::view-transition-group(rail-here) {
   z-index: 3;
 }
 ::view-transition-new(flight) {
@@ -1310,28 +1312,65 @@ html[data-motion="off"] *::after {
   [data-shell="app"] > div > main { position: relative; z-index: 1; }
 }
 
-/* The menu: icons at the edge, the words over the page while they are needed. */
+/*
+ * The menu is drawn like the Core: a point for every page, a strand for every group, the page in view as its sign in light. The words come
+ * over the page while they are needed, each at the height of its point, so that nothing moves.
+ */
 @layer components {
-  .rail { position: sticky; top: 0; z-index: 40; display: none; width: 3.25rem; height: 100dvh; flex: none; }
-  .rail-in { position: absolute; inset: 0 auto 0 0; display: flex; width: 3.25rem; flex-direction: column; overflow: hidden; border-right: 1px solid var(--color-line); background: var(--color-band); }
-  .rail-here { position: absolute; inset: 0.25rem auto 0.25rem -0.5rem; width: 3px; background: var(--color-accent); }
+  .rail { --row: 2.25rem; position: sticky; top: 0; z-index: 40; display: none; width: 3.25rem; height: 100dvh; flex: none; }
+  .rail-in { position: absolute; inset: 0 auto 0 0; display: flex; width: 3.25rem; flex-direction: column; overflow: hidden; }
+  .rail-group { position: relative; }
+  .rail-group + .rail-group { margin-top: 0.375rem; }
+  .rail-title { display: flex; height: 1.75rem; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 0.625rem; font-size: 0.8125rem; font-weight: 800; font-stretch: expanded; color: var(--color-fg-3); }
+  .rail-group[data-here] .rail-title { color: var(--color-fg); }
+  .rail-side { display: none; }
+  .rail-strand { position: relative; }
+  .rail-item { position: relative; display: flex; height: var(--row, 2.25rem); align-items: center; gap: 0.625rem; padding: 0 0.625rem; font-size: 0.8125rem; color: var(--color-fg-2); transition: color 0.12s; }
+  .rail-item.is-quiet { color: var(--color-fg-3); }
+  .rail-item:hover, .rail-item[aria-current] { color: var(--color-fg); }
+  .rail-item[aria-current] { font-weight: 700; }
+  .rail-spot { position: relative; display: grid; width: 1rem; height: 1rem; flex: none; place-items: center; color: var(--color-fg-3); transition: color 0.12s; }
+  .rail-item:hover .rail-spot, .rail-item[aria-current] .rail-spot { color: var(--color-accent); }
+  .rail-icon { width: 1rem; height: 1rem; }
+  .rail-foot { display: grid; grid-template-columns: 1fr auto; gap: 0.375rem 1rem; padding: 0.75rem 1.125rem 0.875rem; font-size: 0.75rem; color: var(--color-fg-3); white-space: nowrap; }
+  .rail-foot a { color: var(--color-fg-2); }
+  .rail-foot a:hover { color: var(--color-accent); }
   @media (width >= 64rem) {
-    .rail { display: block; }
+    /* Every page has its place without scrolling as long as the window allows it. */
+    .rail { display: block; --row: clamp(1.375rem, calc((100dvh - 16.75rem) / 30), 2rem); }
     .rail-list { scrollbar-width: none; }
     .rail :is(a, button) { white-space: nowrap; }
-    .rail-word { opacity: 0; }
-    .rail-group { position: relative; }
-    .rail-group:not(:first-child)::before { content: ""; position: absolute; top: 0.75rem; left: 0.625rem; width: 1rem; border-top: 1px solid var(--color-line-strong); }
-    .rail-in { transition: width 0.18s var(--ease-move); }
-    .rail-word { transition: opacity 0.12s; }
-    .rail:is(:hover, :has(:focus-visible)) .rail-in { width: 15rem; box-shadow: 24px 0 48px -16px rgb(0 0 0 / 0.6); transition-delay: 0.14s; }
-    .rail:is(:hover, :has(:focus-visible)) .rail-word { opacity: 1; transition-delay: 0.18s; }
-    .rail:is(:hover, :has(:focus-visible)) .rail-group::before { opacity: 0; }
-    html[data-rail="wide"] .rail:not([data-core]), html[data-rail="wide"] .rail:not([data-core]) .rail-in { width: 15rem; box-shadow: none; }
-    html[data-rail="wide"] .rail:not([data-core]) .rail-word { opacity: 1; }
+    .rail-in { transition: width 0.22s var(--ease-move), background-color 0.18s; }
+    .rail-in::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 1px; background: linear-gradient(transparent, var(--color-line-strong) 18%, var(--color-line-strong) 82%, transparent); opacity: 0; transition: opacity 0.18s; pointer-events: none; }
+    .rail-word { opacity: 0; transition: opacity 0.12s, translate 0.2s var(--ease-move); translate: -0.375rem 0; }
+    .rail-side { position: absolute; top: calc(50% + 0.875rem); left: 1.875rem; display: block; translate: -50% -50%; writing-mode: vertical-rl; rotate: 180deg; font-family: var(--font-mono); font-size: 0.625rem; line-height: 1; letter-spacing: 0.02em; white-space: nowrap; color: var(--color-fg-3); pointer-events: none; transition: opacity 0.12s; }
+    .rail-group[data-here] .rail-side { color: var(--color-fg); }
+    .rail-strand::before { content: ""; position: absolute; top: calc(var(--row) / 2); bottom: calc(var(--row) / 2); left: 0.75rem; width: 1px; background: var(--color-line-strong); transition: opacity 0.12s; }
+    .rail-group[data-here] .rail-strand::before { background: linear-gradient(transparent, var(--color-accent), transparent); opacity: 0.6; }
+    .rail-item { padding-left: 0.25rem; }
+    .rail-title { padding-left: 0.25rem; }
+    .rail-spot::before { content: ""; position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--color-fg-3); transition: opacity 0.12s, scale 0.16s var(--ease-move); }
+    .rail-item[aria-current] .rail-spot::before { opacity: 0; }
+    .rail-icon { opacity: 0; scale: 0.4; transition: opacity 0.12s, scale 0.18s var(--ease-move); }
+    .rail-item[aria-current] .rail-icon { opacity: 1; scale: 1; }
+    /* The Core is the heart of the site: its sign is always there. */
+    .rail-group:first-child .rail-icon { opacity: 1; scale: 1; }
+    .rail-group:first-child .rail-spot::before { opacity: 0; }
+    /* The light of the page in view travels to the next one. */
+    .rail-here { position: absolute; inset: -0.4375rem; border-radius: 50%; background: radial-gradient(var(--color-band) 45%, color-mix(in oklab, var(--color-accent) 42%, transparent) 46%, transparent 72%); view-transition-name: rail-here; }
+    .rail:is(:hover, :has(:focus-visible)) .rail-in { width: 15rem; background: color-mix(in oklab, var(--color-band) 86%, transparent); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 32px 0 64px -24px rgb(0 0 0 / 0.7); transition-delay: 0.14s; }
+    .rail:is(:hover, :has(:focus-visible)) :is(.rail-word, .rail-icon) { opacity: 1; translate: 0 0; scale: 1; transition-delay: 0.16s; }
+    .rail:is(:hover, :has(:focus-visible)) .rail-in::after { opacity: 1; }
+    .rail:is(:hover, :has(:focus-visible)) :is(.rail-strand, .rail-spot)::before, .rail:is(:hover, :has(:focus-visible)) .rail-side { opacity: 0; transition-delay: 0.14s; }
+    .rail:is(:hover, :has(:focus-visible)) .rail-item:hover .rail-word { translate: 0.25rem 0; transition-delay: 0s; }
+    html[data-rail="wide"] .rail:not([data-core]), html[data-rail="wide"] .rail:not([data-core]) .rail-in { width: 15rem; background: none; box-shadow: none; backdrop-filter: none; }
+    html[data-rail="wide"] .rail:not([data-core]) :is(.rail-word, .rail-icon) { opacity: 1; translate: 0 0; scale: 1; }
+    html[data-rail="wide"] .rail:not([data-core]) .rail-in::after { opacity: 1; }
+    html[data-rail="wide"] .rail:not([data-core]) :is(.rail-strand, .rail-spot)::before, html[data-rail="wide"] .rail:not([data-core]) .rail-side { opacity: 0; }
     html[data-rail="wide"]:has(.rail:not([data-core])) .bar-mark { display: none; }
-    html[data-rail="wide"] .rail:not([data-core]) .rail-group::before { display: none; }
   }
+  /* Without a pointer that hovers no word would explain a point: the signs stand there from the start. */
+  @media (width >= 64rem) and (hover: none) { .rail-icon { opacity: 1; scale: 1; } .rail-spot::before, .rail-side, .rail-strand::before { opacity: 0; } }
   @media print { .rail { display: none; } }
   /* A phone has no room for both the parent brand and the choice of the season; the product name stays. */
   @media (max-width: 479px) { .app-bar:has(select) .bar-mark .brand-cut { display: none; } }

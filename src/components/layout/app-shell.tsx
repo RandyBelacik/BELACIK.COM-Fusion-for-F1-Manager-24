@@ -4,7 +4,7 @@ import type { SealRace } from "@/lib/seal";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Atom, BookOpen, Home, Menu, PanelLeftClose, X } from "lucide-react";
+import { Atom, Menu, PanelLeftClose, X } from "lucide-react";
 import clsx from "clsx";
 import { CommandMenu, ShortcutsButton } from "./command-menu";
 import { APP_NAV, DATA_NAV, type NavGroup, type NavLink, groupFor, isActive } from "./nav";
@@ -49,13 +49,12 @@ function RailItem({ link, pathname, onNavigate, muted, to = same }: { link: NavL
         onClick={onNavigate}
         aria-current={here ? "page" : undefined}
         title={link.description ? `${link.label}: ${link.description}` : link.label}
-        className={clsx(
-          "relative flex h-9 items-center gap-2.5 lg:h-7 [@media(max-height:960px)]:lg:h-6.5 rounded-sm px-2.5 text-[0.8125rem] transition-colors duration-100",
-          here ? "font-semibold text-fg" : muted ? "text-fg-3 hover:bg-elevated/60 hover:text-fg-2" : "text-fg-2 hover:bg-elevated/60 hover:text-fg",
-        )}
+        className={clsx("rail-item", muted && "is-quiet")}
       >
-        {here && <span aria-hidden className="rail-here" />}
-        <Icon aria-hidden className={clsx("size-4 shrink-0", here ? "text-accent" : "text-fg-3", muted && !here && "opacity-50")} strokeWidth={1.75} />
+        <span aria-hidden className="rail-spot">
+          {here && <span className="rail-here" />}
+          <Icon className="rail-icon" strokeWidth={1.75} />
+        </span>
         <span className="rail-word truncate">{link.label}</span>
         <PendingHint />
       </Link>
@@ -64,15 +63,19 @@ function RailItem({ link, pathname, onNavigate, muted, to = same }: { link: NavL
 }
 
 function RailGroup({ group, pathname, onNavigate, muted, to }: { group: NavGroup; pathname: string; onNavigate?: () => void; muted?: boolean; to?: ToHref }) {
+  const here = group.children.some((c) => isActive(pathname, c.href));
   return (
-    <div className="rail-group mt-2 first:mt-0">
+    <div className="rail-group" data-here={here || undefined}>
       {group.children.length > 1 && (
-        <div className="rail-word flex h-6 items-center justify-between gap-2 px-2.5 mono text-[0.6875rem] text-fg-3">
-          {group.label}
-          {muted && <span className="font-normal">Needs a real save</span>}
-        </div>
+        <>
+          <div className="rail-word rail-title">
+            {group.label}
+            {muted && <span className="mono text-[0.6875rem] font-normal text-fg-3">Needs a real save</span>}
+          </div>
+          <span aria-hidden className="rail-side">{group.label}</span>
+        </>
       )}
-      <ul>
+      <ul className="rail-strand">
         {group.children.map((c) => (
           <RailItem key={c.href} link={c} pathname={pathname} onNavigate={onNavigate} muted={muted} to={to} />
         ))}
@@ -86,27 +89,23 @@ function RailNav({ pathname, onNavigate, ops = true, to }: { pathname: string; o
   const version = process.env.NEXT_PUBLIC_BUILD_VERSION || "0.1.dev";
   return (
     <>
-      <nav aria-label="Application" className="rail-list flex-1 overflow-y-auto overflow-x-hidden px-2 py-2">
+      <nav aria-label="Application" className="rail-list flex-1 overflow-y-auto overflow-x-hidden px-2 pb-2 pt-3">
         {APP_NAV.map((g) => (
           <RailGroup key={g.id} group={g} pathname={pathname} onNavigate={onNavigate} muted={g.id === "operations" && !ops} to={to} />
         ))}
         <RailGroup group={DATA_NAV} pathname={pathname} onNavigate={onNavigate} />
       </nav>
-      <div className="border-t border-line px-2 py-2">
-        <ul>
-          <RailItem link={{ href: "/docs", label: "Documentation", icon: BookOpen }} pathname={pathname} onNavigate={onNavigate} />
-          <RailItem link={{ href: "/", label: "Product home", icon: Home }} pathname={pathname} onNavigate={onNavigate} />
-        </ul>
-        <div className="rail-word flex items-center justify-between whitespace-nowrap px-2.5 pb-1 pt-2 text-xs text-fg-3">
-          <span className="num">Build {version}</span>
-          <ShortcutsButton className="hover:text-fg" />
-        </div>
+      <div className="rail-word rail-foot">
+        <Link href="/docs" prefetch={false} onClick={onNavigate}>Documentation</Link>
+        <Link href="/" prefetch={false} onClick={onNavigate}>Product home</Link>
+        <span className="num">Build {version}</span>
+        <ShortcutsButton className="text-left hover:text-fg" />
       </div>
     </>
   );
 }
 
-/** Desktop rail: icons, with the words while the pointer or the keyboard is on it. The words can be kept, except beside the Core. */
+/** Desktop rail: a point for every page on a strand for every group, with signs and words while the pointer or the keyboard is on it. The words can be kept, except beside the Core. */
 export function AppRail({ ops }: { ops?: boolean }) {
   return <AppRailView pathname={usePathname()} ops={ops} to={useSeasonHref()} />;
 }
@@ -118,9 +117,9 @@ export function AppRailView({ pathname, ops, to }: { pathname: string; ops?: boo
   return (
     <aside aria-label="Menu" className="rail" data-core={core || undefined}>
       <div className="rail-in">
-        <div className="flex h-11 shrink-0 items-center overflow-hidden border-b border-line">
+        <div className="flex h-11 shrink-0 items-center overflow-hidden">
           {core ? <span aria-hidden className="grid h-11 w-[3.1875rem] shrink-0 place-items-center text-fg-3"><Menu className="size-4.5" strokeWidth={1.75} /></span> : (
-            <button type="button" aria-pressed={wide} aria-label="Keep the menu open" title={wide ? "Show only the icons" : "Keep the menu open"} onClick={() => setLook({ ...look, rail: wide ? "slim" : "wide" })} className="grid h-11 w-[3.1875rem] shrink-0 place-items-center text-fg-2 hover:text-accent">
+            <button type="button" aria-pressed={wide} aria-label="Keep the menu open" title={wide ? "Show only the points" : "Keep the menu open"} onClick={() => setLook({ ...look, rail: wide ? "slim" : "wide" })} className="grid h-11 w-[3.1875rem] shrink-0 place-items-center text-fg-2 hover:text-accent">
               {wide ? <PanelLeftClose aria-hidden className="size-4.5" strokeWidth={1.75} /> : <Menu aria-hidden className="size-4.5" strokeWidth={1.75} />}
             </button>
           )}

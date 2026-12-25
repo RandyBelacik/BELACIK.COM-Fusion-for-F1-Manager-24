@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { Welcome } from "@/components/layout/welcome";
 import { DriversLight } from "@/components/stage/drivers-light";
 import { spanText, spectraOf, traceText, tracesOf } from "@/components/stage/people";
+import { PointStream } from "@/components/stage/point-stream";
+import { streamOf } from "@/components/stage/stream";
 import { Stage } from "@/components/stage/stage";
 import "@/components/stage/stage-people.css";
 import { StatTable } from "@/components/tables/stat-table";
@@ -57,6 +59,7 @@ async function Drivers({ searchParams }: { searchParams: PageProps<"/drivers">["
   const data = facts && spectraOf(facts.results, rows.map((r) => ({ id: r.id, name: r.name, short: r.lastName })), (t) => colors.get(t) ?? null);
   const span = spanText(chosen ? [chosen.year] : seasons.filter((s) => every || s.sourceId === season?.sourceId).map((s) => s.year));
   const traces = facts && tracesOf(facts.results, "driverId");
+  const stream = facts && streamOf(facts.results, "driverId", new Map(rows.map((r) => [r.id, { name: r.name, color: r.teamColor }])), new Map(seasons.map((s) => [s.id, s.year])), "/drivers", 10);
   return (
     <>
       <Stage
@@ -133,6 +136,7 @@ async function Drivers({ searchParams }: { searchParams: PageProps<"/drivers">["
           }))}
         />
       </div>
+      {stream && <PointStream title="Who took the points" {...stream} />}
     </>
   );
 }

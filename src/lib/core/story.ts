@@ -30,7 +30,7 @@ const count = (n: number) => n.toLocaleString("en-GB");
 const nameIn = (c: Core) => (i: number) => c.nodes[i].n;
 const times = (n: number, one: string) => `${count(n)} ${n === 1 ? one : `${one}s`}`;
 /** Shapes in which one driver or two can be followed race by race, in turn. */
-const TURN: FormationId[] = ["crown", "ladder", "galaxy", "pyramid", "tunnel", "fountain"];
+const TURN: FormationId[] = ["crown", "cascade", "galaxy", "colosseum", "eight", "medusa"];
 
 /** Two entrants of one season side by side: places, points and wins as the table has them, and the points after every round. */
 function duelOf(c: Core, s: number, kind: "driver" | "team", a: StandingRow, b: StandingRow): Duel {
@@ -174,7 +174,7 @@ export function story(c: Core): Scene[] {
   const raced = ofKind(c, "season").filter((s) => all.some((r) => r.seasonId === s));
   if (raced.length > 1) out.push({ id: "side", form: "collider", head: "Season against season", title: "The same day, the same angle", figure: `${raced.length} seasons`, text: "One disc for each on a common axis, winners in the middle. Write two years, such as " + `${c.nodes[raced.at(-2)!].a?.[0]} vs ${c.nodes[raced.at(-1)!].a?.[0]}, to set them against each other.`, nodes: [], refs: [] });
   // Findings that make a picture, each in the shape that shows it best.
-  const FORM: Record<string, FormationId> = { row: "pyramid", streak: "tunnel", climb: "pulse", back: "hourglass", wet: "globe", home: "tracks", close: "nova", mates: "balance", moves: "orbits", attrition: "funnel", passes: "hourglass", title: "ladder", stop: "reactor", money: "cortex", cost: "cortex", unread: "archive", elo: "balance", early: "crown", shuffled: "pulse", share: "sun", now: "bloom" };
+  const FORM: Record<string, FormationId> = { row: "pyramid", streak: "tunnel", climb: "pulse", back: "hourglass", wet: "globe", home: "rosette", close: "nova", mates: "wings", moves: "hive", attrition: "funnel", passes: "hourglass", title: "cascade", stop: "reactor", money: "cortex", cost: "cortex", unread: "archive", elo: "balance", early: "crown", shuffled: "pulse", share: "shell", now: "bloom" };
   const found = signals(c);
   for (const id of ["row", "streak", "climb", "back", "close", "wet", "home", "mates", "title", "early", "share", "elo", "shuffled", "now", "passes", "attrition", "stop", "moves", "cost", "money", "unread"]) {
     const x = found.find((f) => f.id === id);

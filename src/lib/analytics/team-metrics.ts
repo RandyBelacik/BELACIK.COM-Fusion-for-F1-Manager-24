@@ -143,3 +143,24 @@ export function operatingCost(txns: { amount: number; category: string }[]): num
 }
 /** Operating cost per championship point; null below ten points, where the quotient explodes. */
 export const costPerPoint = (cost: number, points: number): number | null => (points < 10 ? null : cost / points);
+
+/** Race weekends that count towards the share at one of them: itself and the ones before it in the same season. */
+export const STREAM_WINDOW = 5;
+export type PointStream = { races: { raceId: number; seasonId: number; round: number }[]; /** The highest total first; the share at each race, 0 to 1. */ lines: { id: number; points: number; share: number[] }[] };
+/**
+ * Who took the points, race by race: points of one side over the last race weekends of the season ÷ everybody's points over the same.
+ * A window without any points has no share, and its race is left out.
+ */
+export function pointStream(results: readonly ResultFact[], by: "teamId" | "driverId", window = STREAM_WINDOW): PointStream {
+  const races = [...new Map(results.map((r) => [r.raceId, { raceId: r.raceId, seasonId: r.seasonId, round: r.round }])).values()];
+  const at = new Map(races.map((r, i) => [r.raceId, i]));
+  const got = new Map<number, number[]>();
+  for (const r of results) { const own = got.get(r[by]) ?? races.map(() => 0); own[at.get(r.raceId)!] += r.points; got.set(r[by], own); }
+  const over = (l: readonly number[], i: number) => { let sum = 0; for (let j = i; j > i - window && j >= 0 && races[j].seasonId === races[i].seasonId; j--) sum += l[j]; return sum; };
+  const every = races.map((_, i) => [...got.values()].reduce((a, l) => a + over(l, i), 0));
+  const kept = races.flatMap((_, i) => (every[i] > 0 ? [i] : []));
+  return {
+    races: kept.map((i) => races[i]),
+    lines: [...got].map(([id, l]) => ({ id, points: l.reduce((a, b) => a + b, 0), share: kept.map((i) => over(l, i) / every[i]) })).filter((l) => l.points > 0).sort((a, b) => b.points - a.points || a.id - b.id),
+  };
+}

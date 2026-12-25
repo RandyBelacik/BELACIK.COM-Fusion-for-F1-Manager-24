@@ -263,12 +263,23 @@
   .careers dt { font-size: 0.75rem; color: var(--color-fg-3); }
 
   /* What a save holds, by subject */
-  .outline-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11.5rem, 45%), 1fr)); gap: 1.5rem 2rem; }
-  .outline-list > li { position: relative; border-top: 2px solid var(--color-line); padding-top: 0.75rem; }
-  .outline-list i { position: absolute; top: -2px; left: 0; height: 2px; background: var(--color-accent); }
-  .outline-list span { display: block; font-size: 0.8125rem; font-weight: 600; line-height: 1.125rem; }
-  .outline-list b { display: block; font-family: var(--font-sans); font-size: 2.25rem; font-stretch: 125%; font-weight: 850; line-height: 2.5rem; letter-spacing: -0.04em; }
-  .outline-list small { font-size: 0.75rem; color: var(--color-fg-2); }
+  .outline-map > li { position: relative; border-top: 2px solid var(--color-line); padding: 0.75rem 0 1rem; overflow: hidden; }
+  .outline-map i { position: absolute; top: -2px; left: 0; width: calc(var(--read) * 100%); height: 2px; background: var(--color-accent); }
+  .outline-map :is(span, b, small) { position: relative; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .outline-map span { font-size: 0.8125rem; font-weight: 650; line-height: 1.125rem; }
+  .outline-map b { font-family: var(--font-sans); font-size: 2.25rem; font-stretch: 125%; font-weight: 850; line-height: 2.5rem; letter-spacing: -0.04em; }
+  .outline-map small { font-size: 0.75rem; color: var(--color-fg-2); }
+  @media (width >= 64rem) {
+    .outline-map { position: relative; height: clamp(24rem, 52dvh, 42rem); }
+    .outline-map > li { position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); width: calc(var(--w) * 100% - 3px); height: calc(var(--h) * 100% - 3px); container-type: size; border: 0; padding: 0.625rem 0.75rem; background: color-mix(in oklab, var(--color-fg) 5%, transparent); transition: background-color 0.2s; }
+    .outline-map i { inset: auto 0 0 0; width: auto; height: calc(var(--read) * 100%); background: linear-gradient(0deg, color-mix(in oklab, var(--color-accent) 40%, transparent), color-mix(in oklab, var(--color-accent) 7%, transparent)); border-top: 2px solid var(--color-accent); transition: filter 0.2s; }
+    :root:not([data-look="light"]) .outline-map i { box-shadow: 0 -0.5rem 1.75rem -0.5rem color-mix(in oklab, var(--color-accent) 60%, transparent); }
+    .outline-map > li:hover i { filter: brightness(1.5); }
+    .outline-map b { font-size: clamp(1rem, min(22cqw, 42cqh), 6.5rem); line-height: 1; margin-top: 0.125rem; }
+    @container (height < 5.5rem) { .outline-map small { display: none; } }
+    @container (height < 3.25rem) { .outline-map b { display: none; } }
+    @container (width < 4.5rem) { .outline-map :is(small, b) { display: none; } }
+  }
 
   /* The explorer is a tool: it takes the width of the page and as much height as there is */
   .bench { display: flex; height: calc(100dvh - 6.5rem); min-height: 35rem; flex-direction: column; overflow: hidden; margin-inline: -1rem; border-block: 1px solid var(--color-line); background: var(--color-bg); }

@@ -3,6 +3,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Welcome } from "@/components/layout/welcome";
 import { fieldOf, spanText, traceText, tracesOf } from "@/components/stage/people";
+import { PointStream } from "@/components/stage/point-stream";
+import { streamOf } from "@/components/stage/stream";
 import { Stage } from "@/components/stage/stage";
 import { TeamsLight } from "@/components/stage/teams-light";
 import "@/components/stage/stage-people.css";
@@ -56,6 +58,7 @@ async function Teams({ searchParams }: { searchParams: PageProps<"/teams">["sear
   const data = facts && fieldOf(facts.results, all.map((r) => ({ id: r.id, name: r.name, color: r.color })), new Map(seasons.map((s) => [s.id, s.year])));
   const span = spanText(chosen ? [chosen.year] : seasons.filter((s) => every || s.sourceId === season?.sourceId).map((s) => s.year));
   const traces = facts && tracesOf(facts.results, "teamId");
+  const stream = facts && streamOf(facts.results, "teamId", new Map(all.map((r) => [r.id, r])), new Map(seasons.map((s) => [s.id, s.year])), "/teams", 11);
   return (
     <>
       <Stage
@@ -117,6 +120,7 @@ async function Teams({ searchParams }: { searchParams: PageProps<"/teams">["sear
           }))}
         />
       </div>
+      {stream && <PointStream title="Who took the points" {...stream} />}
     </>
   );
 }

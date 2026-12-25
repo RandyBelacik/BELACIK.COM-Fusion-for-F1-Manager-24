@@ -98,7 +98,7 @@ printable season report on white paper. Navigation is defined once in `layout/na
 
 The application uses a **left rail** (`layout/app-shell.tsx`) that lists every page, one level under its group, like
 Grafana or DataGrip. Below 1024 px it becomes a sheet opened from the top bar. The **top bar** holds the breadcrumbs
-(group, page, then the driver, constructor or race), the career and season in view, and search. The rail is as narrow as in the Core and opens under the pointer; the button at its top, or *Menu* in the settings, keeps it open. The chosen season is
+(group, page, then the driver, constructor or race), the career and season in view, and search. The rail is drawn like the Core: a strand for every group, a point for every page, the page in view as its sign in light. Under the pointer or the keyboard it opens as glass with signs and words, each at the height of its point, so that nothing moves; a device without a pointer that hovers sees the signs from the start; the button at its top, or *Menu* in the settings, keeps it open. The chosen season is
 carried from page to page in the address (`lib/context.ts`), so a drill-down from a season stays in it.
 
 | Group | Pages |
@@ -112,7 +112,7 @@ carried from page to page in the address (`lib/context.ts`), so a drill-down fro
 Detail pages (season, race, driver, constructor) open on a summary and keep the rest in tabs whose names are the
 question they answer. The tab is part of the address.
 
-Active item: a plate in the accent. Driver, constructor, race and season pages have a button that opens the same thing in the Core. Icons:
+Active item: its sign with a ring of light in the accent, which travels to the next page. Driver, constructor, race and season pages have a button that opens the same thing in the Core. Icons:
 lucide-react, 16 px, stroke 1.75, one distinct icon per page (they identify pages in the rail), never
 decorative.
 

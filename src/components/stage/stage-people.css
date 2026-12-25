@@ -139,6 +139,44 @@
   }
 
   /* Places won and lost, race after race. */
+  /* Who took the points: bands as wide as a share, the newest race read out beside them. */
+  .stream { margin-block: 3.5rem 4rem; }
+  .stream > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.375rem 1.5rem; margin-bottom: 1.25rem; }
+  .stream h2 { font-size: clamp(1.75rem, 1.2rem + 1.4vw, 2.75rem); font-stretch: 125%; font-weight: 850; line-height: 1; letter-spacing: -0.035em; }
+  .stream > header > p { font-size: 0.8125rem; color: var(--color-fg-2); }
+  .stream-in { display: grid; gap: 1.25rem 2rem; }
+  @media (width >= 64rem) { .stream-in { grid-template-columns: minmax(0, 1fr) 17rem; } }
+  .stream-art { position: relative; height: clamp(18rem, 42dvh, 34rem); margin-bottom: 1.5rem; cursor: crosshair; touch-action: pan-y; }
+  .stream-art > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .stream-band { fill: var(--c); fill-opacity: 0.42; transition: fill-opacity 0.2s; }
+  .stream g:nth-child(even) .stream-band { fill-opacity: 0.32; }
+  .stream-edge { fill: none; stroke: var(--c); stroke-width: 1.75; filter: drop-shadow(0 0 5px var(--c)); transition: opacity 0.2s; }
+  :root[data-look="light"] .stream-edge { filter: none; }
+  .stream g[data-rest] .stream-band { fill: var(--color-fg-3); fill-opacity: 0.12; }
+  .stream g[data-rest] .stream-edge { stroke: var(--color-line-strong); filter: none; }
+  .stream svg[data-lit] g:not([data-on]) .stream-band { fill-opacity: 0.1; }
+  .stream svg[data-lit] g:not([data-on]) .stream-edge { opacity: 0.25; }
+  .stream g[data-on] .stream-band { fill-opacity: 0.75; }
+  .stream-year { position: absolute; top: 100%; padding: 0.5rem 0 0 0.5rem; border-left: 1px solid var(--color-line-strong); font-family: var(--font-mono); font-size: 0.75rem; line-height: 1rem; color: var(--color-fg-2); }
+  .stream-year::before { content: ""; position: absolute; left: -1px; bottom: 100%; height: clamp(18rem, 42dvh, 34rem); border-left: 1px solid color-mix(in oklab, var(--color-bg) 70%, transparent); }
+  .stream-at { position: absolute; inset-block: -0.375rem; width: 2px; margin-left: -1px; background: var(--color-fg); opacity: 0; box-shadow: 0 0 12px var(--color-fg); transition: opacity 0.15s; pointer-events: none; }
+  .stream-at[data-on] { opacity: 1; }
+  .stream-side > p { margin-bottom: 0.5rem; font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-fg-2); }
+  .stream-side a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .stream-side li { position: relative; display: flex; justify-content: space-between; gap: 1rem; padding: 0.375rem 0 0.4375rem 0.75rem; font-size: 0.8125rem; font-weight: 600; line-height: 1.125rem; border-left: 3px solid var(--c); margin-bottom: 0.25rem; transition: opacity 0.2s; }
+  .stream-side li > i { position: absolute; inset: 0 auto 0 0; z-index: -1; background: linear-gradient(90deg, color-mix(in oklab, var(--c) 34%, transparent), color-mix(in oklab, var(--c) 8%, transparent)); transition: width 0.25s var(--ease-move); }
+  .stream-side li > :is(a, span) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stream-side li:last-child:has(> span) { border-color: var(--color-line-strong); color: var(--color-fg-2); }
+  .stream-side li > b { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stream-side li[data-none] { opacity: 0.45; }
+  .stream-side { isolation: isolate; }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      html:not([data-motion="off"]) .stream-art > svg { animation: stream-in linear both; animation-timeline: view(); animation-range: entry 10% cover 34%; }
+    }
+  }
+  @keyframes stream-in { from { clip-path: inset(-2rem 100% -2rem -2rem); } to { clip-path: inset(-2rem -2rem -2rem -2rem); } }
+
   .swings { container-type: inline-size; }
   .swing-peaks { display: flex; flex-wrap: wrap; gap: 1.25rem clamp(2rem, 8cqi, 8rem); margin-bottom: 1.5rem; }
   .swing-peak { display: flex; align-items: center; gap: 1.25rem; }

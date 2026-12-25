@@ -220,6 +220,15 @@ const OWN: Partial<Record<FormationId, Move>> = {
   balance: { dist: [0.6, 0.94], pitch: [0.08, 0], yaw: 0.09 },
   lattice: { dist: [0.62, 0.95], pitch: [0.24, 0], yaw: 0.08 },
   pulse: { dist: [0.6, 0.94], pitch: [0.2, 0], yaw: 0.09 },
+  // Out of the mouth of the shell; past the tips of the wings; from the sand up over the stands; along the track; up through the threads.
+  shell: { dist: [0.58, 0.96], pitch: [0.16, 0], yaw: 0.1 },
+  wings: { dist: [0.6, 0.95], pitch: [0.14, 0], yaw: 0.08 },
+  colosseum: { dist: [0.44, 0.96], pitch: [0.34, 0], yaw: 0.12 },
+  eight: { dist: [0.6, 0.96], pitch: [0.34, 0], yaw: 0.1 },
+  medusa: { dist: [0.7, 0.96], pitch: [0.36, 0], yaw: 0.1, up: [-0.4, 0] },
+  rosette: { dist: [0.55, 0.95], pitch: [0.42, 0], yaw: 0.12 },
+  hive: { dist: [0.55, 0.95], pitch: [0.3, 0], yaw: 0.1 },
+  cascade: { dist: [0.62, 0.94], pitch: [0.1, 0], yaw: 0.07 },
   wall: { dist: [0.66, 0.94], pitch: [0, 0], yaw: 0.05 },
   tracks: { dist: [0.7, 0.92], pitch: [0.36, 0.08], yaw: 0.05 },
 };

@@ -27,7 +27,7 @@ Two things do not come from the save, and both are open data with their sources 
 
 ## Formations
 
-The same points in thirty-two arrangements. In each, position has a meaning; it is written under the name of the formation. The bar at the top, the keys `,` and `.` and the
+The same points in forty arrangements. In each, position has a meaning; it is written under the name of the formation. The bar at the top, the keys `,` and `.` and the
 gallery (`V`, *All*) change between them; the gallery shows each as a small picture of this career with its meaning.
 
 | Formation | Reads |
@@ -63,6 +63,14 @@ gallery (`V`, *All*) change between them; the gallery shows each as a small pict
 | Balance | To the right: finished ahead of the teammate, to the left behind, as far out as there were places between them. From top to bottom: constructors, the best scorer on top. Into the depth: date. In the middle: one of the two has no place |
 | Lattice | Across: circuits in the order the career came to them. Into the depth: constructors, the best scorer in front. The bars: points of a weekend. The dots: results, as high as they were good. Side by side at a circuit: its visits |
 | Pulse | Across: date. Upwards: places gained from the grid to the flag, downwards: places lost. Into the depth: constructors, the best scorer in front. On the level: started and finished in the same place, or one of the two is not known |
+| Shell | A shell that grows with the career: along the spiral runs the date, the first race in the middle. Around it: constructors, a rib stands out where one scored. Inside: results, winners at the skin. At the mouth: the present state |
+| Wings | Every feather is a constructor, the best scorer on top. Right wing: the driver who scored more for it that season. Left wing: whoever drove the other car. Towards the tip: better places. Across a feather: date. Its cloth: points of the constructor. The tail: the present state |
+| Colosseum | Around the stands: date. Every row is a finishing place, winners lowest and closest to the sand, retirements at the top. The rays above: points of the constructors at that weekend. The wall outside: people, money and factory, a storey each. On the sand: the present state |
+| Eight | Every season is one lap of a track that crosses itself, from January back to December, and the laps rise. The same spot is the same day of the year. Across the track: finishing place, winners on the left edge, with a wall of light as high as the points of the constructors |
+| Medusa | Every thread is a driver, clockwise by points. From the bell downwards: date. The further out a thread swings, the worse the place. The bell: a panel for each constructor, by date from the rim to the crown, raised where it scored |
+| Rosette | Every sector is a circuit, in the order the career came to them, its visits side by side. From the middle outwards: finishing place, winners inside. The outer rays: points of the constructors at that weekend |
+| Hive | Every cell is a driver, the best scorer in the middle, the others around by points. Upwards: date, winding around the cell. The better the place, the wider the coil |
+| Cascade | Across: date. The upper edge is whoever led the championship after that weekend. The deeper a line falls, the more points behind. Into the depth: constructors. Every season starts again at the top. The pool at the end: the present state |
 | Archive | One dot for each field of the save, by subject. Pink: read by Fusion. Blue: not read |
 
 The time before the career is a family of its own, with a place outside the shape, because the axis of time begins with the career:
@@ -72,7 +80,7 @@ outlines of the tracks, and a place outside the others.
 It is drawn only while it is shown, and never during a replay, the show or a single year.
 
 The eight from *Pyramid* to *Pulse* (`lib/core/logic.ts`) are arguments: each asks one question of a result (how far did it get, who was right ahead, was it better than that of the teammate) and the answer
-is its place. `tests/logic.test.ts` checks each rule. They and the seven from *Galaxy* to *Fountain* (`lib/core/figures.ts`) are placed only when one of them is first shown, as are the others outside of the first group (`onDemand` in `lib/core/layout.ts`).
+is its place. `tests/logic.test.ts` checks each rule. The eight from *Shell* to *Cascade* (`lib/core/halls.ts`, checked by `tests/halls.test.ts`) are places the career could stand in; both groups are filled by the same steps (`lib/core/fill.ts`). They and the seven from *Galaxy* to *Fountain* (`lib/core/figures.ts`) are placed only when one of them is first shown, as are the others outside of the first group (`onDemand` in `lib/core/layout.ts`).
 
 Light adds up, so where many points share one spot each is dimmed by the number of its neighbours; brightness of a crowded
 spot says that there are many records, not how many.
@@ -157,6 +165,12 @@ said, and a board on which more than three are level is left out. The definition
 | Pulse | A line for each driver, best scorer in front, a peak for each good finish |
 | Duel | Two through the same races; the distance is the lead in points. The rival can be chosen, teammates first |
 | Climb | Points added up from race to race, sprints included |
+| Spiral, Vinyl, Seeds, Stamps, Barcode, Score | A light, groove, seed, stamp, bar or note for each race; the larger, longer, fuller, stronger, broader or higher, the better the finish |
+| Peaks, Aurora | A range or a curtain of light for each season, as high at each race as its result was good |
+| Seal, Iris | A ray or a bundle of fibres for each race, clockwise by date, as long as its result was good |
+| Orbits | An orbit for each season and a world for each race, as large as its result was good |
+| Wings | A feather for each race, the first lowest; the left wing mirrors the right |
+| Helix | Two strands through the races by date, a rung for each, lit as far as the share of the field it was ahead of |
 
 ### Patterns
 
@@ -310,7 +324,7 @@ its value goes; what lies out of the plane the camera looks at opens into a soft
   apart; the distance between them is the lead in points, the threads between have the colour of whoever leads, and where they cross the lead changes hands. An upright light at every round is the points of that
   weekend, white where one of the two won it. A gold line marks the round that decided the title. The lead that is written is always the difference of the two figures beside it. The strip below holds the
   lead of every round and jumps to any of them, also by keyboard; *In the Core* takes the arena away and lets the same two run along their own lines in the Core, and so does taking the Core by hand. Lead
-  changes, the decision and the last race pass more slowly. Reduced motion shows the end. It opens with five lamps while the camera flies in and both arrive; results of the others pass as streaks; at the end the rays come one after the other, each with its tone, and the circuits won stand at their tips. With a window over the whole width, as on a phone, the arena waits until the Core is seen again.
+  changes, the decision and the last race pass more slowly. Reduced motion shows the end. It opens with both names across the whole room and five lamps while the camera flies in and both arrive; beside each name stand the points of every round, white where it was won; at the race that decides the title the word *Champion* stands behind the two in gold; results of the others pass as streaks; at the end the rays come one after the other, each with its tone, and the circuits won stand at their tips. With a window over the whole width, as on a phone, the arena waits until the Core is seen again.
 - **Picture and video** are made in the browser from the canvas, with the name of the career, the date and what is open written on
   them. The video needs `MediaRecorder`; the format is the one that the browser offers, MP4 first.
 

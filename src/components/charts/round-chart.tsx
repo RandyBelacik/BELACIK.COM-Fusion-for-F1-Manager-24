@@ -4,7 +4,7 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import { fmtPoints } from "@/lib/format";
 import type { Stop } from "@/lib/analytics";
 import { ChartFrame, type FrameEntity } from "./chart-frame";
-import { axisStyle, baseOption, lineSeries, tooltipRows, type ChartCaps, type ChartEnv } from "./style";
+import { axisStyle, baseOption, headOf, lineSeries, tooltipRows, type ChartCaps, type ChartEnv } from "./style";
 
 export type RoundSeries = {
   /** `driver-12` or `team-3`. */
@@ -92,6 +92,7 @@ export function roundOption(env: ChartEnv, { rounds, series, mode, stops }: { ro
         id: s.id,
         name: s.name,
         data: s.values,
+        markPoint: s.color ? headOf(env, paint(s), s.values) : undefined,
         label: base.label && { ...base.label, formatter: (p: { value: number; dataIndex: number }) => ((endLabels && p.dataIndex === rounds.length - 1) || (mode === "gap" && p.value === 0) ? "" : VALUE[mode](p.value)) },
         endLabel: endLabels && s.color ? { show: true, formatter: labelText(s), color: theme.text, fontSize: prefs.fontSize, fontWeight: 500, distance: 8, offset: [0, shift.get(s.id) ?? 0] } : undefined,
       };

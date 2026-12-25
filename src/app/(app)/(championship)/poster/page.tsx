@@ -25,7 +25,7 @@ async function Posters({ searchParams }: { searchParams: PageProps<"/poster">["s
   if (!season) return <Welcome />;
   return (
     <>
-      <Stage title="Posters" kicker={whole ? "Entire career" : String(season.year)} description="The career, a season, a race, a driver or a constructor as one picture. Fifteen designs, all drawn from the results." />
+      <Stage title="Posters" kicker={whole ? "Entire career" : String(season.year)} description="The career, a season, a race, a driver or a constructor as one picture. Twenty designs, all drawn from the results." />
       <div className="people-room"><PosterView key={`${season.sourceId} ${whole ? "all" : season.year}`} career={season.sourceId} year={whole ? undefined : String(season.year)} of={typeof sp.of === "string" ? sp.of.slice(0, 40) : undefined} design={typeof sp.design === "string" ? sp.design.slice(0, 20) : undefined} /></div>
     </>
   );

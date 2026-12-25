@@ -420,19 +420,27 @@ export const HOME: Record<FormationId, Camera> = {
   balance: { yaw: 0.2, pitch: -0.1, dist: 5.6, target: [0, 0, 0] },
   lattice: { yaw: 0.42, pitch: -0.42, dist: 5.6, target: [0, -0.05, 0] },
   pulse: { yaw: 0.34, pitch: -0.24, dist: 5.2, target: [0, 0, 0] },
+  shell: { yaw: 0.3, pitch: -0.1, dist: 5.9, target: [0.12, 0.2, 0] },
+  wings: { yaw: 0.16, pitch: -0.06, dist: 5.5, target: [0, 0.2, 0] },
+  colosseum: { yaw: 0.5, pitch: -0.52, dist: 5.6, target: [0, -0.1, 0] },
+  eight: { yaw: 0.3, pitch: -0.62, dist: 5.6, target: [0, 0, 0] },
+  medusa: { yaw: 0.4, pitch: -0.1, dist: 5.5, target: [0, 0, 0] },
+  rosette: { yaw: 0, pitch: -1.04, dist: 5.6, target: [0, 0, 0] },
+  hive: { yaw: 0.4, pitch: -0.66, dist: 5.9, target: [0, 0, 0] },
+  cascade: { yaw: 0.26, pitch: -0.1, dist: 5.4, target: [0, 0, 0] },
   archive: { yaw: 0, pitch: 0.2, dist: 4.2, target: [0, 0, 0] },
 };
 /** Shapes that are read from one side: they are turned to it and do not turn on their own. */
-export const FRONT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge", "tunnel", "aurora", "ladder", "sun", "balance", "lattice", "pulse"]);
+export const FRONT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge", "tunnel", "aurora", "ladder", "sun", "balance", "lattice", "pulse", "shell", "wings", "rosette", "cascade"]);
 /** Light of points and lines, so that a thin drawing is as bright to the eye as a dense one. */
-const GAIN: Partial<Record<FormationId, [points: number, lines: number]>> = { globe: [1.25, 0.2], vortex: [1.5, 1.4], wall: [3.3, 2.8], dial: [3.4, 3], ridge: [2.6, 2.2], space: [3.6, 2.6], city: [1.25, 1], cortex: [1.3, 0.8], helix: [2, 2.2], crown: [1.25, 1.3], orbits: [2.3, 2], hourglass: [1.1, 0.4], tracks: [2.2, 3.4], galaxy: [1.7, 1.1], tunnel: [1.6, 1.2], bloom: [1.6, 1], aurora: [1.5, 0.15], nova: [1.3, 0.15], knot: [1.2, 0.75], fountain: [1.4, 0.26], pyramid: [2.3, 1], ladder: [1.6, 1.3], web: [2.2, 0.6], sun: [1.5, 0.2], funnel: [2.6, 1.1], balance: [2.9, 0.8], lattice: [1.4, 0.16], pulse: [1.8, 0.8], archive: [2.4, 1], tree: [2, 1.8], collider: [1.9, 1.05] };
+const GAIN: Partial<Record<FormationId, [points: number, lines: number]>> = { globe: [1.25, 0.2], vortex: [1.5, 1.4], wall: [3.3, 2.8], dial: [3.4, 3], ridge: [2.6, 2.2], space: [3.6, 2.6], city: [1.25, 1], cortex: [1.3, 0.8], helix: [2, 2.2], crown: [1.25, 1.3], orbits: [2.3, 2], hourglass: [1.1, 0.4], tracks: [2.2, 3.4], galaxy: [1.7, 1.1], tunnel: [1.6, 1.2], bloom: [1.6, 1], aurora: [1.5, 0.15], nova: [1.3, 0.15], knot: [1.2, 0.75], fountain: [1.4, 0.26], pyramid: [2.3, 1], ladder: [1.6, 1.3], web: [2.2, 0.6], sun: [1.5, 0.2], funnel: [2.6, 1.1], shell: [1.4, 1], wings: [1.9, 0.6], colosseum: [3.2, 0.35], eight: [2.4, 1.2], medusa: [1.9, 1], rosette: [2.6, 0.4], hive: [2, 1.5], cascade: [1.7, 1.2], balance: [2.9, 0.8], lattice: [1.4, 0.16], pulse: [1.8, 0.8], archive: [2.4, 1], tree: [2, 1.8], collider: [1.9, 1.05] };
 const ONE: [number, number] = [1, 1];
 /** Shapes that are read like a table: a lens that blurs would take away what they say. */
-const FLAT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge", "space", "tracks", "archive", "ladder", "sun", "balance", "lattice"]);
+const FLAT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge", "space", "tracks", "archive", "ladder", "sun", "balance", "lattice", "rosette", "cascade"]);
 /** Shapes that stand on something, so that it can mirror them. The others hang in the room or are looked at from above. */
-const STANDS: ReadonlySet<FormationId> = new Set(["reactor", "vortex", "helix", "globe", "wall", "city", "ridge", "space", "collider", "crown", "hourglass", "bloom", "aurora", "fountain", "pyramid", "ladder", "lattice"]);
+const STANDS: ReadonlySet<FormationId> = new Set(["reactor", "vortex", "helix", "globe", "wall", "city", "ridge", "space", "collider", "crown", "hourglass", "bloom", "aurora", "fountain", "pyramid", "ladder", "lattice", "colosseum", "hive", "cascade", "shell"]);
 /** Shapes that are much wider than high: how far they are turned onto their side on a phone, and how much larger they fit then. Those that are read from left to right stay level and get smaller, so that both ends are seen. */
-const ROLL: Partial<Record<FormationId, [angle: number, larger: number]>> = { reactor: [1.36, 1.32], galaxy: [1.3, 1.24], knot: [1.2, 1.2], collider: [1.36, 1.24], orbits: [1.36, 1.16], ladder: [0, 0.72], tracks: [0, 0.8], lattice: [0, 0.8], pulse: [0, 0.76], aurora: [0, 0.74], ridge: [0, 0.82], balance: [0, 0.82] };
+const ROLL: Partial<Record<FormationId, [angle: number, larger: number]>> = { reactor: [1.36, 1.32], galaxy: [1.3, 1.24], knot: [1.2, 1.2], collider: [1.36, 1.24], orbits: [1.36, 1.16], ladder: [0, 0.72], cascade: [0, 0.74], wings: [0, 0.76], eight: [1.3, 1.16], tracks: [0, 0.8], lattice: [0, 0.8], pulse: [0, 0.76], aurora: [0, 0.74], ridge: [0, 0.82], balance: [0, 0.82] };
 /** The floor of a shape: just below all but its last few points. */
 function floorOf(p: Float32Array, count: number): number {
   const y = Float32Array.from({ length: count }, (_, i) => p[i * 3 + 1]).sort();
@@ -465,7 +473,7 @@ function crowd(p: Float32Array, count: number): Float32Array {
 }
 
 /** How much of the silk between the lines of a constructor is seen in a shape. Where the lines are bars or towers it would fill them in. */
-const VEIL: Partial<Record<FormationId, number>> = { reactor: 1.5, collider: 0.7, crown: 1, tree: 1, orbits: 1, galaxy: 1.3, tunnel: 0.5, aurora: 0.5, nova: 0.3, knot: 0.9, vortex: 1, helix: 1 };
+const VEIL: Partial<Record<FormationId, number>> = { reactor: 1.5, collider: 0.7, crown: 1, tree: 1, orbits: 1, galaxy: 1.3, tunnel: 0.5, aurora: 0.5, nova: 0.3, knot: 0.9, vortex: 1, helix: 1, shell: 1.1, wings: 1.1, medusa: 1.2, eight: 0.6 };
 /** Triangles between neighbouring lines of the same constructor. A line begins where the time jumps back; two of the same length that follow one another are neighbours. */
 export function weave(t: Pick<Layout["threads"], "count" | "driver" | "team" | "time">): Uint32Array {
   const lines: { from: number; pieces: number; team: number }[] = [];

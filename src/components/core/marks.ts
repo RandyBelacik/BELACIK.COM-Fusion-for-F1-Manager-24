@@ -281,6 +281,14 @@ export function guides(core: Core, layout: Layout): Record<FormationId, Guide> {
     get balance(): Guide { return layout.logic.balance; },
     get lattice(): Guide { return layout.logic.lattice; },
     get pulse(): Guide { return layout.logic.pulse; },
+    get shell(): Guide { return layout.halls.shell; },
+    get wings(): Guide { return layout.halls.wings; },
+    get colosseum(): Guide { return layout.halls.colosseum; },
+    get eight(): Guide { return layout.halls.eight; },
+    get medusa(): Guide { return layout.halls.medusa; },
+    get rosette(): Guide { return layout.halls.rosette; },
+    get hive(): Guide { return layout.halls.hive; },
+    get cascade(): Guide { return layout.halls.cascade; },
     archive: { lines: [circle(1.3, 0)], labels: [] },
   }));
 

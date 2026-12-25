@@ -2,6 +2,7 @@ import type { DesignId, PosterData } from "@/lib/core/poster";
 import { bloom, grain } from "@/components/stage/light";
 import { circuits, city, climb, duel, letters, pulse, type Hit, type More } from "./poster-designs";
 import { flat, pressOf, prime, words, type Box, type Fonts, type GroundId, type LightId, type WordsId } from "./poster-kit";
+import { aurora, helix, iris, orbits, wings } from "./poster-grand";
 import { spiral, stamps, vinyl } from "./poster-more";
 import { barcode, peaks, score, seal as sealed, seeds } from "./poster-new";
 import { wheel } from "./poster-wheel";
@@ -27,7 +28,7 @@ export type Ink = { paper: boolean } & Fonts;
 export type Made = { design: DesignId; ground: GroundId; light: LightId; words: WordsId; /** What stands under the name. */ sub: string; figures: [string, string][]; more: More };
 
 /** Designs that are as high as they are wide: in a wide picture the words stand beside them. */
-const compact = (d: DesignId, p: PosterData) => d === "wheel" || d === "spiral" || d === "vinyl" || d === "seeds" || (d === "circuits" && p.kind === "race");
+const compact = (d: DesignId, p: PosterData) => d === "wheel" || d === "spiral" || d === "vinyl" || d === "seeds" || d === "iris" || d === "wings" || d === "orbits" || (d === "circuits" && p.kind === "race");
 
 /**
  * Draws a poster and gives what tells which slot stands at a point of it. `grow`: how much of it has been drawn, 0 to 1. `at`: the slot
@@ -62,6 +63,11 @@ export function drawPoster(ctx: CanvasRenderingContext2D, w: number, h: number, 
       case "barcode": return barcode(k, art);
       case "seeds": return seeds(k, art);
       case "peaks": return peaks(k, art);
+      case "iris": return iris(k, art);
+      case "aurora": return aurora(k, art);
+      case "helix": return helix(k, art);
+      case "orbits": return orbits(k, art);
+      case "wings": return wings(k, art);
       case "seal": return sealed(k, art);
       case "climb": return m.more.climb?.lines.length ? climb(k, art, m.more.climb) : wheel(k, art, !!seal);
       default: return wheel(k, art, !!seal);

@@ -4,6 +4,43 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Shapes, posters, title fight and navigation (Build 0.1.653)
+
+Added
+- Core: shape Shell, a spiral that grows with the career, with a rib where a constructor scored.
+- Core: shape Wings, a feather for every constructor, its better scorer on the right and the other car on the left.
+- Core: shape Colosseum, the results of every race as rows of seats around the present state.
+- Core: shape Eight, every season as one lap of a track that crosses itself.
+- Core: shape Medusa, every driver as a thread that swings out with worse places, under a bell of the constructors.
+- Core: shape Rosette, a rose window with a sector for every circuit and the points of its weekends as rays.
+- Core: shape Hive, a cell for every driver, the best scorer in the middle.
+- Core: shape Cascade, every driver as far down as they were behind the leader of the championship.
+- Posters: design Iris, a bundle of fibres for every race.
+- Posters: design Aurora, a curtain of light for every season.
+- Posters: design Orbits, an orbit for every season and a world for every race.
+- Posters: design Wings, a feather for every race.
+- Posters: design Helix, two strands with a rung for every race.
+- Title fight: it opens with both names across the whole room, which then go to their places beside the lights.
+- Title fight: the points of every round stand beside each name, white where the race was won.
+- Title fight: at the race that decides the title the word Champion stands behind the two in gold, and light runs through it.
+- Title fight: a chord sounds with the decision.
+- Constructors: who took the points, a band for every constructor as wide as its share race by race.
+- Drivers: the same for the ten best scorers and everyone else.
+- Analytics: share of the points over the last five race weekends of a season.
+- Season charts: a point of light stands at the newest value of every chosen line.
+
+Changed
+- Menu: a strand of points for every group and the sign of the page in view replace the column of thirty icons.
+- Menu: it opens as glass over the page, with the names of the groups in large type and every word at the height of its point.
+- Menu: the light of the page in view travels to the next page.
+- Menu: every page has its place without scrolling on windows at least 930 pixels high.
+- Title fight: the room is black instead of grey, so its lights stand out.
+- Title fight: the circuits are drawn with twice as many points and run in smooth curves.
+- Title fight: the rays around the winner at the end no longer burn into one white spot.
+- Guided show: seasons, teammates, circuits and title races stand in the new shapes.
+- Charts: the lines are drawn from left to right when they appear and glow wider.
+- Data explorer: the subjects of a save are blocks as large as their number of fields, lit as far as an import reads them.
+
 ## Computer display and speed (Build 0.1.622)
 
 Added

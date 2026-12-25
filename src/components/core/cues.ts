@@ -56,6 +56,8 @@ export function cuesOfRun(run: Run, beat: Beat): Cue[] {
       for (let k = 0; k < got; k += by) out.push({ at: from + (sparkFrom(k, side) + SPARK) * long, is: "point", side: side ? 0.7 : -0.7, hz: toneOf((k + 1) / 26) * 4 });
     }
     out.push({ at: to, is: "note", note: notes[i], loud: 1 });
+    // The race that decides the title: the word stands in the picture, and a chord with it.
+    if (i === run.decided && run.kind !== "season") out.push({ at: from + 0.82 * long, is: "chord", tones: 5, loud: 0.9 });
     was = points;
   });
   // The camera steps back, every race comes on once more as a ray, and the chord stands when the last one is there.
