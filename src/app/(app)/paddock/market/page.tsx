@@ -46,8 +46,8 @@ async function Market({ searchParams }: { searchParams: PageProps<"/paddock/mark
       <StateStage
         title="Contracts and market"
         ctx={r.ctx}
-        art={lamps.length > 0 && <MarketLight data={{ lamps }} label={`${lamps.length} drivers under contract as lights in bands by the year their contract ends, from ${Math.min(...lamps.map((l) => l.until))} to ${Math.max(...lamps.map((l) => l.until))}.${paid ? ` The highest salary is that of ${paid.name}.` : ""} The table below holds every value.`} />}
-        reads={lamps.length > 0 && "One light per driver, in the band of the year the contract ends. The higher, the better the mean of the attributes; the stronger, the higher the salary."}
+        art={lamps.length > 0 && <MarketLight data={{ lamps }} label={`${lamps.length} drivers under contract as marks in bands by the year their contract ends, from ${Math.min(...lamps.map((l) => l.until))} to ${Math.max(...lamps.map((l) => l.until))}.${paid ? ` The highest salary is that of ${paid.name}.` : ""} The table below holds every value.`} />}
+        reads={lamps.length > 0 && "One mark per driver, in the band of the year the contract ends. The higher, the better the mean of the attributes; the larger, the higher the salary."}
       >
         <StageFigures items={[
           { label: "Drivers with a contract", value: String(signed.length) },
@@ -68,7 +68,7 @@ async function Market({ searchParams }: { searchParams: PageProps<"/paddock/mark
               </li>
             ))}
           </ol>
-          <p>Drivers in a race seat, the best mean of the attributes first. The light begins at {floor}.</p>
+          <p>Drivers in a race seat, the best mean of the attributes first. The line begins at {floor}.</p>
         </section>
       )}
       <StatTable

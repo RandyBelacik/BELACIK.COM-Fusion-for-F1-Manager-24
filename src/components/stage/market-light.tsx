@@ -73,16 +73,16 @@ function paint(p: Pen, d: MarketLightData) {
       const x = s.x(b, q.x);
       const y = mix(s.foot, s.y(l.mean), come);
       spot.push([x, y, q.i]);
-      const wide = mix(1.1, p.narrow ? 4 : 8, q.size);
+      const wide = mix(1, p.narrow ? 2.5 : 4, q.size);
       const g = c.createLinearGradient(0, s.foot, 0, y);
-      g.addColorStop(0, alpha(col, 0)); g.addColorStop(0.5, alpha(col, 0.18 + 0.2 * q.size)); g.addColorStop(1, alpha(col, 0.55 + 0.45 * q.size));
+      g.addColorStop(0, alpha(col, 0)); g.addColorStop(0.5, alpha(col, 0.08 + 0.1 * q.size)); g.addColorStop(1, alpha(col, 0.35 + 0.3 * q.size));
       c.strokeStyle = g;
-      if (!ink.paper && q.size > 0.2) { c.globalAlpha = 0.16 * near; c.lineWidth = wide * 4; c.beginPath(); c.moveTo(x, s.foot); c.lineTo(x, y); c.stroke(); }
       c.globalAlpha = near; c.lineWidth = wide * (hot ? 1.4 : 1);
       c.beginPath(); c.moveTo(x, s.foot); c.lineTo(x, y); c.stroke();
       const rad = mix(1.8, p.narrow ? 4 : 7.5, q.size);
-      if (!ink.paper) { halo(p, x, y, rad * 2 + 95 * q.size ** 1.6 * (p.narrow ? 0.4 : 1), col, (0.3 + 0.5 * q.size) * near); halo(p, x, y, rad * 2.6, col, 0.8 * near); }
-      c.globalAlpha = near * (0.65 + 0.35 * q.size); c.fillStyle = ink.paper ? col : q.size > 0.12 || hot ? "#ffffff" : col;
+      // Only what is pointed at shines; the others are told by their size and colour alone.
+      if (!ink.paper && hot) halo(p, x, y, rad * 4, col, 0.6);
+      c.globalAlpha = near * (0.6 + 0.3 * q.size); c.fillStyle = col;
       c.beginPath(); c.arc(x, y, rad * (hot ? 1.3 : 1), 0, 7); c.fill();
     }
   });
@@ -135,9 +135,9 @@ function words(p: Pen, d: MarketLightData) {
   for (let v = Math.ceil(r.lo / 10) * 10; v <= r.hi; v += 10) word(p, String(v), p.w - 4, s.y(v) - 8, { align: "right", color: ink.mute, a });
 }
 
-const art: Art<MarketLightData> = { paint, words, hit: (x, y, _w, _h, d) => nearest(d, x, y, 26), takes: 2.2, bloom: 0.5 };
+const art: Art<MarketLightData> = { paint, words, hit: (x, y, _w, _h, d) => nearest(d, x, y, 26), takes: 1.6, bloom: 0.12 };
 
-/** Every contract as a light: as high as the driver is rated, as strong as the salary, in the band of the year it ends. */
+/** Every contract as a light: as high as the driver is rated, as large as the salary, in the band of the year it ends. */
 export function MarketLight({ data, label }: { data: MarketLightData; label: string }) {
   const says = (i: number) => { const l = data.lamps[i]; return `${l.name}, ${l.team}: ${l.salary == null ? "salary not stored" : `${fmtMoney(l.salary)} a year`} until ${l.until}, mean of attributes ${l.mean.toFixed(1)}`; };
   return <Light data={data} art={art} label={label} says={says} href={(i) => `/drivers/${data.lamps[i].id}?tab=contract`} className="stage-art market-art" />;
