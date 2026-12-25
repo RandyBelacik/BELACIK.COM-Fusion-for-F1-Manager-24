@@ -88,7 +88,7 @@ export function ColorField({ label, value, onChange, onReset, presets }: { label
           maxLength={7}
           aria-label={`${label}: HEX`}
           aria-invalid={bad}
-          className={clsx("field field-sm num w-[4.75rem] font-mono! text-[11px]!", bad && "border-neg!")}
+          className={clsx("field field-sm num w-[4.75rem] font-mono! text-[0.6875rem]!", bad && "border-neg!")}
         />
         <button type="button" className="icon-btn size-6!" onClick={onReset} disabled={!onReset} aria-label={`${label}: back to the original colour`} title="Original colour">
           <RotateCcw className="size-3.5" />
@@ -119,18 +119,18 @@ function EntityColors({ entities, surface }: { entities: ChartEntity[]; surface:
           <div key={e.key} onFocus={() => setOpen(e.key)}>
             <ColorField label={e.name} value={e.color} onChange={(hex) => set(e.key, hex)} onReset={mine ? () => set(e.key, null) : undefined} presets={open === e.key ? SERIES_COLORS : undefined} />
             {weak && (
-              <p className="pl-8 text-[11px] leading-4 text-warn">
+              <p className="pl-8 text-[0.6875rem] leading-4 text-warn">
                 Hard to see on this background ({contrast(e.color, surface).toFixed(1)}:1, 3:1 is needed).{" "}
                 <button type="button" className="link" onClick={() => set(e.key, readableOn(e.color, surface))}>
                   Use the nearest readable shade
                 </button>
               </p>
             )}
-            {mine && twin && <p className="pl-8 text-[11px] leading-4 text-warn">Looks close to {twin.name}, above all for people with a colour vision deficiency.</p>}
+            {mine && twin && <p className="pl-8 text-[0.6875rem] leading-4 text-warn">Looks close to {twin.name}, above all for people with a colour vision deficiency.</p>}
           </div>
         );
       })}
-      <p className="text-[11px] leading-4 text-fg-3">
+      <p className="text-[0.6875rem] leading-4 text-fg-3">
         A colour belongs to the driver or constructor and applies in every chart.{" "}
         {Object.keys(chosen).length > 0 && (
           <button type="button" className="link" onClick={clear}>

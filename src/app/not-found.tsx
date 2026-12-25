@@ -24,7 +24,7 @@ export default function NotFound() {
           art={<ColdLight lost />}
           description="The address does not exist, or the record belongs to a career that was removed or to another workspace."
           actions={
-            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[0.875rem]">
               {LINKS.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="link">{l.label}</Link>

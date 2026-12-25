@@ -12,8 +12,8 @@ export function Figures({ items }: { items?: MetaItem[] }) {
     <dl className="flex flex-wrap gap-x-7 gap-y-2">
       {facts.map((m) => (
         <div key={m.label} className="min-w-0">
-          <dt className="text-[11px] leading-4 text-fg-3">{m.label}</dt>
-          <dd className="num display text-[19px] font-bold leading-6 text-fg">{m.value}</dd>
+          <dt className="text-[0.6875rem] leading-4 text-fg-3">{m.label}</dt>
+          <dd className="num display text-[1.1875rem] font-bold leading-6 text-fg">{m.value}</dd>
         </div>
       ))}
     </dl>
@@ -25,7 +25,7 @@ export function Facts({ items }: { items?: MetaItem[] }) {
   const facts = present(items);
   if (!facts.length) return null;
   return (
-    <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] leading-5">
+    <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem] leading-5">
       {facts.map((m) => (
         <div key={m.label} className="flex min-w-0 items-baseline gap-1.5">
           <dt className="text-xs text-fg-3">{m.label}</dt>

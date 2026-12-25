@@ -117,26 +117,26 @@ export default function LandingPage() {
       <LandingReel
         end={
           <div className="flex flex-wrap items-center gap-3">
-            <Link href="/data/import" className={`${buttonClass("primary")} h-12 px-6 text-[15px]`}>Import a save</Link>
+            <Link href="/data/import" className={`${buttonClass("primary")} h-12 px-6 text-[0.9375rem]`}>Import a save</Link>
             <form action={loadFixtureAction}>
-              <button className={`${buttonClass("secondary")} h-12 px-6 text-[15px]`}>Try the demo career</button>
+              <button className={`${buttonClass("secondary")} h-12 px-6 text-[0.9375rem]`}>Try the demo career</button>
             </form>
           </div>
         }
       >
         <h1>
-          <Image src="/brand/belacik-com-fusion-light.png" alt="BELACIK.COM Fusion" width={1466} height={326} priority unoptimized className="h-auto w-full max-w-[640px]" />
+          <Image src="/brand/belacik-com-fusion-light.png" alt="BELACIK.COM Fusion" width={1466} height={326} priority unoptimized className="h-auto w-full max-w-[40rem]" />
           <span className="sr-only"> for F1 Manager 24</span>
         </h1>
         <p className="!text-[clamp(1.125rem,1rem+0.5vw,1.4375rem)] !leading-[1.55]">
           Load an F1 Manager 24 career save. Every result, contract, pit stop and payment in it becomes a point of light you can open, follow and question.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Link href="/data/import" className={`${buttonClass("primary")} h-12 px-6 text-[15px]`}>
+          <Link href="/data/import" className={`${buttonClass("primary")} h-12 px-6 text-[0.9375rem]`}>
             Import a save
           </Link>
           <form action={loadFixtureAction}>
-            <button className={`${buttonClass("secondary")} h-12 px-6 text-[15px]`}>Try the demo career</button>
+            <button className={`${buttonClass("secondary")} h-12 px-6 text-[0.9375rem]`}>Try the demo career</button>
           </form>
           <a href={REPO_URL} className="link h-12 content-center px-2 text-sm max-sm:basis-full max-sm:px-0" target="_blank" rel="noopener noreferrer">
             Source on GitHub
@@ -187,7 +187,7 @@ export default function LandingPage() {
         <Lead title="What a save holds" more={["Data reference", "/docs/data"]}>
           Each value is stored by the game or calculated from stored values with a published formula. The third column shows how long the game itself keeps it.
         </Lead>
-        <table className="w-full border-collapse text-left text-[13px]">
+        <table className="w-full border-collapse text-left text-[0.8125rem]">
           <thead className="max-md:hidden">
             <tr className="border-y-2 border-fg text-xs text-fg-2">
               <th className="py-2 pr-6 font-medium">Area</th>
@@ -261,7 +261,7 @@ export default function LandingPage() {
         <Lead title="Where your data is" more={["Privacy and workspaces", "/docs#privacy"]}>
           Anyone who has your private link can read and delete the workspace, so share it only on purpose. A workspace nobody opens for {WORKSPACE_RETENTION_DAYS} days is deleted.
         </Lead>
-        <dl className="border-t-2 border-fg text-[14px]">
+        <dl className="border-t-2 border-fg text-[0.875rem]">
           {PRIVACY.map(([k, v]) => (
             <div key={k} className="grid gap-x-8 gap-y-1 border-b border-line py-3 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
               <dt className="font-semibold">{k}</dt>
@@ -274,7 +274,7 @@ export default function LandingPage() {
       <Band>
         <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <h2 className="land-title">The project</h2>
-          <div className="space-y-4 text-[15px] leading-7 text-fg-2">
+          <div className="space-y-4 text-[0.9375rem] leading-7 text-fg-2">
             <p>
               Fusion is the practical part of Randy Belacik&apos;s maturitná práca, a Slovak secondary-school thesis on databases and motorsport data. The source is public to read; all rights are reserved.
             </p>

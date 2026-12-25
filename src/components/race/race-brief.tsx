@@ -64,7 +64,7 @@ export async function RaceBrief({ race, circuit, season, sourceId }: { race: Fou
                 <Link href={`/races/${v.race.id}`}>
                   <span className="visit-year">{v.year}</span>
                   <span className="visit-won">{podium[0] ? driver.get(podium[0].driverId)?.lastName : "—"}</span>
-                  <span className="block text-[13px] leading-5 text-fg-2">
+                  <span className="block text-[0.8125rem] leading-5 text-fg-2">
                     {podium[0]?.gridPosition != null && `won from P${podium[0].gridPosition}`}
                     {podium.length > 1 && `, ahead of ${podium.slice(1).map((p) => driver.get(p.driverId)?.lastName).join(" and ")}`}
                   </span>
@@ -77,7 +77,7 @@ export async function RaceBrief({ race, circuit, season, sourceId }: { race: Fou
             );
           })}
         </ol>
-      ) : <p className="text-[13px] text-fg-2">No race has been run here in this career yet, so there is nothing to compare.</p>}
+      ) : <p className="text-[0.8125rem] text-fg-2">No race has been run here in this career yet, so there is nothing to compare.</p>}
     </section>
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <StatTable

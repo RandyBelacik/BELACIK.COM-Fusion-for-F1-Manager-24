@@ -8,7 +8,7 @@ export function Badge({ children, tone = "neutral", className }: { children: Rea
     <span
       data-badge
       className={clsx(
-        "inline-flex items-center gap-1 rounded-sm border px-1.5 font-sans text-[11px] font-medium not-italic leading-4 tracking-normal [font-stretch:100%]",
+        "inline-flex items-center gap-1 rounded-sm border px-1.5 font-sans text-[0.6875rem] font-medium not-italic leading-4 tracking-normal [font-stretch:100%]",
         tone === "neutral" && "border-line-strong text-fg-2",
         tone === "accent" && "border-accent/40 bg-accent/10 text-accent",
         tone === "pos" && "border-pos/40 bg-pos/10 text-pos",

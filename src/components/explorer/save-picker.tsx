@@ -17,7 +17,7 @@ export function SavePicker({ x, onClose }: { x: Explorer; onClose?: () => void }
   return (
     <div className="max-w-3xl">
       <h2 className="leaf-title">{x.save ? "Open another save" : "Open a save to explore"}</h2>
-      <p className="text-[15px] leading-6 text-fg-2">
+      <p className="text-[0.9375rem] leading-6 text-fg-2">
         The explorer shows every table and field of an F1 Manager 24 save as the game stored it. The file is read in this browser and is not uploaded.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -43,7 +43,7 @@ export function SavePicker({ x, onClose }: { x: Explorer; onClose?: () => void }
         />
       </div>
       {x.error && (
-        <p role="alert" className="mt-3 text-[13px] text-neg">
+        <p role="alert" className="mt-3 text-[0.8125rem] text-neg">
           {x.error}
         </p>
       )}
@@ -54,10 +54,10 @@ export function SavePicker({ x, onClose }: { x: Explorer; onClose?: () => void }
       )}
       {!!x.local?.length && (
         <section className="mt-8">
-          <h3 className="text-[13px] font-semibold">Kept in this browser</h3>
+          <h3 className="text-[0.8125rem] font-semibold">Kept in this browser</h3>
           <ul className="mt-1">
             {x.local.map((s) => (
-              <li key={s.sha256} className="flex items-center gap-3 border-b border-line py-1.5 text-[13px]">
+              <li key={s.sha256} className="flex items-center gap-3 border-b border-line py-1.5 text-[0.8125rem]">
                 <button type="button" onClick={() => void x.openLocal(s).then(onClose)} className="min-w-0 flex-1 truncate text-left text-accent hover:underline">
                   {s.filename}
                 </button>

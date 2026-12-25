@@ -22,10 +22,10 @@ export function DesignTimeline({ designs, races, from, to, color }: { designs: D
   const ticks = races.filter((r) => r.completed && r.date && r.date >= from && r.date <= to);
   return (
     <div data-scroll className="overflow-x-auto px-[var(--inset,0.75rem)] pb-2" tabIndex={0} role="region" aria-label="Design timeline">
-      <div className="design-lines min-w-[44rem] text-[13px]" style={{ "--c": color } as CSSProperties}>
+      <div className="design-lines min-w-[44rem] text-[0.8125rem]" style={{ "--c": color } as CSSProperties}>
         <div className="grid grid-cols-[11rem_1fr] gap-3" aria-hidden>
           <span />
-          <span className="relative h-5 text-[11px] text-fg-3">
+          <span className="relative h-5 text-[0.6875rem] text-fg-3">
             {months.map((m) => (
               <span key={m.at} className="absolute" style={{ left: `${m.at}%` }}>
                 {m.label}
@@ -36,7 +36,7 @@ export function DesignTimeline({ designs, races, from, to, color }: { designs: D
         <ul>
           {parts.map((p) => (
             <li key={p} className="grid grid-cols-[11rem_1fr] items-center gap-3 border-t border-line">
-              <span className="text-[17px] font-bold [font-stretch:115%]">{humanize(p)}</span>
+              <span className="text-[1.0625rem] font-bold [font-stretch:115%]">{humanize(p)}</span>
               <span className="relative block h-[calc(3.25rem*var(--row,1))]">
                 {months.map((m) => (
                   <span key={m.at} className="absolute inset-y-0 w-px bg-line" style={{ left: `${m.at}%` }} aria-hidden />

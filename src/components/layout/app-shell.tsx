@@ -50,7 +50,7 @@ function RailItem({ link, pathname, onNavigate, muted, to = same }: { link: NavL
         aria-current={here ? "page" : undefined}
         title={link.description ? `${link.label}: ${link.description}` : link.label}
         className={clsx(
-          "relative flex h-9 items-center gap-2.5 lg:h-7 [@media(max-height:960px)]:lg:h-6.5 rounded-sm px-2.5 text-[13px] transition-colors duration-100",
+          "relative flex h-9 items-center gap-2.5 lg:h-7 [@media(max-height:960px)]:lg:h-6.5 rounded-sm px-2.5 text-[0.8125rem] transition-colors duration-100",
           here ? "font-semibold text-fg" : muted ? "text-fg-3 hover:bg-elevated/60 hover:text-fg-2" : "text-fg-2 hover:bg-elevated/60 hover:text-fg",
         )}
       >
@@ -67,7 +67,7 @@ function RailGroup({ group, pathname, onNavigate, muted, to }: { group: NavGroup
   return (
     <div className="rail-group mt-2 first:mt-0">
       {group.children.length > 1 && (
-        <div className="rail-word flex h-6 items-center justify-between gap-2 px-2.5 mono text-[11px] text-fg-3">
+        <div className="rail-word flex h-6 items-center justify-between gap-2 px-2.5 mono text-[0.6875rem] text-fg-3">
           {group.label}
           {muted && <span className="font-normal">Needs a real save</span>}
         </div>
@@ -119,8 +119,8 @@ export function AppRailView({ pathname, ops, to }: { pathname: string; ops?: boo
     <aside aria-label="Menu" className="rail" data-core={core || undefined}>
       <div className="rail-in">
         <div className="flex h-11 shrink-0 items-center overflow-hidden border-b border-line">
-          {core ? <span aria-hidden className="grid h-11 w-[51px] shrink-0 place-items-center text-fg-3"><Menu className="size-4.5" strokeWidth={1.75} /></span> : (
-            <button type="button" aria-pressed={wide} aria-label="Keep the menu open" title={wide ? "Show only the icons" : "Keep the menu open"} onClick={() => setLook({ ...look, rail: wide ? "slim" : "wide" })} className="grid h-11 w-[51px] shrink-0 place-items-center text-fg-2 hover:text-accent">
+          {core ? <span aria-hidden className="grid h-11 w-[3.1875rem] shrink-0 place-items-center text-fg-3"><Menu className="size-4.5" strokeWidth={1.75} /></span> : (
+            <button type="button" aria-pressed={wide} aria-label="Keep the menu open" title={wide ? "Show only the icons" : "Keep the menu open"} onClick={() => setLook({ ...look, rail: wide ? "slim" : "wide" })} className="grid h-11 w-[3.1875rem] shrink-0 place-items-center text-fg-2 hover:text-accent">
               {wide ? <PanelLeftClose aria-hidden className="size-4.5" strokeWidth={1.75} /> : <Menu aria-hidden className="size-4.5" strokeWidth={1.75} />}
             </button>
           )}
@@ -189,7 +189,7 @@ function InTheCore({ pathname, seasons, to }: { pathname: string; seasons: Conte
   }, [link, router]);
   if (!link) return null;
   return (
-    <Link href={link} prefetch={false} title="This page as windows in the Core (.)" className="bar-item flex h-7 shrink-0 items-center gap-1.5 px-2 text-[13px] text-fg-2">
+    <Link href={link} prefetch={false} title="This page as windows in the Core (.)" className="bar-item flex h-7 shrink-0 items-center gap-1.5 px-2 text-[0.8125rem] text-fg-2">
       <Atom aria-hidden className="size-4 text-accent" strokeWidth={1.75} /><span className="max-lg:sr-only">In the Core</span>
     </Link>
   );
@@ -235,7 +235,7 @@ export function AppTopBarView({ pathname, ops, context, to }: { pathname: string
         </div>
       </div>
       {open && (
-        <div id="mobile-nav" className="flex max-h-[calc(100dvh-44px)] flex-col overflow-y-auto overscroll-contain border-t border-line bg-band lg:hidden [&>nav]:flex-none [&>nav]:overflow-visible">
+        <div id="mobile-nav" className="flex max-h-[calc(100dvh-2.75rem)] flex-col overflow-y-auto overscroll-contain border-t border-line bg-band lg:hidden [&>nav]:flex-none [&>nav]:overflow-visible">
           <RailNav pathname={pathname} onNavigate={() => setOpen(false)} ops={ops} to={to} />
         </div>
       )}

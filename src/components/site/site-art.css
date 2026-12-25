@@ -6,15 +6,15 @@
 
   .site-art.is-path { height: 34rem; margin-block: -1rem 4.5rem; }
   .is-path > .stage-art { mask: linear-gradient(transparent, #000 3%, #000 97%, transparent), linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-composite: intersect; }
-  .is-path > figcaption { position: absolute; top: calc(100% + 0.75rem); left: 0; max-width: 40rem; font-size: 12px; line-height: 1.125rem; color: var(--color-fg-3); }
+  .is-path > figcaption { position: absolute; top: calc(100% + 0.75rem); left: 0; max-width: 40rem; font-size: 0.75rem; line-height: 1.125rem; color: var(--color-fg-3); }
 
   .site-art.is-ring { display: grid; min-height: clamp(34rem, 84svh, 54rem); place-items: center; overflow: hidden; padding: 3rem 1rem 4.5rem; text-align: center; }
   .is-ring > .stage-art { mask: linear-gradient(#000 84%, transparent); }
   .is-ring > div { max-width: 34rem; pointer-events: none; }
-  .is-ring .num { font-size: 13px; color: var(--color-fg-2); }
+  .is-ring .num { font-size: 0.8125rem; color: var(--color-fg-2); }
   .is-ring h1.land-title { margin-top: 0.75rem; font-size: clamp(2.25rem, 4.4vw, 4.5rem); line-height: 0.92; font-weight: 900; font-stretch: 125%; letter-spacing: -0.05em; text-wrap: balance; }
-  .is-ring .land-lead { margin: 1rem auto 0; max-width: 24rem; font-size: 15px; line-height: 1.5rem; }
-  .site-reads { position: absolute; bottom: 1.25rem; left: 50%; width: min(40rem, 100% - 2rem); translate: -50% 0; font-size: 12px; line-height: 1.125rem; color: var(--color-fg-3); text-wrap: balance; }
+  .is-ring .land-lead { margin: 1rem auto 0; max-width: 24rem; font-size: 0.9375rem; line-height: 1.5rem; }
+  .site-reads { position: absolute; bottom: 1.25rem; left: 50%; width: min(40rem, 100% - 2rem); translate: -50% 0; font-size: 0.75rem; line-height: 1.125rem; color: var(--color-fg-3); text-wrap: balance; }
   .site-reads b { margin-left: 0.625rem; font-weight: 600; color: var(--color-fg-2); white-space: nowrap; }
   .site-reads b::before { content: ""; display: inline-block; width: 0.875rem; height: 3px; margin-right: 0.375rem; vertical-align: middle; background: var(--color-accent); }
   .site-reads b[data-kind="changed"]::before { background: #8aa2ff; }
@@ -26,7 +26,7 @@
   .builds > li { border-bottom: 1px solid var(--color-line); }
   .builds button { position: relative; display: grid; width: 100%; grid-template-columns: 9.5rem minmax(0, 1fr) minmax(0, 14rem) 6.5rem; align-items: center; gap: 1.25rem; padding: 0.95rem 0.75rem; text-align: left; cursor: pointer; transition: background 0.15s, padding 0.25s var(--ease-stage); }
   .builds button:hover, .builds button:focus-visible { padding-left: 1.25rem; background: var(--color-elevated); }
-  .builds .num { font-size: 13px; color: var(--color-fg-3); }
+  .builds .num { font-size: 0.8125rem; color: var(--color-fg-3); }
   .builds .num:last-child { text-align: right; }
   .builds-title { font-size: 1.0625rem; font-weight: 650; line-height: 1.4; text-wrap: balance; }
   .builds-bar { display: flex; height: 4px; gap: 2px; justify-self: end; }
@@ -41,12 +41,12 @@
   .build-box > header > div:first-child > button:disabled { opacity: 0.35; cursor: default; }
   .build-box h2 { margin-top: 0.75rem; font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.375rem); line-height: 1.04; font-weight: 850; font-stretch: 120%; letter-spacing: -0.035em; text-wrap: balance; }
   .build-kinds { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: 1rem; }
-  .build-kinds > button { min-height: 2.5rem; border-bottom: 2px solid transparent; font-size: 13px; color: var(--color-fg-3); cursor: pointer; }
+  .build-kinds > button { min-height: 2.5rem; border-bottom: 2px solid transparent; font-size: 0.8125rem; color: var(--color-fg-3); cursor: pointer; }
   .build-kinds > button[aria-pressed="true"] { border-color: var(--kind, var(--color-accent)); color: var(--color-fg); }
   .build-kinds > button[data-kind]::before, .build-body h3::before { content: ""; display: inline-block; width: 0.875rem; height: 3px; margin-right: 0.45rem; vertical-align: middle; background: var(--kind); }
   .build-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.5rem clamp(1rem, 4vw, 2.5rem) 3rem; }
-  .build-body h3 { margin-top: 1.5rem; font-size: 13px; font-weight: 600; color: var(--color-fg-2); }
-  .build-body li { padding: 0.7rem 0; border-bottom: 1px solid var(--color-line); font-size: 15px; line-height: 1.55; color: var(--color-fg-2); overflow-wrap: anywhere; animation: build-row 0.4s calc(0.12s + var(--i) * 25ms) var(--ease-stage) both; }
+  .build-body h3 { margin-top: 1.5rem; font-size: 0.8125rem; font-weight: 600; color: var(--color-fg-2); }
+  .build-body li { padding: 0.7rem 0; border-bottom: 1px solid var(--color-line); font-size: 0.9375rem; line-height: 1.55; color: var(--color-fg-2); overflow-wrap: anywhere; animation: build-row 0.4s calc(0.12s + var(--i) * 25ms) var(--ease-stage) both; }
   @keyframes build-row { from { opacity: 0; translate: 1rem 0; } }
   .build-body strong { font-weight: 650; color: var(--color-fg); }
   .build-body code { padding: 0 0.25rem; background: var(--color-elevated); font-family: var(--font-mono); font-size: 0.84em; }
@@ -64,7 +64,7 @@
     .is-ring > .stage-art { height: 100%; }
     .is-ring > div { max-width: 14.5rem; }
     .is-ring h1.land-title { font-size: 2rem; }
-    .is-ring .land-lead { font-size: 13px; line-height: 1.25rem; }
+    .is-ring .land-lead { font-size: 0.8125rem; line-height: 1.25rem; }
   }
   @media print { .site-art > .stage-art, .site-reads, .site-art.is-path { display: none; } .site-art.is-ring { min-height: 0; padding: 0; place-items: start; text-align: left; } }
 }

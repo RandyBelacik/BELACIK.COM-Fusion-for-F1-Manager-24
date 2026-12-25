@@ -226,6 +226,11 @@ tilt without asking for a permission leans the picture a little (`lib/tilt.ts`);
 
 **Light.** Lines are thin white-hot tubes in a fainter sheath of their colour, what is lit has the rays of a star, beams run outwards from the middle, and while the camera moves the picture is
 exposed longer, so that light draws a trail. All of it belongs to the dark look and to the upper levels of quality; it adds no information and hides none. `GAIN` keeps thin shapes as bright to the eye as dense ones.
+In shapes made of field lines the nine lines of a constructor carry a translucent cloth (`weave` and `VEIL` in `core/gl.ts`): almost clear from the front, shining along its edge, in the colour and with the dates of its lines. The mouse carries a light that
+brightens what is near it and goes out when it rests.
+
+**On a computer** the Core aims for 60 pictures a second: it gives up sharpness when a frame takes longer than 21 ms on average and takes it back at 18 ms. Where there is time to spare it draws more pixels than the screen has, up to 7 million. The reflection in the
+floor is drawn for every second picture. These numbers are targets in the code; the speed on a graphics card has not been measured.
 
 The wheel, two fingers, `+` and `-` or the buttons under the picture change the distance. The wheel comes closer to the point nearest to the
 pointer, stepping back leads to the middle again, and `R` brings the usual view back. The number between the buttons says how many times closer than usual

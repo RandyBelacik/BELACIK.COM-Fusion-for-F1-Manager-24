@@ -103,7 +103,7 @@ export function LinkedStandings({ rows, rounds, kind, title, stops }: { rows: Li
             }
           />
         ) : (
-          <p className="py-8 text-[13px] text-fg-3">No completed rounds yet.</p>
+          <p className="py-8 text-[0.8125rem] text-fg-3">No completed rounds yet.</p>
         )}
       </div>
       <div data-scroll className="cq relative min-w-0 overflow-x-auto" tabIndex={0} role="region" aria-label={`${kind === "driver" ? "Drivers'" : "Constructors'"} standings`}>
@@ -168,7 +168,7 @@ export function LinkedStandings({ rows, rounds, kind, title, stops }: { rows: Li
                     <td className="p2">
                       <span className="flex" role="img" aria-label={`Last results: ${(r.form ?? []).map((f) => formText(f)).join(", ") || "none"}`}>
                         {(r.form ?? []).map((f) => (
-                          <span key={f.raceId} aria-hidden title={`Round ${f.round}`} className="flex w-[22px] justify-center">
+                          <span key={f.raceId} aria-hidden title={`Round ${f.round}`} className="flex w-[1.375rem] justify-center">
                             <span className={`num text-xs ${formTone(f)}`}>{formText(f)}</span>
                           </span>
                         ))}

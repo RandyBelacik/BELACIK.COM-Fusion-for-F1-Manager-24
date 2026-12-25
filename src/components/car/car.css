@@ -68,13 +68,13 @@
 .unroll-ends > button:is(:hover, :focus-visible) .unroll-big { text-shadow: 0 0 3.5rem var(--rank); }
 [data-look="light"] .unroll-big { text-shadow: none !important; }
 .unroll-end-name { display: block; font-size: clamp(1.25rem, 2.5cqi, 2rem); font-stretch: 112%; font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }
-.unroll-end-note { display: block; margin-top: 0.5rem; font-size: 12px; line-height: 1rem; color: var(--color-fg-2); }
+.unroll-end-note { display: block; margin-top: 0.5rem; font-size: 0.75rem; line-height: 1rem; color: var(--color-fg-2); }
 .unroll-parts { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0 1px; }
 .unroll-part { min-width: 0; transition: background-color 0.2s; }
 .unroll-part[data-lit] { background: linear-gradient(color-mix(in oklab, var(--color-fg) 9%, transparent), transparent); }
-.unroll-head { display: flex; width: 100%; flex-direction: column; gap: 0.375rem; padding: 0.75rem 0.5rem 0.625rem; border-bottom: 1px solid var(--color-line-strong); text-align: left; font-size: 13px; font-weight: 700; line-height: 1rem; color: var(--color-fg); box-shadow: inset 0 0 var(--color-plate); transition: box-shadow 0.2s var(--ease-move); }
+.unroll-head { display: flex; width: 100%; flex-direction: column; gap: 0.375rem; padding: 0.75rem 0.5rem 0.625rem; border-bottom: 1px solid var(--color-line-strong); text-align: left; font-size: 0.8125rem; font-weight: 700; line-height: 1rem; color: var(--color-fg); box-shadow: inset 0 0 var(--color-plate); transition: box-shadow 0.2s var(--ease-move); }
 .unroll-head > svg { color: var(--color-fg-2); }
-.unroll-head > small { font-size: 11px; font-weight: 500; color: var(--color-fg-2); }
+.unroll-head > small { font-size: 0.6875rem; font-weight: 500; color: var(--color-fg-2); }
 .unroll-head:hover { box-shadow: inset 0 1px var(--color-fg); }
 .unroll-head[aria-pressed="true"] { box-shadow: inset 0 3px var(--color-plate); }
 .unroll-part li > button { position: relative; isolation: isolate; display: block; width: 100%; padding: 0.625rem 0.5rem 0.6875rem; text-align: left; border-bottom: 1px solid var(--color-line); }
@@ -84,12 +84,12 @@
 .unroll-part li > button:is(:hover, :focus-visible, [data-lit])::before { opacity: 1; }
 .unroll-part li > button[aria-pressed="true"] { box-shadow: inset 3px 0 var(--color-plate); }
 .unroll-rank { display: block; font-size: 2.125rem; font-weight: 800; line-height: 2rem; letter-spacing: -0.05em; color: color-mix(in oklab, var(--rank) 62%, var(--color-fg)); }
-.unroll-stat { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.375rem; margin-top: 0.25rem; font-size: 11.5px; line-height: 1rem; color: var(--color-fg-2); }
+.unroll-stat { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.375rem; margin-top: 0.25rem; font-size: 0.71875rem; line-height: 1rem; color: var(--color-fg-2); }
 .unroll-stat > .num { color: var(--color-fg); }
-.unroll-none { padding: 0.75rem 0.5rem; font-size: 12px; color: var(--color-fg-3); }
-.unroll-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin-top: 1rem; font-size: 11px; line-height: 1rem; color: var(--color-fg-3); }
+.unroll-none { padding: 0.75rem 0.5rem; font-size: 0.75rem; color: var(--color-fg-3); }
+.unroll-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin-top: 1rem; font-size: 0.6875rem; line-height: 1rem; color: var(--color-fg-3); }
 .unroll-rest { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
-:is(.unroll-foot, .unroll-rest) > button { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 1.5rem; font-size: 12px; font-weight: 600; color: var(--color-fg-2); }
+:is(.unroll-foot, .unroll-rest) > button { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 1.5rem; font-size: 0.75rem; font-weight: 600; color: var(--color-fg-2); }
 :is(.unroll-foot, .unroll-rest) > button:is(:hover, [aria-pressed="true"]) { color: var(--color-fg); text-decoration: underline; text-decoration-color: var(--color-plate); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 /* Too narrow for nine columns: one block for each part, its values side by side. */
 @container (max-width: 860px) {
@@ -105,12 +105,12 @@
 .car-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem 3.5rem; align-items: start; }
 @container (min-width: 1000px) { .car-pair { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } .car-pair > :only-child { grid-column: 1 / -1; } }
 .wear { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
-.wear th[scope="col"] { padding: 0.375rem 0.5rem; font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--color-fg-3); }
+.wear th[scope="col"] { padding: 0.375rem 0.5rem; font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 500; color: var(--color-fg-3); }
 .wear th:nth-child(2) { width: 9.5rem; }
 .wear tr > :first-child { text-align: right; }
 .wear tr > :last-child { text-align: left; }
 .wear tbody :is(td, th) { height: 2.75rem; padding: 0; border-bottom: 1px solid var(--color-line); }
-.wear th[scope="row"] { text-align: center; font-size: 13px; font-weight: 700; }
+.wear th[scope="row"] { text-align: center; font-size: 0.8125rem; font-weight: 700; }
 .wear th[scope="row"] > svg { display: inline-block; margin-right: 0.5rem; color: var(--color-fg-3); vertical-align: -3px; }
 .wear button { position: relative; isolation: isolate; display: flex; width: 100%; height: 100%; align-items: center; gap: 0.625rem; padding-inline: 0.75rem; }
 .wear button::before { content: ""; position: absolute; z-index: -1; inset-block: 3px; width: calc(var(--at) * 100%); background: linear-gradient(var(--side), color-mix(in oklab, var(--rank) 12%, transparent), color-mix(in oklab, var(--rank) 62%, transparent)); border-color: var(--rank); transition: filter 0.2s; }
@@ -118,8 +118,8 @@
 .wear td:last-child button { --side: 90deg; }
 .wear td:first-child button::before { right: 0; border-left: 2px solid var(--rank); }
 .wear td:last-child button::before { left: 0; border-right: 2px solid var(--rank); }
-.wear .num { font-size: 15px; font-weight: 700; }
-.wear small { font-size: 11px; color: var(--color-warn); }
+.wear .num { font-size: 0.9375rem; font-weight: 700; }
+.wear small { font-size: 0.6875rem; color: var(--color-warn); }
 .wear tr:is(:hover, [data-lit]) > * { background: var(--row-hover); }
 .wear-none { padding-inline: 0.75rem !important; color: var(--color-fg-3); }
 @container (max-width: 480px) { .wear th:nth-child(2) { width: 7rem; } .wear th[scope="row"] > svg { display: none; } }

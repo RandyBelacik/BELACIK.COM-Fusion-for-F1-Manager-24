@@ -20,7 +20,7 @@ export function StatePicker({ states, from, to }: { states: StateOption[]; from:
     start(() => router.push(`${pathname}?${next}`, { scroll: false }));
   };
   const select = (key: "from" | "to", label: string, value: number, options: StateOption[]) => (
-    <label className="flex items-center gap-2 text-[13px]">
+    <label className="flex items-center gap-2 text-[0.8125rem]">
       <span className="text-fg-3">{label}</span>
       <select className="field num" value={value} disabled={pending} onChange={(e) => go(key, e.target.value)}>
         {options.map((s) => (

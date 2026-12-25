@@ -86,7 +86,7 @@ export function Settings() {
       </section>
       <section className="leaf">
         <h2 className="leaf-title">Colours of drivers and constructors</h2>
-        <div className="flex flex-wrap items-center gap-4 text-[15px] leading-6 text-fg-2">
+        <div className="flex flex-wrap items-center gap-4 text-[0.9375rem] leading-6 text-fg-2">
           {colors ? `${colors} ${colors === 1 ? "colour is" : "colours are"} your own.` : "Every line has its original colour. Change one in the settings of a chart that shows it."}
           {colors > 0 && (
             <button type="button" className={buttonClass("secondary", "sm")} onClick={clear}>

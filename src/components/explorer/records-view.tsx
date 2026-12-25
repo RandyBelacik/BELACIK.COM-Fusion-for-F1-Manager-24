@@ -100,7 +100,7 @@ export function RecordsView({ x, table, labels, selected, onSelect, onField }: {
         <FilterForm key={table.name} table={table} onAdd={(f) => setFilters([...loc.filters, f])} />
         {loc.filters.map((f, i) => (
           <span key={i} className="inline-flex h-7 items-center gap-1.5 rounded-sm border border-accent/50 bg-accent-dim pl-2 pr-1 text-xs text-fg">
-            <span className="font-mono text-[11px]">{f.column}</span>
+            <span className="font-mono text-[0.6875rem]">{f.column}</span>
             <span className="text-fg-3">{OPS.find((o) => o.op === f.op)?.label}</span>
             {f.value !== undefined && f.op !== "null" && f.op !== "notnull" && (
               <span className="num">
@@ -143,7 +143,7 @@ export function RecordsView({ x, table, labels, selected, onSelect, onField }: {
                   <th key={c.name} aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} className={clsx(isNumeric(c.type) && "r", loc.field === c.name && "text-accent!")}>
                     <span className="inline-flex items-center gap-1.5">
                       <StatusMark status={columnEntry(reg, c.name).status} />
-                      <button type="button" title={columnEntry(reg, c.name).meaning ?? "Show this field"} onClick={() => onField(c.name)} className="font-mono text-[11px] hover:underline">
+                      <button type="button" title={columnEntry(reg, c.name).meaning ?? "Show this field"} onClick={() => onField(c.name)} className="font-mono text-[0.6875rem] hover:underline">
                         {c.name}
                       </button>
                       <button
@@ -202,7 +202,7 @@ export function RecordsView({ x, table, labels, selected, onSelect, onField }: {
             })}
           </tbody>
         </table>
-        {data && !data.total && <p className="px-4 py-10 text-center text-[13px] text-fg-3">{table.rows ? "No row matches these conditions." : "This table exists in the save but holds no rows."}</p>}
+        {data && !data.total && <p className="px-4 py-10 text-center text-[0.8125rem] text-fg-3">{table.rows ? "No row matches these conditions." : "This table exists in the save but holds no rows."}</p>}
       </div>
     </div>
   );

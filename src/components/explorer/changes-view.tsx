@@ -32,7 +32,7 @@ export function ChangesView({ x, table, labels }: { x: Explorer; table: RawTable
     };
   }, [worker, before, after, table.name, key]);
 
-  if (!before || !after) return <p className="px-4 py-10 text-center text-[13px] text-fg-3">This save holds one state, so there is nothing to compare inside the file.</p>;
+  if (!before || !after) return <p className="px-4 py-10 text-center text-[0.8125rem] text-fg-3">This save holds one state, so there is nothing to compare inside the file.</p>;
   const d = diff?.key === key ? diff.d : null;
   const reg = registry[table.name];
   const show = (column: string, v: string | number | null) => {
@@ -45,7 +45,7 @@ export function ChangesView({ x, table, labels }: { x: Explorer; table: RawTable
   };
   return (
     <div className="h-full overflow-auto p-4">
-      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+      <div className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
         <span className="text-fg-3">From</span>
         <span className="num font-medium">{fmtDate(before.date)}</span>
         <span className="text-fg-3">to</span>
@@ -61,9 +61,9 @@ export function ChangesView({ x, table, labels }: { x: Explorer; table: RawTable
         )}
       </div>
       {!d ? (
-        <p className="mt-6 text-[13px] text-fg-3">Comparing…</p>
+        <p className="mt-6 text-[0.8125rem] text-fg-3">Comparing…</p>
       ) : d.unkeyed ? (
-        <p className="mt-6 text-[13px] text-fg-2">This table has no primary key, so its rows cannot be matched between the two states.</p>
+        <p className="mt-6 text-[0.8125rem] text-fg-2">This table has no primary key, so its rows cannot be matched between the two states.</p>
       ) : (
         <>
           <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2">
@@ -74,12 +74,12 @@ export function ChangesView({ x, table, labels }: { x: Explorer; table: RawTable
             ].map(([k, v]) => (
               <div key={k}>
                 <dt className="text-xs text-fg-3">{k}</dt>
-                <dd className="display num text-[22px] font-semibold leading-7">{Number(v).toLocaleString("en-GB")}</dd>
+                <dd className="display num text-[1.375rem] font-semibold leading-7">{Number(v).toLocaleString("en-GB")}</dd>
               </div>
             ))}
           </dl>
           {d.columns.length > 0 && (
-            <div className="mt-5 grid items-start gap-6 xl:grid-cols-[280px_1fr]">
+            <div className="mt-5 grid items-start gap-6 xl:grid-cols-[17.5rem_1fr]">
               <table className="table-data compact">
                 <thead>
                   <tr>
@@ -90,7 +90,7 @@ export function ChangesView({ x, table, labels }: { x: Explorer; table: RawTable
                 <tbody>
                   {d.columns.map((c) => (
                     <tr key={c.name}>
-                      <td className="font-mono text-[11px]">{c.name}</td>
+                      <td className="font-mono text-[0.6875rem]">{c.name}</td>
                       <td className="r num">{c.changed.toLocaleString("en-GB")}</td>
                     </tr>
                   ))}
@@ -116,7 +116,7 @@ export function ChangesView({ x, table, labels }: { x: Explorer; table: RawTable
                             </span>
                           ))}
                         </td>
-                        <td className="font-mono text-[11px]">{s.column}</td>
+                        <td className="font-mono text-[0.6875rem]">{s.column}</td>
                         <td className="r num text-fg-2">{show(s.column, s.before)}</td>
                         <td className="r num">{show(s.column, s.after)}</td>
                       </tr>
@@ -129,13 +129,13 @@ export function ChangesView({ x, table, labels }: { x: Explorer; table: RawTable
           )}
           {d.addedRows.rows.length > 0 && (
             <div className="mt-6 min-w-0">
-              <h3 className="mb-2 text-[13px] font-semibold">Added rows</h3>
+              <h3 className="mb-2 text-[0.8125rem] font-semibold">Added rows</h3>
               <div data-scroll className="overflow-x-auto" tabIndex={0} role="region" aria-label="Added rows">
                 <table className="table-data compact">
                   <thead>
                     <tr>
                       {d.addedRows.columns.map((c) => (
-                        <th key={c} className="font-mono text-[11px]">
+                        <th key={c} className="font-mono text-[0.6875rem]">
                           {c}
                         </th>
                       ))}
@@ -157,7 +157,7 @@ export function ChangesView({ x, table, labels }: { x: Explorer; table: RawTable
               {d.added > d.addedRows.rows.length && <p className="mt-2 text-xs text-fg-3">The first {d.addedRows.rows.length} of {d.added.toLocaleString("en-GB")} are listed. The Records tab shows all.</p>}
             </div>
           )}
-          {!d.added && !d.changed && !d.removed && <p className="mt-4 text-[13px] text-fg-3">Nothing in this table changed between the two dates.</p>}
+          {!d.added && !d.changed && !d.removed && <p className="mt-4 text-[0.8125rem] text-fg-3">Nothing in this table changed between the two dates.</p>}
         </>
       )}
     </div>

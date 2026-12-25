@@ -58,7 +58,7 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
       )}
       <section>
         <h2 className="leaf-title">Careers</h2>
-        {seals.size > 0 && <p className="mb-4 max-w-3xl text-[13px] leading-5 text-fg-2">Every career has a seal: a ring for each season from the inside out, a ray for each race in the colour of the constructor that won it. The longest rays are those of whoever won most often that season. It also stands in the header, and as a <Link href="/poster" className="underline decoration-line-strong underline-offset-4 hover:text-fg">poster</Link>.</p>}
+        {seals.size > 0 && <p className="mb-4 max-w-3xl text-[0.8125rem] leading-5 text-fg-2">Every career has a seal: a ring for each season from the inside out, a ray for each race in the colour of the constructor that won it. The longest rays are those of whoever won most often that season. It also stands in the header, and as a <Link href="/poster" className="underline decoration-line-strong underline-offset-4 hover:text-fg">poster</Link>.</p>}
         {sources.length ? (
           <ul className="careers">
             {sources.map((s) => (
@@ -97,8 +97,8 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
       <section className="leaf">
         <h2 className="leaf-title">Your private link</h2>
         {ws ? (
-          <div className="space-y-4 text-[13px] text-fg-2">
-            <p className="max-w-3xl text-[15px] leading-6">
+          <div className="space-y-4 text-[0.8125rem] text-fg-2">
+            <p className="max-w-3xl text-[0.9375rem] leading-6">
               Anyone with this link can see and change this workspace, so share it only with people you trust. Open it on another device to see the same careers. A workspace that is not opened for {WORKSPACE_RETENTION_DAYS} days is deleted automatically.
             </p>
             <CopyLink href={`${origin}/open/${ws.publicId}`} />
@@ -109,14 +109,14 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/data/source
             </form>
           </div>
         ) : (
-          <p className="max-w-3xl text-[15px] leading-6 text-fg-2">
+          <p className="max-w-3xl text-[0.9375rem] leading-6 text-fg-2">
             You have no workspace yet. Importing a save or loading the demo creates one, with a private link to come back to it.
           </p>
         )}
       </section>
       <section id="demo" className="leaf scroll-mt-14">
         <h2 className="leaf-title">Demo career<small>Fictional</small></h2>
-        <p className="max-w-3xl text-[15px] leading-6 text-fg-2">
+        <p className="max-w-3xl text-[0.9375rem] leading-6 text-fg-2">
           Invented drivers, constructors and results, to try every page without a save. The demo is marked as fictional everywhere and stays apart from your careers.
         </p>
         <div className="mt-4 flex gap-2">

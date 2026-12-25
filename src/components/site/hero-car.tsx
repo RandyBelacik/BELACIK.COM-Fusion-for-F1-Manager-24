@@ -73,7 +73,7 @@ export function HeroCar({ children }: { children: ReactNode }) {
             <h3 className="display">{info ? info.label : "Nine parts"}</h3>
             <p>{info ? info.does : `${ALL} values for each car of every constructor, and the designs that led to them.`}</p>
             <p className="text-fg">{part ? PART_STATS[part].map((s, i) => (i ? lower(statInfo(part, s).label) : statInfo(part, s).label)).join(", ") : GAME_PARTS.map((p, i) => (i ? lower(PART_INFO[p].short) : PART_INFO[p].short)).join(", ")}</p>
-            <Link href={part ? `/car?part=${part}` : "/car"} className="link mt-3 inline-flex items-center gap-1 text-[14px]">
+            <Link href={part ? `/car?part=${part}` : "/car"} className="link mt-3 inline-flex items-center gap-1 text-[0.875rem]">
               See it in your career <ArrowRight className="size-3.5" />
             </Link>
           </div>

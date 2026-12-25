@@ -22,7 +22,7 @@ export function FormChips({ results, label, className }: { results: FormResult[]
       <ol className="flex gap-1" aria-label={`Last results: ${results.map((r) => (r.finishPosition ? `P${r.finishPosition}` : (STATUS_TEXT[r.status] ?? "none"))).join(", ")}`}>
         {results.map((r) => (
           <li key={r.raceId} aria-hidden title={`Round ${r.round}`} className="flex w-7 justify-center">
-            <span className={`num text-[13px] ${formTone(r)}`}>{formText(r)}</span>
+            <span className={`num text-[0.8125rem] ${formTone(r)}`}>{formText(r)}</span>
           </li>
         ))}
       </ol>

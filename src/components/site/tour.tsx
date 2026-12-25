@@ -42,7 +42,7 @@ export function Tour({ stops }: { stops: TourStop[] }) {
             aria-controls="tour-panel"
             tabIndex={i === at ? 0 : -1}
             onClick={() => setAt(i)}
-            className={clsx("display shrink-0 px-3 py-1.5 text-left text-[19px] leading-7 transition-[color,translate] duration-300 max-lg:border-b-2 max-lg:border-line lg:px-0", i === at ? "border-plate! text-accent lg:translate-x-3" : "text-fg-3 hover:text-fg")}
+            className={clsx("display shrink-0 px-3 py-1.5 text-left text-[1.1875rem] leading-7 transition-[color,translate] duration-300 max-lg:border-b-2 max-lg:border-line lg:px-0", i === at ? "border-plate! text-accent lg:translate-x-3" : "text-fg-3 hover:text-fg")}
           >
             {x.title}
           </button>
@@ -55,7 +55,7 @@ export function Tour({ stops }: { stops: TourStop[] }) {
             <Image src={s.phone} alt={s.alt} sizes="100vw" className="h-auto w-full sm:hidden" />
           </div>
           <figcaption className="mt-3 grid gap-x-8 gap-y-2 md:grid-cols-[minmax(0,1fr)_auto]">
-            <p className="max-w-[44rem] text-[15px] leading-6 text-fg-2">{s.text}</p>
+            <p className="max-w-[44rem] text-[0.9375rem] leading-6 text-fg-2">{s.text}</p>
             <Link href={s.href} className="link text-sm md:text-right">
               {s.open}
             </Link>

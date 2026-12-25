@@ -4,6 +4,27 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Computer display and speed (Build 0.1.622)
+
+Added
+- Core: a translucent cloth hangs between the field lines of every constructor and shines along its edge.
+- Core: the mouse carries a light that brightens the records and lines near it.
+- Page pictures: the mouse lights what is under it.
+- Page pictures: the brightest places draw a thin line of light to both sides, as in the lens of a film camera.
+- Pages: fine rulings light up under the mouse on the ground of a page.
+- Pages: the page that is left sinks back and the new one comes forward, while menu, bar and console stand still.
+
+Changed
+- Windows larger than full HD: words, spacing and controls grow with the window, by a sixth at 2560 by 1440.
+- Windows larger than full HD: page pictures, charts and the names in the Core grow with it.
+- Windows larger than full HD: the picture at the top of a page is taller.
+- Core on a computer: it aims for 60 pictures a second instead of 30 and gives up sharpness for it only when needed.
+- Core on a computer: where there is time to spare it is drawn finer than the screen, which smooths lines and points.
+- Core: the reflection in the floor is drawn for every second picture, which costs less.
+- Page pictures follow the hand at every frame instead of 30 times a second.
+- Page pictures at rest reuse their spread light, which costs less.
+- Page pictures: the ground no longer adds to the glow, so black stays black and colours are clearer.
+
 ## Light, depth and shape selection (Build 0.1.607)
 
 Added

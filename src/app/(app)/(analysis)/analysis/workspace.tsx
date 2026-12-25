@@ -257,7 +257,7 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
     <div className="space-y-10">
       <dialog ref={sheet} aria-label="Parameters" className="sheet scope-sheet" onClick={(e) => e.target === sheet.current && sheet.current?.close()}>
         <form method="dialog" className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-panel px-4 py-2">
-          <span className="text-[13px] text-fg-2">The chart follows every tick.</span>
+          <span className="text-[0.8125rem] text-fg-2">The chart follows every tick.</span>
           <button className={buttonClass("primary", "sm")}>Done</button>
         </form>
         <div className="px-4 pb-6"><ParameterBrowser selected={paramIds} hasData={hasData} onChange={(p) => update({ p })} /></div>
@@ -305,7 +305,7 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
                 <div className="flex h-64 items-center justify-center text-sm text-fg-3">Choose at least one driver and one measure.</div>
               </>
             )}
-          <div id="console-help" className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-fg-3">
+          <div id="console-help" className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.6875rem] text-fg-3">
             <EventLegend />
             <span className="ml-auto hidden md:inline">
               Shift and scroll or the slider zoom, dragging pans, <kbd className="kbd-dark">←</kbd> <kbd className="kbd-dark">→</kbd> move the cursor.
@@ -325,7 +325,7 @@ export function AnalysisWorkspace({ data }: { data: WorkspaceData }) {
             <dl className="grid gap-x-8 gap-y-3 md:grid-cols-2">
               {defs.map((d) => (
                 <div key={d.id} className="min-w-0">
-                  <dt className="flex items-center gap-2 text-[13px] font-semibold">
+                  <dt className="flex items-center gap-2 text-[0.8125rem] font-semibold">
                     {d.label} <ProvenanceBadge p={d.provenance} />
                   </dt>
                   <dd className="mt-0.5 text-xs leading-5 text-fg-2">{d.formula}</dd>
@@ -657,7 +657,7 @@ function ProvenanceBadge({ p }: { p: ParameterDef["provenance"] }) {
     <span
       className={clsx(
         // Told apart by fill as well as wording: filled = measured, outlined = calculated.
-        "inline-flex h-4 items-center rounded-sm border px-1 text-[11px] font-medium leading-none",
+        "inline-flex h-4 items-center rounded-sm border px-1 text-[0.6875rem] font-medium leading-none",
         p === "measured" ? "border-line-strong bg-line-strong text-fg" : "border-line-strong text-fg-3",
       )}
       title={p === "measured" ? "Recorded by the game in the save" : "Calculated by Fusion from recorded values"}
@@ -706,7 +706,7 @@ function ParameterBrowser({
       </div>
       {groups.map((g) => (
         <div key={g} role="group" aria-label={g} className="border-b border-line px-1 py-2 last:border-0">
-          <p className="px-2 pb-1 text-[11px] font-semibold text-fg-3">{g}</p>
+          <p className="px-2 pb-1 text-[0.6875rem] font-semibold text-fg-3">{g}</p>
           {shown
             .filter((p) => p.group === g)
             .map((p) => {
@@ -724,10 +724,10 @@ function ParameterBrowser({
                       onChange={() => toggle(p.id)}
                       className="tick -mx-1.5 -my-1 shrink-0"
                     />
-                    <label htmlFor={`${uid}${p.id}`} className={clsx("min-w-0 flex-1 truncate text-[13px]", disabled ? "text-fg-3" : "cursor-pointer")}>
+                    <label htmlFor={`${uid}${p.id}`} className={clsx("min-w-0 flex-1 truncate text-[0.8125rem]", disabled ? "text-fg-3" : "cursor-pointer")}>
                       {p.label}
                     </label>
-                    {(!available || p.provenance === "measured") && <span className="shrink-0 text-[11px] text-fg-3">{available ? "stored" : "no data"}</span>}
+                    {(!available || p.provenance === "measured") && <span className="shrink-0 text-[0.6875rem] text-fg-3">{available ? "stored" : "no data"}</span>}
                     <button
                       type="button"
                       aria-expanded={open === p.id}
@@ -1021,7 +1021,7 @@ function Readout({
                     return (
                       <td key={def.id} className="r num" title={sample}>
                         {text}
-                        {v != null && stat === "slope" && <span className="ml-1 text-[11px] text-fg-3">/ round</span>}
+                        {v != null && stat === "slope" && <span className="ml-1 text-[0.6875rem] text-fg-3">/ round</span>}
                       </td>
                     );
                   }
@@ -1029,7 +1029,7 @@ function Readout({
                     <td key={def.id} className="r num" title={sample}>
                       {fmtParam({ ...def, decimals: def.unit === "pos" ? 2 : def.decimals }, s.mean)}
                       {s.n > 1 && (
-                        <span className="ml-1 text-[11px] text-fg-3">
+                        <span className="ml-1 text-[0.6875rem] text-fg-3">
                           ({fmtParam(def, s.min, { unit: false })} to {fmtParam(def, s.max, { unit: false })})
                         </span>
                       )}
@@ -1050,7 +1050,7 @@ function Readout({
         </table>
       </TableWrap>
       {mode === "range" && (
-        <p className="border-t border-line px-4 py-2 text-[11px] text-fg-3">
+        <p className="border-t border-line px-4 py-2 text-[0.6875rem] text-fg-3">
           {RANGE_STATS[stat].note} Only rounds where the value exists are used; a retirement is never counted as a position.
         </p>
       )}
@@ -1065,6 +1065,6 @@ function Distribution({ data, drivers, colors, range }: { data: WorkspaceData; d
     const mid = median(values);
     return { key: d.id, label: d.lastName, color: colors[i].color, dot: colors[i].color, values, median: mid, text: mid == null ? "—" : `P${fmtNumber(mid, Number.isInteger(mid) ? 0 : 1)}`, sub: `${values.length} of ${xs.length}` };
   });
-  if (!rows.some((r) => r.values.length)) return <p className="py-6 text-[13px] text-fg-3">No classified finishes in this range.</p>;
+  if (!rows.some((r) => r.values.length)) return <p className="py-6 text-[0.8125rem] text-fg-3">No classified finishes in this range.</p>;
   return <StripRows invert min={1} max={Math.max(20, ...rows.flatMap((r) => r.values))} labelWidth="8rem" valueWidth="7rem" rows={rows} ticks={[1, 5, 10, 15, 20].map((p) => ({ at: p, label: `P${p}` }))} />;
 }

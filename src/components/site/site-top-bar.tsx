@@ -15,7 +15,7 @@ export function SiteTopBar() {
           <ul className="flex gap-1">
             {SITE_NAV.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="px-3 py-2 text-[13px] text-fg-2 transition-colors hover:text-fg">
+                <Link href={l.href} className="px-3 py-2 text-[0.8125rem] text-fg-2 transition-colors hover:text-fg">
                   {l.label}
                 </Link>
               </li>
@@ -30,7 +30,7 @@ export function SiteTopBar() {
         <ul className="flex px-1">
           {SITE_NAV.map((l) => (
             <li key={l.href}>
-              <Link href={l.href} className="flex h-10 items-center px-3 text-[13px] text-fg-2 hover:text-fg">
+              <Link href={l.href} className="flex h-10 items-center px-3 text-[0.8125rem] text-fg-2 hover:text-fg">
                 {l.label}
               </Link>
             </li>

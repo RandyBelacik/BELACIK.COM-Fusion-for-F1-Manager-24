@@ -51,7 +51,7 @@ export function Panel({
     >
       {(title || actions) && <PanelHeading title={title} subtitle={subtitle} actions={tools ? <>{actions}{tools}</> : actions}/>}
       <div data-panel-body className={clsx("min-w-0 flex-1", !flush && "pb-2 pt-1", !flush && !title && !actions && "pt-4", level === "well" && !flush && "px-3 pb-3", bodyClassName)}>{children}</div>
-      {source && <p className={clsx("max-w-[52rem] pb-2 pt-2.5 text-[11px] leading-4 text-fg-3", level === "well" && "px-3")}>{source}</p>}
+      {source && <p className={clsx("max-w-[52rem] pb-2 pt-2.5 text-[0.6875rem] leading-4 text-fg-3", level === "well" && "px-3")}>{source}</p>}
     </section>
   );
 }

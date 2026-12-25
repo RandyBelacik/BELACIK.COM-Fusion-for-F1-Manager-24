@@ -1,6 +1,7 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { onScale, textScale } from "@/lib/text-scale";
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import clsx from "clsx";
 import { ChartSpline, Maximize2, Minimize2, Pause, Play, RotateCcw, SlidersHorizontal, Table2, X } from "lucide-react";
 import { buttonClass } from "@/components/ui/misc";
@@ -112,12 +113,15 @@ export function ChartFrame({
 
   const theme = useMemo(() => onBackground(appTheme, prefs.background), [appTheme, prefs.background]);
   const natural = typeof baseHeight === "function" ? baseHeight(prefs) : baseHeight;
-  const height = large && largeHeight ? largeHeight : (prefs.height ?? natural);
+  // Words and height of a chart follow the size of the window, as the words around it do. A file keeps the chosen sizes.
+  const ui = useSyncExternalStore(onScale, textScale, () => 1);
+  const shown = useMemo(() => (ui === 1 ? prefs : { ...prefs, fontSize: Math.round(prefs.fontSize * ui * 2) / 2 }), [prefs, ui]);
+  const height = large && largeHeight ? largeHeight : Math.round((prefs.height ?? natural) * ui);
   const envFor = useCallback(
     (t: ChartTheme, p: ChartPrefs, h: number, exporting = false): ChartEnv => ({ theme: t, prefs: p, height: h, exporting, motion: motionAllowed(), color: (hex, key) => resolveColor(chosen, t, hex, key) }),
     [chosen],
   );
-  const option = useMemo(() => build(envFor(theme, prefs, height)), [build, envFor, theme, prefs, height]);
+  const option = useMemo(() => build(envFor(theme, shown, height)), [build, envFor, theme, shown, height]);
   const printOption = useCallback(() => build(envFor(CHART_THEMES.light, { ...prefs, background: null }, height, true)), [build, envFor, prefs, height]);
   const drawn: ChartEntity[] = entities.map((e) => ({ key: e.key, name: e.name, color: resolveColor(chosen, theme, e.color, e.key) }));
 
@@ -382,7 +386,7 @@ export function ChartFrame({
             }}
           >
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-[13px] font-semibold">Look of this chart</h3>
+              <h3 className="text-[0.8125rem] font-semibold">Look of this chart</h3>
               <span className="flex items-center gap-1">
                 <button type="button" className="link text-xs disabled:text-fg-disabled disabled:no-underline" disabled={!changed} onClick={reset}>
                   Reset

@@ -102,15 +102,15 @@ export function TableTree({ tables, registry, selected, onSelect }: { tables: Ra
                       >
                         {t.name === selected && <span aria-hidden className="absolute inset-y-0 left-0 w-0.5 bg-accent" />}
                         <StatusMark status={registry[t.name]?.status ?? "not_investigated"} />
-                        <span className="truncate font-mono text-[11px]">{t.name}</span>
-                        <span className="num ml-auto shrink-0 text-[11px] text-fg-3">{t.rows ? t.rows.toLocaleString("en-GB") : "empty"}</span>
+                        <span className="truncate font-mono text-[0.6875rem]">{t.name}</span>
+                        <span className="num ml-auto shrink-0 text-[0.6875rem] text-fg-3">{t.rows ? t.rows.toLocaleString("en-GB") : "empty"}</span>
                       </button>
                       {fields.slice(0, 8).map((f) => (
-                        <button key={f} type="button" onClick={() => onSelect(t.name, f)} className="flex h-6 w-full items-center gap-2 pl-12 pr-3 text-left font-mono text-[11px] text-accent hover:bg-elevated">
+                        <button key={f} type="button" onClick={() => onSelect(t.name, f)} className="flex h-6 w-full items-center gap-2 pl-12 pr-3 text-left font-mono text-[0.6875rem] text-accent hover:bg-elevated">
                           <span className="truncate">{f}</span>
                         </button>
                       ))}
-                      {fields.length > 8 && <p className="pl-12 text-[11px] text-fg-3">and {fields.length - 8} more fields</p>}
+                      {fields.length > 8 && <p className="pl-12 text-[0.6875rem] text-fg-3">and {fields.length - 8} more fields</p>}
                     </li>
                   ))}
                 </ul>

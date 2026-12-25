@@ -23,7 +23,7 @@ export function FieldBars({ ov, seasonId }: { ov: SeasonOverview; seasonId: numb
               {t.key === ov.playerTeamId && <span className="text-xs font-normal text-fg-3"> yours</span>}
             </Link>
             <span aria-hidden className="makers-line">{t.points > 0 && <i />}</span>
-            <span className="num text-right text-[15px] font-semibold">{fmtPoints(t.points)}</span>
+            <span className="num text-right text-[0.9375rem] font-semibold">{fmtPoints(t.points)}</span>
           </li>
         ))}
       </ol>

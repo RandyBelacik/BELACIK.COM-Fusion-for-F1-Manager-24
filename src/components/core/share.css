@@ -22,14 +22,14 @@
 .share-x { display: grid; flex: none; width: 2.25rem; height: 2.25rem; margin: -0.375rem -0.5rem 0 0; place-items: center; color: var(--color-fg-2); }
 .share-x:hover { color: var(--color-accent); }
 .share-side fieldset { min-width: 0; }
-.share-side :is(legend, label) { font-size: 12px; font-weight: 600; color: var(--color-fg-3); }
+.share-side :is(legend, label) { font-size: 0.75rem; font-weight: 600; color: var(--color-fg-3); }
 .share-side legend { margin-bottom: 0.4375rem; }
 .share-side legend > span { font-weight: 400; }
 .share-side label { display: grid; gap: 0.4375rem; align-content: start; }
-.share-side .field { width: 100%; min-width: 0; font-size: 14px; }
+.share-side .field { width: 100%; min-width: 0; font-size: 0.875rem; }
 .share-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.875rem; }
 .share-formats { display: grid; grid-template-columns: repeat(4, 1fr); align-items: end; }
-.share-formats > button { display: grid; justify-items: center; gap: 0.4375rem; align-content: end; height: 4.25rem; padding-bottom: 0.3125rem; font-family: var(--font-mono); font-size: 12px; color: var(--color-fg-3); }
+.share-formats > button { display: grid; justify-items: center; gap: 0.4375rem; align-content: end; height: 4.25rem; padding-bottom: 0.3125rem; font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-fg-3); }
 .share-formats i { display: block; height: 2.375rem; max-width: 3.25rem; border: 1.5px solid currentColor; }
 .share-formats > button:nth-child(2) i { height: 2rem; }
 .share-formats > button:nth-child(4) i { height: auto; width: 3.25rem; }
@@ -37,21 +37,21 @@
 .share-formats > button[aria-pressed="true"] { color: var(--color-fg); font-weight: 700; }
 .share-formats > button[aria-pressed="true"] i { border-color: var(--color-accent); background: color-mix(in oklab, var(--color-accent) 30%, transparent); }
 .share-chips { display: flex; flex-wrap: wrap; gap: 0.125rem 0.875rem; }
-.share-chips > button { position: relative; min-height: 1.75rem; font-size: 13.5px; color: var(--color-fg-2); }
+.share-chips > button { position: relative; min-height: 1.75rem; font-size: 0.84375rem; color: var(--color-fg-2); }
 .share-chips > button b { font-family: var(--font-mono); font-weight: 600; }
 .share-chips > button:hover:not(:disabled) { color: var(--color-accent); }
 .share-chips > button:disabled { opacity: 0.5; }
 .share-chips > button[aria-pressed="true"] { color: var(--color-fg); font-weight: 700; }
 .share-chips > button[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 0 0.125rem; height: 2px; background: var(--color-accent); }
-.share-side > footer { display: grid; gap: 0.625rem; font-size: 12px; line-height: 1.45; color: var(--color-fg-3); }
+.share-side > footer { display: grid; gap: 0.625rem; font-size: 0.75rem; line-height: 1.45; color: var(--color-fg-3); }
 .share-do { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: auto; }
-.share-do > button { display: flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: 0.5rem; background: color-mix(in oklab, var(--color-fg) 8%, transparent); font-size: 14px; font-weight: 700; color: var(--color-fg); transition: background-color 0.15s, color 0.15s; }
+.share-do > button { display: flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: 0.5rem; background: color-mix(in oklab, var(--color-fg) 8%, transparent); font-size: 0.875rem; font-weight: 700; color: var(--color-fg); transition: background-color 0.15s, color 0.15s; }
 .share-do > button:hover:not(:disabled) { background: color-mix(in oklab, var(--color-fg) 16%, transparent); }
-.share-do > button.is-main { grid-column: 1 / -1; min-height: 3.25rem; background: var(--color-plate); font-size: 16px; font-weight: 800; font-stretch: 112%; color: var(--color-plate-ink); }
+.share-do > button.is-main { grid-column: 1 / -1; min-height: 3.25rem; background: var(--color-plate); font-size: 1rem; font-weight: 800; font-stretch: 112%; color: var(--color-plate-ink); }
 .share-do > button.is-main:hover:not(:disabled) { background: var(--color-plate); filter: brightness(1.1); }
 .share-do b { font-weight: inherit; }
 .share-do > button:disabled { opacity: 0.55; }
-.studio-said { margin-top: -0.75rem; font-size: 13px; font-weight: 600; color: var(--color-fg); }
+.studio-said { margin-top: -0.75rem; font-size: 0.8125rem; font-weight: 600; color: var(--color-fg); }
 .studio-said:empty { display: none; }
 .share-side > .share-do + p + footer { margin-top: -0.75rem; }
 .share-side > footer a { display: inline-flex; align-items: center; gap: 0.25rem; margin-right: 1rem; color: var(--color-fg); text-decoration: underline; text-decoration-color: var(--color-line-strong); text-underline-offset: 3px; }
@@ -73,15 +73,15 @@
   /* What it is all for stays under the thumb. */
   .share-do { position: sticky; bottom: 0; z-index: 1; margin-inline: -1.125rem; padding: 0.625rem 1.125rem calc(0.625rem + env(safe-area-inset-bottom)); background: color-mix(in oklab, var(--color-bg) 90%, #000); }
   .share-do { grid-template-columns: 1fr; grid-auto-flow: column; grid-auto-columns: 4.25rem; }
-  .share-do > button { flex-direction: column; gap: 0.1875rem; min-height: 3.25rem; font-size: 11.5px; }
+  .share-do > button { flex-direction: column; gap: 0.1875rem; min-height: 3.25rem; font-size: 0.71875rem; }
   .share-do > button.is-main { grid-column: auto; flex-direction: row; gap: 0.5rem; }
   .share-do > button:not(.is-main) span { display: none; }
   .share-side > footer { order: 1; padding-bottom: 1rem; }
   .share-do { order: 2; }
   .studio-said { order: 3; position: fixed; inset: auto 0 calc(4.5rem + env(safe-area-inset-bottom)); z-index: 2; margin: 0; padding: 0.5rem 1.125rem; background: var(--color-plate); color: var(--color-plate-ink); }
-  .share-side .field { font-size: 16px; }
+  .share-side .field { font-size: 1rem; }
   .share-chips > button { min-height: 2.25rem; }
 }
 @media (prefers-reduced-motion: reduce) { .share[open], .share-stage > canvas { animation: none; } }
 [data-motion="off"] :is(.share[open], .share-stage > canvas) { animation: none; }
-.share-says { margin-top: 0.25rem; font-size: 13px; color: var(--color-fg-3); }
+.share-says { margin-top: 0.25rem; font-size: 0.8125rem; color: var(--color-fg-3); }

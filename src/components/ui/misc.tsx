@@ -39,8 +39,8 @@ export function EmptyState({ title, children, action }: { title: string; childre
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-[var(--inset,0.75rem)] py-4">
       <div className="min-w-0 max-w-2xl">
-        <h3 className="text-[13px] font-semibold">{title}</h3>
-        {children && <div className="mt-0.5 text-[13px] text-fg-2">{children}</div>}
+        <h3 className="text-[0.8125rem] font-semibold">{title}</h3>
+        {children && <div className="mt-0.5 text-[0.8125rem] text-fg-2">{children}</div>}
       </div>
       {action}
     </div>
@@ -65,7 +65,7 @@ export function buttonClass(variant: "primary" | "secondary" | "ghost" | "danger
   return clsx(
     "inline-flex shrink-0 items-center justify-center gap-1.5 rounded font-medium transition-colors duration-100",
     "disabled:cursor-not-allowed disabled:border-transparent disabled:bg-elevated disabled:text-fg-disabled",
-    size === "md" ? "h-8 px-3 text-[13px]" : "h-7 px-2.5 text-xs",
+    size === "md" ? "h-8 px-3 text-[0.8125rem]" : "h-7 px-2.5 text-xs",
     variant === "primary" && "bg-plate font-semibold text-plate-ink hover:bg-plate-hover",
     variant === "secondary" && "border border-line-strong bg-elevated text-fg hover:border-fg-3",
     variant === "ghost" && "text-fg-2 hover:bg-elevated hover:text-fg",

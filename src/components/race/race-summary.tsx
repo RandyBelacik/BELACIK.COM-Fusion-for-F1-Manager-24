@@ -41,7 +41,7 @@ export function weekendFacts({ results, qualifying }: Weekend): Fact[] {
 
 export function FactLines({ items }: { items: Fact[] }) {
   return (
-    <dl className="text-[13px]">
+    <dl className="text-[0.8125rem]">
       {items.map((f) => (
         <div key={f.label} className="flex h-7 items-center justify-between gap-3 border-b border-line px-[var(--inset,0.75rem)] last:border-0">
           <dt className="text-fg-3">{f.label}</dt>

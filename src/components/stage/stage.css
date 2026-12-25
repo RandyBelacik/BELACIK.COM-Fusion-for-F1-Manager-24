@@ -7,13 +7,13 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    min-height: clamp(24rem, 62svh, 40rem);
+    min-height: clamp(24rem, 62svh, 52rem);
     margin: -4rem -1rem 1.5rem;
     padding: 7.25rem 1rem 1.5rem;
     overflow: hidden;
     background: var(--color-bg);
   }
-  .stage.is-tall { min-height: clamp(28rem, 78svh, 52rem); }
+  .stage.is-tall { min-height: clamp(28rem, 78svh, 66rem); }
   .stage.is-bare { min-height: 0; padding-top: 5.75rem; background: none; }
   .stage-art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s; touch-action: pan-y; mask: linear-gradient(#000 78%, transparent); }
   .stage-art[data-on] { opacity: 1; }
@@ -23,9 +23,17 @@
   .stage-air { position: absolute; left: 0; z-index: 0; width: 100%; height: min(58rem, 105svh); opacity: 0; pointer-events: none; transform: scaleY(-1); mask: linear-gradient(0deg, transparent, #000 16%, transparent 96%); }
   html:not([data-look="light"]) .stage-air { opacity: 0.3; animation: stage-air 2.4s ease-out; }
   @keyframes stage-air { from { opacity: 0; } }
+  /* The mouse carries a light under the page: fine rulings show where it stands. The circle moves with it, the rulings inside stay where they are. */
+  .lamp { position: fixed; top: -21rem; left: -21rem; z-index: -1; width: 42rem; height: 42rem; overflow: hidden; border-radius: 50%; opacity: 0; pointer-events: none; transition: opacity 0.9s; mask: radial-gradient(closest-side, #000, rgb(0 0 0 / 0.35) 45%, transparent); will-change: transform; }
+  .lamp[data-on] { opacity: 1; }
+  .lamp::before { content: ""; position: absolute; inset: 0; background: radial-gradient(closest-side, color-mix(in oklab, var(--color-accent) 11%, transparent), transparent 70%); }
+  .lamp > i { position: absolute; inset: -4rem; will-change: transform; background: linear-gradient(90deg, color-mix(in oklab, var(--color-fg) 9%, transparent) 1px, transparent 1px) 0 0 / 4rem 4rem, linear-gradient(color-mix(in oklab, var(--color-fg) 9%, transparent) 1px, transparent 1px) 0 0 / 4rem 4rem, radial-gradient(circle at 0 0, color-mix(in oklab, var(--color-accent) 70%, transparent) 1.5px, transparent 2px) 0 0 / 4rem 4rem; }
+  [data-shell="app"] { isolation: isolate; }
+  :root:has(.core-stage) .lamp { display: none; }
+  @media print { .lamp { display: none; } }
   .stage-copy { position: relative; max-width: 54rem; pointer-events: none; }
   .stage-copy :is(a, button, select, input, summary) { pointer-events: auto; }
-  .stage-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-bottom: 0.625rem; font-family: var(--font-mono); font-size: 12px; line-height: 1rem; color: var(--color-fg-2); }
+  .stage-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-bottom: 0.625rem; font-family: var(--font-mono); font-size: 0.75rem; line-height: 1rem; color: var(--color-fg-2); }
   .stage-kicker::before { content: ""; width: 1.75rem; height: 3px; background: var(--slab); }
   .stage-title {
     margin-left: -0.045em;
@@ -44,11 +52,11 @@
   @container (width >= 52rem) { .stage-title { font-size: clamp(2.75rem, min(6.6rem, 52cqi / (var(--n) * 0.8), 9.5cqi - var(--words) * 0.09cqi), 6.6rem); } }
   .stage-title > span { display: inline-block; transform-origin: 0 100%; animation: stage-title 0.9s var(--ease-stage) both; }
   @keyframes stage-title { from { opacity: 0.1; transform: scaleX(0.8) translateY(0.14em); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(-0.2em -0.2em -0.3em -0.2em); } }
-  .stage-text { margin-top: 0.75rem; max-width: 38rem; font-size: 14px; line-height: 1.375rem; color: var(--color-fg-2); }
+  .stage-text { margin-top: 0.75rem; max-width: 38rem; font-size: 0.875rem; line-height: 1.375rem; color: var(--color-fg-2); }
   .stage-copy > dl { margin-top: 1.125rem; }
   .stage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1.125rem; }
-  .stage-reads { position: absolute; right: 1rem; bottom: 0.875rem; max-width: 24rem; text-align: right; font-size: 11px; line-height: 0.9375rem; color: var(--color-fg-3); text-wrap: balance; }
-  .stage-says { position: absolute; right: 1rem; top: 3.5rem; z-index: 1; background: var(--color-panel); border: 1px solid var(--color-line-strong); padding: 0.375rem 0.625rem; font-family: var(--font-mono); font-size: 12px; line-height: 1rem; color: var(--color-fg); pointer-events: none; }
+  .stage-reads { position: absolute; right: 1rem; bottom: 0.875rem; max-width: 24rem; text-align: right; font-size: 0.6875rem; line-height: 0.9375rem; color: var(--color-fg-3); text-wrap: balance; }
+  .stage-says { position: absolute; right: 1rem; top: 3.5rem; z-index: 1; background: var(--color-panel); border: 1px solid var(--color-line-strong); padding: 0.375rem 0.625rem; font-family: var(--font-mono); font-size: 0.75rem; line-height: 1rem; color: var(--color-fg); pointer-events: none; }
   /* The picture can be taken: turned, moved, brought closer, or opened over the whole window. */
   .stage-art { cursor: grab; user-select: none; }
   .stage-art[data-held] { cursor: grabbing !important; }
@@ -60,7 +68,7 @@
   .stage-hand button { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--color-line); background: color-mix(in oklab, var(--color-bg) 62%, transparent); cursor: pointer; transition: color 0.15s, background 0.15s; }
   .stage-hand button:hover { background: var(--color-fg); color: var(--color-bg); }
   .stage-hand[data-wide] { position: fixed; inset: auto 1rem 1rem auto; width: auto; height: auto; }
-  .stage-hand[data-wide] p { margin-right: 0.75rem; padding: 0.375rem 0.625rem; background: color-mix(in oklab, var(--color-bg) 70%, transparent); font-family: var(--font-mono); font-size: 12px; line-height: 1.125rem; color: var(--color-fg-2); }
+  .stage-hand[data-wide] p { margin-right: 0.75rem; padding: 0.375rem 0.625rem; background: color-mix(in oklab, var(--color-bg) 70%, transparent); font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.125rem; color: var(--color-fg-2); }
   .stage-hand[data-wide] button { width: 2.75rem; height: 2.75rem; }
   @media (hover: hover) {
     :not(.stage, .stage *) > .stage-hand:not([data-wide]) { opacity: 0; transition: opacity 0.2s; }
@@ -141,7 +149,7 @@ html[data-motion="off"] .search-box[open], html[data-motion="off"] .search-box::
 #mobile-nav > nav { padding: 1rem 0.75rem 2rem; }
 #mobile-nav .rail-group { margin-top: 1.5rem; }
 #mobile-nav .rail-group:first-child { margin-top: 0; }
-#mobile-nav nav li > a { min-height: 2.625rem; height: auto; gap: 0.875rem; font-size: 21px; line-height: 1.5rem; font-weight: 750; font-stretch: 116%; letter-spacing: -0.025em; }
+#mobile-nav nav li > a { min-height: 2.625rem; height: auto; gap: 0.875rem; font-size: 1.3125rem; line-height: 1.5rem; font-weight: 750; font-stretch: 116%; letter-spacing: -0.025em; }
 #mobile-nav nav li > a svg { width: 1.125rem; height: 1.125rem; opacity: 0.6; }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion="off"]) #mobile-nav { animation: search-ground 0.25s both; }

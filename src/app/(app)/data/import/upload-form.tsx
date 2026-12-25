@@ -218,7 +218,7 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
                   : `Saves (.sav) or their SQLite databases, up to ${fmtBytes(maxBytes)} each`}
               </span>
             </p>
-            {!enabled && <p role="note" className="mt-3 text-[13px] text-warn">Imports are switched off on this deployment for now.</p>}
+            {!enabled && <p role="note" className="mt-3 text-[0.8125rem] text-warn">Imports are switched off on this deployment for now.</p>}
           </Stage>
           <input
             ref={input}
@@ -250,7 +250,7 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
           </ol>
         )}
         {!run && files.length === 1 && careers.length > 0 && (
-          <p className="text-[13px] text-fg-2">
+          <p className="text-[0.8125rem] text-fg-2">
             Not sure yet?{" "}
             <button type="button" className="text-accent hover:underline" onClick={() => { handOver(files); router.push("/compare/saves"); }}>Compare it with the stored career first</button>. Nothing is stored for that.
           </p>
@@ -259,11 +259,11 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
         {!run && (
           <div className="grid gap-x-8 gap-y-6 md:grid-cols-3">
             <label className="flex flex-col gap-1.5">
-              <span className="text-[13px] font-semibold">Career name (optional)</span>
+              <span className="text-[0.8125rem] font-semibold">Career name (optional)</span>
               <input name="career" maxLength={80} value={career} onChange={(e) => setCareer(e.target.value)} placeholder="Your constructor's name" disabled={!enabled} className="field h-9" />
               <span className="text-xs text-fg-3">A label only. It can be changed later.</span>
             </label>
-            <label className="flex items-start gap-3 text-[13px] text-fg-2 md:col-span-2 md:pt-6">
+            <label className="flex items-start gap-3 text-[0.8125rem] text-fg-2 md:col-span-2 md:pt-6">
               <input type="checkbox" className="flip" checked={keep} disabled={!enabled} onChange={(e) => setKeep(e.target.checked)} />
               <span>
                 Keep a copy of the file in this browser for the Data explorer. <span className="text-fg-3">Leave it off on a shared computer.</span>
@@ -276,7 +276,7 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
       <div className="space-y-8">
 
       {earlier.length > 0 && (
-        <ul className="text-[13px]">
+        <ul className="text-[0.8125rem]">
           {earlier.map((e, i) => (
             <li key={i} className="flex flex-wrap items-center gap-3 border-b border-line px-1 py-1.5">
               <StatusBadge status={e.outcome.status} />
@@ -291,7 +291,7 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
         <div>
           <StageList run={run} />
           {busy && <p className="mt-2 text-xs text-fg-3">{run.stage === "storing" ? "Storing is one step on the server: everything is kept or nothing is, so it cannot be interrupted." : "Read on this device. Nothing has been sent yet."}</p>}
-          {run.end === "cancelled" && <p className="mt-2 text-[13px] text-fg-2">Cancelled. Nothing was sent and nothing changed.</p>}
+          {run.end === "cancelled" && <p className="mt-2 text-[0.8125rem] text-fg-2">Cancelled. Nothing was sent and nothing changed.</p>}
         </div>
       )}
       {problem && (
@@ -330,7 +330,7 @@ export function UploadForm({ enabled, maxBytes, careers, inView }: { enabled: bo
         <div role="status" className="space-y-8">
           <div className="flex flex-wrap items-center gap-3">
             <StatusBadge status="succeeded" />
-            <span className="num text-[13px] text-fg-2">
+            <span className="num text-[0.8125rem] text-fg-2">
               {fmtNumber(outcome.totals.extracted)} records read, {fmtNumber(outcome.totals.inserted)} added, {fmtNumber(outcome.totals.updated)} updated
             </span>
             <span className="ml-auto flex flex-wrap gap-2">

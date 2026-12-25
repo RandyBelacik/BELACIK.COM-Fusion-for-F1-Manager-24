@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Data explorer" };
 /** The save is opened in the visitor's browser. The database only tells which files were imported, for links to their pages. */
 export default function ExplorerPage() {
   return (
-    <Suspense fallback={<><Stage title="Data explorer" /><Skeleton className="h-[calc(100dvh-9.5rem)] min-h-[560px] w-full" /></>}>
+    <Suspense fallback={<><Stage title="Data explorer" /><Skeleton className="h-[calc(100dvh-9.5rem)] min-h-[35rem] w-full" /></>}>
       <OpenExplorer />
     </Suspense>
   );

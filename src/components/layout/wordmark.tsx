@@ -20,7 +20,7 @@ export function Wordmark({
     <span
       className={clsx(
         "inline-flex items-baseline gap-[0.32em] whitespace-nowrap leading-none",
-        size === "lg" ? "text-[18px]" : "text-[15px]",
+        size === "lg" ? "text-[1.125rem]" : "text-[0.9375rem]",
         dark ? "text-white" : "text-fg",
         className,
       )}

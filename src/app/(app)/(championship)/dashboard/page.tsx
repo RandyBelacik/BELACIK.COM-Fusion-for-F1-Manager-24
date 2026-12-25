@@ -85,7 +85,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
       <Winners ov={ov} seasons={[season]} />
       <FollowedNews career={season.sourceId} view={view} />
       {over && (
-        <p role="note" className="mb-6 border border-line-strong border-l-accent border-l-4 bg-panel px-3 py-2 text-[13px] text-fg-2">
+        <p role="note" className="mb-6 border border-line-strong border-l-accent border-l-4 bg-panel px-3 py-2 text-[0.8125rem] text-fg-2">
           <b className="font-semibold text-fg">The season is over.</b> Make a separate save in the game now, before the next season begins: the game then deletes qualifying, practice and pit stops of {season.year}. <Link href="/data/import" className="link">Why, and how to add it</Link>
         </p>
       )}

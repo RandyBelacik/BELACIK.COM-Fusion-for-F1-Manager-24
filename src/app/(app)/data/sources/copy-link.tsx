@@ -9,7 +9,7 @@ export function CopyLink({ href }: { href: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <code className="min-w-0 truncate border-b border-line-strong py-1.5 font-mono text-[15px] text-fg">{href}</code>
+      <code className="min-w-0 truncate border-b border-line-strong py-1.5 font-mono text-[0.9375rem] text-fg">{href}</code>
       <button
         type="button"
         className={buttonClass("secondary")}

@@ -16,22 +16,22 @@
   .reel-text { width: min(100%, 37rem); pointer-events: auto; }
   .reel-text h2 { font-size: clamp(2.75rem, 1.2rem + 4.9vw, 6.25rem); line-height: 0.9; font-weight: 900; font-stretch: 125%; letter-spacing: -0.05em; text-wrap: balance; }
   .reel-text > p { margin-top: 1.375rem; max-width: 31rem; font-size: 1.0625rem; line-height: 1.75rem; color: var(--color-fg-2); }
-  .reel-link { display: inline-block; margin-top: 1rem; font-size: 14px; color: var(--color-accent); }
+  .reel-link { display: inline-block; margin-top: 1rem; font-size: 0.875rem; color: var(--color-accent); }
   .reel-link:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .reel-on { position: absolute; bottom: 1.75rem; display: flex; align-items: center; gap: 0.5rem; min-height: 1.5rem; font-size: 13px; color: var(--color-fg-2); pointer-events: auto; }
+  .reel-on { position: absolute; bottom: 1.75rem; display: flex; align-items: center; gap: 0.5rem; min-height: 1.5rem; font-size: 0.8125rem; color: var(--color-fg-2); pointer-events: auto; }
   .reel-on:hover { color: var(--color-fg); }
-  .reel-foot { position: absolute; right: clamp(1rem, 4vw, 4rem); bottom: 1.25rem; z-index: 1; display: flex; align-items: center; gap: 0.625rem; font-size: 12px; color: var(--color-fg-3); }
+  .reel-foot { position: absolute; right: clamp(1rem, 4vw, 4rem); bottom: 1.25rem; z-index: 1; display: flex; align-items: center; gap: 0.625rem; font-size: 0.75rem; color: var(--color-fg-3); }
   .reel-foot .core-play { border-color: transparent; background: none; }
 
   /* Where one is in the film */
   .reel-nav { position: absolute; top: 50%; right: clamp(0.5rem, 1.6vw, 1.75rem); z-index: 1; display: grid; translate: 0 -50%; }
-  .reel-nav a { position: relative; display: flex; align-items: center; justify-content: flex-end; min-height: 1.75rem; min-width: 1.75rem; font-size: 12px; color: var(--color-fg-2); }
+  .reel-nav a { position: relative; display: flex; align-items: center; justify-content: flex-end; min-height: 1.75rem; min-width: 1.75rem; font-size: 0.75rem; color: var(--color-fg-2); }
   .reel-nav a::after { content: ""; width: 0.75rem; height: 2px; background: var(--color-fg-3); transition: width 0.4s var(--ease-stage), background-color 0.3s; }
   .reel-nav a[aria-current]::after { width: 1.75rem; background: var(--color-accent); }
   .reel-nav span { margin-right: 0.75rem; opacity: 0; translate: 0.5rem 0; transition: opacity 0.2s, translate 0.3s var(--ease-stage); }
   .reel-nav:is(:hover, :focus-within) span { opacity: 1; translate: none; }
 
-  .reel-text > p.reel-count { display: grid; gap: 1.125rem; margin-top: 2.25rem; max-width: none; font-size: 14px; line-height: 1.25rem; }
+  .reel-text > p.reel-count { display: grid; gap: 1.125rem; margin-top: 2.25rem; max-width: none; font-size: 0.875rem; line-height: 1.25rem; }
   .reel-count > b { font-size: clamp(3.25rem, 2rem + 4.4vw, 6rem); line-height: 0.8; font-weight: 850; font-stretch: 122%; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; color: var(--color-accent); }
   .reel-text > p.reel-round { min-height: 1.75rem; font-size: 1.25rem; font-weight: 700; font-stretch: 115%; color: var(--color-fg); }
 
@@ -41,9 +41,9 @@
   .reel-line > i { display: inline-block; width: 0.55em; height: 1.05em; margin-left: 0.15em; vertical-align: -0.15em; background: var(--color-accent); }
   .reel-ask [data-said] { min-height: 12rem; opacity: 0; translate: 0 0.75rem; transition: opacity 0.35s, translate 0.6s var(--ease-stage); }
   .reel-ask [data-said][data-in] { opacity: 1; translate: none; }
-  .reel-value { display: flex; align-items: baseline; gap: 1rem; margin-top: 1.25rem; font-size: 14px; color: var(--color-fg-2); }
+  .reel-value { display: flex; align-items: baseline; gap: 1rem; margin-top: 1.25rem; font-size: 0.875rem; color: var(--color-fg-2); }
   .reel-value > b { font-size: clamp(3rem, 2rem + 3vw, 4.75rem); line-height: 0.9; font-weight: 850; font-stretch: 122%; letter-spacing: -0.05em; color: var(--color-fg); }
-  .reel-ask dl { margin-top: 0.875rem; font-size: 13px; line-height: 1.25rem; }
+  .reel-ask dl { margin-top: 0.875rem; font-size: 0.8125rem; line-height: 1.25rem; }
   .reel-ask dl > div { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.3125rem; }
   .reel-ask dt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-fg-2); }
   .reel-ask dd { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -52,12 +52,12 @@
   .reel-shapes button { min-height: 2.25rem; font-size: 1.0625rem; font-weight: 700; font-stretch: 112%; color: var(--color-fg-3); cursor: pointer; transition: color 0.15s; }
   .reel-shapes button:hover { color: var(--color-fg); }
   .reel-shapes button[aria-pressed="true"] { color: var(--color-accent); }
-  .reel-shapes > span { align-self: center; font-size: 13px; color: var(--color-fg-3); }
+  .reel-shapes > span { align-self: center; font-size: 0.8125rem; color: var(--color-fg-3); }
 
   @media (width < 64rem) {
     .reel-words { justify-content: flex-end; padding-block: 48svh 3.75rem; }
     .reel-words::before { content: ""; position: absolute; inset: 36svh 0 0; z-index: -1; background: linear-gradient(transparent, color-mix(in oklab, var(--color-bg) 88%, transparent) 32%); }
-    .reel-text > p { margin-top: 0.875rem; font-size: 15px; line-height: 1.5rem; }
+    .reel-text > p { margin-top: 0.875rem; font-size: 0.9375rem; line-height: 1.5rem; }
     .reel-text > p.reel-count { margin-top: 1.25rem; }
     .reel-year { top: 4.5rem; right: auto; left: 0.5rem; }
     .reel-nav { display: none; }
@@ -67,7 +67,7 @@
     .reel-ask [data-said] { min-height: 10.5rem; }
     .reel-ask [data-said] dl > div:nth-child(n + 4) { display: none; }
     .reel-shapes { gap: 0 0.875rem; margin-top: 0.75rem; }
-    .reel-shapes button { font-size: 15px; }
+    .reel-shapes button { font-size: 0.9375rem; }
   }
   /* Nothing is drawn: then the words follow each other like on any page. */
   .reel[data-dead] .reel-stage { display: none; }
@@ -109,19 +109,19 @@ html:has(.reel) .site-bar > nav { border-color: transparent; }
   .car-film-in::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, color-mix(in oklab, var(--color-bg) 82%, transparent), transparent 46%), linear-gradient(0deg, var(--color-bg), transparent 26%); }
   .car-film-words { display: flex; flex-direction: column; pointer-events: none; }
   .car-film-words :is(a, button) { pointer-events: auto; }
-  .car-film-read { max-width: 25rem; font-size: 14px; line-height: 1.375rem; color: var(--color-fg-2); }
+  .car-film-read { max-width: 25rem; font-size: 0.875rem; line-height: 1.375rem; color: var(--color-fg-2); }
   .car-film-read > h3 { margin-bottom: 0.5rem; font-size: clamp(1.75rem, 2.6vw, 2.5rem); line-height: 1; font-weight: 800; color: var(--color-fg); }
   .car-film-read > p + p { margin-top: 0.5rem; }
   .car-film-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 2rem; margin-top: 2rem; }
   .car-film-parts { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
-  .car-film-parts > button { min-height: 2rem; padding-inline: 0.125rem; font-size: 14px; font-weight: 600; font-stretch: 112%; color: var(--color-fg-2); box-shadow: inset 0 0 var(--color-accent); transition: color 0.15s, box-shadow 0.15s; }
+  .car-film-parts > button { min-height: 2rem; padding-inline: 0.125rem; font-size: 0.875rem; font-weight: 600; font-stretch: 112%; color: var(--color-fg-2); box-shadow: inset 0 0 var(--color-accent); transition: color 0.15s, box-shadow 0.15s; }
   .car-film-parts > button:is(:hover, [aria-pressed="true"]) { color: var(--color-fg); box-shadow: inset 0 -2px var(--color-accent); }
   @media (width >= 64rem) and (height >= 36rem) {
     .car-film { height: 340svh; }
     .car-film-in { position: sticky; top: 0; height: 100svh; }
     .car-film-words { box-sizing: border-box; width: 100%; height: 100%; padding-block: clamp(5rem, 13svh, 9rem) 2.25rem; }
     .car-film-words > .land-title { max-width: 9em; }
-    .car-film-words > .land-lead { max-width: 25rem; font-size: 15px; line-height: 1.5rem; }
+    .car-film-words > .land-lead { max-width: 25rem; font-size: 0.9375rem; line-height: 1.5rem; }
     .car-film-read { margin-top: auto; }
   }
   @media not ((width >= 64rem) and (height >= 36rem)) {
@@ -136,9 +136,9 @@ html:has(.reel) .site-bar > nav { border-color: transparent; }
   .land-lines a:hover { padding-left: 1.5rem; border-color: var(--color-accent); }
   .land-lines b { font-family: var(--font-mono); font-size: clamp(1.125rem, 0.8rem + 1.5vw, 2.125rem); line-height: 1.25; font-weight: 500; letter-spacing: -0.03em; overflow-wrap: anywhere; }
   .land-lines b::before { content: "> "; color: var(--color-accent); }
-  .land-lines span { font-size: 14px; line-height: 1.375rem; color: var(--color-fg-2); }
-  .land-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.5rem 2.5rem; font-size: 14px; line-height: 1.375rem; }
-  .land-facts dt { margin-bottom: 0.25rem; font-size: 12px; color: var(--color-fg-3); }
+  .land-lines span { font-size: 0.875rem; line-height: 1.375rem; color: var(--color-fg-2); }
+  .land-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.5rem 2.5rem; font-size: 0.875rem; line-height: 1.375rem; }
+  .land-facts dt { margin-bottom: 0.25rem; font-size: 0.75rem; color: var(--color-fg-3); }
   .land-view { perspective: 1600px; }
   @media (width < 48rem) { .land-lines a { grid-template-columns: minmax(0, 1fr); } }
   @media (prefers-reduced-motion: no-preference) {

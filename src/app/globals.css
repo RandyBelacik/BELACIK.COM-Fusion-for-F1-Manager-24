@@ -181,6 +181,8 @@
 
 @layer base {
   html {
+    /* Larger than a full HD screen, the page grows with the window; `lib/text-scale.ts` says the same to what is drawn. */
+    font-size: max(100%, min(24px, 16px + (min(100vw, 177.7778vh) - 1920px) * 0.00416));
     color-scheme: light;
     background: var(--color-bg);
   }
@@ -210,8 +212,8 @@
 @layer components {
   /* A save held over any page. */
   .drop-anywhere { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; border: 2px solid var(--color-accent); background: color-mix(in oklab, var(--color-bg) 82%, transparent); pointer-events: none; }
-  .drop-anywhere > p { display: flex; align-items: center; gap: 0.75rem; background: var(--color-plate); padding: 0.75rem 1.25rem; font-size: 15px; font-weight: 700; color: var(--color-plate-ink); }
-  .drop-no { position: fixed; bottom: 1rem; left: 50%; z-index: 70; translate: -50% 0; border: 1px solid var(--color-loss); background: var(--color-panel); padding: 0.5rem 0.875rem; font-size: 13px; color: var(--color-fg); }
+  .drop-anywhere > p { display: flex; align-items: center; gap: 0.75rem; background: var(--color-plate); padding: 0.75rem 1.25rem; font-size: 0.9375rem; font-weight: 700; color: var(--color-plate-ink); }
+  .drop-no { position: fixed; bottom: 1rem; left: 50%; z-index: 70; translate: -50% 0; border: 1px solid var(--color-loss); background: var(--color-panel); padding: 0.5rem 0.875rem; font-size: 0.8125rem; color: var(--color-fg); }
 
   /* What the machine says is mono: numbers, table heads, panel titles, controls. Columns align by themselves. */
   .num {
@@ -293,14 +295,14 @@
     .table-data tbody tr:not(:hover, :focus-within) input[type="checkbox"]:not(:checked) { opacity: 0.28; }
   }
   .panel-title {
-    font-size: 17px;
+    font-size: 1.0625rem;
     line-height: 1.375rem;
     font-weight: 780;
     font-stretch: 120%;
     letter-spacing: -0.018em;
     color: var(--color-fg);
   }
-  .panel-primary > * > * > .panel-title, .panel-primary > * > .panel-title { font-size: 24px; line-height: 1.75rem; letter-spacing: -0.028em; }
+  .panel-primary > * > * > .panel-title, .panel-primary > * > .panel-title { font-size: 1.5rem; line-height: 1.75rem; letter-spacing: -0.028em; }
   .panel-well {
     background: var(--color-bg-2);
     border: 1px solid var(--color-line);
@@ -365,7 +367,7 @@
     background: var(--pane, var(--color-bg));
     color: var(--color-fg-3);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 0.6875rem;
     line-height: 1rem;
     font-weight: 500;
     letter-spacing: -0.02em;
@@ -450,7 +452,7 @@
   .table-data tbody tr.group-row > * {
     height: 28px;
     padding-top: 0.5rem;
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 600;
     color: var(--color-fg-3);
   }
@@ -762,6 +764,7 @@ dialog[open]::backdrop,
 /* The pressed name on its way to the head of the page it opened. */
 .flight {
   position: fixed;
+  view-transition-name: flight;
   z-index: 60;
   transform-origin: 0 0;
   pointer-events: none;
@@ -890,6 +893,59 @@ html:not([data-look="light"]) .trace-win {
 ::view-transition-new(.swap) {
   animation: rise 0.24s var(--ease-move) 0.05s both;
 }
+/* From page to page: the old one sinks back into the dark, the new one comes forward out of it. Nothing waits for it, and the mouse goes on working. */
+::view-transition {
+  pointer-events: none;
+}
+/* What frames the page stays where it is, and above it. */
+[data-shell="app"] > .rail {
+  view-transition-name: app-rail;
+}
+.app-bar {
+  view-transition-name: app-bar;
+}
+[data-shell="app"] .foot {
+  view-transition-name: app-foot;
+}
+::view-transition-group(app-rail),
+::view-transition-group(app-bar),
+::view-transition-group(app-foot) {
+  z-index: 2;
+}
+::view-transition-old(app-rail),
+::view-transition-old(app-bar),
+::view-transition-old(app-foot) {
+  display: none;
+}
+::view-transition-new(app-rail),
+::view-transition-new(app-bar),
+::view-transition-new(app-foot) {
+  animation: none;
+}
+::view-transition-group(flight) {
+  z-index: 3;
+}
+::view-transition-new(flight) {
+  animation: none;
+}
+::view-transition-old(.page-out) {
+  animation: page-out 0.16s var(--ease-move) both;
+}
+::view-transition-new(.page-in) {
+  animation: page-in 0.42s var(--ease-stage) both;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+    scale: 0.985;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 1.25rem;
+  }
+}
 ::view-transition-group(.slide) {
   animation-duration: 0.24s;
   animation-timing-function: var(--ease-move);
@@ -939,7 +995,7 @@ html[data-motion="off"] *::after {
     border: 1px solid var(--color-line-strong);
     border-radius: 0;
     font-family: var(--font-sans);
-    font-size: 11px;
+    font-size: 0.6875rem;
     line-height: 1rem;
     text-align: center;
     color: var(--color-fg-2);
@@ -1018,7 +1074,7 @@ html[data-motion="off"] *::after {
   }
   @media print {
     .report-table {
-      font-size: 10.5px;
+      font-size: 0.65625rem;
     }
     .report-table tbody :is(td, th) {
       height: 1.0625rem !important;
@@ -1026,13 +1082,13 @@ html[data-motion="off"] *::after {
       line-height: 1rem;
     }
     .report-table thead th {
-      font-size: 10px;
+      font-size: 0.625rem;
     }
     /* 24 rounds have to fit the width of an A4 page. */
     .matrix {
       width: 100%;
       table-layout: fixed;
-      font-size: 9px !important;
+      font-size: 0.5625rem !important;
     }
     .matrix :is(th, td) {
       min-width: 0 !important;
@@ -1048,7 +1104,7 @@ html[data-motion="off"] *::after {
     .matrix sup {
       position: static;
       vertical-align: super;
-      font-size: 6.5px !important;
+      font-size: 0.40625rem !important;
       line-height: 0;
     }
   }
@@ -1090,7 +1146,7 @@ html[data-motion="off"] *::after {
   .chart-pin { position: absolute; top: 0.75rem; bottom: 1.5rem; width: 1px; background: var(--color-accent); pointer-events: none; }
   .chart-pin::before { content: ""; position: absolute; top: 0; left: -3px; width: 7px; height: 7px; background: var(--color-accent); }
   .chart-span { position: absolute; top: 0.75rem; bottom: 1.5rem; background: color-mix(in oklab, var(--color-accent) 9%, transparent); pointer-events: none; }
-  .chart-between { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.375rem 1.5rem; margin-top: 0.5rem; padding: 0.5rem 0; border-block: 1px solid var(--color-line); font-size: 13px; line-height: 1.25rem; color: var(--color-fg-2); }
+  .chart-between { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.375rem 1.5rem; margin-top: 0.5rem; padding: 0.5rem 0; border-block: 1px solid var(--color-line); font-size: 0.8125rem; line-height: 1.25rem; color: var(--color-fg-2); }
   .chart-between > p > b { color: var(--color-fg); }
   .chart-between ul { display: flex; flex: 1; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
   .chart-between li { display: flex; align-items: baseline; gap: 0.5rem; }
@@ -1170,7 +1226,7 @@ html[data-motion="off"] *::after {
     height: 1.5rem;
     border-radius: var(--radius-sm);
     padding-inline: 0.5rem;
-    font-size: 11.5px;
+    font-size: 0.71875rem;
     white-space: nowrap;
     color: var(--color-fg-2);
     transition: background-color 0.12s, color 0.12s;
@@ -1256,8 +1312,8 @@ html[data-motion="off"] *::after {
 
 /* The menu: icons at the edge, the words over the page while they are needed. */
 @layer components {
-  .rail { position: sticky; top: 0; z-index: 40; display: none; width: 52px; height: 100dvh; flex: none; }
-  .rail-in { position: absolute; inset: 0 auto 0 0; display: flex; width: 52px; flex-direction: column; overflow: hidden; border-right: 1px solid var(--color-line); background: var(--color-band); }
+  .rail { position: sticky; top: 0; z-index: 40; display: none; width: 3.25rem; height: 100dvh; flex: none; }
+  .rail-in { position: absolute; inset: 0 auto 0 0; display: flex; width: 3.25rem; flex-direction: column; overflow: hidden; border-right: 1px solid var(--color-line); background: var(--color-band); }
   .rail-here { position: absolute; inset: 0.25rem auto 0.25rem -0.5rem; width: 3px; background: var(--color-accent); }
   @media (width >= 64rem) {
     .rail { display: block; }
@@ -1268,10 +1324,10 @@ html[data-motion="off"] *::after {
     .rail-group:not(:first-child)::before { content: ""; position: absolute; top: 0.75rem; left: 0.625rem; width: 1rem; border-top: 1px solid var(--color-line-strong); }
     .rail-in { transition: width 0.18s var(--ease-move); }
     .rail-word { transition: opacity 0.12s; }
-    .rail:is(:hover, :has(:focus-visible)) .rail-in { width: 240px; box-shadow: 24px 0 48px -16px rgb(0 0 0 / 0.6); transition-delay: 0.14s; }
+    .rail:is(:hover, :has(:focus-visible)) .rail-in { width: 15rem; box-shadow: 24px 0 48px -16px rgb(0 0 0 / 0.6); transition-delay: 0.14s; }
     .rail:is(:hover, :has(:focus-visible)) .rail-word { opacity: 1; transition-delay: 0.18s; }
     .rail:is(:hover, :has(:focus-visible)) .rail-group::before { opacity: 0; }
-    html[data-rail="wide"] .rail:not([data-core]), html[data-rail="wide"] .rail:not([data-core]) .rail-in { width: 240px; box-shadow: none; }
+    html[data-rail="wide"] .rail:not([data-core]), html[data-rail="wide"] .rail:not([data-core]) .rail-in { width: 15rem; box-shadow: none; }
     html[data-rail="wide"] .rail:not([data-core]) .rail-word { opacity: 1; }
     html[data-rail="wide"]:has(.rail:not([data-core])) .bar-mark { display: none; }
     html[data-rail="wide"] .rail:not([data-core]) .rail-group::before { display: none; }
@@ -1304,7 +1360,7 @@ html[data-motion="off"] *::after {
     height: 2.125rem;
     align-items: center;
     padding-inline: 0.875rem;
-    font-size: 12px;
+    font-size: 0.75rem;
     white-space: nowrap;
     color: var(--color-fg-2);
   }

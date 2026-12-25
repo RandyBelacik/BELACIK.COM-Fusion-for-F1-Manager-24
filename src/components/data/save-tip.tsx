@@ -17,7 +17,7 @@ export async function SaveTip({ sourceId }: { sourceId: number | null }) {
   return (
     <section className="leaf">
       <h2 className="leaf-title">Keep a save of every season</h2>
-      <p className="max-w-[46rem] text-[15px] leading-6 text-fg-2">When a season ends, the game deletes its qualifying, practice, pit stops, power units, transactions and part designs, and keeps the race results. Only a save from that season still holds them.</p>
+      <p className="max-w-[46rem] text-[0.9375rem] leading-6 text-fg-2">When a season ends, the game deletes its qualifying, practice, pit stops, power units, transactions and part designs, and keeps the race results. Only a save from that season still holds them.</p>
       <ol className="leaf-steps">
         {STEPS.map(([k, v], i) => (
           <li key={k}>

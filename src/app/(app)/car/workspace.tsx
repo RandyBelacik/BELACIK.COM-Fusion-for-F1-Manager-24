@@ -237,7 +237,7 @@ export function CarWorkspace({ data, use, teams, ownTeam, asOf, season, limits, 
           <dl className="grid gap-x-8 gap-y-3 pt-1 sm:grid-cols-2 xl:grid-cols-5">
             {NOT_STORED.map(([k, why]) => (
               <div key={k}>
-                <dt className="text-[13px] font-semibold">{k}</dt>
+                <dt className="text-[0.8125rem] font-semibold">{k}</dt>
                 <dd className="mt-0.5 text-xs leading-5 text-fg-2">{why}</dd>
               </div>
             ))}
@@ -296,7 +296,7 @@ function Inspector({ data, area, stat, team, teams, car, vs, asOf, against, onSt
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="display car-title">{about.label}</h2>
-          <p className="mt-2 max-w-[44rem] text-[13px] leading-5 text-fg-2">{about.does}</p>
+          <p className="mt-2 max-w-[44rem] text-[0.8125rem] leading-5 text-fg-2">{about.does}</p>
         </div>
         {onClose && (
           <button type="button" className="icon-btn shrink-0" aria-label="Let go of the part" title="Let go of the part" onClick={onClose}>
@@ -316,7 +316,7 @@ function Inspector({ data, area, stat, team, teams, car, vs, asOf, against, onSt
             <OriginTag origin="game" />
             <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
               {against}
-              <span className="flex items-center gap-1.5 text-[11px] text-fg-3">
+              <span className="flex items-center gap-1.5 text-[0.6875rem] text-fg-3">
                 <OriginTag origin="calculated" /> change, rank
               </span>
             </span>
@@ -343,7 +343,7 @@ function Inspector({ data, area, stat, team, teams, car, vs, asOf, against, onSt
               );
             })}
           </ul>
-          <p className="pt-1.5 text-[11px] leading-4 text-fg-3">
+          <p className="pt-1.5 text-[0.6875rem] leading-4 text-fg-3">
             {vs != null ? `Change is the difference to ${teams.get(vs)!.name}.` : refs?.previous ? `Change is against design ${refs.previous.number}.` : bought ? "One specification for the whole season." : "The first design of the season, so there is no change."} The strip runs from the lowest to the highest car {car} of the field. n/r: not ranked.
             {design && fmtStat(statInfo(part!, stats[0] ?? ""), design, stats[0] ?? "").raw && " This career holds only the raw values, on a scale from 0 to 1,000."}
           </p>
@@ -359,7 +359,7 @@ function Inspector({ data, area, stat, team, teams, car, vs, asOf, against, onSt
           {!part && area === "cockpit" && <Layer origin="real">The halo protects the head of the driver and has the same shape on every car, so no constructor gains anything from it.</Layer>}
         </div>
       )}
-      {part && about.note && <p className="mt-3 border-t border-line pt-2 text-[11px] leading-4 text-fg-3">{about.note}</p>}
+      {part && about.note && <p className="mt-3 border-t border-line pt-2 text-[0.6875rem] leading-4 text-fg-3">{about.note}</p>}
     </aside>
   );
 }
@@ -367,9 +367,9 @@ function Inspector({ data, area, stat, team, teams, car, vs, asOf, against, onSt
 function Fact({ label, value, note, warn }: { label: string; value: string; note?: string; warn?: boolean }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[12px] text-fg-2">{label}</dt>
+      <dt className="text-[0.75rem] text-fg-2">{label}</dt>
       <dd className="car-fact">{value}</dd>
-      {note && <dd className={clsx("text-[11px] leading-4", warn ? "text-warn" : "text-fg-3")}>{note}</dd>}
+      {note && <dd className={clsx("text-[0.6875rem] leading-4", warn ? "text-warn" : "text-fg-3")}>{note}</dd>}
     </div>
   );
 }
@@ -379,7 +379,7 @@ function Meaning({ info }: { info: StatInfo }) {
   return (
     <section className="meaning" aria-live="polite">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="display text-[20px] font-bold leading-6">{info.label}</h3>
+        <h3 className="display text-[1.25rem] font-bold leading-6">{info.label}</h3>
         <p className="text-xs text-fg-3">
           {DIRECTION_LABEL[info.direction]}
           {info.feeds.length > 0 && `. In the game it feeds ${info.feeds.join(" and ").toLowerCase()}; how strongly is not published`}.
@@ -390,7 +390,7 @@ function Meaning({ info }: { info: StatInfo }) {
           {info.real}
           {info.law && (
             <span className="mt-3 block">
-              <span className="display block text-[22px] leading-7 text-fg">
+              <span className="display block text-[1.375rem] leading-7 text-fg">
                 {info.law.formula.split("_").map((x, i) => (i ? <sub key={i}>{x}</sub> : x))}
               </span>
               <span className="block text-xs">{info.law.where}</span>
@@ -581,7 +581,7 @@ function Condition({ data, use, limits, team, under, onPoint, onPick }: { data: 
                   <p className="mb-1.5 flex items-center gap-2 text-xs font-semibold">
                     <TeamSwatch color={team.color} /> Car {c}
                   </p>
-                  <dl className="space-y-1.5 text-[13px]">
+                  <dl className="space-y-1.5 text-[0.8125rem]">
                     {units.map((x) => {
                       const used = u?.[x.key];
                       const limit = limits[x.key];

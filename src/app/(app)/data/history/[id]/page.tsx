@@ -42,7 +42,7 @@ async function Detail({ params }: { params: PageProps<"/data/history/[id]">["par
           </p>
         )}
         {imp.summary && <ImportReportView summary={imp.summary} importId={imp.id} />}
-        <details className="text-[13px]">
+        <details className="text-[0.8125rem]">
           <summary className="leaf-title cursor-pointer">Technical details</summary>
           <dl className="leaf-facts">
             {[["Import number", imp.id], ["Reader", `${imp.adapter}, version ${imp.adapterVersion}`], ["File size", fmtBytes(imp.fileBytes)], ["Saved in", seconds == null ? "—" : `${fmtNumber(seconds, 1)} s`]].map(([k, v]) => (

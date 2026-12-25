@@ -96,7 +96,7 @@ export default async function DocsIndexPage() {
       <DocSection id="privacy" title="Privacy and workspaces">
         <dl className="border-t border-line">
           {STORED.map(([k, v]) => (
-            <div key={k} className="grid gap-x-6 border-b border-line py-2 sm:grid-cols-[180px_1fr]">
+            <div key={k} className="grid gap-x-6 border-b border-line py-2 sm:grid-cols-[11.25rem_1fr]">
               <dt className="font-semibold text-fg">{k}</dt>
               <dd>{v}</dd>
             </div>

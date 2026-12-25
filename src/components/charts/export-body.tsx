@@ -56,7 +56,7 @@ export function ExportBody({ title, draw, table, defaultGround }: ExportProps) {
     );
 
   return (
-        <div className="space-y-3 text-[13px]">
+        <div className="space-y-3 text-[0.8125rem]">
           <div>
             <p className="mb-1 text-xs text-fg-3">Size</p>
             <Segmented label="Size" value={scale} onChange={setScale} options={SCALES.map((s) => ({ id: s.id, label: s.label, title: `${s.scale} × the size on screen` }))} className="w-full" />

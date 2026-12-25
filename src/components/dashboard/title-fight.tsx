@@ -57,10 +57,10 @@ function Side({ row, color, room, place, second }: { row: LinkedRow; color: stri
       <Link href={row.href} className="duel-name">
         {row.shortName}
       </Link>
-      <p className="text-[13px] text-fg-2">
-        <b className="num display text-[19px] font-bold text-fg">{fmtPoints(row.points)}</b> pts, {row.wins} {row.wins === 1 ? "win" : "wins"}, {row.podiums} {row.podiums === 1 ? "podium" : "podiums"}
+      <p className="text-[0.8125rem] text-fg-2">
+        <b className="num display text-[1.1875rem] font-bold text-fg">{fmtPoints(row.points)}</b> pts, {row.wins} {row.wins === 1 ? "win" : "wins"}, {row.podiums} {row.podiums === 1 ? "podium" : "podiums"}
       </p>
-      {last && <p className="text-[13px] text-fg-3">Last race: {last.finishPosition != null ? nth(last.finishPosition) : formText(last)}</p>}
+      {last && <p className="text-[0.8125rem] text-fg-3">Last race: {last.finishPosition != null ? nth(last.finishPosition) : formText(last)}</p>}
     </div>
   );
 }

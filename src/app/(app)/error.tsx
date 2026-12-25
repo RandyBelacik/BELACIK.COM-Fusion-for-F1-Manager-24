@@ -8,9 +8,9 @@ import { buttonClass } from "@/components/ui/misc";
 export default function ErrorPage({ reset, error }: { reset: () => void; error: Error & { digest?: string } }) {
   return (
     <section className="py-10">
-      <p className="text-[13px] font-medium text-neg">Unexpected error</p>
-      <h1 className="display mt-1 text-[26px]">The page could not be loaded</h1>
-      <p className="mt-2 max-w-xl text-[14px] leading-6 text-fg-2">Try again in a moment. If you run Fusion yourself, check that DATABASE_URL is set.</p>
+      <p className="text-[0.8125rem] font-medium text-neg">Unexpected error</p>
+      <h1 className="display mt-1 text-[1.625rem]">The page could not be loaded</h1>
+      <p className="mt-2 max-w-xl text-[0.875rem] leading-6 text-fg-2">Try again in a moment. If you run Fusion yourself, check that DATABASE_URL is set.</p>
       {error.digest && <p className="mt-2 font-mono text-xs text-fg-3">Reference: {error.digest}</p>}
       <div className="mt-6 flex flex-wrap gap-2">
         <button type="button" onClick={reset} className={buttonClass("primary")}>

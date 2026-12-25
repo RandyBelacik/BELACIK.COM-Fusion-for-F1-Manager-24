@@ -30,13 +30,13 @@ async function Switch({ params }: { params: PageProps<"/open/[id]/switch">["para
   return (
     <section>
       <h2 className="leaf-title">This browser already has a workspace</h2>
-      <div className="space-y-4 text-[15px] leading-6 text-fg-2">
+      <div className="space-y-4 text-[0.9375rem] leading-6 text-fg-2">
         <p className="max-w-3xl">
           The link opens a different workspace. This browser remembers one at a time, so your careers stay reachable only through the link below. Save it before you continue.
         </p>
         {ws && <CopyLink href={`${origin}/open/${ws.publicId}`} />}
         <p className="max-w-3xl">Whoever gave you the link can see everything you import into the other workspace.</p>
-        <form action={switchWorkspaceAction} className="flex flex-wrap gap-2 pt-2 text-[13px]">
+        <form action={switchWorkspaceAction} className="flex flex-wrap gap-2 pt-2 text-[0.8125rem]">
           <input type="hidden" name="id" value={id} />
           <button className={buttonClass("primary")}>Open the other workspace</button>
           <ButtonLink href="/core">Keep my workspace</ButtonLink>

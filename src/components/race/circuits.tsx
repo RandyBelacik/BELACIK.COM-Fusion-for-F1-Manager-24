@@ -23,7 +23,7 @@ export function Circuits({ list }: { list: Circuit[] }) {
   return (
     <section aria-labelledby="circuits" className="mt-10">
       <h2 id="circuits" className="display text-2xl">Circuits</h2>
-      <p className="mt-1 max-w-prose text-[13px] text-fg-3">In the colour of whoever has won there most often in this career. Outlines are not from the save.</p>
+      <p className="mt-1 max-w-prose text-[0.8125rem] text-fg-3">In the colour of whoever has won there most often in this career. Outlines are not from the save.</p>
       <ul className="tracks">
         {list.map((c) => (
           <li key={c.id} style={{ "--slab": teamColor(c.best?.color) } as CSSProperties}>

@@ -86,7 +86,7 @@ export function EChart({
 
   if (failed)
     return (
-      <p role="alert" className="px-3 py-8 text-[13px] text-fg-2" style={{ minHeight: height }}>
+      <p role="alert" className="px-3 py-8 text-[0.8125rem] text-fg-2" style={{ minHeight: height }}>
         The chart could not be loaded. Check the connection and reload the page; the values are in the table view.
       </p>
     );

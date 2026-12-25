@@ -60,7 +60,7 @@ export function ImportReportView({ summary, importId }: { summary: ImportSummary
       <div className="min-w-0 space-y-6">
         {r && (
           <Panel title="The save">
-            <p className="text-[13px] text-fg-2">
+            <p className="text-[0.8125rem] text-fg-2">
               {r.match === "replaced" && r.replaced ? `The save took the place of ${r.replaced}.` : r.match && MATCH[r.match]} {r.older && "It is older than the newest state of the career, so it only filled gaps."}
             </p>
             <div className="mt-2">
@@ -88,7 +88,7 @@ export function ImportReportView({ summary, importId }: { summary: ImportSummary
             </TableWrap>
             </div>
             {main && (
-              <p className="mt-2 text-[13px] text-fg-2">
+              <p className="mt-2 text-[0.8125rem] text-fg-2">
                 Its qualifying, practice and pit stops cover {main.season} only. {SAVE_TIP}
               </p>
             )}
@@ -100,7 +100,7 @@ export function ImportReportView({ summary, importId }: { summary: ImportSummary
         )}
         {failed.length > 0 && (
           <Panel title="Warnings">
-            <ul className="space-y-1.5 text-[13px]">
+            <ul className="space-y-1.5 text-[0.8125rem]">
               {failed.map((c) => (
                 <Line key={c.label} tone="warn" label={c.label} text={c.detail} />
               ))}
@@ -109,7 +109,7 @@ export function ImportReportView({ summary, importId }: { summary: ImportSummary
         )}
         {passed.length > 0 && (
           <Panel title="Checks passed" subtitle={`${passed.length} of ${r!.checks.length}`}>
-            <ul className="space-y-1.5 text-[13px]">
+            <ul className="space-y-1.5 text-[0.8125rem]">
               {passed.map((c) => (
                 <Line key={c.label} tone="pos" label={c.label} text={c.detail} />
               ))}
@@ -118,7 +118,7 @@ export function ImportReportView({ summary, importId }: { summary: ImportSummary
         )}
         {(summary.warnings.length > 0 || r?.editedByTool || (r?.missing.length ?? 0) > 0) && (
           <Panel title="Notes">
-            <ul className="list-disc space-y-1 pl-5 text-[13px] text-fg-2">
+            <ul className="list-disc space-y-1 pl-5 text-[0.8125rem] text-fg-2">
               {summary.warnings.map((w) => (
                 <li key={w}>{w}</li>
               ))}

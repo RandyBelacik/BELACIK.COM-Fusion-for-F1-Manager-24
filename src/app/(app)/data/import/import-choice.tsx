@@ -29,7 +29,7 @@ export function ImportChoiceField({ careers, mode, target, several, disabled, on
         ))}
       </div>
       {mode === "replace" && (
-        <div className="mt-4 max-w-2xl text-[13px]">
+        <div className="mt-4 max-w-2xl text-[0.8125rem]">
           <label className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <span className="text-fg-2">Career to replace</span>
             <select value={chosen.id} onChange={(e) => onTarget(Number(e.target.value))} className="field h-9 min-w-0 max-w-full flex-1 basis-56">

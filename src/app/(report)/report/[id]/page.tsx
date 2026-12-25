@@ -46,7 +46,7 @@ async function Report({ params }: Pick<PageProps<"/report/[id]">, "params">) {
 
   return (
     <article className="paper">
-      <div className="no-print mb-10 flex flex-wrap items-center justify-between gap-3 text-[13px]">
+      <div className="no-print mb-10 flex flex-wrap items-center justify-between gap-3 text-[0.8125rem]">
         <Link href={`/seasons/${id}`} className="link">
           Back to the season
         </Link>

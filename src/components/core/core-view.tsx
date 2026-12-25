@@ -59,6 +59,7 @@ import { Terminal } from "./terminal";
 import { thoughtsOf } from "@/lib/core/thoughts";
 import { EVERY, onBeat } from "@/lib/heart";
 import { onTilt, still } from "@/lib/tilt";
+import { textScale } from "@/lib/text-scale";
 import { DepthGauge } from "./depth-gauge";
 import { ShapeBar } from "./shape-bar";
 import { useThoughts } from "./use-thoughts";
@@ -109,7 +110,7 @@ export function CoreView({ career, view, start }: { career: number; /** For the 
       {load.failed ? (
         <div role="alert" className="max-w-sm text-center">
           <h1 className="display text-xl">The Core did not start</h1>
-          <p className="mt-2 text-[13px] text-fg-2">The career could not be loaded. Your data is unchanged.</p>
+          <p className="mt-2 text-[0.8125rem] text-fg-2">The career could not be loaded. Your data is unchanged.</p>
           <button type="button" className="core-ask mt-4" onClick={() => location.reload()}>Try again</button>
         </div>
       ) : (
@@ -175,6 +176,11 @@ const pointedAt = (picture: HTMLElement | null, mouse: { x: number; y: number } 
 const wideWindow = () => matchMedia("(width >= 64rem)").matches;
 const onWide = (told: () => void) => { const m = matchMedia("(width >= 64rem)"); m.addEventListener("change", told); return () => m.removeEventListener("change", told); };
 
+/** The same renderer for a window measured in larger units, so that words drawn for it come out larger. */
+const enlarged = (r: NonNullable<Renderer>, k: number): NonNullable<Renderer> => {
+  const small = (s: [number, number, number] | null): [number, number, number] | null => s && [s[0] / k, s[1] / k, s[2]];
+  return { ...r, camera: r.camera, size: () => { const { width, height } = r.size(); return { width: width / k, height: height / k }; }, project: (i) => small(r.project(i)), projectAt: (x, y, z) => small(r.projectAt(x, y, z)) };
+};
 const FAMILY_AT = FAMILY_ORDER;
 /** Longest film, in seconds. It is kept in the memory of the page until it ends. */
 const LONGEST = 180;
@@ -952,13 +958,16 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
         frame: () => {
           if (sitting.current) return sitting.current(c);
           const { width, height } = r!.size();
+          // On a large screen the words grow with the page: they are written for a smaller window and drawn larger.
+          const ui = textScale();
+          const seen = ui === 1 ? r! : enlarged(r!, ui);
           look(performance.now());
           const dpr = Math.min(2, window.devicePixelRatio || 1);
           if (m.width !== Math.round(width * dpr) || m.height !== Math.round(height * dpr)) {
             m.width = Math.round(width * dpr);
             m.height = Math.round(height * dpr);
           }
-          if (drawMarks(ctx, r!, core, layout, guideNow(), marked.current, ink, words, font, performance.now(), memory)) r!.wake();
+          if (drawMarks(ctx, seen, core, layout, guideNow(), ui === 1 ? marked.current : { ...marked.current, covered: marked.current.covered.map(([x, y, w, h]) => [x / ui, y / ui, w / ui, h / ui] as [number, number, number, number]) }, ink, words, font, performance.now(), memory)) r!.wake();
           race(ctx);
           recording.current?.frame(c, m, caption.current, over());
         },
@@ -1041,6 +1050,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       const p = at(e);
       const was = held.get(e.pointerId);
       if (!was) {
+        if (e.pointerType === "mouse") r!.torch(p.x, p.y);
         if (e.pointerType === "mouse" && !hover)
           hover = requestAnimationFrame(() => {
             hover = 0;
@@ -1125,6 +1135,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     };
     const leave = () => {
       marked.current.hovered = -1;
+      r!.torch(0, 0, false);
       r!.hover(-1);
       brush(null);
       r!.wake();

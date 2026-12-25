@@ -47,14 +47,14 @@ export function SitePublicFooter() {
             width={1466}
             height={147}
             unoptimized
-            className="h-auto w-[176px]"
+            className="h-auto w-[11rem]"
           />
-          <p className="max-w-xs text-[13px] leading-5 text-fg-2">Fusion reads F1 Manager 24 career saves. It is a BELACIK.COM project.</p>
+          <p className="max-w-xs text-[0.8125rem] leading-5 text-fg-2">Fusion reads F1 Manager 24 career saves. It is a BELACIK.COM project.</p>
         </div>
         {COLUMNS.map((c) => (
           <nav key={c.title} aria-label={`${c.title} links`}>
             <h2 className="text-xs font-semibold text-fg">{c.title}</h2>
-            <ul className="mt-3 space-y-2 text-[13px] text-fg-2">
+            <ul className="mt-3 space-y-2 text-[0.8125rem] text-fg-2">
               {c.links.map((l) => (
                 <li key={l.label}>
                   {l.external ? (

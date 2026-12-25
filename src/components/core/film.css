@@ -11,7 +11,7 @@
   .core-show[data-words="few"] .film-title > :is(h2, p) { font-size: clamp(1.25rem, 1rem + 0.9vw, 1.75rem) !important; line-height: 1.1; }
   .core-show[data-words="few"] .film-figure { font-size: clamp(1.75rem, 1.2rem + 2vw, 3.25rem); }
   .film-look { position: absolute; right: clamp(0.75rem, 4vw, 4rem); bottom: calc(var(--bar) + 0.75rem); z-index: 3; display: grid; gap: 0.5rem; width: min(30rem, calc(100vw - 1.5rem)); padding: 1rem; pointer-events: auto; border-top: 2px solid var(--color-accent); background: color-mix(in oklab, var(--color-bg) 90%, transparent); backdrop-filter: blur(18px); animation: film-in 0.25s var(--ease-stage) both; }
-  .film-part { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: 0.75rem; font-size: 13px; color: var(--color-fg-3); }
+  .film-part { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: 0.75rem; font-size: 0.8125rem; color: var(--color-fg-3); }
   .film-part > .core-styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .film-part button { white-space: nowrap; }
   .film-part button[data-light]::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.4rem; background: var(--tint, var(--color-accent)); }
@@ -22,7 +22,7 @@
   .core-scene { position: relative; width: min(100%, 50rem); padding-bottom: calc(var(--bar) + clamp(1rem, 4.5dvh, 2.75rem)); }
   .core-scene[data-duel] { width: min(100%, max(30rem, 45vw), 46rem); }
   .core-scene::before { content: ""; position: absolute; inset: -7rem -12rem 0 -8rem; z-index: -1; background: radial-gradient(75% 85% at 22% 72%, color-mix(in oklab, var(--color-bg) 88%, transparent) 25%, transparent 100%); }
-  .film-kind { display: flex; align-items: center; gap: 0.75rem; font-family: var(--font-mono); font-size: 13px; line-height: 1rem; color: var(--color-fg-2); animation: film-in 0.6s 0.15s var(--ease-stage) both; }
+  .film-kind { display: flex; align-items: center; gap: 0.75rem; font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1rem; color: var(--color-fg-2); animation: film-in 0.6s 0.15s var(--ease-stage) both; }
   .film-kind::before { content: ""; width: 2.25rem; height: 3px; background: var(--color-accent); transform-origin: 0 0; animation: film-line 0.8s 0.1s var(--ease-stage) both; }
   .film-title { position: relative; margin-top: 0.625rem; }
   .film-title > :is(h2, p) { margin-left: -0.04em; font-size: clamp(2.125rem, 1.1rem + 3.5vw, 4.75rem); line-height: 0.94; font-weight: 850; font-stretch: 125%; letter-spacing: -0.042em; text-wrap: balance; color: var(--color-fg); }

@@ -205,7 +205,7 @@ async function Career({ searchParams }: { searchParams: PageProps<"/career">["se
               />
             )}
             {arrivals.length > 0 && (
-              <p className="px-3 text-[13px] text-fg-2">
+              <p className="px-3 text-[0.8125rem] text-fg-2">
                 Only in one of the states: {arrivals.map((d) => `${short.get(d.driverId) ?? "?"} (${d.presence === "new" ? "new" : "gone"})`).join(", ")}.
               </p>
             )}

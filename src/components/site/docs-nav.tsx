@@ -24,7 +24,7 @@ export function DocsNavView({ pathname }: { pathname: string }) {
         <Links pathname={pathname} />
       </div>
       {/* On phones and tablets the page itself comes first. */}
-      <details className="border-y border-line py-2 text-[13px] lg:hidden">
+      <details className="border-y border-line py-2 text-[0.8125rem] lg:hidden">
         <summary className="cursor-pointer font-semibold">Documentation pages</summary>
         <div className="pt-3">
           <Links pathname={pathname} />
@@ -36,7 +36,7 @@ export function DocsNavView({ pathname }: { pathname: string }) {
 
 function Links({ pathname }: { pathname: string }) {
   return (
-    <nav aria-label="Documentation pages" className="text-[13px]">
+    <nav aria-label="Documentation pages" className="text-[0.8125rem]">
       <div className="mb-2 text-xs font-semibold text-fg max-lg:hidden">Documentation</div>
       <ul className="border-l border-line">
         {DOCS_PAGES.map((p) => {

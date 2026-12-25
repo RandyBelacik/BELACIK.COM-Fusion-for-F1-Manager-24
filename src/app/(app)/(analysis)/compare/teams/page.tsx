@@ -107,7 +107,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
         <div className="space-y-3">
           <EntityPicker options={options} selected={ids} noun="constructor" />
           {others.length > 0 && (
-            <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-fg-2">
+            <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[0.8125rem] text-fg-2">
               Show above
               {others.map(([a, b]) => (
                 <Link key={`${a}-${b}`} href={`/compare/teams?season=${view}&ids=${[a, b, ...ids.filter((id) => id !== a && id !== b)].join(",")}`} className="inline-flex min-h-6 items-center underline decoration-line-strong underline-offset-4 hover:text-accent">
@@ -162,7 +162,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/tea
                   <div className="space-y-4">
                     {selected.map((t, i) => (
                       <div key={t.id}>
-                        <div className="mb-1.5 flex items-center gap-2 text-[13px] font-medium">
+                        <div className="mb-1.5 flex items-center gap-2 text-[0.8125rem] font-medium">
                           <TeamSwatch color={css[i]} />
                           {t.name}
                         </div>

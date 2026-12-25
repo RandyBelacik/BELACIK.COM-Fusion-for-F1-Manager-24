@@ -91,7 +91,7 @@ export function Explorer({ imported, outline }: { imported: Record<string, numbe
         <button type="button" className="icon-btn" aria-label="List of tables" title="Show or hide the list of tables" aria-expanded={tree ?? undefined} onClick={() => setTree((v) => !(v ?? window.matchMedia("(min-width: 64rem)").matches))}>
           <PanelLeft className="size-4" />
         </button>
-        <button type="button" onClick={() => setPicking(true)} className="flex min-w-0 items-center gap-2 text-[13px] font-medium hover:underline" title="Open another save">
+        <button type="button" onClick={() => setPicking(true)} className="flex min-w-0 items-center gap-2 text-[0.8125rem] font-medium hover:underline" title="Open another save">
           <FolderOpen className="size-4 shrink-0 text-fg-3" aria-hidden />
           <span className="max-w-56 truncate">{save.filename}</span>
         </button>
@@ -138,7 +138,7 @@ export function Explorer({ imported, outline }: { imported: Record<string, numbe
                     {reg ? `${DOMAINS[reg.domain]}, ${SCOPE_LABEL[reg.scope].toLowerCase()}, ${reg.grain}` : "Not described yet"}
                   </span>
                 </div>
-                {reg?.summary && <p className="mt-0.5 text-[13px] text-fg-2">{reg.summary}</p>}
+                {reg?.summary && <p className="mt-0.5 text-[0.8125rem] text-fg-2">{reg.summary}</p>}
                 {reg?.note && <p className="mt-0.5 text-xs text-fg-3">{reg.note}</p>}
                 {reg?.personal && <p className="mt-0.5 text-xs text-warn">May hold text you typed in the game, such as your name.</p>}
                 <Tabs tabs={tabs} value={tab} onChange={(t) => go({ tab: t })} />
@@ -202,7 +202,7 @@ function Tabs({ tabs, value, onChange }: { tabs: { id: ExplorerTab; label: strin
             onChange(next.id);
             (e.currentTarget.parentElement?.children[tabs.indexOf(next)] as HTMLElement | undefined)?.focus();
           }}
-          className={clsx("-mb-px border-b-2 pb-1.5 text-[13px]", t.id === value ? "border-accent font-medium text-fg" : "border-transparent text-fg-3 hover:text-fg")}
+          className={clsx("-mb-px border-b-2 pb-1.5 text-[0.8125rem]", t.id === value ? "border-accent font-medium text-fg" : "border-transparent text-fg-3 hover:text-fg")}
         >
           {t.label}
         </button>
@@ -232,7 +232,7 @@ function Start({ x, onSelect }: { x: Explorer; onSelect: (table: string) => void
   return (
     <div className="h-full overflow-auto p-4 lg:px-6">
       <h2 className="leaf-title !mb-1">What this save holds</h2>
-      <p className="mt-1 max-w-3xl text-[13px] leading-5 text-fg-2">
+      <p className="mt-1 max-w-3xl text-[0.8125rem] leading-5 text-fg-2">
         {tables.length} tables with {tables.reduce((n, t) => n + t.columns.length, 0).toLocaleString("en-GB")} fields and {tables.reduce((n, t) => n + t.rows, 0).toLocaleString("en-GB")} rows in this state.
         {save && save.states.length > 1 && ` The file contains ${save.states.length} dated states of the career; switch between them above, or compare them under Changes.`}
       </p>
@@ -258,7 +258,7 @@ function Start({ x, onSelect }: { x: Explorer; onSelect: (table: string) => void
                 <td className="r num text-fg-2">{g.rows.toLocaleString("en-GB")}</td>
                 <td>
                   {g.largest && (
-                    <button type="button" onClick={() => onSelect(g.largest!.name)} className="font-mono text-[11px] text-accent hover:underline">
+                    <button type="button" onClick={() => onSelect(g.largest!.name)} className="font-mono text-[0.6875rem] text-accent hover:underline">
                       {g.largest.name}
                     </button>
                   )}

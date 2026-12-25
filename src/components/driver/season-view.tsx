@@ -121,7 +121,7 @@ function Teammates({ driverId, ov, seasonId }: { driverId: number; ov: SeasonOve
           const margin = h.finishMargins.length >= TEAMMATE_MARGIN_MIN ? median(h.finishMargins) : null;
           return (
             <div key={mate}>
-              <div className="mb-1 flex items-baseline justify-between text-[13px]">
+              <div className="mb-1 flex items-baseline justify-between text-[0.8125rem]">
                 <span>
                   Against{" "}
                   <Link href={`/drivers/${mate}?season=${seasonId}`} className="font-medium hover:text-accent">

@@ -28,7 +28,7 @@ export function RoundList({ rounds }: { rounds: Round[] }) {
       {rounds.map((r) => (
         <li key={r.id}>
           <Link href={`/races/${r.id}`} className={clsx("stop", `is-${r.state}`)} style={{ "--slab": r.state === "run" ? teamColor(r.winner?.color) : r.state === "next" ? "var(--color-accent)" : "var(--color-control)" } as CSSProperties}>
-            <span className="num text-[13px] text-fg-3">{r.round}</span>
+            <span className="num text-[0.8125rem] text-fg-3">{r.round}</span>
             <svg aria-hidden viewBox="-14 -14 228 228" className={clsx(!r.path && "is-ring")}><path d={r.path ?? RING} className="stop-glow" /><path d={r.path ?? RING} /></svg>
             <span className="min-w-0">
               <span className="stop-name">{r.name.replace(/ Grand Prix$/, "")}{/ Grand Prix$/.test(r.name) && <span className="max-sm:hidden"> Grand Prix</span>}</span>

@@ -76,7 +76,7 @@ export function PastMatrix({ year, results, finals }: { year: number; results: P
   return (
     <Panel title={`Every stored result, ${year}`} flush>
       <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={`Results of ${year} by race`}>
-        <table className="matrix text-[12px]">
+        <table className="matrix text-[0.75rem]">
           <thead>
             <tr>
               <th scope="col" className="sticky left-0 z-[2] text-left">Driver</th>

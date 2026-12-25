@@ -29,7 +29,7 @@ export default function DataReferencePage() {
     <article>
       <DocTitle title="Data reference" lead="What an F1 Manager 24 save contains, what Fusion reads from it, and what is not available." />
       <DocSection title="How values are labelled">
-        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[120px_1fr]">
+        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[7.5rem_1fr]">
           <dt className="font-semibold text-fg">Stored</dt>
           <dd>Copied from the save, at most converted in unit, for example seconds to a lap time.</dd>
           <dt className="font-semibold text-fg">Calculated</dt>
@@ -43,7 +43,7 @@ export default function DataReferencePage() {
         </dl>
       </DocSection>
       <DocSection title="How long the game keeps data">
-        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[200px_1fr]">
+        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[12.5rem_1fr]">
           <dt className="font-semibold text-fg">Every season of the career</dt>
           <dd>Race and sprint results, the calendar, championship tables, budgets, season objectives, pit crew awards.</dd>
           <dt className="font-semibold text-fg">Current season only</dt>
@@ -62,7 +62,7 @@ export default function DataReferencePage() {
           <Link href="/docs/explorer" className="link">Data explorer</Link>.
         </p>
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tables read by area">
-          <table className="table-data min-w-[560px] border-y border-line">
+          <table className="table-data min-w-[35rem] border-y border-line">
             <thead>
               <tr>
                 <th>Area</th>
@@ -77,7 +77,7 @@ export default function DataReferencePage() {
                   <td className="r num align-top! py-1.5!">
                     {a.read.length} of {a.total}
                   </td>
-                  <td className="whitespace-normal! py-1.5! font-mono text-[11.5px] leading-5">{a.read.join(", ")}</td>
+                  <td className="whitespace-normal! py-1.5! font-mono text-[0.71875rem] leading-5">{a.read.join(", ")}</td>
                 </tr>
               ))}
             </tbody>
@@ -87,7 +87,7 @@ export default function DataReferencePage() {
       </DocSection>
       <DocSection title="How sure the meanings are">
         <p>The game does not document its tables. Each field in the registry has one of these statuses, and a name alone never makes a meaning confirmed.</p>
-        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[160px_1fr]">
+        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[10rem_1fr]">
           {(["confirmed", "probable", "unknown", "deprecated"] as const).map((s) => (
             <div key={s} className="contents">
               <dt className="font-semibold text-fg">

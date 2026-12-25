@@ -133,7 +133,7 @@ async function Races({ searchParams }: { searchParams: PageProps<"/races">["sear
       {!whole && (
         <>
           <RoundList rounds={rounds} />
-          <p className="-mt-6 mb-10 text-[13px] text-fg-3">
+          <p className="-mt-6 mb-10 text-[0.8125rem] text-fg-3">
             A mod has put another circuit in the place of one? Say which among <Link href={`/races?season=${careerView(season.sourceId, true)}#circuits`} className="text-accent hover:underline">the circuits of the career</Link>.
           </p>
         </>

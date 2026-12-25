@@ -26,7 +26,7 @@ export function TeamCard({ ov, seasonId, hasCars }: { ov: SeasonOverview; season
         <div className="min-w-0">
           <p className="own-place num">P{row.position}</p>
           <Link href={`/teams/${row.key}?season=${seasonId}`} className="own-name">{row.team.name}</Link>
-          <p className="text-[13px] text-fg-2"><b className="num font-semibold text-fg">{fmtPoints(row.points)}</b> {row.points === 1 ? "point" : "points"}</p>
+          <p className="text-[0.8125rem] text-fg-2"><b className="num font-semibold text-fg">{fmtPoints(row.points)}</b> {row.points === 1 ? "point" : "points"}</p>
           {won.length > 1 && (
             <figure className="mt-5" aria-label={`Points by round: ${won.map((w) => `round ${w.race.round} ${fmtPoints(w.points)}`).join(", ")}`}>
               <div aria-hidden className="own-rounds">
@@ -60,7 +60,7 @@ export function TeamCard({ ov, seasonId, hasCars }: { ov: SeasonOverview; season
 
 function Fact({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-line py-1.5 text-[13px] last:border-0">
+    <div className="flex items-baseline justify-between gap-3 border-b border-line py-1.5 text-[0.8125rem] last:border-0">
       <dt className="truncate text-fg-3">{label}</dt>
       <dd className="num shrink-0 font-semibold">
         {value} {note && <span className="font-normal text-fg-2">{note}</span>}

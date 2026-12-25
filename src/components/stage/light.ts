@@ -106,24 +106,28 @@ const sheets = new WeakMap<HTMLCanvasElement, HTMLCanvasElement[]>();
  * Bright places shine over their surroundings: the picture made small in steps and laid back over itself, wide and soft. Copying a whole
  * canvas is the dearest thing a stage does, so the first copy is a quarter as wide and as high, and everything after it works on that.
  */
-export function bloom(el: HTMLCanvasElement, c: CanvasRenderingContext2D, power: number) {
+export function bloom(el: HTMLCanvasElement, c: CanvasRenderingContext2D, power: number, /** The light of the last frame counts again: at rest nobody sees that it is one frame old. */ again = false, /** Where the mouse carries a light, from 0 to 1 across and down, and how strong it is. */ torch?: readonly [number, number, number], /** The colour of the ground. It is taken out of the soft picture, so that only light shines and the dark stays dark. */ ground?: string) {
   if (power <= 0) return;
   let steps = sheets.get(el);
-  if (!steps) sheets.set(el, (steps = [4, 8, 16, 32].map(() => document.createElement("canvas"))));
+  if (!steps) sheets.set(el, (steps = [4, 8, 16, 32, 16, 8].map(() => document.createElement("canvas"))));
+  const [flare, near] = [steps[4], steps[5]];
+  const soft = steps.slice(0, 4);
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
   let from: HTMLCanvasElement = el;
-  steps.forEach((s, i) => {
+  const old = again && soft[0].width === Math.max(1, el.width >> 2) && soft[0].height === Math.max(1, el.height >> 2);
+  if (!old) soft.forEach((s, i) => {
     const [w, h] = [Math.max(1, el.width >> (i + 2)), Math.max(1, el.height >> (i + 2))];
     if (s.width !== w || s.height !== h) [s.width, s.height] = [w, h];
     const x = s.getContext("2d", { alpha: false })!;
     x.globalCompositeOperation = "copy";
     x.imageSmoothingQuality = "low";
     x.drawImage(from, 0, 0, w, h);
+    if (i === 0 && ground) { x.globalCompositeOperation = "difference"; x.fillStyle = ground; x.fillRect(0, 0, w, h); }
     from = s;
   });
   // Back up through every size, so that no edge of the small picture can be seen.
-  for (let i = steps.length - 1; i > 0; i--) {
+  if (!old) for (let i = soft.length - 1; i > 0; i--) {
     const x = steps[i - 1].getContext("2d")!;
     x.globalCompositeOperation = "lighter";
     x.globalAlpha = 0.85;
@@ -134,6 +138,39 @@ export function bloom(el: HTMLCanvasElement, c: CanvasRenderingContext2D, power:
   c.imageSmoothingQuality = "low";
   c.globalAlpha = power;
   c.drawImage(steps[0], 0, 0, el.width, el.height);
+  // What burns brightest draws a thin line of light to both sides, as in the lens of a film camera: the soft picture times itself, twice, pulled wide.
+  const [fw, fh] = [soft[2].width, soft[2].height];
+  if (!old || flare.width !== fw) {
+    if (flare.width !== fw || flare.height !== fh) [flare.width, flare.height] = [fw, fh];
+    const x = flare.getContext("2d", { alpha: false })!;
+    x.globalCompositeOperation = "copy";
+    x.drawImage(soft[2], 0, 0);
+    x.globalCompositeOperation = "multiply";
+    x.drawImage(flare, 0, 0);
+    x.drawImage(flare, 0, 0);
+    x.globalCompositeOperation = "lighter";
+    for (const far of [1, 2, 4, 8]) { x.globalAlpha = 0.42; x.drawImage(flare, far, 0); x.drawImage(flare, -far, 0); }
+    x.globalAlpha = 1;
+  }
+  c.globalAlpha = power * 0.34;
+  c.drawImage(flare, 0, 0, el.width, el.height);
+  if (torch && torch[2] > 0.01) {
+    const [w, h] = [soft[1].width, soft[1].height];
+    if (near.width !== w || near.height !== h) [near.width, near.height] = [w, h];
+    const x = near.getContext("2d")!;
+    x.globalCompositeOperation = "copy";
+    x.drawImage(soft[0], 0, 0, w, h);
+    x.globalCompositeOperation = "destination-in";
+    const [cx, cy] = [torch[0] * w, torch[1] * h];
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, h * 0.42);
+    g.addColorStop(0, "rgb(0 0 0)");
+    g.addColorStop(0.45, "rgb(0 0 0 / 0.42)");
+    g.addColorStop(1, "transparent");
+    x.fillStyle = g;
+    x.fillRect(0, 0, w, h);
+    c.globalAlpha = Math.min(1, power * 1.5) * torch[2];
+    c.drawImage(near, 0, 0, el.width, el.height);
+  }
   c.restore();
 }
 

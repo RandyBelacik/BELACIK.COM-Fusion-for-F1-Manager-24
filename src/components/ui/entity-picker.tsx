@@ -38,7 +38,7 @@ export function EntityPicker({ options, selected, max = 5, noun }: { options: Pi
         const o = byId.get(id);
         if (!o) return null;
         return (
-          <span key={id} className="inline-flex h-8 items-center gap-2 rounded border border-line-strong bg-elevated pl-2 pr-1 text-[13px]">
+          <span key={id} className="inline-flex h-8 items-center gap-2 rounded border border-line-strong bg-elevated pl-2 pr-1 text-[0.8125rem]">
             <span className="h-3.5 w-1 rounded-full" style={{ background: teamColor(o.color) }} aria-hidden />
             {o.label}
             <button

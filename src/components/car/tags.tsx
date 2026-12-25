@@ -13,7 +13,7 @@ const ORIGIN: Record<Origin, { label: string; hint: string; cls: string }> = {
 export function OriginTag({ origin, className }: { origin: Origin; className?: string }) {
   const o = ORIGIN[origin];
   return (
-    <span title={o.hint} className={clsx("inline-flex h-[18px] shrink-0 items-center rounded-sm px-1.5 text-[11px] font-medium leading-none", o.cls, className)}>
+    <span title={o.hint} className={clsx("inline-flex h-[1.125rem] shrink-0 items-center rounded-sm px-1.5 text-[0.6875rem] font-medium leading-none", o.cls, className)}>
       {o.label}
     </span>
   );
@@ -22,7 +22,7 @@ export function Layer({ origin, children }: { origin: Origin; children: ReactNod
   return (
     <div className="space-y-1">
       <OriginTag origin={origin} />
-      <div className="text-[13px] leading-5 text-fg-2">{children}</div>
+      <div className="text-[0.8125rem] leading-5 text-fg-2">{children}</div>
     </div>
   );
 }

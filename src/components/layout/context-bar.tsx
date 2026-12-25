@@ -108,7 +108,7 @@ export function ContextBar({ seasons, current, seals }: { seasons: ContextSeason
           ))}
         </select>
       ) : (
-        <span className="max-w-48 truncate text-[13px] text-fg-2 max-xl:hidden" title={season.sourceName}>
+        <span className="max-w-48 truncate text-[0.8125rem] text-fg-2 max-xl:hidden" title={season.sourceName}>
           {careerLabel(season)}
         </span>
       )}
@@ -126,7 +126,7 @@ export function ContextBar({ seasons, current, seals }: { seasons: ContextSeason
               </option>
             ))}
           </select>
-        ) : <span className="num text-[13px] text-fg-2">{season.year}</span>
+        ) : <span className="num text-[0.8125rem] text-fg-2">{season.year}</span>
       )}
       {!state && <span className="num whitespace-nowrap text-xs text-fg-3 max-lg:hidden" title="Rounds with results, and the in-game date of the newest imported save">
         {!whole ? `R${season.completed}/${season.total}` : `${own.reduce((n, s) => n + s.completed, 0)} races`}

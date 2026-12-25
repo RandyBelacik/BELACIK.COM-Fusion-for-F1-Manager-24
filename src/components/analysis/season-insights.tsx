@@ -33,7 +33,7 @@ export function SeasonInsights({ insights, people, seasonId, leaderId }: { insig
             <Link
               href={`/analysis?season=${seasonId}&d=${[i.driverId, ref].filter((x) => x != null).join(",")}&p=${i.params.join(",")}`}
               title={`${i.formula}. Open in the analysis workspace`}
-              className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 px-3 py-1.5 text-[13px] leading-5 hover:bg-[var(--row-hover)]"
+              className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 px-3 py-1.5 text-[0.8125rem] leading-5 hover:bg-[var(--row-hover)]"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <TeamSwatch color={a?.color ?? null} />

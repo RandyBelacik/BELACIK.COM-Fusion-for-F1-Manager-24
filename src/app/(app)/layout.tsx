@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AppRail, AppRailView, AppTopBar, AppTopBarView } from "@/components/layout/app-shell";
 import { Deck } from "@/components/core/deck";
 import { FollowMarks } from "@/components/layout/follow";
+import { Lamp } from "@/components/layout/lamp";
 import { DropSave } from "@/components/layout/drop-save";
 import { Flight } from "@/components/layout/flight";
 import { FixtureBanner } from "@/components/layout/fixture-banner";
@@ -19,6 +20,7 @@ export const metadata: Metadata = { robots: { index: false } };
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div data-shell="app" className="flex min-h-dvh flex-1 bg-bg text-fg">
+      <Lamp />
       <Suspense fallback={<AppRailView pathname="" />}>
         <Rail />
       </Suspense>

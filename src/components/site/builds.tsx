@@ -46,7 +46,7 @@ export function Builds({ data, label, head, children }: { data: Release[]; label
       </header>
       {children}
       <section id="versions" className="land-in scroll-mt-6 pb-24">
-        <h2 className="display border-t border-line pt-10 text-[26px] font-extrabold leading-8">Versions</h2>
+        <h2 className="display border-t border-line pt-10 text-[1.625rem] font-extrabold leading-8">Versions</h2>
         <ol className="builds" reversed>
           {data.map((x, i) => (
             <li key={x.build}>

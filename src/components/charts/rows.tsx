@@ -19,7 +19,7 @@ function Label({ row, className }: { row: RowLabel; className?: string }) {
       <span className="truncate">{row.label}</span>
     </>
   );
-  const cls = clsx("flex min-h-6 min-w-0 items-center gap-2 text-[13px]", className);
+  const cls = clsx("flex min-h-6 min-w-0 items-center gap-2 text-[0.8125rem]", className);
   return row.href ? (
     <Link href={row.href} className={clsx(cls, "hover:text-accent")}>
       {body}
@@ -35,7 +35,7 @@ const pct = (x: number) => `${Math.round(Math.max(0, Math.min(1, x)) * 1000) / 1
 export function BarRows({ rows, labelWidth = "10rem", valueWidth = "7rem", max, tickLabel }: { rows: (RowLabel & { value: number; text: string; sub?: string; tick?: number | null; tone?: "neg" | "strong" })[]; labelWidth?: string; valueWidth?: string; max?: number; tickLabel?: string }) {
   const top = max ?? Math.max(1e-9, ...rows.flatMap((r) => [r.value, r.tick ?? 0]));
   return (
-    <ul className="text-[13px]">
+    <ul className="text-[0.8125rem]">
       {rows.map((r) => (
         <li key={r.key} className="grid h-[calc(1.5rem*var(--row,1))] items-center gap-3" style={{ gridTemplateColumns: `minmax(0,${labelWidth}) minmax(3rem,1fr) ${valueWidth}` }}>
           <Label row={r} />
@@ -74,7 +74,7 @@ export function DumbbellRows({
   const hi = axis?.max ?? Math.max(...all);
   const cols = { "--cols": `minmax(0,${labelWidth}) 4.5rem minmax(3rem,1fr) 4.5rem minmax(0,5.5rem)` } as CSSProperties;
   return (
-    <ul className="@container text-[13px]">
+    <ul className="@container text-[0.8125rem]">
       {rows.map((r) => {
         const min = r.min ?? lo;
         const max = r.max ?? hi;
@@ -105,7 +105,7 @@ export function DumbbellRows({
         );
       })}
       {axis && (
-        <li aria-hidden className="grid h-5 grid-cols-(--cols) items-center gap-x-3 text-[11px] text-fg-3 @max-sm:grid-cols-[3.5rem_minmax(3rem,1fr)_3.5rem]" style={cols}>
+        <li aria-hidden className="grid h-5 grid-cols-(--cols) items-center gap-x-3 text-[0.6875rem] text-fg-3 @max-sm:grid-cols-[3.5rem_minmax(3rem,1fr)_3.5rem]" style={cols}>
           <span className="@max-sm:hidden" />
           <span />
           <span className="relative mx-1.5 h-4">
@@ -131,7 +131,7 @@ export function StripRows({ rows, min, max, invert, labelWidth = "9rem", valueWi
   const cols = { "--cols": `minmax(0,${labelWidth}) minmax(4rem,1fr) ${valueWidth}` } as CSSProperties;
   const grid = "grid grid-cols-(--cols) gap-x-3 @max-sm:grid-cols-[minmax(0,1fr)_auto]";
   return (
-    <div className="@container text-[13px]">
+    <div className="@container text-[0.8125rem]">
       <ul>
         {rows.map((r) => (
           <li key={r.key} className={clsx(grid, "min-h-[calc(1.5rem*var(--row,1))] items-center @max-sm:pb-1.5")} style={cols}>
@@ -153,7 +153,7 @@ export function StripRows({ rows, min, max, invert, labelWidth = "9rem", valueWi
         ))}
       </ul>
       {ticks && (
-        <div className={clsx(grid, "text-[11px] text-fg-3")} style={cols} aria-hidden>
+        <div className={clsx(grid, "text-[0.6875rem] text-fg-3")} style={cols} aria-hidden>
           <span className="@max-sm:hidden" />
           <span className="relative mx-1.5 h-4 @max-sm:col-span-2">
             {ticks.map((t) => (
@@ -179,7 +179,7 @@ export function GridToFinish({ results, cars, color }: { results: (RoundResult |
   return (
     <figure data-scroll className="relative overflow-x-auto px-[var(--inset,0.75rem)] pb-2 pt-3" tabIndex={0} aria-label="Grid and finishing position by round">
       <div className="flex min-w-[36rem] gap-0">
-        <div className="relative mr-1 h-[calc(11rem*var(--row,1))] w-7 shrink-0 text-[11px] text-fg-3" aria-hidden>
+        <div className="relative mr-1 h-[calc(11rem*var(--row,1))] w-7 shrink-0 text-[0.6875rem] text-fg-3" aria-hidden>
           {marks.map((p) => (
             <span key={p} className="num absolute right-1 -translate-y-1/2" style={{ top: at(p) }}>
               P{p}
@@ -198,7 +198,7 @@ export function GridToFinish({ results, cars, color }: { results: (RoundResult |
                 return (
                   <li key={r.round} className="text-center">
                     <span className="block h-[calc(11rem*var(--row,1))]" aria-hidden />
-                    <span className="mt-2 block text-[11px] leading-4 text-fg-3" title={`${r.name}: did not take part`}>
+                    <span className="mt-2 block text-[0.6875rem] leading-4 text-fg-3" title={`${r.name}: did not take part`}>
                       R{r.round}
                       <br />—
                     </span>
@@ -218,12 +218,12 @@ export function GridToFinish({ results, cars, color }: { results: (RoundResult |
                       {finish != null ? (
                         <span className="absolute left-1/2 size-[calc(0.625rem*var(--mark,1))] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ top: at(finish), background: color }} />
                       ) : (
-                        <span className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 text-[13px] font-semibold leading-none text-neg" style={{ top: grid != null ? `calc(${at(grid)} + 14px)` : "50%" }}>
+                        <span className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 text-[0.8125rem] font-semibold leading-none text-neg" style={{ top: grid != null ? `calc(${at(grid)} + 14px)` : "50%" }}>
                           ×
                         </span>
                       )}
                     </span>
-                    <span className="mt-2 block text-[11px] leading-4 text-fg-3" aria-hidden>
+                    <span className="mt-2 block text-[0.6875rem] leading-4 text-fg-3" aria-hidden>
                       R{r.round}
                       <span className="flex justify-center">
                         <span className={clsx("num text-xs", formTone({ status: r.status, finishPosition: finish, points: r.points }))}>{formText({ status: r.status, finishPosition: finish })}</span>
@@ -245,7 +245,7 @@ export function GridToFinish({ results, cars, color }: { results: (RoundResult |
 export function VersusBar({ label, a, b, note }: { label: string; a: number; b: number; note?: string }) {
   const total = a + b;
   return (
-    <div className="grid h-[calc(1.75rem*var(--row,1))] grid-cols-[6.5rem_1.5rem_minmax(3rem,1fr)_1.5rem_auto] items-center gap-2 text-[13px]">
+    <div className="grid h-[calc(1.75rem*var(--row,1))] grid-cols-[6.5rem_1.5rem_minmax(3rem,1fr)_1.5rem_auto] items-center gap-2 text-[0.8125rem]">
       <span className="text-fg-2">{label}</span>
       <span className="num text-right font-semibold">{a}</span>
       <span className="flex h-[calc(0.5rem*var(--mark,1))] gap-px" aria-hidden>
@@ -261,7 +261,7 @@ export function VersusBar({ label, a, b, note }: { label: string; a: number; b: 
 /** A quiet key and value list in columns. */
 export function FactGrid({ items, cols = 2 }: { items: { label: string; value: ReactNode; note?: ReactNode }[]; cols?: 1 | 2 | 3 }) {
   return (
-    <dl className={clsx("grid gap-x-8 text-[13px]", cols === 2 && "sm:grid-cols-2", cols === 3 && "sm:grid-cols-2 xl:grid-cols-3")}>
+    <dl className={clsx("grid gap-x-8 text-[0.8125rem]", cols === 2 && "sm:grid-cols-2", cols === 3 && "sm:grid-cols-2 xl:grid-cols-3")}>
       {items.map((i) => (
         <div key={i.label} className="flex min-h-7 items-center justify-between gap-4 border-b border-line py-0.5">
           <dt className="text-fg-3">{i.label}</dt>

@@ -20,7 +20,7 @@ function Head({ kind, title, onClose }: { kind: string; title: string; onClose: 
     <div className="flex items-start gap-2 border-b border-line px-3 py-2">
       <div className="min-w-0 flex-1">
         <div className="text-xs text-fg-3">{kind}</div>
-        <h2 className="break-all font-mono text-[13px] font-medium">{title}</h2>
+        <h2 className="break-all font-mono text-[0.8125rem] font-medium">{title}</h2>
       </div>
       <button type="button" className="icon-btn" aria-label="Close details" onClick={onClose}>
         <X className="size-4" />
@@ -78,7 +78,7 @@ export function RecordInspector({ x, table, labels, row, onClose }: Props & { ro
       <div className="min-h-0 flex-1 overflow-y-auto">
         {pages.length > 0 && (
           <Section title="Open in Fusion">
-            <ul className="space-y-0.5 text-[13px]">
+            <ul className="space-y-0.5 text-[0.8125rem]">
               {pages.map((p) => (
                 <li key={p.href} className="flex items-baseline justify-between gap-3">
                   <span className="text-xs text-fg-3">{p.kind}</span>
@@ -101,11 +101,11 @@ export function RecordInspector({ x, table, labels, row, onClose }: Props & { ro
                 <div className="flex items-baseline justify-between gap-3">
                   <dt className="flex min-w-0 items-center gap-1.5">
                     <StatusMark status={e.status} />
-                    <button type="button" onClick={() => go({ field: c })} className="truncate font-mono text-[11px] text-fg-2 hover:text-fg hover:underline">
+                    <button type="button" onClick={() => go({ field: c })} className="truncate font-mono text-[0.6875rem] text-fg-2 hover:text-fg hover:underline">
                       {c}
                     </button>
                   </dt>
-                  <dd className="num max-w-[60%] break-words text-right text-[13px]">
+                  <dd className="num max-w-[60%] break-words text-right text-[0.8125rem]">
                     {v === null ? <span className="italic text-fg-3">null</span> : rawText(v) || <span className="italic text-fg-3">empty text</span>}
                     {text && <span className={`ml-1.5 text-fg-3 ${text.length < 16 ? "whitespace-nowrap" : ""}`}>{text}</span>}
                     {fk && v !== null && (
@@ -121,7 +121,7 @@ export function RecordInspector({ x, table, labels, row, onClose }: Props & { ro
                     )}
                   </dd>
                 </div>
-                {e.meaning && <p className="pl-3.5 text-[11px] leading-4 text-fg-3">{e.meaning}</p>}
+                {e.meaning && <p className="pl-3.5 text-[0.6875rem] leading-4 text-fg-3">{e.meaning}</p>}
               </div>
             );
           })}
@@ -134,7 +134,7 @@ export function RecordInspector({ x, table, labels, row, onClose }: Props & { ro
                   <button
                     type="button"
                     onClick={() => go({ table: r.table, tab: "records", filters: [{ column: r.column, op: "eq", value: r.value }] })}
-                    className="flex w-full items-baseline justify-between gap-3 rounded-sm px-1 py-0.5 text-left font-mono text-[11px] text-accent hover:bg-elevated"
+                    className="flex w-full items-baseline justify-between gap-3 rounded-sm px-1 py-0.5 text-left font-mono text-[0.6875rem] text-accent hover:bg-elevated"
                   >
                     <span className="truncate">
                       {r.table}.{r.column}
@@ -147,7 +147,7 @@ export function RecordInspector({ x, table, labels, row, onClose }: Props & { ro
           </Section>
         )}
         <Section title="Where this row comes from">
-          <dl className="grid grid-cols-[88px_1fr] gap-y-1 text-xs">
+          <dl className="grid grid-cols-[5.5rem_1fr] gap-y-1 text-xs">
             <dt className="text-fg-3">File</dt>
             <dd className="break-all">{save?.filename}</dd>
             <dt className="text-fg-3">State</dt>
@@ -192,7 +192,7 @@ export function FieldInspector({ x, table, labels, field, onClose }: Props & { f
   return (
     <aside aria-label="Field details" className="flex h-full min-h-0 flex-col">
       <Head kind={`Field of ${table.name}`} title={field} onClose={onClose} />
-      <div className="min-h-0 flex-1 overflow-y-auto text-[13px]">
+      <div className="min-h-0 flex-1 overflow-y-auto text-[0.8125rem]">
         <Section title="Meaning">
           <p>{e.meaning ?? "Not established."}</p>
           <p className="mt-2 text-xs text-fg-2">
@@ -201,16 +201,16 @@ export function FieldInspector({ x, table, labels, field, onClose }: Props & { f
           <p className="mt-0.5 text-xs text-fg-3">{STATUS_HINT[e.status]}</p>
         </Section>
         <Section title="Definition">
-          <dl className="grid grid-cols-[88px_1fr] gap-y-1 text-xs">
+          <dl className="grid grid-cols-[5.5rem_1fr] gap-y-1 text-xs">
             <dt className="text-fg-3">Type</dt>
-            <dd className="font-mono text-[11px]">{col?.type || "not declared"}</dd>
+            <dd className="font-mono text-[0.6875rem]">{col?.type || "not declared"}</dd>
             <dt className="text-fg-3">Unit</dt>
             <dd>{e.unit ?? "none known"}</dd>
             {(fk || e.ref || e.enum) && (
               <>
                 <dt className="text-fg-3">Refers to</dt>
                 <dd>
-                  <button type="button" className="break-all text-left font-mono text-[11px] text-accent hover:underline" onClick={() => go({ table: fk?.table ?? e.ref?.split(".")[0] ?? e.enum!, tab: "records" })}>
+                  <button type="button" className="break-all text-left font-mono text-[0.6875rem] text-accent hover:underline" onClick={() => go({ table: fk?.table ?? e.ref?.split(".")[0] ?? e.enum!, tab: "records" })}>
                     {fk ? `${fk.table}.${fk.to}` : (e.ref ?? e.enum)}
                   </button>
                   {!fk && <span className="ml-1 text-fg-3">(not declared in the save)</span>}
@@ -224,7 +224,7 @@ export function FieldInspector({ x, table, labels, field, onClose }: Props & { f
             <p className="text-xs text-fg-3">Counting…</p>
           ) : (
             <>
-              <dl className="grid grid-cols-[88px_1fr] gap-y-1 text-xs">
+              <dl className="grid grid-cols-[5.5rem_1fr] gap-y-1 text-xs">
                 <dt className="text-fg-3">Rows</dt>
                 <dd className="num">
                   {table.rows.toLocaleString("en-GB")}, {s.nulls ? `${s.nulls.toLocaleString("en-GB")} null` : "none null"}
@@ -267,11 +267,11 @@ export function FieldInspector({ x, table, labels, field, onClose }: Props & { f
         </Section>
         <Section title="Use in Fusion">
           {lineage ? (
-            <dl className="grid grid-cols-[88px_1fr] gap-y-1.5 text-xs">
+            <dl className="grid grid-cols-[5.5rem_1fr] gap-y-1.5 text-xs">
               <dt className="text-fg-3">Transformed</dt>
               <dd>{lineage.transform}</dd>
               <dt className="text-fg-3">Stored in</dt>
-              <dd className="break-all font-mono text-[11px]">{lineage.stored.join(", ") || "not stored"}</dd>
+              <dd className="break-all font-mono text-[0.6875rem]">{lineage.stored.join(", ") || "not stored"}</dd>
               {lineage.metrics.length > 0 && (
                 <>
                   <dt className="text-fg-3">Calculates</dt>

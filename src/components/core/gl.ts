@@ -48,7 +48,7 @@ ${COMET}
 layout(location=0) in vec3 aFrom; layout(location=1) in vec3 aTo; layout(location=2) in vec3 aColor;
 layout(location=3) in vec4 aInfo; // size, state, time, seed
 layout(location=4) in vec3 aCrowd; // how much light a point keeps among its neighbours, in the last shape and in this one; its value, 0 to 1
-uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uScale, uLive, uReach, uPingA, uNear, uPlane, uPitchV, uDof, uGain, uBall; uniform vec3 uEye; uniform vec4 uPing; uniform vec2 uMirror; uniform int uNodes, uHover;
+uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uScale, uLive, uReach, uPingA, uNear, uPlane, uPitchV, uDof, uGain, uBall; uniform vec3 uEye; uniform vec4 uPing; uniform vec2 uMirror; uniform int uNodes, uHover; uniform vec4 uTorch;
 ${BALL}${GHOST}${SWIRL}
 out vec3 vColor; out float vGlow; flat out vec2 vStar; flat out vec4 vForm; // radius in pixels, value, whether it is a thing, how far out of focus
 void main() {
@@ -75,6 +75,8 @@ void main() {
   vec4 v = uView * vec4(p, 1.0);
   gl_Position = uProj * v;
   float z = max(0.05, -v.z);
+  vec2 hand = (gl_Position.xy / max(gl_Position.w, 1e-3) - uTorch.xy) * vec2(uTorch.z, 1.0);
+  float torch = exp(-dot(hand, hand) * 34.0) * uTorch.w;
   float close = uReach / z; // 1 at the usual distance, more when the camera has come closer
   float shown = aInfo.y;
   float flash = 0.0;
@@ -96,6 +98,7 @@ void main() {
   float plane = z / uPlane;
   float kept = smoothstep(0.3, 0.72, plane) * (1.0 - 0.72 * smoothstep(1.3, 2.4, plane));
   shown *= mix(1.0, mix(kept, 1.0, clamp(shown - 1.6, 0.0, 0.6) / 0.6), uNear) * (1.0 - 0.12 * uNear);
+  shown += min(shown, 0.6) * torch * 1.5;
   if (gl_VertexID == uHover) { shown = max(shown, 0.9) + 0.8; flash += 0.35; }
   vGlow = shown * depth * (1.0 + flash * 2.5) * mix(uGain, 1.0, clamp(shown - 1.0, 0.0, 1.0));
   if (uBall > 0.0) vGlow *= mix(1.0, seen(p, uEye), uBall);
@@ -151,7 +154,7 @@ const LINE_VS = `#version 300 es
 ${COMET}
 layout(location=0) in vec3 aFromA; layout(location=1) in vec3 aFromB; layout(location=2) in vec3 aToA; layout(location=3) in vec3 aToB;
 layout(location=4) in vec3 aColorA; layout(location=5) in vec3 aColorB; layout(location=6) in vec2 aInfoA; layout(location=7) in vec2 aInfoB; // state, time
-uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uLive, uFade, uPingA, uNear, uPlane, uPitchV, uReach, uGain, uBall; uniform vec3 uEye; uniform vec4 uPing; uniform vec2 uMirror, uWindow; uniform float uTube;
+uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uLive, uFade, uPingA, uNear, uPlane, uPitchV, uReach, uGain, uBall; uniform vec3 uEye; uniform vec4 uPing; uniform vec2 uMirror, uWindow; uniform float uTube; uniform vec4 uTorch;
 ${BALL}${GHOST}${SWIRL}
 out vec3 vColor; out vec2 vAcross; // place across the ribbon in pixels, half of its width
 void main() {
@@ -178,7 +181,9 @@ void main() {
   if (uGrow < 1.2) on *= d < 0.0 ? 0.0 : 1.0 + 5.0 * exp(-d * 30.0);
   float plane = z / uPlane;
   float chosen = clamp(info.x - 1.0, 0.0, 1.0);
-  float strong = 0.20 + 0.22 * chosen + pulse * 0.9 + wave * 0.7 + comet * 2.4;
+  vec2 hand = (c.xy / max(c.w, 1e-3) - uTorch.xy) * vec2(uTorch.z, 1.0);
+  float torch = exp(-dot(hand, hand) * 34.0) * uTorch.w;
+  float strong = 0.20 + 0.22 * chosen + pulse * 0.9 + wave * 0.7 + comet * 2.4 + torch * 0.34;
   vColor = ghost(colour, info.x) * info.x * on * uFade * strong * clamp(1.6 - z / uLens * 0.22, 0.3, 1.2) * smoothstep(0.05, 0.5, z) * mix(1.0, 0.5 * smoothstep(0.3, 0.8, plane) * (1.0 - 0.7 * smoothstep(1.3, 2.4, plane)), uNear);
   vColor *= mix(uGain, 1.0, chosen);
   if (uBall > 0.0) vColor *= mix(1.0, seen(real, uEye), uBall);
@@ -194,6 +199,37 @@ void main() {
   c.xy += n * side * reach / uWindow * c.w;
   vAcross = vec2(side * reach, half_);
   gl_Position = min(ca.w, cb.w) < 0.05 || max(max(vColor.r, vColor.g), vColor.b) < 0.0004 ? vec4(2.0, 2.0, 2.0, 1.0) : c;
+}`;
+/** The silk of a constructor: its nine field lines are the threads of one cloth. Seen from the front it is almost clear, along its edge it shines. */
+const VEIL_VS = `#version 300 es
+${COMET}
+layout(location=0) in vec3 aFrom; layout(location=1) in vec3 aTo; layout(location=2) in vec3 aColor; layout(location=3) in vec2 aInfo;
+uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uLive, uFade, uPingA, uNear, uPlane, uPitchV, uReach, uGain, uBall; uniform vec3 uEye; uniform vec4 uPing, uTorch;
+${GHOST}${SWIRL}
+out vec3 vColor; out vec3 vAt; out float vTime;
+void main() {
+  float m = uMix * uMix * (3.0 - 2.0 * uMix);
+  vec3 p = mix(aFrom, aTo, m); float mid = sin(3.14159 * m);
+  if (mid > 0.001) p = swirl(p, mid);
+  if (uPingA > 0.0) p = push(p);
+  vec4 v = uView * vec4(p, 1.0); gl_Position = uProj * v;
+  float z = max(0.05, -v.z);
+  float on = uNow <= 1.0 && (aInfo.y > uNow || aInfo.y < uFrom) ? 0.0 : 1.0;
+  if (uGrow < 1.2) on *= clamp((uGrow - 0.12 - aInfo.y) * 9.0, 0.0, 1.0);
+  vec2 hand = (gl_Position.xy / max(gl_Position.w, 1e-3) - uTorch.xy) * vec2(uTorch.z, 1.0);
+  vColor = ghost(aColor, aInfo.x) * min(aInfo.x, 1.4) * on * uFade * uGain * clamp(1.6 - z / uLens * 0.22, 0.3, 1.2) * smoothstep(0.1, 0.9, z) * (1.0 - 0.7 * uNear) * (1.0 - 0.6 * mid) * (1.0 + 1.6 * uTorch.w * exp(-dot(hand, hand) * 20.0));
+  vAt = p; vTime = aInfo.y;
+}`;
+const VEIL_FS = `#version 300 es
+precision highp float; in vec3 vColor; in vec3 vAt; in float vTime; out vec4 o; uniform vec3 uEye; uniform float uClock, uLive;
+void main() {
+  if (max(vColor.r, max(vColor.g, vColor.b)) < 0.0005) discard;
+  vec3 n = cross(dFdx(vAt), dFdy(vAt)); float l = length(n); if (l < 1e-9) discard;
+  float side = 1.0 - abs(dot(n / l, normalize(uEye - vAt)));
+  // A slow sheen moves through the cloth in the direction of time.
+  float sheen = 0.75 + 0.25 * sin(vTime * 58.0 - uClock * 0.5 * uLive + side * 5.0);
+  vec3 shift = 0.86 + 0.14 * cos(vec3(0.0, 2.1, 4.2) + side * 7.0 + vTime * 9.0);
+  o = vec4(vColor * shift * (0.035 + 0.55 * side * side * side * side) * sheen, 1.0);
 }`;
 const LINE_FS = `#version 300 es
 precision highp float; in vec3 vColor; in vec2 vAcross; out vec4 o; uniform float uTube, uPitchV;
@@ -405,6 +441,10 @@ function floorOf(p: Float32Array, count: number): number {
 /** The place of the archive in FAMILY_ORDER; written out, so that the drawing does not load the placing of all shapes. */
 const ARCHIVE = 4;
 const FOV = 0.72;
+/** A computer with a mouse: the picture is finer than the screen where the device can do it, and it is kept at sixty pictures a second. */
+const FINE = typeof matchMedia === "function" && matchMedia("(pointer: fine)").matches;
+/** More points than this in one picture cannot be told apart, not even on a 4K screen. */
+const MOST = FINE ? 7_000_000 : 4_000_000;
 /** How strong the lines are drawn where they would cover the points. */
 const FADE: Partial<Record<FormationId, number>> = { archive: 0, cortex: 0.4, space: 0.75, ridge: 1.7 };
 /** How many times closer than usual the camera may come: further in there is nothing left between the points. */
@@ -422,6 +462,30 @@ function crowd(p: Float32Array, count: number): Float32Array {
   const n = new Map<number, number>();
   for (let i = 0; i < count; i++) n.set(at(i), (n.get(at(i)) ?? 0) + 1);
   return Float32Array.from({ length: count }, (_, i) => Math.max(0.12, Math.min(1, (ENOUGH / n.get(at(i))!) ** 0.7)));
+}
+
+/** How much of the silk between the lines of a constructor is seen in a shape. Where the lines are bars or towers it would fill them in. */
+const VEIL: Partial<Record<FormationId, number>> = { reactor: 1.5, collider: 0.7, crown: 1, tree: 1, orbits: 1, galaxy: 1.3, tunnel: 0.5, aurora: 0.5, nova: 0.3, knot: 0.9, vortex: 1, helix: 1 };
+/** Triangles between neighbouring lines of the same constructor. A line begins where the time jumps back; two of the same length that follow one another are neighbours. */
+export function weave(t: Pick<Layout["threads"], "count" | "driver" | "team" | "time">): Uint32Array {
+  const lines: { from: number; pieces: number; team: number }[] = [];
+  for (let i = 0; i + 1 < t.count; i += 2) {
+    if (t.driver[i] >= 0) continue;
+    const last = lines.at(-1);
+    if (last && last.from + last.pieces * 2 === i && last.team === t.team[i] && t.time[i] >= t.time[i - 1] - 1e-6) last.pieces++;
+    else lines.push({ from: i, pieces: 1, team: t.team[i] });
+  }
+  const out: number[] = [];
+  for (const [k, a] of lines.entries()) {
+    const b = lines[k + 1];
+    if (!b || b.team !== a.team || b.pieces !== a.pieces || b.from !== a.from + a.pieces * 2 || Math.abs(t.time[a.from] - t.time[b.from]) > 1e-6) continue;
+    // Four pieces of a line are one of the cloth, as for a line seen from further away.
+    for (let p = 0; p + 3 < a.pieces; p += 4) {
+      const [a0, a1, b0, b1] = [a.from + p * 2, a.from + p * 2 + 7, b.from + p * 2, b.from + p * 2 + 7];
+      out.push(a0, b0, a1, a1, b0, b1);
+    }
+  }
+  return Uint32Array.from(out);
 }
 
 export type Renderer = ReturnType<typeof createRenderer>;
@@ -449,6 +513,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   };
   const points = program(POINT_VS, POINT_FS);
   const lines = program(LINE_VS, LINE_FS);
+  const veil = program(VEIL_VS, VEIL_FS);
   const down = program(QUAD_VS, DOWN_FS);
   const up = program(QUAD_VS, UP_FS);
   const haze = program(QUAD_VS, HAZE_FS);
@@ -531,10 +596,14 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     });
     return [every, lineVao] as const;
   }));
+  const veilVao = vao([[lb.from, 3], [lb.to, 3], [lb.color, 3], [lb.info, 2]]);
+  const cloth = weave(threads);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, cloth, gl.STATIC_DRAW);
   const quadVao = gl.createVertexArray()!;
 
   /** The long exposure holds a frame of this size. */
-  let exposed = false;
+  let exposed = false, pooled = false, odd = false;
   /** Seconds the last frame took. */
   let passed = 0.016;
   type Target = { tex: WebGLTexture; fb: WebGLFramebuffer; w: number; h: number };
@@ -561,7 +630,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
 
   let width = 1;
   let height = 1;
-  const sharpest = Math.min(2, window.devicePixelRatio || 1);
+  const sharpest = Math.min(2, Math.max(FINE ? 1.5 : 1, window.devicePixelRatio || 1));
   /**
    * From the best picture to the cheapest: pixels beyond one per point of the window go first, then smoke and floor, then sharpness,
    * then the glow. `every`: how many pieces of a line are drawn as one; `every` is 1, 2 or 4, as each line is cut into fours.
@@ -577,9 +646,11 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   let { scale, bloom, fx } = LEVELS[level];
   /** While the Core sits for a picture it has the size of the picture, not of the window. It keeps its light then, and gives up sharpness alone. */
   let posed: { width: number; height: number; sharp: number } | null = null;
+  let full = scale;
   const takeLevel = (l: number) => {
     ({ scale, bloom, fx } = LEVELS[l]);
     if (posed) [scale, bloom, fx] = [posed.sharp * (LEVELS[l].scale / LEVELS[0].scale), true, true];
+    full = scale;
   };
   const setLevel = (to: number) => {
     level = Math.min(LEVELS.length - 1, Math.max(0, to));
@@ -591,6 +662,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     const r = posed ?? canvas.getBoundingClientRect();
     width = Math.max(1, r.width);
     height = Math.max(1, r.height);
+    scale = posed ? full : Math.min(full, Math.sqrt(MOST / (width * height)));
     const w = Math.max(2, Math.round(width * scale));
     const h = Math.max(2, Math.round(height * scale));
     canvas.width = w;
@@ -599,7 +671,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     const part = (n: number) => target(Math.max(2, Math.round(w / n)), Math.max(2, Math.round(h / n)), "glow");
     // The scene; five steps down; four back up; smoke, floor (twice, for its blur), streaks, beams and the long exposure (the last two frames of it).
     targets = [target(w, h), ...[2, 4, 8, 16, 32].map(part), ...[16, 8, 4, 2].map(part), part(8), part(2), part(2), part(8), part(8), part(4), part(4), part(4)];
-    exposed = false;
+    exposed = pooled = false;
   };
 
   // --- camera -----------------------------------------------------------------------------------------------
@@ -616,6 +688,8 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   /** On a window that is higher than wide a shape that is wider than high stands on its side: how far it is turned for that, and how much larger it may be then. */
   let roll = 0;
   let fits = 1;
+  /** The light the pointer carries through the Core: where it is, where the pointer is, how strong, and when it last moved. */
+  const torch = { x: 0, y: 0, toX: 0, toY: 0, power: 0, at: -1e9 };
   let upright = false;
   const rolled = (): [number, number] => (upright && !posed && width / height < 0.8 && ROLL[current]) || [0, 1];
   /** The device in the hand: the camera leans with it. */
@@ -758,12 +832,13 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       // The time of the frames is weighed about twice a second. The slower they are, the more levels the picture goes down at once;
       // seconds of good ones bring it back up, one level at a time. Where it ends is where the next visit begins.
       const took = at - last;
-      quick = took > 34 ? 0 : quick + took / 1000;
       if (at < unseen && took < 1500) { weighed += took; frames++; }
       if (weighed > 450 && frames > 3) {
-        const each = weighed / frames;
+        const [each, n] = [weighed / frames, frames];
         weighed = frames = 0;
-        slow = each > 34 ? slow + 1 : 0;
+        const most = FINE ? 21 : 34;
+        slow = each > most ? slow + 1 : 0;
+        quick = each > (FINE ? 18 : 34) ? 0 : quick + (each * n) / 1000;
         const down = !settled ? 0 : each > 140 ? 3 : each > 70 ? 2 : slow > 1 ? 1 : 0;
         // The first half second belongs to the page that is being built.
         settled = true;
@@ -795,6 +870,10 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     breath += ((live && spin && !calm ? 1 : 0) - breath) * (live ? 1 - Math.exp(-dt * 1.2) : 1);
     const [side, larger] = rolled();
     fits += (larger - fits) * (live ? 1 - Math.exp(-dt * 2.4) : 1);
+    const lit = live && at - torch.at < 2200 ? 1 : 0;
+    torch.power += (lit - torch.power) * (live ? 1 - Math.exp(-dt * (lit ? 5 : 1.6)) : 1);
+    // It follows with a little weight, so that a quick hand draws it along.
+    for (const [a, b] of [["x", "toX"], ["y", "toY"]] as const) torch[a] += (torch[b] - torch[a]) * (1 - Math.exp(-dt * 13));
     roll += (side - roll) * (live ? 1 - Math.exp(-dt * 2.4) : 1);
     for (const i of [0, 1] as const) lean3[i] += ((live ? leanTo[i] : 0) - lean3[i]) * (live ? 1 - Math.exp(-dt * 6) : 1);
     // A floor at the side would be a wall.
@@ -874,6 +953,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     gl.uniform3f(p.u("uEye"), eye[0], eye[1], eye[2]);
     gl.uniform1f(p.u("uReach"), HOME[current].dist * reach());
     gl.uniform1f(p.u("uPitchV"), scale);
+    gl.uniform4f(p.u("uTorch"), torch.x, torch.y, width / Math.max(1, height), posed ? 0 : torch.power);
   };
   const pass = (p: ReturnType<typeof program>, out: Target | null, tex: WebGLTexture, step?: [number, number]) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, out?.fb ?? null);
@@ -933,6 +1013,14 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       gl.bindVertexArray(landVao);
       gl.drawArrays(gl.POINTS, 0, landDrawn);
     }
+    const silk = mirror || !fx || look.light ? 0 : (VEIL[current] ?? 0) * tuning.lines;
+    if (silk && cloth.length) {
+      common(veil);
+      gl.uniform1f(veil.u("uFade"), threadFade * silk);
+      gl.uniform1f(veil.u("uGain"), 1);
+      gl.bindVertexArray(veilVao);
+      gl.drawElements(gl.TRIANGLES, cloth.length, gl.UNSIGNED_INT, 0);
+    }
     if (threads.count) {
       common(lines);
       gl.uniform1f(lines.u("uFade"), threadFade * tuning.lines);
@@ -973,17 +1061,21 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     // The floor is seen from above only, and close by there is something else to look at.
     const mirror = rich ? shine * 0.42 * Math.min(1, Math.max(0, (eye[1] - floor) / 0.6)) * (1 - n) : 0;
     const tri = () => gl!.drawArrays(gl!.TRIANGLES, 0, 3);
-    if (mirror > 0.004) {
+    // The floor is dull, so its picture may be one frame old: half of its cost goes.
+    odd = !odd;
+    const floors = mirror > 0.004 && (odd || !pooled || held || !!posed || !live);
+    pooled = mirror > 0.004;
+    if (floors) {
       gl!.bindFramebuffer(gl!.FRAMEBUFFER, pool.fb);
       gl!.viewport(0, 0, pool.w, pool.h);
       gl!.clear(gl!.COLOR_BUFFER_BIT);
       everything(mirror, pool.w, pool.h, 0.5);
-    } else if (rich) {
+    } else if (rich && !pooled) {
       gl!.bindFramebuffer(gl!.FRAMEBUFFER, pool2.fb);
       gl!.clear(gl!.COLOR_BUFFER_BIT);
     }
     gl!.bindVertexArray(quadVao);
-    if (rich && mirror > 0.004) {
+    if (floors) {
       // Glass that is a little dull.
       pass(down, pool2, pool.tex, [1.6 / pool.w, 1.6 / pool.h]);
       gl!.uniform1f(down.u("uFirst"), 0);
@@ -1283,6 +1375,12 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     },
     /** Whether a shape that is wider than high may stand on its side on a window that is higher than wide. */
     upright(on: boolean) { if (upright !== on) { upright = on; wake(); } },
+    /** The pointer moves over the picture and carries a light with it. Out of it, or on a finger, there is none. */
+    torch(x: number, y: number, on = true) {
+      if (!on) { torch.at = -1e9; return; }
+      [torch.toX, torch.toY, torch.at] = [(x / width) * 2 - 1, 1 - (y / height) * 2, performance.now()];
+      if (torch.power < 0.02) [torch.x, torch.y] = [torch.toX, torch.toY];
+    },
     /** The device was tilted: the camera leans with it, by these angles. */
     tilt(yaw: number, pitch: number) { leanTo = [yaw, pitch]; wake(); },
     /** Sits for a picture of this size, `sharp` pixels to a unit, until it is let go with null. */
@@ -1425,7 +1523,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       for (const x of [...Object.values(b), ...Object.values(lb)]) gl.deleteBuffer(x);
       gl.deleteBuffer(landPoints);
       for (const v of [pointVao, ...lineVaos.values(), quadVao, landVao]) gl.deleteVertexArray(v);
-      for (const p of [points, lines, down, up, haze, streak, ground, air, final]) gl.deleteProgram(p.p);
+      for (const p of [points, lines, veil, down, up, haze, streak, ground, air, final]) gl.deleteProgram(p.p);
     },
   };
 }

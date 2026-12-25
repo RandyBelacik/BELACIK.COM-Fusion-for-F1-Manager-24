@@ -315,7 +315,7 @@ export function DataGrid<R>({
             </select>
           ))}
           {toggles.map((t) => (
-            <label key={t.key} className="inline-flex h-7 cursor-pointer items-center gap-2 px-1 text-[13px] text-fg-2">
+            <label key={t.key} className="inline-flex h-7 cursor-pointer items-center gap-2 px-1 text-[0.8125rem] text-fg-2">
               <input
                 type="checkbox"
                 checked={toggleValues[t.key] ?? false}
@@ -326,7 +326,7 @@ export function DataGrid<R>({
             </label>
           ))}
           {activeFilters > 0 && (
-            <button type="button" onClick={reset} className="inline-flex h-7 items-center gap-1 rounded px-2 text-[13px] text-accent hover:bg-accent-dim">
+            <button type="button" onClick={reset} className="inline-flex h-7 items-center gap-1 rounded px-2 text-[0.8125rem] text-accent hover:bg-accent-dim">
               <X className="size-3.5" aria-hidden /> Clear
             </button>
           )}
@@ -339,7 +339,7 @@ export function DataGrid<R>({
         </div>
       )}
       {picked.length > 0 && (
-        <div className="no-print flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-line bg-selected px-3 py-1.5 text-[13px]" role="toolbar" aria-label="Selected rows">
+        <div className="no-print flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-line bg-selected px-3 py-1.5 text-[0.8125rem]" role="toolbar" aria-label="Selected rows">
           <span className="num font-medium">{picked.length} selected</span>
           {actions.map((a) => {
             const ok = picked.length >= (a.min ?? 1) && picked.length <= (a.max ?? Infinity);
@@ -430,7 +430,7 @@ export function DataGrid<R>({
           </tbody>
         </table>
       </div>
-      {source && <p className="px-[var(--inset,0.75rem)] pb-2 pt-1.5 text-[11px] leading-4 text-fg-3">{source}</p>}
+      {source && <p className="px-[var(--inset,0.75rem)] pb-2 pt-1.5 text-[0.6875rem] leading-4 text-fg-3">{source}</p>}
     </section>
   );
 }
@@ -461,13 +461,13 @@ function ColumnMenu<R>({ columns, hidden, onChange, onReset }: { columns: GridCo
           {hideable.map((c) => {
             const on = !hidden.includes(c.key);
             return (
-              <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-[13px] hover:bg-elevated">
+              <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-[0.8125rem] hover:bg-elevated">
                 <input type="checkbox" checked={on} onChange={() => onChange(on ? [...hidden, c.key] : hidden.filter((k) => k !== c.key))} className="size-3.5 accent-[var(--color-accent)]" />
                 {c.label}
               </label>
             );
           })}
-          <button type="button" onClick={onReset} className="mt-1 w-full border-t border-line px-2 py-1.5 text-left text-[13px] text-accent hover:bg-elevated">
+          <button type="button" onClick={onReset} className="mt-1 w-full border-t border-line px-2 py-1.5 text-left text-[0.8125rem] text-accent hover:bg-elevated">
             Reset columns and widths
           </button>
         </div>

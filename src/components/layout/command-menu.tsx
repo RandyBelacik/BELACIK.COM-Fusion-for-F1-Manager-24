@@ -246,11 +246,11 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
       <button
         type="button"
         onClick={openSearch}
-        className="bar-item flex h-7 items-center gap-2 px-2 text-[13px] text-fg-2 max-sm:w-9 max-sm:justify-center"
+        className="bar-item flex h-7 items-center gap-2 px-2 text-[0.8125rem] text-fg-2 max-sm:w-9 max-sm:justify-center"
       >
         <Search className="size-4 text-fg-3" strokeWidth={1.75} aria-hidden />
         <span className="max-sm:sr-only">Search or ask</span>
-        <kbd aria-hidden className="hidden font-mono text-[11px] text-fg-3 lg:inline">Ctrl K</kbd>
+        <kbd aria-hidden className="hidden font-mono text-[0.6875rem] text-fg-3 lg:inline">Ctrl K</kbd>
       </button>
 
       <dialog
@@ -278,7 +278,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
             aria-activedescendant={flat.length ? `${listId}-${current}` : undefined}
             aria-autocomplete="list"
           />
-          <kbd className="shrink-0 rounded border border-line-strong px-1.5 text-[11px] text-fg-3">Esc</kbd>
+          <kbd className="shrink-0 rounded border border-line-strong px-1.5 text-[0.6875rem] text-fg-3">Esc</kbd>
         </div>
         <div id={listId} role="listbox" aria-label="Results" className="max-h-[min(62vh,36rem)] overflow-y-auto px-2 py-2">
           {groups.map((g, gi) => (
@@ -295,7 +295,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
                     aria-selected={i === current}
                     onMouseMove={() => i !== current && setActive(i)}
                     onClick={() => choose(it)}
-                    className={clsx("search-hit relative flex cursor-pointer items-center gap-3 px-3 py-2.5 text-[14px]", i === current && "is-at")}
+                    className={clsx("search-hit relative flex cursor-pointer items-center gap-3 px-3 py-2.5 text-[0.875rem]", i === current && "is-at")}
                   >
                     <Icon className={clsx("size-4 shrink-0", i === current ? "text-accent" : "text-fg-3")} aria-hidden />
                     <span className="min-w-0 flex-1 truncate font-medium">{it.label}</span>
@@ -307,7 +307,7 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
             </div>
           ))}
           {!flat.length && (
-            <p className="px-3 py-8 text-center text-[13px] text-fg-3">
+            <p className="px-3 py-8 text-center text-[0.8125rem] text-fg-3">
               {failed ? "Search is unavailable right now." : index ? `Nothing matches “${query}”.` : "Loading…"}
             </p>
           )}
@@ -336,10 +336,10 @@ export function CommandMenu({ to = (href) => href }: { to?: (href: string) => st
             Keyboard shortcuts
           </h2>
           <form method="dialog">
-            <button className="rounded px-2 py-1 text-[13px] text-accent hover:bg-elevated">Close</button>
+            <button className="rounded px-2 py-1 text-[0.8125rem] text-accent hover:bg-elevated">Close</button>
           </form>
         </div>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 px-4 py-4 text-[13px]">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 px-4 py-4 text-[0.8125rem]">
           <dt>
             <Kbd>Ctrl</Kbd> <Kbd>K</Kbd> or <Kbd>/</Kbd>
           </dt>
@@ -381,5 +381,5 @@ export function ShortcutsButton({ className }: { className?: string }) {
 }
 
 function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="inline-block min-w-5 rounded border border-line-strong bg-elevated px-1 text-center font-sans text-[11px] text-fg-2">{children}</kbd>;
+  return <kbd className="inline-block min-w-5 rounded border border-line-strong bg-elevated px-1 text-center font-sans text-[0.6875rem] text-fg-2">{children}</kbd>;
 }

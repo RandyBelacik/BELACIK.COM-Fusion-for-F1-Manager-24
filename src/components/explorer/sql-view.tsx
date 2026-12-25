@@ -83,7 +83,7 @@ export function SqlView({ x, table }: { x: Explorer; table: string | null }) {
             <thead>
               <tr>
                 {result.columns.map((c, i) => (
-                  <th key={i} className="font-mono text-[11px]!">
+                  <th key={i} className="font-mono text-[0.6875rem]!">
                     {c}
                   </th>
                 ))}

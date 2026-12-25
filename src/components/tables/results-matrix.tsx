@@ -24,7 +24,7 @@ export function ResultsMatrix({ rows, races, results, qualifying }: { rows: Row[
     <div>
       {/* relative: keeps the visually hidden cell descriptions inside the scroll area. */}
       <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Results by round">
-        <table className="matrix text-[12px]">
+        <table className="matrix text-[0.75rem]">
           <thead>
             <tr>
               <th scope="col" className="sticky left-0 z-[2] text-left">
@@ -35,7 +35,7 @@ export function ResultsMatrix({ rows, races, results, qualifying }: { rows: Row[
                   <Link href={`/races/${race.id}`} className="hover:text-accent">
                     {race.round}
                   </Link>
-                  {race.hasSprint && <span className="block text-[10px] font-medium text-fg-3">S</span>}
+                  {race.hasSprint && <span className="block text-[0.625rem] font-medium text-fg-3">S</span>}
                 </th>
               ))}
               <th scope="col" className="text-right">
@@ -81,7 +81,7 @@ export function ResultsMatrix({ rows, races, results, qualifying }: { rows: Row[
                       <span className="sr-only">{describe}</span>
                       <span aria-hidden>
                         {label}
-                        {s?.finishPosition && s.points > 0 ? <sup className="ml-px text-[10px] font-normal not-italic">{s.finishPosition}</sup> : null}
+                        {s?.finishPosition && s.points > 0 ? <sup className="ml-px text-[0.625rem] font-normal not-italic">{s.finishPosition}</sup> : null}
                       </span>
                     </td>
                   );

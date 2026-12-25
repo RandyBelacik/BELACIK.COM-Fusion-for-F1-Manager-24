@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Download, Maximize2, Minus, Play, Plus, RotateCcw, X } from "lucide-react";
+import { textScale } from "@/lib/text-scale";
 import { onTilt } from "@/lib/tilt";
 import { bloom, clamp, grain, hand, spread, type Ink, type Pen } from "./light";
 import { keep } from "./keep";
@@ -166,6 +167,10 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
     let look: [number, number] = [0, 0];
     let eye: [number, number] = [0, 0];
     let [leans, painted] = [false, 0];
+    /** The light the mouse carries over the picture, and when the mouse last moved in it. */
+    let [torch, carried] = [0, -1e9];
+    /** When something in the picture last moved by hand; then every frame counts. */
+    let atRest = false;
     const quiet = matchMedia("(prefers-reduced-motion: reduce)");
     const still = () => quiet.matches || document.documentElement.dataset.motion === "off";
     const takes = (art.takes ?? 1.8) * 1000;
@@ -173,14 +178,17 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
       if (!w || !h) return;
       const calm = still();
       const pen: Pen = { c, w, h, grow: calm ? 1 : Math.min(1, (t - began) / takes), t: calm ? (art.rest ?? 6) : (t - began) / 1000, at: now.current.at, look: calm ? [0, 0] : eye, ink, narrow: w < 720 };
-      const k = el.width / w;
+      // On a large window everything in the picture is drawn larger, as if the window were smaller and closer.
+      const ui = textScale();
+      [pen.w, pen.h] = [w / ui, h / ui];
+      const k = (el.width / w) * ui;
       c.setTransform(k, 0, 0, k, 0, 0);
       c.globalCompositeOperation = "source-over";
       c.globalAlpha = 1;
       c.fillStyle = ink.bg;
       c.fillRect(0, 0, w, h);
       const v = place.current.at;
-      const put = () => { c.translate(v.x, v.y); c.scale(v.z, v.z); };
+      const put = () => { c.translate(v.x / ui, v.y / ui); c.scale(v.z, v.z); };
       c.save();
       put();
       const seenAt = leans && !calm ? { ...v, yaw: v.yaw + eye[0] * 0.13, pitch: v.pitch + eye[1] * 0.08 } : v;
@@ -188,7 +196,7 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
       place.current.turns = hand.used;
       c.restore();
       if (!ink.paper) {
-        bloom(el, c, art.bloom ?? 0.55);
+        bloom(el, c, art.bloom ?? 0.55, atRest && painted % 2 === 1, calm ? undefined : [(eye[0] + 1) / 2, (eye[1] + 1) / 2, torch], ink.bg);
         const [far, soft] = [air.current, spread(el)];
         if (far && soft && (painted++ % 4 === 0 || pen.grow === 1 && !art.alive)) {
           const x = far.getContext("2d", { alpha: false })!;
@@ -220,16 +228,19 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
       const growing = t - began < takes && !still();
       // While the page is scrolled all of the time belongs to the scrolling; the picture goes on where it was a moment later.
       if (!growing && t - scrolled < 140) { raf = requestAnimationFrame(step); return; }
-      const drifting = Math.hypot(look[0] - eye[0], look[1] - eye[1]) > 0.002;
+      const lit = t - carried < 1800 ? 1 : 0;
+      const drifting = Math.hypot(look[0] - eye[0], look[1] - eye[1]) > 0.002 || Math.abs(lit - torch) > 0.02;
       // While it comes out every frame counts; afterwards half of them are enough.
       const { to, at: from_ } = place.current;
       const travels = Math.abs(to.yaw - from_.yaw) + Math.abs(to.pitch - from_.pitch) > 0.001 || Math.abs(to.x - from_.x) + Math.abs(to.y - from_.y) > 0.3 || Math.abs(to.z / from_.z - 1) > 0.001;
       const goes = travels || !still() && (growing || drifting || (!!art.alive && t - heard < AWAKE));
-      // The page comes first: a picture never takes more than a third of the time.
-      if (t - last > Math.max(growing ? 0 : 30, cost * 3)) {
+      // The page comes first: a picture never takes more than a third of the time. What a hand moves follows at every frame, what only lives at every second one.
+      atRest = !growing && !travels && !drifting;
+      if (t - last > Math.max(atRest ? 30 : 0, cost * (travels ? 1.5 : 3))) {
         if (goes && sharp) { sharp = false; fit(room); }
         const dt = Math.min(0.1, (t - last) / 1000);
         eye = [eye[0] + (look[0] - eye[0]) * Math.min(1, dt * 5), eye[1] + (look[1] - eye[1]) * Math.min(1, dt * 5)];
+        torch = still() ? 0 : torch + (lit - torch) * Math.min(1, dt * (lit ? 6 : 1.8));
         const near_ = still() ? 1 : Math.min(1, dt * 11);
         for (const k of ["yaw", "pitch", "x", "y", "z"] as const) from_[k] = travels ? from_[k] + (to[k] - from_[k]) * near_ : to[k];
         last = t;
@@ -260,8 +271,10 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
       const b = el.getBoundingClientRect();
       look = [((e.clientX - b.left) / b.width) * 2 - 1, ((e.clientY - b.top) / b.height) * 2 - 1];
       heard = performance.now();
+      if (e.pointerType === "mouse") carried = heard;
       wake();
     };
+    const leave = () => { carried = -1e9; wake(); };
     const box = el.parentElement!;
     const level = onTilt((t) => { leans = true; look = [t[0], t[1]]; heard = performance.now(); if (seen) wake(); });
     // The type has to be there before it is drawn: a canvas does not wait for it.
@@ -275,6 +288,7 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
     Promise.all([art.before?.(), ...[`800 40px ${ink.sans}`, `500 12px ${ink.mono}`].map((x) => document.fonts.load(x))]).then(begin, begin);
     looks.observe(document.documentElement, { attributes: true, attributeFilter: ["data-look", "data-accent", "data-motion"] });
     box.addEventListener("pointermove", move);
+    box.addEventListener("pointerleave", leave);
     for (const e of ["scroll", "keydown", "touchstart"] as const) window.addEventListener(e, sign, { passive: true });
     const back = () => again.current();
     document.addEventListener("visibilitychange", back);
@@ -288,6 +302,7 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
       near.disconnect();
       looks.disconnect();
       box.removeEventListener("pointermove", move);
+      box.removeEventListener("pointerleave", leave);
       for (const e of ["scroll", "keydown", "touchstart"] as const) window.removeEventListener(e, sign);
       document.removeEventListener("visibilitychange", back);
       quiet.removeEventListener("change", back);
@@ -297,7 +312,8 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
     if (!art.hit) return -1;
     const b = canvas.current!.getBoundingClientRect();
     const v = place.current.at;
-    return turned(v, () => art.hit!((e.clientX - b.left - v.x) / v.z, (e.clientY - b.top - v.y) / v.z, b.width, b.height, data));
+    const ui = textScale();
+    return turned(v, () => art.hit!((e.clientX - b.left - v.x) / v.z / ui, (e.clientY - b.top - v.y) / v.z / ui, b.width / ui, b.height / ui, data));
   };
   /** Moves the picture on: by a turn, a way in pixels, or closer to a place of it. */
   const go = useCallback((by: Partial<Place>, about?: [number, number]) => {

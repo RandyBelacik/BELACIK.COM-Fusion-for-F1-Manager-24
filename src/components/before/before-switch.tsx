@@ -9,7 +9,7 @@ import { useStored } from "@/lib/use-stored";
 export function BeforeSwitch({ label = "Show across Fusion" }: { label?: string }) {
   const [on, set] = useStored(BEFORE_KEY, true, parseBefore);
   return (
-    <label className="flex h-8 cursor-pointer items-center gap-2 text-[13px] text-fg-2">
+    <label className="flex h-8 cursor-pointer items-center gap-2 text-[0.8125rem] text-fg-2">
       <input type="checkbox" className="tick" checked={on} onChange={(e) => set(e.target.checked)} />
       {label}
     </label>

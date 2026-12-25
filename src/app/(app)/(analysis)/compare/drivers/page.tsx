@@ -197,7 +197,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare/dri
                         const margin = mates.finishMargins.length >= TEAMMATE_MARGIN_MIN ? median(mates.finishMargins) : null;
                         return (
                           <div key={`${a}-${b}`}>
-                            <div className="mb-1 flex justify-between gap-2 text-[13px]">
+                            <div className="mb-1 flex justify-between gap-2 text-[0.8125rem]">
                               {pairs.length > 1 && h.sharedRaces > 0 && !(a === ids[0] && b === ids[1]) ? (
                                 <Link href={duelHref(a, b)} title="Show this pair above" className="font-medium underline decoration-line-strong underline-offset-4 hover:text-accent">{short.get(a)} against {short.get(b)}</Link>
                               ) : (

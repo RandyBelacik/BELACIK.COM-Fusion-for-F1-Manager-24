@@ -1,3 +1,4 @@
+import { textScale } from "@/lib/text-scale";
 import { resolveSeriesColors } from "@/lib/color";
 import { circuitOf, results } from "@/lib/core/facts";
 import type { Core } from "@/lib/core/model";
@@ -115,9 +116,12 @@ export type Bout = {
 const surname = (s: string) => s.toUpperCase();
 
 /** Draws the arena on a canvas that lies over the dimmed Core: black (or white, on paper) lets it through. */
-export function drawArena(el: HTMLCanvasElement, size: [number, number], ink: Ink, look: [number, number], t: number, b: Bout): void {
+export function drawArena(el: HTMLCanvasElement, size: [number, number], ink: Ink, look: [number, number], t: number, bout: Bout): void {
   const c = el.getContext("2d", { alpha: false })!;
-  const [w, h] = size;
+  // On a large window the arena is drawn larger with its words.
+  const ui = textScale();
+  const [w, h] = [size[0] / ui, size[1] / ui];
+  const b: Bout = ui === 1 ? bout : { ...bout, box: bout.box.map((x) => x / ui) as Bout["box"] };
   const p: Pen = { c, w, h, grow: 1, t, at: -1, look, ink, narrow: b.box[2] < 620 };
   const k = el.width / w;
   c.setTransform(k, 0, 0, k, 0, 0);

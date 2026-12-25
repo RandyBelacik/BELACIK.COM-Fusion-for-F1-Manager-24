@@ -78,6 +78,12 @@ the pointer, link of an item), `stage.tsx` the frame with the title. One file `<
 **Every picture can be taken in hand** (`canvas.tsx`): drag turns what has depth and moves what is flat, `Shift` or two fingers move, the buttons, a pinch or `Ctrl` with the wheel zoom, a double click
 or the reset button brings it back, and one button opens it over the whole window (`Esc` closes). Arrow keys, `+`, `−` and `0` do the same. A page still scrolls when the wheel turns or one finger moves up over a picture. Opened over the window, a picture can come out again from its beginning and be saved as a PNG
 (`keep.ts`). In the dark look the picture a page opens with throws its light on what stands below it (`.stage-air`), and it leans with a device held in a hand (`lib/tilt.ts`).
+What burns brightest in it draws a thin line of light to both sides, the mouse brightens what is under it, and the ground is taken out before the light is spread (`bloom` in `light.ts`), so that the dark stays black.
+A picture follows a hand at every frame the computer can draw; at rest it is drawn at every second one and its spread light at every fourth.
+
+**Computer first** (asked for by the owner, 2026-12-25). Up to 1920 by 1080 one rem is 16 px. On a larger window the page grows with it, by a sixth at 2560 by 1440 and by half at most: the rule is the font size of `html` in
+`globals.css`, and canvases, charts and the names in the Core ask `lib/text-scale.ts` for the same number (`tests/desk.test.ts` compares the two). So sizes are written in rem; only hairlines and light stay in px. Under a page without a picture the mouse
+carries a light with fine rulings (`layout/lamp.tsx`): two layers that are moved, nothing is painted. From page to page the old one sinks back and the new one comes forward (`template.tsx`, `page-in` and `page-out`), while menu, bar and console stand still.
 
 `stops.tsx` (where in a race cars stopped), `slopes.tsx` (a table on two dates) and `weekends.tsx` (points of every weekend) are sections made of rows, with their rules in `stage-pieces.css`.
 

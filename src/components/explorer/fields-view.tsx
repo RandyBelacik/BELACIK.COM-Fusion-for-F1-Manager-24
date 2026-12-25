@@ -56,10 +56,10 @@ export function FieldsView({ x, table, onField, developer }: { x: Explorer; tabl
             return (
               <tr key={c.name} aria-selected={loc.field === c.name} className="cursor-pointer" onClick={() => onField(loc.field === c.name ? null : c.name)}>
                 <td>
-                  <button type="button" className="font-mono text-[11px] text-fg hover:underline">
+                  <button type="button" className="font-mono text-[0.6875rem] text-fg hover:underline">
                     {c.name}
                   </button>
-                  {c.pk > 0 && <span className="ml-2 text-[11px] text-fg-3">key</span>}
+                  {c.pk > 0 && <span className="ml-2 text-[0.6875rem] text-fg-3">key</span>}
                 </td>
                 <td className="text-xs text-fg-2">
                   <StatusMark status={e.status} label />
@@ -68,8 +68,8 @@ export function FieldsView({ x, table, onField, developer }: { x: Explorer; tabl
                   {e.meaning ?? <span className="text-fg-3">Not established</span>}
                 </td>
                 <td className="text-xs text-fg-3">{e.unit ?? ""}</td>
-                {developer && <td className="font-mono text-[11px] text-fg-3">{c.type || "none"}</td>}
-                <td className="font-mono text-[11px] text-fg-3">{fk ? `${fk.table}.${fk.to}` : (e.ref ?? e.enum ?? "")}</td>
+                {developer && <td className="font-mono text-[0.6875rem] text-fg-3">{c.type || "none"}</td>}
+                <td className="font-mono text-[0.6875rem] text-fg-3">{fk ? `${fk.table}.${fk.to}` : (e.ref ?? e.enum ?? "")}</td>
                 <td className={clsx("r num", s && s.nonNull < rows && "text-warn")}>{s && rows ? `${((s.nonNull / rows) * 100).toFixed(s.nonNull === rows ? 0 : 1)}%` : "—"}</td>
                 <td className="r num" title={constant ? "The same value in every row" : undefined}>
                   {s ? s.distinct.toLocaleString("en-GB") : "—"}

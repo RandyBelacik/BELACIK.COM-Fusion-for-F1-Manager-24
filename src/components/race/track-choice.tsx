@@ -41,7 +41,7 @@ function Choice({ id, name, saved }: { id: number; name: string; saved: string |
         {typed && lib && (
           <>
             <svg aria-hidden viewBox="-14 -14 228 228" className={path ? undefined : "is-ring"}><path d={path ?? lib.RING} /></svg>
-            <span className="min-w-0 text-[13px]">
+            <span className="min-w-0 text-[0.8125rem]">
               <b className="block text-fg">{track?.circuit ?? typed}</b>
               <span className="text-fg-3">{same ? "This is what it is called already." : track ? `${track.event}, ${track.country}` : `${lib.raceOf(typed)}. Nobody has an outline of it here, so it is drawn as a ring.`}</span>
             </span>
