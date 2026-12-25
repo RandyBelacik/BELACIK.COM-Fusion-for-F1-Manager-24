@@ -111,14 +111,17 @@ describe("drawing", () => {
   const fonts = { sans: "a", mono: "b", cut: "c" };
   const looks = GROUNDS.flatMap((g, i) => [{ ground: g.id, light: LIGHTS[i].id }]);
 
-  it("works in every size, on every ground, while it grows, and names a race for places on it", () => {
-    for (const p of posters) for (const { id } of designsFor(p.kind)) for (const [n, f] of SHEETS.entries()) {
+  // One test for each kind, so that a slow machine has the whole time for every one of them.
+  it.each(posters.map((p) => [p.kind, p] as const))("works in every size, on every ground, while it grows, and names a race for places on it: %s", (_, p) => {
+    for (const { id } of designsFor(p.kind)) for (const [n, f] of SHEETS.entries()) {
       const where = `${p.kind} ${id} ${f.id}`;
       const look = looks[n % looks.length];
       const hit = [0, 0.4, 1].map((grow) => drawPoster(sheet(f.w, f.h).getContext("2d")!, f.w, f.h, p, { design: id, ...look, words: (["large", "small", "none"] as const)[n % 3], sub: p.sub, figures: p.figures, more: more(p, id) }, fonts, { grow, at: n % 2 ? 1 : -1 })).at(-1)!;
       expect(wrong.splice(0), where).toEqual([]);
       const found = new Set<number>();
-      for (let x = 5; x < f.w; x += 11) for (let y = 5; y < f.h; y += 11) { const i = hit(x, y); expect(i >= -1 && i < p.slots.length, where).toBe(true); found.add(i); }
+      for (let x = 5; x < f.w; x += 11) for (let y = 5; y < f.h; y += 11) found.add(hit(x, y));
+      // Asked once for all places: an expectation of its own for each of them took most of the time of this test.
+      expect([...found].filter((i) => !(i >= -1 && i < p.slots.length)), where).toEqual([]);
       // Only the points of a driver over several seasons have no race of their own at a place.
       if (!(id === "climb" && (p.kind === "driver" || p.kind === "team"))) expect(found.size, where).toBeGreaterThan(Math.min(4, p.slots.length / 2));
     }
