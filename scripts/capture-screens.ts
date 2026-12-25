@@ -130,7 +130,7 @@ for (const [name, s] of Object.entries(SHOTS).filter(([n]) => !only || only.spli
     if (s.key) { await page.keyboard.press(s.key); await page.waitForTimeout(3500); }
     if (s.from) { await page.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(s.from)}); window.scrollBy({ top: e.getBoundingClientRect().top - 60, behavior: "instant" }); })()`); await page.waitForTimeout(1200); }
     // A part of a page is shown without the bar that stands over the foot of the window.
-    if (clip) await page.addStyleTag({ content: ".foot { display: none !important; }" });
+    if (clip) await page.evaluate(`document.head.append(Object.assign(document.createElement("style"), { textContent: ".foot { display: none !important; }" }))`);
     return clip ? page.locator(clip).first().screenshot() : page.screenshot();
   };
   const desktop = await take(s.size, s.clip);
