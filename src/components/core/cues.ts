@@ -1,5 +1,4 @@
-import { noise } from "@/lib/core/layout";
-import { leaders, type Run } from "@/lib/core/run";
+import { LANDS, leaders, type Run } from "@/lib/core/run";
 import { CHORDS, entrance, HOME_CHORD, landsAt, notesOf, toneOf, type Entry, type Note } from "@/lib/core/score";
 import type { Core } from "@/lib/core/model";
 import type { Scene } from "@/lib/core/story";
@@ -33,11 +32,10 @@ export type Cue = { at: number } & (
 
 /** The five lamps before a run, as shares of the time before its first race. */
 export const LAMPS = [0.22, 0.36, 0.5, 0.64, 0.78] as const;
-/** The share of a race at which spark `i` of a side sets off, and how long it flies. */
-export const sparkFrom = (i: number, side: number) => 0.3 + 0.25 * noise(i * 2 + side);
-export const SPARK = 0.42;
-/** Sparks that can be told apart by ear. */
-const POINTS = 9;
+/** The share of the deciding race at which the title is won: its points are in. */
+export const CROWN = 0.86;
+/** Points that can be told apart by ear. */
+const POINTS = 7;
 /** When ray `i` of `n` comes on around the winner, 0 to 1 of the way back of the camera. */
 export const rayAt = (i: number, n: number) => 0.42 + 0.5 * (i / Math.max(1, n));
 
@@ -54,18 +52,18 @@ export function cuesOfRun(run: Run, beat: Beat): Cue[] {
     const close = 1 - Math.abs(was[0] - was[1]) / most;
     out.push({ at: from, is: "beat", loud: 0.25 + 0.5 * close }, { at: from, is: "lap", long, loud: 0.5 });
     // Four races to a chord; the last one leads home.
-    if (i === run.decided) out.push({ at: from + 0.8 * long, is: "pad", chord: HOME_CHORD });
+    if (i === run.decided) out.push({ at: from + CROWN * long, is: "pad", chord: HOME_CHORD });
     if (i % 4 === 0) out.push({ at: from, is: "pad", chord: (i / 4) % CHORDS.length });
     for (let k = 1; k < 4; k++) out.push({ at: from + (k / 4) * long, is: "tick", loud: (0.35 + 0.65 * close) * (k === 2 ? 1 : 0.6) });
     if ((i > 0 && lead[i] !== lead[i - 1]) || i === run.decided) out.push({ at: from, is: "rise", long });
     if (run.kind !== "season") for (const side of [0, 1] as const) {
       const got = Math.round(points[side] - was[side]);
       const by = Math.max(1, Math.ceil(got / POINTS));
-      for (let k = 0; k < got; k += by) out.push({ at: from + (sparkFrom(k, side) + SPARK) * long, is: "point", side: side ? 0.7 : -0.7, hz: toneOf((k + 1) / 26) * 4 });
+      for (let k = 0; k < got; k += by) out.push({ at: from + (LANDS + (0.3 * k) / got + (side ? 0.012 : 0)) * long, is: "point", side: side ? 0.7 : -0.7, hz: toneOf((k + 1) / 26) * 4 });
     }
     out.push({ at: to, is: "note", note: notes[i], loud: 1 });
     // The race that decides the title: the word stands in the picture, and a chord with it.
-    if (i === run.decided && run.kind !== "season") out.push({ at: from + 0.82 * long, is: "chord", tones: 5, loud: 0.9 });
+    if (i === run.decided && run.kind !== "season") out.push({ at: from + CROWN * long, is: "chord", tones: 5, loud: 0.9 });
     was = points;
   });
   // The camera steps back, every race comes on once more as a ray, and the chord stands when the last one is there.

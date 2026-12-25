@@ -17,18 +17,19 @@ function Rising({ text }: { text: string }) {
   return text.split(" ").map((w, i) => <span key={i} className="film-word" style={{ "--i": i } as CSSProperties}><span>{w}</span>{" "}</span>);
 }
 
-/** A figure that is counted up to what it is. What stands around the number stays. */
+/** A plain count is counted up quickly to what it is. Anything else, a time, a place or a share, stands there as it is: half way it would say something that is not true. */
 function Figure({ text, reel, seconds }: { text: string; reel: Reel; seconds: number }) {
   const el = useRef<HTMLSpanElement>(null);
-  const m = /\d[\d,]*(?:\.\d+)?/.exec(text);
+  const m = /^\+?\d[\d,]*(?:\.\d+)?|(?<=^\D*)\d[\d,]*(?:\.\d+)?/.exec(text);
   const end = m ? Number(m[0].replaceAll(",", "")) : 0;
-  const digits = m?.[0].split(".")[1]?.length ?? 0;
+  const counts = /^\d[\d,]* (races|wins|titles|points|cars|rounds)$/.test(text);
   useReel(reel, () => {
-    if (!m || !el.current) return;
-    const x = reel.share ? Math.min(1, reel.s / seconds) : 1;
-    put(el.current, x >= 1 ? m[0] : (end * (1 - (1 - x) ** 3)).toLocaleString("en-GB", { minimumFractionDigits: digits, maximumFractionDigits: digits }));
+    if (!m || !counts || !el.current) return;
+    const x = reel.share ? Math.min(1, (reel.s - 0.3) / Math.min(1.4, seconds)) : 1;
+    put(el.current, x >= 1 ? m[0] : Math.round(end * (1 - (1 - Math.max(0, x)) ** 3)).toLocaleString("en-GB"));
   });
-  if (!m || end < 2) return <>{text}</>;
+  // A place at the grid and one at the flag, or two ages, are read as one.
+  if (!m || end < 2 && !/^[+\d]/.test(text) || /^P\d|^\d+ and \d+$/.test(text)) return <>{text}</>;
   return <><span className="sr-only">{text}</span><span aria-hidden>{text.slice(0, m.index)}<span ref={el}>{m[0]}</span><small>{text.slice(m.index + m[0].length)}</small></span></>;
 }
 
@@ -42,7 +43,7 @@ export function Rivals({ duel, name, reel, seek, still }: { duel: Duel; name: (n
     const x = runAt(run, reel.run === run ? (reel.u ?? run.steps.length) : run.steps.length);
     const film = el.closest<HTMLElement>("[data-film]")!;
     film.dataset.over = String(x.done >= run.steps.length);
-    put(film.querySelector("[data-round]"), x.done >= run.steps.length ? "" : x.part > 0.35 ? x.to.label : x.from ? x.from.label : `${name(duel.sides[0].node)} against ${name(duel.sides[1].node)}`);
+    put(film.querySelector("[data-round]"), x.done >= run.steps.length ? "" : x.part > 0.02 ? x.to.label : x.from ? x.from.label : `${name(duel.sides[0].node)} against ${name(duel.sides[1].node)}`);
   });
   return (
     <div ref={root} className="film-duel">
@@ -133,7 +134,7 @@ export function Show({ heard, setHeard, ambient, reel, scenes, name, at, go, clo
           <h2><Rising text={s.title} /></h2>
           {s.duel?.run && !still && <p aria-hidden data-round />}
         </div>
-        {s.duel ? <Rivals duel={s.duel} name={name} reel={reel} seek={seek} still={still} /> : s.figure && <p className="film-figure"><Figure text={s.figure} reel={reel} seconds={lands} /></p>}
+        {s.duel ? <Rivals duel={s.duel} name={name} reel={reel} seek={seek} still={still} /> : s.figure && <p className="film-figure" data-long={(!/^\d[\d,.]* /.test(s.figure) && s.figure.length > 8) || /^\d+ and/.test(s.figure) || undefined}><Figure text={s.figure} reel={reel} seconds={lands} /></p>}
         {who.length > 0 && !who.some((x) => s.title.includes(x.name)) && <p className="film-who">{who.map((x) => <span key={x.name} style={{ "--hue": x.color } as CSSProperties}>{x.name}</span>)}</p>}
         <p className="film-text">{s.text}</p>
       </div>

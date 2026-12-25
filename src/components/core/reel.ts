@@ -246,7 +246,7 @@ const OWN: Partial<Record<FormationId, Move>> = {
 /** The first scene: from far outside, while the career comes in. */
 const OPENING: Move = { dist: [1.7, 0.94], pitch: [-0.42, 0.08], yaw: 0.16 };
 /** What a scene lights: its middle, and how far it reaches from there. */
-export type Spot = { at: P3; wide: number };
+export type Spot = { at: P3; wide: number; /** Nothing but this part of the shape is drawn: the picture is made for it. */ part?: boolean };
 /** Points the camera at a scene: `share` of it has passed, `dt` seconds since the last call. `about` is the middle of what is lit; `force` how far the camera dares to go. */
 export function shoot(r: NonNullable<Renderer>, form: FormationId, at: number, share: number, dt: number, about: Spot | null, force = 1) {
   const home = HOME[form];
@@ -259,11 +259,13 @@ export function shoot(r: NonNullable<Renderer>, form: FormationId, at: number, s
   // A single moment is a small place in a large shape: first the whole is seen, then the camera goes to where it happened.
   const small = about ? Math.max(0, 1 - about.wide / 0.55) : 0;
   const goes = small * ease(Math.min(1, Math.max(0, share - 0.12) / 0.5)) * force;
-  r.camera.dist = home.dist * Math.max(0.3, 1 + (to(m.dist) - 1) * k) * (1 - 0.56 * goes);
+  // One season of a career stands at one end of a shape that has the date on an axis: it takes the middle, and comes closer when it is small.
+  const part = about?.part ? 1 - (1 - Math.min(1, Math.max(0.74, about.wide / 1.5))) * (1 - goes) : 1;
+  r.camera.dist = home.dist * Math.max(0.3, 1 + (to(m.dist) - 1) * k) * (1 - 0.56 * goes) * part;
   r.camera.pitch = home.pitch + to(m.pitch) * k;
   if (flat) r.camera.yaw = face(home.yaw + m.yaw * (share - 0.5) * 4 * force, r.camera.yaw);
   else r.camera.yaw += m.yaw * dt * force;
-  const near = about ? Math.max(0.5 * e, 0.96 * goes) : 0;
+  const near = about ? Math.max(about.part ? 0.94 : 0.5 * e, 0.96 * goes) : 0;
   const target = home.target.map((v, i) => v + ((about?.at[i] ?? 0) - v) * near) as P3;
   if (m.deep) target[2] += to(m.deep) * Math.min(1.15, force);
   if (m.up) target[1] += to(m.up) * k * (1 - goes);

@@ -7,7 +7,7 @@ import { circuitOf, results, standings } from "@/lib/core/facts";
 import { layoutCore } from "@/lib/core/layout";
 import { LOGIC, reachedStep } from "@/lib/core/logic";
 import { createCore, ofKind } from "@/lib/core/model";
-import { leaders } from "@/lib/core/run";
+import { FLAG, landed, LANDS, leaders, runAt } from "@/lib/core/run";
 import { cuesOfRun, cuesOfScene, LAMPS } from "@/components/core/cues";
 import { QUICK, secondAt, secondsOf, TOLD } from "@/components/core/reel";
 import { entrance, landsAt, notesOf, tone, toneOf, TONES } from "@/lib/core/score";
@@ -91,6 +91,33 @@ describe("the title fight", () => {
     for (const { run } of duels) if (run!.decided != null) {
       const [a, b] = run!.steps[run!.decided].points;
       expect(a - b).toBeGreaterThanOrEqual(run!.open![run!.decided]);
+    }
+  });
+  it("shows the points of a race only after its flag, and all of them before the next one", () => {
+    expect([landed(FLAG), landed(LANDS), landed(1)]).toEqual([0, 0, 1]);
+    for (const { run } of duels) run!.steps.forEach((s, i) => {
+      expect(runAt(run!, i + FLAG).points).toEqual(run!.steps[i - 1]?.points ?? [0, 0]);
+      expect(runAt(run!, i + 1).points).toEqual(s.points);
+    });
+  });
+  it("counts a sprint into its weekend and names every place of a constructor, the better one first", () => {
+    for (const { run } of duels) run!.steps.forEach((s, i) => ([0, 1] as const).forEach((k) => {
+      const got = s.points[k] - (run!.steps[i - 1]?.points[k] ?? 0);
+      if (s.sprint) expect(s.sprint[k]).toBeLessThanOrEqual(got);
+      const places = s.places?.[k] ?? [];
+      expect(places).toEqual([...places].sort((a, b) => a - b));
+      if (places.length) expect(places[0]).toBe(s.place[k]);
+    }));
+  });
+});
+
+describe("the figures of the guided show", () => {
+  it("carry a unit whenever they are a number, and are never empty", () => {
+    for (const s of story(core)) {
+      const f = s.figure;
+      if (f == null) continue;
+      expect(f.trim(), s.id).not.toBe("");
+      if (/^[\d.,]+$/.test(f)) expect(Number(f), `${s.id} is a year`).toBeGreaterThan(1949);
     }
   });
 });

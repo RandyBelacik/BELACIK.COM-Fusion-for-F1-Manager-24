@@ -160,9 +160,9 @@ export function story(c: Core): Scene[] {
   const out: Scene[] = [];
   const own = c.career.playerTeam ?? -1;
   const refs = (l: readonly CoreResult[]) => l.map((r) => r.ref);
-  out.push({ id: "start", act: "The career", form: "galaxy", head: c.career.demo ? "Demo career, fictional" : "Career", title: c.career.name, figure: count(c.total), text: `records in one Core. ${count(races)} race weekends, ${count(ofKind(c, "driver").length)} drivers and ${count(ofKind(c, "team").length)} constructors.`, nodes: [], refs: [] });
-
   const raced = ofKind(c, "season").filter((s) => all.some((r) => r.seasonId === s));
+  out.push({ id: "start", act: "The career", form: "galaxy", head: c.career.demo ? "Demo career, fictional" : "Career", title: c.career.name, figure: times(races, "race"), text: `${raced.length > 1 ? `${times(raced.length, "season")}, ` : ""}${count(ofKind(c, "driver").length)} drivers and ${count(ofKind(c, "team").length)} constructors: ${count(c.total)} records in one Core.`, nodes: [], refs: [] });
+
   const told = new Set<string>();
   for (const s of raced) {
     const table = standings(c, s);
@@ -202,8 +202,8 @@ export function story(c: Core): Scene[] {
       const ahead = tidy(x.points - y.points);
       const share = Math.round((x.points / cars.reduce((n, t) => n + t.points, 0)) * 100);
       out.push({
-        id: `cars-${year}`, act, form: "river", season: s, span, head: `${year}, the constructors`, title: ahead ? `${name(x.key)} ${done ? "wins" : "leads"}` : `${name(x.key)} and ${name(y.key)} are level`, figure: `${share}%`,
-        text: `of all points ${done ? "went" : "have gone"} to one constructor${ahead ? `, ${ptsText(ahead)} more than to ${name(y.key)}` : ""}.${ours && own !== x.key ? ` ${ours}` : ""}`,
+        id: `cars-${year}`, act, form: "river", season: s, span, head: `${year}, the constructors`, title: ahead ? `${name(x.key)} ${done ? "wins" : "leads"}` : `${name(x.key)} and ${name(y.key)} are level`, figure: ptsText(x.points),
+        text: `${ahead ? `${ptsText(ahead)} more than ${name(y.key)}` : `As many as ${name(y.key)}`}, and ${share}% of all points of the season${done ? "" : " so far"}.${ours && own !== x.key ? ` ${ours}` : ""}`,
         nodes: [...new Set([x.key, ...(mine ? [own] : [y.key])])], refs: refs(list.filter((r) => r.teamId === x.key || r.teamId === (mine ? own : y.key))),
       });
     }
@@ -231,18 +231,18 @@ export function story(c: Core): Scene[] {
     out.push({ id: "wins", act: people, form: "atom", head: "Most wins", title: same.length > 2 ? `${same.length} drivers` : same.map((x) => name(x.d)).join(" and "), figure: times(top!.wins, "win"), text: `${same.length > 1 ? "each, " : ""}of ${count(won.length)} races. ${times(winners.length, "driver")} won in this career.`, nodes: same.slice(0, 3).map((x) => x.d), refs: refs(won.filter((r) => same.some((x) => x.d === r.driverId))) });
   }
   const pace = by.filter((x) => x.starts >= 10 && x.points > 0).map((x) => ({ ...x, v: x.points / x.starts })).sort((x, y) => y.v - x.v);
-  if (pace.length > 1) out.push({ id: "pace", act: people, form: "fan", head: "Points for each race", title: name(pace[0].d), figure: pace[0].v.toFixed(1), text: `points a race over ${times(pace[0].starts, "start")}, sprints included. Next: ${name(pace[1].d)} with ${pace[1].v.toFixed(1)}. At least ten starts.`, nodes: [pace[0].d, pace[1].d], refs: refs(main.filter((r) => r.driverId === pace[0].d || r.driverId === pace[1].d)) });
+  if (pace.length > 1) out.push({ id: "pace", act: people, form: "fan", head: "Points for each race", title: name(pace[0].d), figure: `${pace[0].v.toFixed(1)} points`, text: `a race, over ${times(pace[0].starts, "start")}, sprints included. Next: ${name(pace[1].d)} with ${pace[1].v.toFixed(1)}. At least ten starts.`, nodes: [pace[0].d, pace[1].d], refs: refs(main.filter((r) => r.driverId === pace[0].d || r.driverId === pace[1].d)) });
   const aged = won.flatMap((r) => { const b = birth(c, r.driverId); return b == null ? [] : [{ r, v: (r.day - b) / 365.2425 }]; }).sort((x, y) => x.v - y.v);
-  if (winners.length > 2 && aged.length > 2 && aged[0].r.driverId !== aged.at(-1)!.r.driverId) {
+  if (winners.length > 2 && aged.length > 2 && aged[0].r.driverId !== aged.at(-1)!.r.driverId && Math.floor(aged.at(-1)!.v) - Math.floor(aged[0].v) > 2) {
     const [x, y] = [aged[0], aged.at(-1)!];
-    out.push({ id: "ages", act: people, form: "arch", head: "The age of the winners", title: `${name(x.r.driverId)} to ${name(y.r.driverId)}`, figure: `${Math.floor(x.v)} to ${Math.floor(y.v)}`, text: `years: the youngest and the oldest at a win in the races of this career, in ${name(x.r.raceId)} and ${name(y.r.raceId)}.`, nodes: [x.r.driverId, y.r.driverId], refs: refs([x.r, y.r]) });
+    out.push({ id: "ages", act: people, form: "arch", head: "The age of the winners", title: "Youngest and oldest winner", figure: `${Math.floor(x.v)} and ${Math.floor(y.v)}`, text: `${name(x.r.driverId)} won the ${name(x.r.raceId)} at ${Math.floor(x.v)}, ${name(y.r.driverId)} the ${name(y.r.raceId)} at ${Math.floor(y.v)}. Only races of this career.`, nodes: [x.r.driverId, y.r.driverId], refs: refs([x.r, y.r]) });
   }
   const pair = rivalries(all)[0];
   if (pair && pair.next > 3) out.push({ id: "rivals", act: people, form: "web", head: "The closest rivals", title: `${name(pair.a)} and ${name(pair.b)}`, figure: times(pair.next, "race"), text: `in which they finished right behind one another, ${pair.ahead * 2 >= pair.next ? `${name(pair.a)} ahead in ${pair.ahead}` : `${name(pair.b)} ahead in ${pair.next - pair.ahead}`} of them.`, nodes: [pair.a, pair.b], refs: refs(main.filter((r) => pair.raceIds.includes(r.raceId) && (r.driverId === pair.a || r.driverId === pair.b))) });
 
   // Findings that make a picture, each in the shape in which its records stand where they happened.
   const found = signals(c);
-  const FORM: Record<string, FormationId> = { mates: "ropes", close: "comets", climb: "tracks", back: "abacus", wet: "globe", row: "tunnel", streak: "medusa", attrition: "harp", early: "cascade", stop: "sheets", cost: "tide", money: "tide" };
+  const FORM: Record<string, FormationId> = { mates: "ropes", close: "comets", climb: "tracks", back: "abacus", wet: "globe", row: "tunnel", streak: "medusa", attrition: "harp", early: "cascade", stop: "tracks" };
   const add = (act: string, head: string, ids: string[], most: number) => {
     let n = 0;
     for (const id of ids) {
@@ -251,12 +251,12 @@ export function story(c: Core): Scene[] {
       // What a season has told already is not told again.
       if ((id === "climb" || id === "back") && x.refs.every(([si, ri]) => { const q = c.sets[si].rows[ri]; return told.has(`${q[2]} ${q[0]}`); })) continue;
       n++;
-      out.push({ id: x.id, act, form: FORM[id], head, title: x.title, figure: x.value.replace(/^round /, "R"), text: `${x.text}${x.text.endsWith(".") ? "" : "."}`, nodes: x.nodes, refs: x.refs, season: seasonAt(c, x.refs) });
+      const early = id === "early" ? /with (\d+) rounds? left/.exec(x.text) : null;
+      out.push({ id: x.id, act, form: FORM[id], head, title: x.title, figure: id === "wet" ? x.value.replace("/", " of ") : early ? `${early[1]} ${early[1] === "1" ? "round" : "rounds"} early` : x.value, text: id === "mates" ? `${x.text} in ${x.value} races that both finished.` : early ? `${x.text.replace(/, with .*$/, "")}, after ${x.value}.` : `${x.text}${x.text.endsWith(".") ? "" : "."}`, nodes: x.nodes, refs: x.refs, season: seasonAt(c, x.refs) });
     }
   };
   add(people, "In the same car", ["mates"], 1);
-  add("Moments", "Moments", ["close", "back", "climb", "row", "streak", "wet", "early", "attrition"], 6);
-  add("Behind the results", "Behind the results", ["stop", "cost", "money"], 2);
+  add("Moments", "Moments", ["close", "back", "climb", "row", "streak", "wet", "early", "attrition", "stop"], 7);
 
   // Where it stands: the open fight, or everyone who took a title.
   const last = raced.at(-1);
@@ -268,14 +268,15 @@ export function story(c: Core): Scene[] {
     if (!finished(c, last) && title && table.length > 1) {
       // Whoever has more points can still win when somebody with fewer can.
       const alive = table.slice(0, title.alive);
-      const some = alive.slice(0, 5).map((t) => t.key);
-      out.push({ id: "open", act: "Now", form: "cascade", season: last, span: yearWindow(c, Number(yearOf(c, last))), head: `${yearOf(c, last)}, what is open`, title: `${times(planned - run, "round")} to go`, figure: alive.length > 1 ? `${alive.length} drivers` : "Decided",
-        text: alive.length > 1 ? `can still be champion. ${ptsText(title.available)} are left to win, and ${name(alive[0].key)} leads by ${ptsText(tidy(alive[0].points - alive[1].points))}.` : `${name(table[0].key)} cannot be caught any more.`, nodes: some, refs: refs(all.filter((r) => r.seasonId === last && some.includes(r.driverId))) });
+      const lead = alive.length > 1 ? tidy(alive[0].points - alive[1].points) : 0;
+      const some = alive.slice(0, 3).map((t) => t.key);
+      out.push({ id: "open", act: "Now", form: "cascade", season: last, span: yearWindow(c, Number(yearOf(c, last))), head: `${yearOf(c, last)}, what is open`, title: `${times(planned - run, "round")} to go`, figure: alive.length > 1 ? (lead ? ptsText(lead) : "Level") : "Decided",
+        text: alive.length > 1 ? `${lead ? `between ${name(alive[0].key)} and ${name(alive[1].key)}` : `${name(alive[0].key)} and ${name(alive[1].key)} have as many points`}. ${ptsText(title.available)} can still be won${alive.length <= 6 ? `, and ${alive.length} drivers can still be champion` : ""}.` : `${name(table[0].key)} cannot be caught any more.`, nodes: some, refs: refs(all.filter((r) => r.seasonId === last && some.includes(r.driverId))) });
     }
     const champions = raced.filter((s) => finished(c, s)).map((s) => ({ s, t: standings(c, s)[0] })).filter((x) => x.t);
     if (champions.length > 1) {
       const who = [...new Set(champions.map((x) => x.t.key))];
-      out.push({ id: "champions", act: "Now", form: "crown", head: "The champions", title: who.length === 1 ? `Always ${name(who[0])}` : champions.length > 4 ? `${times(who.length, "champion")}` : who.map(name).join(", "), figure: `${champions.length} titles`, text: `${champions.slice(-6).map((x) => `${yearOf(c, x.s)}: ${name(x.t.key)}, ${ptsText(x.t.points)}`).join(". ")}.`, nodes: who.slice(0, 4), refs: refs(champions.flatMap((x) => all.filter((r) => r.seasonId === x.s && r.driverId === x.t.key))) });
+      out.push({ id: "champions", act: "Now", form: "crown", head: "The champions", title: who.length === 1 ? name(who[0]) : champions.length > 4 ? `${times(who.length, "champion")}` : who.map(name).join(", "), figure: `${champions.length} titles`, text: `${champions.slice(-6).map((x) => `${yearOf(c, x.s)}: ${name(x.t.key)}, ${ptsText(x.t.points)}`).join(". ")}.`, nodes: who.slice(0, 4), refs: refs(champions.flatMap((x) => all.filter((r) => r.seasonId === x.s && r.driverId === x.t.key))) });
     }
   }
   out.push({ id: "end", act: "Now", form: "reactor", head: "The Core", title: "Now ask it", text: "Click any point, or close the show and type a question in the line at the lower edge.", nodes: [], refs: [] });
@@ -318,7 +319,7 @@ export function storyOf(c: Core, who: number): Scene[] {
   if (old.length) {
     const top = Math.min(...old.map((s) => s.place!));
     const best = old.filter((s) => s.place === top);
-    out.push({ id: "before", form: "reactor", head: "Before the career", title: top === 1 ? `Champion ${best.length > 1 ? `${best.length} times` : `in ${best[0].season}`}` : `Best place P${top}`, figure: old.length > 1 ? `${old[0].season} to ${old.at(-1)!.season}` : String(old[0].season), text: `${best.map((s) => s.season).join(", ")}: P${top} in the final table. ${old.length > 1 ? "These seasons were" : "That season was"} not played. ${sourceOf(c)}`, nodes: [who, ...ofKind(c, "past").filter((p) => old.some((s) => String(s.season) === String(c.nodes[p].id)))], refs: [], past: true });
+    out.push({ id: "before", form: "reactor", head: "Before the career", title: top === 1 ? "Champion" : "Best place in the championship", figure: top === 1 ? times(best.length, "title") : `P${top}`, text: `${best.map((s) => s.season).join(", ")}. Known: ${old.length > 1 ? `${old[0].season} to ${old.at(-1)!.season}` : old[0].season}, not played in this career. ${sourceOf(c)}`, nodes: [who, ...ofKind(c, "past").filter((p) => old.some((s) => String(s.season) === String(c.nodes[p].id)))], refs: [], past: true });
   }
   for (const [i, s] of seasons.entries()) {
     const table = standings(c, s, kind);
@@ -353,20 +354,20 @@ export function storyOf(c: Core, who: number): Scene[] {
   const had = prior(c, who, "wins");
   if (!first && won.length) {
     const r = won[0];
-    add("first", "globe", "First win of this career", had.exact ? `Win number ${count(had.n + 1)}` : name(r.raceId), had.exact ? name(r.raceId) : "", `${kind === "team" ? `${name(r.driverId)}: ` : ""}${r.gridPosition != null ? `from P${r.gridPosition}, ` : ""}after ${times(new Set(main.filter((q) => q.day < r.day).map((q) => q.raceId)).size, "race")} of this career.${had.first ? ` The first of all: ${timeText(had.first)}.` : ""}`, [r.raceId], own.filter((q) => q.raceId === r.raceId));
+    add("first", "globe", "First win of this career", name(r.raceId), had.exact ? `Win ${count(had.n + 1)}` : "", `${kind === "team" ? `${name(r.driverId)}: ` : ""}${r.gridPosition != null ? `from P${r.gridPosition}, ` : ""}after ${times(new Set(main.filter((q) => q.day < r.day).map((q) => q.raceId)).size, "race")} of this career.${had.first ? ` The first of all: ${timeText(had.first)}.` : ""}`, [r.raceId], own.filter((q) => q.raceId === r.raceId));
   }
   if (first) {
     const l = own.filter((r) => r.raceId === first.raceId);
     const r = [...l].filter((q) => q.session === "race").sort((a, b) => (a.finishPosition ?? 99) - (b.finishPosition ?? 99))[0] ?? l[0];
-    add("first", "globe", "The first time", { wins: "First win", podiums: "First podium", points: "First points" }[first.kind as string]!, name(first.raceId), `${kind === "team" ? `${name(r.driverId)}: ` : ""}P${r.finishPosition}${r.gridPosition != null ? ` from P${r.gridPosition}` : ""}, after ${times(new Set(main.filter((q) => q.day < r.day).map((q) => q.raceId)).size, "race")} of this career.`, [first.raceId], l);
+    add("first", "globe", "The first time", name(first.raceId), { wins: "First win", podiums: "First podium", points: "First points" }[first.kind as string]!, `${kind === "team" ? `${name(r.driverId)}: ` : ""}P${r.finishPosition}${r.gridPosition != null ? ` from P${r.gridPosition}` : ""}, after ${times(new Set(main.filter((q) => q.day < r.day).map((q) => q.raceId)).size, "race")} of this career.`, [first.raceId], l);
   }
   const byRace = kind === "driver" ? main : [...Map.groupBy(main, (r) => r.raceId).values()].map((l) => [...l].sort((a, b) => (classified(a) ? a.finishPosition! : 99) - (classified(b) ? b.finishPosition! : 99))[0]);
   const row = ([["wins", "Wins in a row", (r) => classified(r) && r.finishPosition === 1], ["podiums", "Podiums in a row", (r) => classified(r) && r.finishPosition! <= 3], ["points", "Races in a row in the points", (r) => r.points > 0]] as [string, string, (r: CoreResult) => boolean][]).map(([id, label, ok]) => ({ id, label, run: runs(byRace, ok).longest })).find((x) => x.run.length > 2);
-  if (row) add("row", "tunnel", "The longest run", row.label, String(row.run.length), `From the ${name(row.run[0].raceId)} to the ${name(row.run.at(-1)!.raceId)}.`, [], row.run);
+  if (row) add("row", "tunnel", "The longest run", row.label, times(row.run.length, "race"), `From the ${name(row.run[0].raceId)} to the ${name(row.run.at(-1)!.raceId)}.`, [], row.run);
   const climb = main.filter((r) => classified(r) && r.gridPosition != null && r.gridPosition > r.finishPosition!).sort((a, b) => b.gridPosition! - b.finishPosition! - (a.gridPosition! - a.finishPosition!))[0];
   if (climb) add("climb", "tracks", "The biggest climb", at(climb), `+${climb.gridPosition! - climb.finishPosition!}`, `From P${climb.gridPosition} on the grid to P${climb.finishPosition} at the flag.`, [climb.raceId], [climb]);
   const home = [...Map.groupBy(main, (r) => circuitOf(c, r.raceId))].filter(([k, l]) => k >= 0 && new Set(l.map((r) => r.raceId)).size > 1).map(([k, l]) => ({ k, l, points: l.reduce((a, r) => a + r.points, 0) / new Set(l.map((r) => r.raceId)).size })).sort((a, b) => b.points - a.points)[0];
-  if (home?.points) add("circuit", "tracks", "Where it goes well", name(home.k), `${fmtCell(tidy(home.points), "points")} a race`, `Race points over ${times(new Set(home.l.map((r) => r.raceId)).size, "visit")}: ${home.l.map((r) => (r.finishPosition != null ? `P${r.finishPosition}` : "retired")).join(", ")}.`, [home.k], home.l);
+  if (home?.points) add("circuit", "tracks", "Where it goes well", name(home.k), `${fmtCell(tidy(home.points), "points")} points`, `a race, over ${times(new Set(home.l.map((r) => r.raceId)).size, "visit")}: ${home.l.map((r) => (r.finishPosition != null ? `P${r.finishPosition}` : "retired")).join(", ")}.`, [home.k], home.l);
   if (kind === "driver") {
     const rival = rivalries(results(c)).filter((p) => p.a === who || p.b === who)[0];
     if (rival && rival.next > 2) {
@@ -376,7 +377,7 @@ export function storyOf(c: Core, who: number): Scene[] {
     }
   } else {
     const best = [...Map.groupBy(own, (r) => r.driverId)].map(([d, l]) => ({ d, l, p: tidy(l.reduce((a, r) => a + r.points, 0)) })).sort((a, b) => b.p - a.p)[0];
-    if (best?.p) add("best", "ropes", "Most points for the constructor", name(best.d), fmtCell(best.p, "points"), `of ${fmtCell(n.points, "points")}, in ${times(best.l.filter((r) => r.session === "race").length, "start")}.`, [best.d], best.l);
+    if (best?.p) add("best", "ropes", "Most points for the constructor", name(best.d), ptsText(best.p), `of the ${fmtCell(n.points, "points")} of the constructor, in ${times(best.l.filter((r) => r.session === "race").length, "start")}.`, [best.d], best.l);
   }
   if (won.length > 1) add("wins", "atom", "Every win", times(won.length, "win"), `${Math.round((won.length / new Set(main.map((r) => r.raceId)).size) * 100)}%`, `of the races of this career, at ${times(new Set(won.map((r) => circuitOf(c, r.raceId))).size, "circuit")}.`, won.map((r) => r.raceId), won);
   out.push({ id: "end", form: "reactor", head: name(who), title: "The whole picture", text: `Lit: ${count(own.length)} results. Close the show and write "entire career ${name(who)}" for every table, or "poster ${name(who)}" for a picture to keep.`, nodes: [who], refs: refs(own) });

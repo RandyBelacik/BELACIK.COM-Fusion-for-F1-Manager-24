@@ -14,6 +14,10 @@ export type Step = {
   place: [number | null, number | null];
   /** Points added up since the first step, sprints included. */
   points: [number, number];
+  /** What of the points of this weekend came from its sprint. */
+  sprint?: [number, number];
+  /** Every place at the flag of each side, the better one first: two for a constructor. */
+  places?: [number[], number[]];
   /** Which side won the race: 0, 1, or -1 for somebody else. */
   won: -1 | 0 | 1;
   /** Written at the two heads when points say nothing: who won, for two seasons. */
@@ -46,7 +50,9 @@ export function runOf(c: Core, kind: "driver" | "team", sides: [number, number],
     sides.forEach((s, i) => { sum[i] = tidy(sum[i] + l.reduce((n, r) => n + (r[key] === s ? r.points : 0), 0)); });
     const t = when(c, Math.max(...l.map((r) => r.day)));
     const place = main.map((r) => r?.finishPosition ?? null) as [number | null, number | null];
-    return { race, label: c.nodes[race].n, t: [t, t], at: main.map((r) => r?.ref ?? null) as Step["at"], place, points: [...sum], won: place[0] === 1 ? 0 : place[1] === 1 ? 1 : -1 };
+    const sprint = sides.map((s) => tidy(l.reduce((n, r) => n + (r[key] === s && r.session === "sprint" ? r.points : 0), 0))) as [number, number];
+    const places = sides.map((s) => l.flatMap((r) => (r[key] === s && r.session === "race" && r.finishPosition != null ? [r.finishPosition] : [])).sort((x, y) => x - y)) as [number[], number[]];
+    return { race, label: c.nodes[race].n, t: [t, t], sprint, places, at: main.map((r) => r?.ref ?? null) as Step["at"], place, points: [...sum], won: place[0] === 1 ? 0 : place[1] === 1 ? 1 : -1 };
   });
   return steps.length > 1 ? { kind, sides, names: sides.map((s) => c.nodes[s].n) as [string, string], short: sides.map((s) => shortOf(c, s)) as [string, string], steps, season, decided } : null;
 }
@@ -79,7 +85,7 @@ function paceOf(run: Run): Pace {
   const turns = lead.filter((x, i) => i > 0 && x !== lead[i - 1]).length;
   const more = turns ? Math.min(1.5, (n * 0.5) / turns) : 0;
   const sum = [0];
-  for (let i = 0; i < n; i++) sum.push(sum[i] + 1 + (i > 0 && lead[i] !== lead[i - 1] ? more : 0) + (i === run.decided ? 1.2 : 0) + (i === n - 1 ? 1.2 : 0));
+  for (let i = 0; i < n; i++) sum.push(sum[i] + 1 + (i > 0 && lead[i] !== lead[i - 1] ? more : 0) + (i === run.decided ? 2.2 : 0) + (i === n - 1 ? 1.2 : 0));
   const pace = { sum, seconds: Math.min(run.kind === "season" ? 12 : 18, Math.max(4, sum[n] * 0.55)) };
   paces.set(run, pace);
   return pace;
@@ -102,8 +108,10 @@ export function shareAt(run: Run, u: number): number {
   return (sum[i] + (sum[i + 1] - sum[i]) * (x - i)) / sum.at(-1)!;
 }
 
-/** The points of a race come in towards the flag, not at its start. */
-export const landed = (part: number) => { const t = Math.min(1, Math.max(0, (part - 0.2) / 0.8)); return t * t * (3 - 2 * t); };
+/** The share of a race at which the flag falls, and at which its points begin to come in: never before it. */
+export const [FLAG, LANDS] = [0.54, 0.62] as const;
+/** How much of the points of a race is in. */
+export const landed = (part: number) => { const t = Math.min(1, Math.max(0, (part - LANDS) / 0.32)); return t * t * (3 - 2 * t); };
 /** Where the run is after `u` steps (0 to their number): between which two, how far, and what has been added up. */
 export function runAt(run: Run, u: number) {
   const n = run.steps.length;

@@ -59,7 +59,7 @@ export function Arena({ core, run, reel, rounds, room, canvas, keep = 1 }: { /**
     const move = (e: PointerEvent) => { if (e.pointerType === "mouse") look = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1]; };
     const begin = () => { if (!gone) { ink = inkNow(el); size.observe(el); } };
     Promise.all([`800 40px ${ink.sans}`, `500 12px ${ink.mono}`].map((x) => document.fonts.load(x))).then(begin, begin);
-    looks.observe(document.documentElement, { attributes: true, attributeFilter: ["data-look", "data-accent"] });
+    looks.observe(document.documentElement, { attributes: true, attributeFilter: ["data-look", "data-accent", "data-shine"] });
     window.addEventListener("pointermove", move, { passive: true });
     const off = reel.hear(() => draw.current());
     // The panels beside it come and go: the free place is measured by the stage, a moment later.
