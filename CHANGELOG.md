@@ -4,6 +4,38 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Light, depth and shape selection (Build 0.1.607)
+
+Added
+- Core: beams of light run outwards from the middle of a shape.
+- Core: whatever is lit has the fine rays of a star.
+- Core: while the camera moves, light leaves a short trail, as in a long exposure.
+- Core on a phone: the reactor, galaxy, knot, collider and orbits stand upright and fill the screen.
+- Core and page pictures lean with a phone that is tilted, where the browser reports it without a permission.
+- Shape bar: a drawn sign for each of the 32 shapes, the chosen one in the middle, with buttons for the one before and after.
+- Shape bar: a pointer that rests on a sign sees the shape drawn from the open career before choosing it.
+- Zoom: a gauge at the edge shows how close the camera is and from where more is written, and can be pulled.
+- Zoom: two fingers come closer and move the picture at the same time.
+- Zoom and turning run on after the hand lets go and come to rest.
+- Zoom: a double tap on empty room comes closer to that place, a second one leads back; a double tap that pulls zooms with one finger.
+- Pages: in the dark look the picture at the top throws its light on what stands below it.
+- Page pictures: an opened picture can be played again from its beginning.
+- Page pictures: an opened picture can be saved as a PNG.
+
+Changed
+- Core: lines are drawn as glowing tubes, white in the middle and in their own colour around it.
+- Core: fourteen shapes that were too dark, such as wall, dial, ridge, space, funnel, pyramid and archive, have more light.
+- Core: space, tracks, orbits, wall, dial and funnel are shown larger.
+- Helix: the strand of the track is a ribbon across the finishing places, with the winners on its upper edge.
+- Core on a phone: shapes read from left to right, such as ladder, aurora and pulse, fit with both ends.
+- Core: the name of a shape and how it is read stand in the corner instead of over the shape.
+- Zoom: wheels that count in lines and two fingers on a touchpad come closer as fast as other wheels.
+- Pages: titles run into the colour of the page in the dark look.
+
+Fixed
+- Core: a click or tap on empty room no longer opens a table of the save that lies far outside the shape.
+- Core on a phone: the name of the nearest thing no longer stands squeezed over the number of records.
+
 ## Faster pages and lit measures (Build 0.1.583)
 
 Added

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AppWindow, ArrowLeft, BoxSelect, Camera, CirclePause, CirclePlay, Clapperboard, Eye, EyeOff, LayoutGrid, Maximize, Minus, PanelLeft, PanelRight, Pause, Pin as PinIcon, PinOff, Play, Plus, RotateCcw, Share2, ScrollText, Shuffle, SlidersHorizontal, SquareTerminal, Table2, Video, X } from "lucide-react";
+import { AppWindow, ArrowLeft, BoxSelect, Camera, CirclePause, CirclePlay, Clapperboard, Eye, EyeOff, Maximize, Minus, PanelLeft, PanelRight, Pause, Pin as PinIcon, PinOff, Play, Plus, RotateCcw, Share2, ScrollText, Shuffle, SlidersHorizontal, SquareTerminal, Table2, Video, X } from "lucide-react";
 import clsx from "clsx";
 import { WaitRing } from "./wait";
 import { rememberView } from "@/components/layout/season-in-view";
@@ -58,6 +58,9 @@ import { FilmLook, Show } from "./show";
 import { Terminal } from "./terminal";
 import { thoughtsOf } from "@/lib/core/thoughts";
 import { EVERY, onBeat } from "@/lib/heart";
+import { onTilt, still } from "@/lib/tilt";
+import { DepthGauge } from "./depth-gauge";
+import { ShapeBar } from "./shape-bar";
 import { useThoughts } from "./use-thoughts";
 import { useAwake } from "./use-awake";
 import { useShell, useWindows } from "./use-shell";
@@ -315,7 +318,6 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   useEffect(() => { tonesNow.current = tones; }, [tones]);
 
   const stage = useRef<HTMLDivElement>(null);
-  const forms = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const marks = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<Renderer>(null);
@@ -361,12 +363,14 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   const caption = useRef<Caption>({ head: "", title: "", foot: "" });
   /** The user came closer or stepped back: the camera then keeps their distance. */
   const zoomed = useRef(false);
+  const gauge = useRef<((close: number) => void) | null>(null);
   /** The chosen thing was clicked in the picture itself: the camera then has no need to look for it. */
   const clicked = useRef(false);
   /** How far in the camera is and what it sees, written without drawing the page again. */
   const depth = useRef<HTMLOutputElement>(null);
   const sees = useRef<HTMLSpanElement>(null);
   const felt = useRef<HTMLSpanElement>(null);
+  useEffect(() => onTilt((t) => renderer.current?.tilt(t[0] * 0.2, t[1] * 0.12)), []);
   useEffect(() => onBeat((b) => {
     const race = ran(core)[b.race];
     if (!race || ran(core).length !== b.of) return;
@@ -890,7 +894,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     const look = (now: number) => {
       const m = marked.current;
       const close = r!.closeness();
-      if (depth.current) { const say = `×${close.toFixed(1)}`; if (depth.current.textContent !== say) depth.current.textContent = say; }
+      if (depth.current) { const say = `×${close.toFixed(1)}`; if (depth.current.textContent !== say) { depth.current.textContent = say; if (zoomed.current) gauge.current?.(close); } }
       // What is still closing in needs the next frames, also when the picture rests.
       if (now - m.since < 700 || m.beam) r!.wake();
       const wait = 170 - (now - looked.t);
@@ -985,7 +989,32 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     let hover = 0;
     /** Where a frame began, in the canvas. */
     let corner: { x: number; y: number } | null = null;
-    let tapped = { i: -2, t: 0 };
+    let tapped = { i: -2, t: 0, x: 0, y: 0 };
+    /** One finger that stays down after a double tap pulls the camera closer or pushes it away. */
+    let pull: { x: number; y: number; far: boolean } | null = null;
+    /** What a hand leaves behind when it lets go: the turn, and the way closer, dying away. */
+    let fling = 0;
+    let speed = { yaw: 0, pitch: 0, near: 0, t: 0 };
+    const drift = (kind: "turn" | "near", p: { x: number; y: number }) => {
+      cancelAnimationFrame(fling);
+      if (still() || performance.now() - speed.t > 60) return;
+      let last = performance.now();
+      const go = (now: number) => {
+        const dt = Math.min(40, now - last);
+        last = now;
+        const less = Math.exp(-dt / (kind === "turn" ? 260 : 170));
+        speed.yaw *= less; speed.pitch *= less; speed.near *= less;
+        if (kind === "turn") r!.turn(speed.yaw * dt, speed.pitch * dt); else r!.zoom(Math.exp(speed.near * dt), p.x, p.y);
+        if (Math.abs(kind === "turn" ? speed.yaw + speed.pitch : speed.near) > 0.00004) fling = requestAnimationFrame(go);
+      };
+      fling = requestAnimationFrame(go);
+    };
+    const felt_ = (now: number, k: "turn" | "near", a: number, b = 0) => {
+      const dt = Math.max(1, Math.min(60, now - speed.t));
+      const part = now - speed.t > 90 ? 1 : 0.4;
+      if (k === "turn") { speed.yaw += (a / dt - speed.yaw) * part; speed.pitch += (b / dt - speed.pitch) * part; } else speed.near += (a / dt - speed.near) * part;
+      speed.t = now;
+    };
     const at = (e: PointerEvent | WheelEvent | MouseEvent) => {
       const b = c.getBoundingClientRect();
       return { x: e.clientX - b.left, y: e.clientY - b.top };
@@ -999,8 +1028,12 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     const down = (e: PointerEvent) => {
       if (e.button === 2) return;
       if (frameOn.current || ((e.ctrlKey || e.metaKey) && e.pointerType === "mouse")) corner = at(e);
+      cancelAnimationFrame(fling);
       held.set(e.pointerId, at(e));
       film_.current.hand = true;
+      const p = at(e);
+      pull = held.size === 1 && e.pointerType !== "mouse" && e.timeStamp - tapped.t < 320 && Math.hypot(p.x - tapped.x, p.y - tapped.y) < 36 ? { ...p, far: false } : null;
+      speed = { yaw: 0, pitch: 0, near: 0, t: 0 };
       if (held.size === 1) moved = 0;
       c.setPointerCapture(e.pointerId);
     };
@@ -1037,23 +1070,30 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       if (held.size === 2) {
         const [a, b] = [...held.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (gap) zoom(gap / d, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+        // Two fingers carry the picture between them: apart is closer, along is a move.
+        if (gap) { zoom(gap / d, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }); r!.drag(dx / 2, dy / 2); felt_(performance.now(), "near", Math.log(gap / d)); }
         gap = d;
         return;
       }
-      const cam = r!.camera;
+      if (pull) {
+        pull.far ||= moved > 6;
+        if (pull.far) zoom(Math.exp(-dy * 0.009), pull);
+        return;
+      }
       if (e.shiftKey || e.buttons === 4) {
-        const k = cam.dist / r!.size().height;
-        cam.target[0] -= Math.cos(cam.yaw) * dx * k * 0.75;
-        cam.target[2] += Math.sin(cam.yaw) * dx * k * 0.75;
-        cam.target[1] += dy * k * 0.75;
-      } else r!.turn(dx * 0.0055, dy * 0.0055);
+        r!.drag(dx, dy);
+      } else { r!.turn(dx * 0.0055, dy * 0.0055); felt_(performance.now(), "turn", dx * 0.0055, dy * 0.0055); }
       // Turned or moved by hand: what stands in the middle now is looked at.
       if (moved > 24) { anchor = null; grab.current?.(); }
       r!.wake();
     };
     const up = (e: PointerEvent) => {
       const was = held.delete(e.pointerId);
+      const pulled = pull?.far;
+      pull = null;
+      if (was && e.type !== "pointercancel" && !corner && moved > 6 && !pulled && !e.shiftKey) {
+        if (gap && held.size === 1) { const [q] = [...held.values()]; const p = at(e); drift("near", { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }); } else if (!held.size && !gap && e.button === 0) drift("turn", at(e));
+      }
       gap = 0;
       const from = corner;
       corner = null;
@@ -1068,8 +1108,8 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       const i = r!.pick(p.x, p.y, e.pointerType === "mouse" ? 12 : 22);
       // The second click of two: closer than a click.
       const twice = tapped.i === i && e.timeStamp - tapped.t < 380;
-      tapped = { i, t: twice ? 0 : e.timeStamp };
-      stage.current!.dispatchEvent(new CustomEvent("core:pick", { detail: { i, more: e.shiftKey, add: e.ctrlKey || e.metaKey, twice } }));
+      tapped = { i, t: twice ? 0 : e.timeStamp, ...p };
+      stage.current!.dispatchEvent(new CustomEvent("core:pick", { detail: { i, more: e.shiftKey, add: e.ctrlKey || e.metaKey, twice, ...p } }));
     };
     const context = (e: MouseEvent) => {
       e.preventDefault();
@@ -1078,7 +1118,10 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     };
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.0026), at(e));
+      cancelAnimationFrame(fling);
+      // A wheel counts in pixels or in lines; two fingers on a pad send small steps with Ctrl held.
+      const by = e.deltaY * (e.deltaMode === 1 ? 18 : 1) * (e.ctrlKey ? 4 : 1);
+      zoom(Math.exp(Math.max(-80, Math.min(80, by)) * 0.0026), at(e));
     };
     const leave = () => {
       marked.current.hovered = -1;
@@ -1097,6 +1140,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
     c.addEventListener("wheel", wheel, { passive: false });
     return () => {
       cancelAnimationFrame(hover);
+      cancelAnimationFrame(fling);
       clearTimeout(again);
       inkWatch.disconnect();
       c.removeEventListener("webglcontextrestored", restored);
@@ -1157,7 +1201,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
   useEffect(() => {
     const el = stage.current!;
     const onPick = (e: Event) => {
-      const { i, more, add, twice } = (e as CustomEvent<{ i: number; more: boolean; add: boolean; twice: boolean }>).detail;
+      const { i, more, add, twice, x, y } = (e as CustomEvent<{ i: number; more: boolean; add: boolean; twice: boolean; x: number; y: number }>).detail;
       // In the show a point ends it and opens; empty space leaves it running.
       if (told) {
         if (i < 0) return;
@@ -1167,7 +1211,12 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       // With Ctrl: into the selection or out of it. A file that is open is its first thing.
       if (add) return i < 0 ? undefined : choose(toggled(core, picked ?? (selected >= 0 && selected !== i ? keepPick(core, [], [selected]) : null), node ? { node: i } : { ref: [layout.set[i], layout.row[i]] }));
       if (twice) {
-        if (i < 0) return home();
+        // Twice into the room between the points: closer to that place, and from there back again.
+        if (i < 0) {
+          if (renderer.current!.closeness() > 1.3) return home();
+          zoomed.current = true;
+          return renderer.current!.zoom(0.42, x, y);
+        }
         const race = node ? i : (core.sets[layout.set[i]].links.map((_, k) => core.sets[layout.set[i]].rows[layout.row[i]][k] as number).find((n) => n >= 0 && core.nodes[n].k === "race") ?? core.sets[layout.set[i]].rows[layout.row[i]][0] as number);
         return openScreen(screenFor(core, race));
       }
@@ -1265,6 +1314,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       const below = Math.min(b.height, ...edge(".core-deck, .core-side, .core-float", "top"));
       const up = below - above > 40 ? 1 - (above + below) / b.height : 0.18;
       renderer.current?.shift(told && b.width >= 900 ? 0.34 : wide ? (seenAt[0] - (b.width - seenAt[1])) / b.width : 0, told ? (b.width >= 900 ? 0.02 : 0.24) : wide || bare ? 76 / b.height : up, fill);
+      renderer.current?.upright(!wide && !told && below - above > b.width);
       const foot = Math.min(b.height, ...edge(".core-deck", "top"));
       // In a low strip over a file the two need all of it: the controls come back with the room.
       const low = !wide && below - above < 220;
@@ -1273,7 +1323,7 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       stage.current.style.setProperty("--room", `${seenAt[0]}px`);
       stage.current.style.setProperty("--room-w", `${across}px`);
       stage.current.style.setProperty("--room-b", `${b.height - (wide ? foot : below)}px`);
-      marked.current.covered = [...stage.current.querySelectorAll(".core-top > *, .core-side, .core-deck, .core-show > *, .core-float, .core-tune, .core-win, .core-tabs, .core-term")].flatMap((e) => {
+      marked.current.covered = [...stage.current.querySelectorAll(".core-top > *, .core-caption, .core-side, .core-deck, .core-show > *, .core-float, .core-tune, .core-win, .core-tabs, .core-term")].flatMap((e) => {
         const r = e.getBoundingClientRect();
         return r.width && getComputedStyle(e).visibility !== "hidden" ? [[r.left - b.left, r.top - b.top, r.width, r.height] as [number, number, number, number]] : [];
       });
@@ -1288,12 +1338,6 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       window.removeEventListener("resize", fit);
     };
   }, [bare, told, wideOpen, idle, tuning, sheet, form, layout, inView, life, cover, some, many, leftOn, rightOn, shell.open, tall, sharing, duel]);
-
-  // On a phone the row of shapes is wider than the window: the chosen one is moved into it.
-  useEffect(() => {
-    const [row, on] = [forms.current, forms.current?.querySelector<HTMLElement>("[aria-pressed=true]")];
-    if (row && on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
-  }, [form, life]);
 
   // What lights up: one record, an answer, a finding, the thing in view, or everything.
   useEffect(() => {
@@ -1688,26 +1732,17 @@ function Desk({ core, layout, archiveOwn, view: kept_, start }: Loaded & { view:
       <div ref={boxed} hidden className="core-frame" aria-hidden />
       {!drawn && <p className="core-nogl">This browser has no WebGL 2, so the picture is missing. The index, the files and the console work all the same.</p>}
 
+      {!told && !sharing && !chips.length && <p key={form} className="core-caption"><b>{f.label}</b><span>{f.reads}</span></p>}
+      {!told && !sharing && <DepthGauge sayRef={gauge} zoom={closer} home={home} />}
       <div className="core-top">
-        <div className="core-formbar">
-        <div ref={forms} role="group" aria-label="Formation" className="core-forms">
-          {FORMATIONS.map((x, i) => (
-            <button key={x.id} type="button" aria-pressed={x.id === form} onClick={() => setForm(x.id)} title={i < 10 ? `${x.reads} (${(i + 1) % 10})` : x.reads}>
-              {x.label}
-            </button>
-          ))}
-        </div>
-        <button type="button" onClick={() => setGallery(true)} title="All shapes side by side (V)"><LayoutGrid aria-hidden className="size-3.5" />All</button>
-        </div>
+        <ShapeBar core={core} layout={layout} form={form} by={by} light={tone === "light"} choose={setForm} all={() => setGallery(true)} />
         {chips.length > 0 ? (
           <ul className="core-chips" aria-label="In view">
             {chips.map(([id, label]) => (
               <li key={id}><button type="button" onClick={() => drop(id)} title="Let go"><span>{label}</span><X aria-hidden className="size-3.5 shrink-0" /><span className="sr-only">, let go</span></button></li>
             ))}
           </ul>
-        ) : form === "space" && !told ? null : (
-          <p key={form} className="core-reads is-passing">{f.reads}</p>
-        )}
+        ) : null}
         {form === "space" && !told && (
           <div role="group" aria-label="Axes" className="core-axes">
             {axes.map((a, k) => (

@@ -137,6 +137,9 @@ export function bloom(el: HTMLCanvasElement, c: CanvasRenderingContext2D, power:
   c.restore();
 }
 
+/** What the picture of a canvas throws into the room: its light, small and already soft. */
+export const spread = (el: HTMLCanvasElement): HTMLCanvasElement | undefined => sheets.get(el)?.[2];
+
 let speck: HTMLCanvasElement | null = null;
 /** A breath of grain, one or two steps of 255: near black, a soft light would otherwise show its edges. */
 export function grain(c: CanvasRenderingContext2D) {

@@ -76,7 +76,8 @@ other, money in and out as streams, the fastest pit stop cut into its stages. Af
 the pointer, link of an item), `stage.tsx` the frame with the title. One file `<name>-light.tsx` for each picture.
 
 **Every picture can be taken in hand** (`canvas.tsx`): drag turns what has depth and moves what is flat, `Shift` or two fingers move, the buttons, a pinch or `Ctrl` with the wheel zoom, a double click
-or the reset button brings it back, and one button opens it over the whole window (`Esc` closes). Arrow keys, `+`, `−` and `0` do the same. A page still scrolls when the wheel turns or one finger moves up over a picture.
+or the reset button brings it back, and one button opens it over the whole window (`Esc` closes). Arrow keys, `+`, `−` and `0` do the same. A page still scrolls when the wheel turns or one finger moves up over a picture. Opened over the window, a picture can come out again from its beginning and be saved as a PNG
+(`keep.ts`). In the dark look the picture a page opens with throws its light on what stands below it (`.stage-air`), and it leans with a device held in a hand (`lib/tilt.ts`).
 
 `stops.tsx` (where in a race cars stopped), `slopes.tsx` (a table on two dates) and `weekends.tsx` (points of every weekend) are sections made of rows, with their rules in `stage-pieces.css`.
 

@@ -50,7 +50,7 @@ layout(location=3) in vec4 aInfo; // size, state, time, seed
 layout(location=4) in vec3 aCrowd; // how much light a point keeps among its neighbours, in the last shape and in this one; its value, 0 to 1
 uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uScale, uLive, uReach, uPingA, uNear, uPlane, uPitchV, uDof, uGain, uBall; uniform vec3 uEye; uniform vec4 uPing; uniform vec2 uMirror; uniform int uNodes, uHover;
 ${BALL}${GHOST}${SWIRL}
-out vec3 vColor; out float vGlow; flat out vec4 vForm; // radius in pixels, value, whether it is a thing, how far out of focus
+out vec3 vColor; out float vGlow; flat out vec2 vStar; flat out vec4 vForm; // radius in pixels, value, whether it is a thing, how far out of focus
 void main() {
   float m = clamp(uMix * 1.7 - aInfo.w * 0.7, 0.0, 1.0); m = m * m * (3.0 - 2.0 * m);
   vec3 p = mix(aFrom, aTo, m);
@@ -112,12 +112,24 @@ void main() {
   vGlow *= mix(1.0, max(0.05, pow(gl_PointSize / max(wide, 1.0), 1.55)), step(0.001, blur));
   gl_PointSize = max(gl_PointSize, blur > 0.001 ? wide : 0.0);
   vForm = vec4(gl_PointSize * 0.5, aCrowd.z, gl_VertexID < uNodes ? 1.0 : 0.0, blur);
+  // A thing that is lit burns like a star: rays of light stand around it, longer the more it is lit.
+  float star = gl_VertexID < uNodes && uMirror.y <= 0.0 ? smoothstep(1.35, 2.2, shown) : 0.0;
+  vStar = vec2(1.0 + star * (3.0 + 2.5 * min(1.0, flash)), star);
+  gl_PointSize *= vStar.x;
   if (shown <= 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 const POINT_FS = `#version 300 es
-precision highp float; in vec3 vColor; in float vGlow; flat in vec4 vForm; uniform float uPitch; out vec4 o;
+precision highp float; in vec3 vColor; in float vGlow; flat in vec2 vStar; flat in vec4 vForm; uniform float uPitch; out vec4 o;
 void main() {
-  vec2 q = gl_PointCoord * 2.0 - 1.0; float d = dot(q, q); if (d > 1.0) discard;
+  vec2 q = (gl_PointCoord * 2.0 - 1.0) * vStar.x; float d = dot(q, q);
+  float rays = 0.0;
+  if (vStar.y > 0.0) {
+    // Three blades across one another; the level one is the longest, as in the eye of a telescope.
+    float end = 1.0 - smoothstep(0.55, 1.0, length(q) / vStar.x);
+    vec2 a = abs(q), b = abs(vec2(q.x * 0.5 + q.y * 0.866, q.y * 0.5 - q.x * 0.866)), c = abs(vec2(q.x * 0.5 - q.y * 0.866, q.y * 0.5 + q.x * 0.866));
+    rays = (exp(-a.y * 15.0 - a.x * 0.75) + 0.6 * exp(-b.y * 17.0 - b.x * 1.1) + 0.6 * exp(-c.y * 17.0 - c.x * 1.1)) * vStar.y * end * 0.85;
+  }
+  if (d > 1.0) { if (rays < 0.004) discard; o = vec4(mix(vColor, vec3(1.0), 0.35) * vGlow * rays, 1.0); return; }
   float body = smoothstep(0.32, 0.05, d) + 0.35 * exp(-d * 4.5) * (1.0 - d);
   // Large enough to have a form: a disc with an edge one pixel wide, and around it a ring that is closed as far as the value goes.
   float wide = vForm.x / uPitch;
@@ -132,14 +144,14 @@ void main() {
   }
   // The disc of a lens: even in the middle, a little brighter at the rim.
   if (vForm.w > 0.0) body = mix(body, (0.55 + 0.35 * smoothstep(0.35, 0.85, d)) * (1.0 - smoothstep(0.82, 1.0, d)), smoothstep(0.0, 0.35, vForm.w));
-  o = vec4(vColor * vGlow * body, 1.0);
+  o = vec4(vColor * vGlow * body + mix(vColor, vec3(1.0), 0.35) * vGlow * rays, 1.0);
 }`;
 /** A line is a ribbon with soft edges that faces the camera: thin far away, broader close by and where it carries more. */
 const LINE_VS = `#version 300 es
 ${COMET}
 layout(location=0) in vec3 aFromA; layout(location=1) in vec3 aFromB; layout(location=2) in vec3 aToA; layout(location=3) in vec3 aToB;
 layout(location=4) in vec3 aColorA; layout(location=5) in vec3 aColorB; layout(location=6) in vec2 aInfoA; layout(location=7) in vec2 aInfoB; // state, time
-uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uLive, uFade, uPingA, uNear, uPlane, uPitchV, uReach, uGain, uBall; uniform vec3 uEye; uniform vec4 uPing; uniform vec2 uMirror, uWindow;
+uniform mat4 uView; uniform mat4 uProj; uniform float uMix, uClock, uNow, uFrom, uGrow, uLive, uFade, uPingA, uNear, uPlane, uPitchV, uReach, uGain, uBall; uniform vec3 uEye; uniform vec4 uPing; uniform vec2 uMirror, uWindow; uniform float uTube;
 ${BALL}${GHOST}${SWIRL}
 out vec3 vColor; out vec2 vAcross; // place across the ribbon in pixels, half of its width
 void main() {
@@ -177,14 +189,23 @@ void main() {
   vec2 sa = ca.xy / max(ca.w, 1e-4) * uWindow, sb = cb.xy / max(cb.w, 1e-4) * uWindow;
   vec2 along = sb - sa; float len = length(along);
   vec2 n = len > 1e-3 ? vec2(-along.y, along.x) / len : vec2(0.0, 1.0);
-  float reach = half_ + 0.75;
+  // A thin line of full light in a wider, faint one of its colour, as a tube that glows.
+  float reach = half_ + 0.75 + uTube * uPitchV * 2.6;
   c.xy += n * side * reach / uWindow * c.w;
   vAcross = vec2(side * reach, half_);
   gl_Position = min(ca.w, cb.w) < 0.05 || max(max(vColor.r, vColor.g), vColor.b) < 0.0004 ? vec4(2.0, 2.0, 2.0, 1.0) : c;
 }`;
 const LINE_FS = `#version 300 es
-precision highp float; in vec3 vColor; in vec2 vAcross; out vec4 o;
-void main() { o = vec4(vColor * (1.0 - smoothstep(vAcross.y - 0.55, vAcross.y + 0.55, abs(vAcross.x))), 1.0); }`;
+precision highp float; in vec3 vColor; in vec2 vAcross; out vec4 o; uniform float uTube, uPitchV;
+void main() {
+  float x = abs(vAcross.x);
+  float body = 1.0 - smoothstep(vAcross.y - 0.55, vAcross.y + 0.55, x);
+  float round = max(0.0, 1.0 - x / (vAcross.y + 0.75 + uPitchV * 2.6));
+  float strong = max(vColor.r, max(vColor.g, vColor.b));
+  // Strong light turns white in the middle and keeps its colour around it.
+  vec3 hot = mix(vColor, vec3(strong), 0.55 * uTube * smoothstep(0.16, 0.7, strong));
+  o = vec4(hot * body + vColor * uTube * 0.2 * round * round * round, 1.0);
+}`;
 /** The Earth of the globe: the land as dots lit from one side, and the air at its edge. It is a place to stand on, not data. */
 const LAND_VS = `#version 300 es
 layout(location=0) in vec3 aAt; uniform mat4 uView, uProj; uniform vec3 uEye, uSun; uniform vec2 uMirror; uniform float uPitchV, uBall; out vec3 vColor;
@@ -259,8 +280,22 @@ void main() {
   for (int i = -7; i <= 7; i++) { float k = exp(-float(i * i) * 0.045); vec3 t = texture(uTex, uv + uStep * float(i)).rgb; if (uFirst > 0.5) t *= smoothstep(0.75, 2.2, max(t.r, max(t.g, t.b))); c += t * k; w += k; }
   o = vec4(c / w, 1.0);
 }`;
+/** Beams: the light of the shape goes on outwards from its middle, as it does where the air is not quite clear. */
+const BEAM_FS = `#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D uTex; uniform vec2 uFrom; uniform float uSize; out vec4 o;
+void main() {
+  // Every pixel begins at a step of its own, so that the few steps leave no rings.
+  float at = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec2 step_ = (uFrom - uv) * uSize / 22.0; vec2 p = uv + step_ * at; vec3 c = vec3(0.0); float k = 1.0, all = 0.0;
+  for (int i = 0; i < 22; i++) { vec3 t = texture(uTex, p).rgb; c += t * smoothstep(0.12, 0.9, max(t.r, max(t.g, t.b))) * k; all += k; k *= 0.925; p += step_; }
+  o = vec4(c / all, 1.0);
+}`;
+/** Long exposure: light that has moved on stays for a moment where it was. What stands still leaves nothing. */
+const TRAIL_FS = `#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D uTex, uWas; uniform float uStay; out vec4 o;
+void main() { o = vec4(max(texture(uTex, uv).rgb, texture(uWas, uv).rgb * uStay - 0.002), 1.0); }`;
 const FINAL_FS = `#version 300 es
-precision highp float; in vec2 uv; uniform sampler2D uTex, uGlow, uHaze, uFloor, uStreak; uniform vec3 uBg; uniform float uBloom, uPaper, uScan, uPitch, uFx, uClock, uExpo, uMist, uKeep; uniform vec3 uLow, uHigh, uRoom; uniform vec4 uRoomAt; out vec4 o;
+precision highp float; in vec2 uv; uniform sampler2D uTex, uGlow, uHaze, uFloor, uStreak, uBeam, uTrail, uNowSoft; uniform vec3 uBg; uniform float uLong, uBloom, uPaper, uScan, uPitch, uFx, uClock, uExpo, uMist, uKeep; uniform vec3 uLow, uHigh, uRoom; uniform vec4 uRoomAt; out vec4 o;
 float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 void main() {
   vec2 q = uv - 0.5; float edge = dot(q, q);
@@ -284,6 +319,8 @@ void main() {
     c += texture(uFloor, uv + ripple).rgb;
     c += haze * uMist * uBloom;
     c += texture(uStreak, uv).rgb * vec3(0.9, 0.55, 1.0) * 0.30 * uBloom;
+    c += texture(uBeam, uv).rgb * 0.85 * uBloom;
+    c += max(vec3(0.0), texture(uTrail, uv).rgb - texture(uNowSoft, uv).rgb) * uLong;
   }
   vec3 lit = 1.0 - exp(-c * 1.35 * uExpo);
   // The colours of a film: the dark parts and the bright ones each take a tint, and as much of the own colour stays as the light allows.
@@ -319,19 +356,19 @@ export const HOME: Record<FormationId, Camera> = {
   reactor: { yaw: 0.5, pitch: -0.36, dist: 4.9, target: [0, 0, 0] },
   vortex: { yaw: 0.4, pitch: -0.2, dist: 5.4, target: [0, 0, 0] },
   cortex: { yaw: 0.2, pitch: 0.18, dist: 4.1, target: [0, 0, 0] },
-  helix: { yaw: 0.6, pitch: 0.12, dist: 4.7, target: [0, 0, 0] },
+  helix: { yaw: 0.6, pitch: -0.14, dist: 5.4, target: [0, 0, 0] },
   globe: { yaw: 0.25, pitch: -0.5, dist: 5, target: [0, 0, 0] },
-  wall: { yaw: 0, pitch: 0, dist: 5.4, target: [-0.06, 0, 0] },
+  wall: { yaw: 0, pitch: 0, dist: 5.2, target: [-0.06, 0, 0] },
   city: { yaw: 0.6, pitch: -0.42, dist: 5.3, target: [0, -0.2, 0] },
-  dial: { yaw: 0, pitch: -1.2, dist: 6.7, target: [0, 0, 0] },
+  dial: { yaw: 0, pitch: -1.2, dist: 6.2, target: [0, 0, 0] },
   ridge: { yaw: 0.36, pitch: -0.52, dist: 5.4, target: [0.12, -0.2, 0.16] },
-  space: { yaw: 0.62, pitch: -0.28, dist: 6.3, target: [0, -0.05, 0] },
+  space: { yaw: 0.62, pitch: -0.28, dist: 5.8, target: [0, -0.05, 0] },
   collider: { yaw: 0.72, pitch: -0.24, dist: 6.2, target: [0, 0, 0] },
   crown: { yaw: 0.5, pitch: -0.3, dist: 5.2, target: [0, -0.05, 0] },
   tree: { yaw: 0.35, pitch: -0.14, dist: 5, target: [0, -0.1, 0] },
-  orbits: { yaw: 0.4, pitch: -0.7, dist: 5.7, target: [0, 0, 0] },
+  orbits: { yaw: 0.4, pitch: -0.7, dist: 5.1, target: [0, 0, 0] },
   hourglass: { yaw: 0.3, pitch: -0.2, dist: 5, target: [0, 0, 0] },
-  tracks: { yaw: 0.2, pitch: -0.92, dist: 5.9, target: [0, 0, 0.08] },
+  tracks: { yaw: 0.2, pitch: -0.92, dist: 5.4, target: [0, 0, 0.08] },
   galaxy: { yaw: 0.4, pitch: -0.56, dist: 5, target: [0, 0, 0] },
   tunnel: { yaw: 0.2, pitch: -0.1, dist: 4.5, target: [0, 0, 0] },
   bloom: { yaw: 0.3, pitch: -0.72, dist: 3.9, target: [0, -0.3, 0] },
@@ -343,7 +380,7 @@ export const HOME: Record<FormationId, Camera> = {
   ladder: { yaw: 0.26, pitch: -0.12, dist: 5.4, target: [0, -0.02, 0] },
   web: { yaw: 0.4, pitch: -0.62, dist: 5.6, target: [0, 0, 0] },
   sun: { yaw: 0, pitch: -1.02, dist: 5.4, target: [0, 0, 0] },
-  funnel: { yaw: 0.5, pitch: -0.3, dist: 5.7, target: [0, 0, 0] },
+  funnel: { yaw: 0.5, pitch: -0.3, dist: 5.6, target: [0, 0, 0] },
   balance: { yaw: 0.2, pitch: -0.1, dist: 5.6, target: [0, 0, 0] },
   lattice: { yaw: 0.42, pitch: -0.42, dist: 5.6, target: [0, -0.05, 0] },
   pulse: { yaw: 0.34, pitch: -0.24, dist: 5.2, target: [0, 0, 0] },
@@ -352,17 +389,21 @@ export const HOME: Record<FormationId, Camera> = {
 /** Shapes that are read from one side: they are turned to it and do not turn on their own. */
 export const FRONT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge", "tunnel", "aurora", "ladder", "sun", "balance", "lattice", "pulse"]);
 /** Light of points and lines, so that a thin drawing is as bright to the eye as a dense one. */
-const GAIN: Partial<Record<FormationId, [points: number, lines: number]>> = { globe: [1.25, 0.2], vortex: [1.5, 1.4], wall: [2.3, 2], dial: [2.4, 2], ridge: [1.7, 1.6], space: [2.4, 1.7], city: [1.25, 1], cortex: [1.3, 0.8], helix: [1.2, 0.9], crown: [1.25, 1.3], orbits: [1.9, 1.5], hourglass: [1.1, 0.4], tracks: [1.3, 3], galaxy: [1.7, 1.1], tunnel: [1.6, 1.2], bloom: [1.6, 1], aurora: [1.5, 0.15], nova: [1.3, 0.15], knot: [1.2, 0.75], fountain: [1.4, 0.26], pyramid: [1.7, 0.6], ladder: [1.6, 1.3], web: [1.7, 0.35], sun: [1.5, 0.2], funnel: [1.6, 0.5], balance: [2, 0.35], lattice: [1.4, 0.16], pulse: [1.8, 0.8] };
+const GAIN: Partial<Record<FormationId, [points: number, lines: number]>> = { globe: [1.25, 0.2], vortex: [1.5, 1.4], wall: [3.3, 2.8], dial: [3.4, 3], ridge: [2.6, 2.2], space: [3.6, 2.6], city: [1.25, 1], cortex: [1.3, 0.8], helix: [2, 2.2], crown: [1.25, 1.3], orbits: [2.3, 2], hourglass: [1.1, 0.4], tracks: [2.2, 3.4], galaxy: [1.7, 1.1], tunnel: [1.6, 1.2], bloom: [1.6, 1], aurora: [1.5, 0.15], nova: [1.3, 0.15], knot: [1.2, 0.75], fountain: [1.4, 0.26], pyramid: [2.3, 1], ladder: [1.6, 1.3], web: [2.2, 0.6], sun: [1.5, 0.2], funnel: [2.6, 1.1], balance: [2.9, 0.8], lattice: [1.4, 0.16], pulse: [1.8, 0.8], archive: [2.4, 1], tree: [2, 1.8], collider: [1.9, 1.05] };
 const ONE: [number, number] = [1, 1];
 /** Shapes that are read like a table: a lens that blurs would take away what they say. */
 const FLAT: ReadonlySet<FormationId> = new Set(["wall", "dial", "ridge", "space", "tracks", "archive", "ladder", "sun", "balance", "lattice"]);
 /** Shapes that stand on something, so that it can mirror them. The others hang in the room or are looked at from above. */
 const STANDS: ReadonlySet<FormationId> = new Set(["reactor", "vortex", "helix", "globe", "wall", "city", "ridge", "space", "collider", "crown", "hourglass", "bloom", "aurora", "fountain", "pyramid", "ladder", "lattice"]);
+/** Shapes that are much wider than high: how far they are turned onto their side on a phone, and how much larger they fit then. Those that are read from left to right stay level and get smaller, so that both ends are seen. */
+const ROLL: Partial<Record<FormationId, [angle: number, larger: number]>> = { reactor: [1.36, 1.32], galaxy: [1.3, 1.24], knot: [1.2, 1.2], collider: [1.36, 1.24], orbits: [1.36, 1.16], ladder: [0, 0.72], tracks: [0, 0.8], lattice: [0, 0.8], pulse: [0, 0.76], aurora: [0, 0.74], ridge: [0, 0.82], balance: [0, 0.82] };
 /** The floor of a shape: just below all but its last few points. */
 function floorOf(p: Float32Array, count: number): number {
   const y = Float32Array.from({ length: count }, (_, i) => p[i * 3 + 1]).sort();
   return (y[Math.floor(count * 0.006)] ?? -1) - 0.03;
 }
+/** The place of the archive in FAMILY_ORDER; written out, so that the drawing does not load the placing of all shapes. */
+const ARCHIVE = 4;
 const FOV = 0.72;
 /** How strong the lines are drawn where they would cover the points. */
 const FADE: Partial<Record<FormationId, number>> = { archive: 0, cortex: 0.4, space: 0.75, ridge: 1.7 };
@@ -414,6 +455,8 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   const streak = program(QUAD_VS, STREAK_FS);
   const ground = program(LAND_VS, LAND_FS);
   const air = program(QUAD_VS, AIR_FS);
+  const beam = program(QUAD_VS, BEAM_FS);
+  const trail = program(QUAD_VS, TRAIL_FS);
   const final = program(QUAD_VS, FINAL_FS);
 
   const { count, threads } = layout;
@@ -490,6 +533,10 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   }));
   const quadVao = gl.createVertexArray()!;
 
+  /** The long exposure holds a frame of this size. */
+  let exposed = false;
+  /** Seconds the last frame took. */
+  let passed = 0.016;
   type Target = { tex: WebGLTexture; fb: WebGLFramebuffer; w: number; h: number };
   let targets: Target[] = [];
   const target = (w: number, h: number, kind: "light" | "glow" = "light"): Target => {
@@ -550,8 +597,9 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     canvas.height = h;
     drop();
     const part = (n: number) => target(Math.max(2, Math.round(w / n)), Math.max(2, Math.round(h / n)), "glow");
-    // The scene; five steps down; four back up; smoke, floor (twice, for its blur) and streaks.
-    targets = [target(w, h), ...[2, 4, 8, 16, 32].map(part), ...[16, 8, 4, 2].map(part), part(8), part(2), part(2), part(8), part(8)];
+    // The scene; five steps down; four back up; smoke, floor (twice, for its blur), streaks, beams and the long exposure (the last two frames of it).
+    targets = [target(w, h), ...[2, 4, 8, 16, 32].map(part), ...[16, 8, 4, 2].map(part), part(8), part(2), part(2), part(8), part(8), part(4), part(4), part(4)];
+    exposed = false;
   };
 
   // --- camera -----------------------------------------------------------------------------------------------
@@ -565,6 +613,14 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   let view: Mat = new Float32Array(16);
   let proj: Mat = new Float32Array(16);
   let both: Mat = new Float32Array(16);
+  /** On a window that is higher than wide a shape that is wider than high stands on its side: how far it is turned for that, and how much larger it may be then. */
+  let roll = 0;
+  let fits = 1;
+  let upright = false;
+  const rolled = (): [number, number] => (upright && !posed && width / height < 0.8 && ROLL[current]) || [0, 1];
+  /** The device in the hand: the camera leans with it. */
+  const lean3: [number, number] = [0, 0];
+  let leanTo: readonly [number, number] = [0, 0];
   let axes: number[][] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
   /** The lens: 1 is the usual one, more is wider. The camera stands as much closer or further away as keeps the shape the same size. */
   let open = 1;
@@ -591,11 +647,13 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   const matrices = () => {
     // Left alone, the camera breathes a little.
     const sway = breath * Math.sin(clock * 0.21) * 0.035;
-    const [cy, sy, cp, sp] = [Math.cos(cam.yaw), Math.sin(cam.yaw), Math.cos(cam.pitch + sway), Math.sin(cam.pitch + sway)];
+    const [cy, sy, cp, sp] = [Math.cos(cam.yaw + lean3[0]), Math.sin(cam.yaw + lean3[0]), Math.cos(cam.pitch + sway + lean3[1]), Math.sin(cam.pitch + sway + lean3[1])];
     const [tx, ty, tz] = cam.target;
     // Rows of the rotation: yaw about y, then pitch about x.
-    const X = [cy, 0, -sy];
-    const Y = [sp * sy, cp, sp * cy];
+    const [X0, Y0] = [[cy, 0, -sy], [sp * sy, cp, sp * cy]];
+    const [cr, sr] = [Math.cos(roll), Math.sin(roll)];
+    const X = X0.map((v, i) => cr * v + sr * Y0[i]);
+    const Y = Y0.map((v, i) => cr * v - sr * X0[i]);
     const Z = [cp * sy, -sp, cp * cy];
     axes = [X, Y, Z];
     const stands = away();
@@ -605,7 +663,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     view = new Float32Array([X[0], Y[0], Z[0], 0, X[1], Y[1], Z[1], 0, X[2], Y[2], Z[2], 0, -dot(X), -dot(Y), -dot(Z) - stands, 1]);
     const aspect = width / height;
     // On a narrow window the width decides how far the view reaches.
-    const f = (1 / Math.tan(Math.min(1.35, FOV * open) / 2)) * Math.min(1, aspect / 0.95) * room;
+    const f = (1 / Math.tan(Math.min(1.35, FOV * open) / 2)) * Math.min(1, aspect / 0.95) * room * fits;
     proj = new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, -shift[0], -shift[1], -1.002, -1, 0, 0, -0.2002, 0]);
     both = mul(proj, view);
   };
@@ -726,6 +784,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       }
     }
     last = at;
+    passed = dt;
     begun = true;
     clock += live && !calm ? dt : 0;
     // Close to something the turning would carry it out of view.
@@ -734,7 +793,12 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     if (arrive < 1) arrive = live ? Math.min(1, arrive + dt / 2.4) : 1;
     const k = live ? 1 - Math.exp(-dt * (1.7 + 4.3 * arrive * arrive)) : 1;
     breath += ((live && spin && !calm ? 1 : 0) - breath) * (live ? 1 - Math.exp(-dt * 1.2) : 1);
-    const stands = STANDS.has(current) ? 1 : 0;
+    const [side, larger] = rolled();
+    fits += (larger - fits) * (live ? 1 - Math.exp(-dt * 2.4) : 1);
+    roll += (side - roll) * (live ? 1 - Math.exp(-dt * 2.4) : 1);
+    for (const i of [0, 1] as const) lean3[i] += ((live ? leanTo[i] : 0) - lean3[i]) * (live ? 1 - Math.exp(-dt * 6) : 1);
+    // A floor at the side would be a wall.
+    const stands = STANDS.has(current) && !side ? 1 : 0;
     shine += (stands - shine) * (live ? 1 - Math.exp(-dt * 2.5) : 1);
     if (stands) floor = shine < 0.05 || !live ? floorAt(current) : floor + (floorAt(current) - floor) * k;
     shift = [shift[0] + (stand.x - shift[0]) * k, shift[1] + (stand.y - shift[1]) * k];
@@ -781,7 +845,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       draw();
       hooks.frame();
     }
-    const still = toned && !flare && ball === round && arrive >= 1 && near(shine, stands) && (live || breath < 0.001) && mix >= 1 && grow >= growTo && settle <= 0 && (waveR > 6 || !live) && near(shift[0], stand.x) && near(shift[1], stand.y) && near(room, stand.room) && near(cam.yaw, want.yaw) && near(cam.pitch, want.pitch) && near(cam.dist, want.dist) && near(cam.target[0], want.target[0]) && near(cam.target[1], want.target[1]) && near(cam.target[2], want.target[2]);
+    const still = toned && near(roll, side) && near(fits, larger) && (!live || (near(lean3[0], leanTo[0]) && near(lean3[1], leanTo[1]))) && !flare && ball === round && arrive >= 1 && near(shine, stands) && (live || breath < 0.001) && mix >= 1 && grow >= growTo && settle <= 0 && (waveR > 6 || !live) && near(shift[0], stand.x) && near(shift[1], stand.y) && near(room, stand.room) && near(cam.yaw, want.yaw) && near(cam.pitch, want.pitch) && near(cam.dist, want.dist) && near(cam.target[0], want.target[0]) && near(cam.target[1], want.target[1]) && near(cam.target[2], want.target[2]);
     if ((live && !calm) || !still) raf ||= requestAnimationFrame(tick);
     else {
       last = 0;
@@ -876,6 +940,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       gl.uniform2f(lines.u("uMirror"), floor, mirror);
       gl.uniform2f(lines.u("uWindow"), w / 2, h / 2);
       gl.uniform1f(lines.u("uPitchV"), scale * share);
+      gl.uniform1f(lines.u("uTube"), fx && !mirror && !look.light ? 1 : 0);
       // In the floor nobody sees the difference.
       const every = held ? 1 : mirror ? Math.max(2, LEVELS[level].every) : LEVELS[level].every;
       gl.bindVertexArray(lineVaos.get(every as 1 | 2 | 4)!);
@@ -897,7 +962,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   function draw() {
     if (!targets.length) return;
     matrices();
-    const [scene, d1, d2, d3, d4, d5, u4, u3, u2, u1, smoke, pool, pool2, long, long2] = targets;
+    const [scene, d1, d2, d3, d4, d5, u4, u3, u2, u1, smoke, pool, pool2, long, long2, shaft, was, is] = targets;
     gl!.bindFramebuffer(gl!.FRAMEBUFFER, scene.fb);
     gl!.viewport(0, 0, scene.w, scene.h);
     gl!.clearColor(0, 0, 0, 1);
@@ -953,7 +1018,28 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
         tri();
       }
     }
+    const moves = rich && bloom && live && !held && !posed;
+    if (rich && bloom) {
+      const mid = projectAt(cam.target[0] * 0.5, cam.target[1] * 0.5, cam.target[2] * 0.5);
+      pass(beam, shaft, u3.tex);
+      gl!.uniform2f(beam.u("uFrom"), mid ? mid[0] / width : 0.5, mid ? 1 - mid[1] / height : 0.5);
+      gl!.uniform1f(beam.u("uSize"), 0.62);
+      tri();
+    }
+    if (moves) {
+      pass(trail, is, u2.tex);
+      also(trail, "uWas", 1, exposed ? was.tex : u2.tex);
+      gl!.uniform1f(trail.u("uStay"), Math.exp(-passed * 4.2));
+      tri();
+      // The one just painted is what the next frame remembers.
+      targets.splice(targets.length - 2, 2, is, was);
+      exposed = true;
+    }
     pass(final, null, scene.tex);
+    also(final, "uBeam", 5, shaft.tex);
+    also(final, "uTrail", 6, moves ? is.tex : u2.tex);
+    also(final, "uNowSoft", 7, u2.tex);
+    gl!.uniform1f(final.u("uLong"), moves ? 0.9 : 0);
     also(final, "uGlow", 1, u1.tex);
     also(final, "uHaze", 2, smoke.tex);
     also(final, "uFloor", 3, pool2.tex);
@@ -1032,9 +1118,9 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     else {
       // Nothing there: the place in the plane of the middle of the view.
       const f = proj[5];
-      const [cy, sy, cp, sp] = [Math.cos(cam.yaw), Math.sin(cam.yaw), Math.cos(cam.pitch), Math.sin(cam.pitch)];
+      const [X, Y] = axes;
       const [h, v] = [(((x / width) * 2 - 1 - shift[0]) * away() * (width / height)) / f, ((1 - (y / height) * 2 - shift[1]) * away()) / f];
-      p = [cam.target[0] + h * cy + v * sp * sy, cam.target[1] + v * cp, cam.target[2] - h * sy + v * sp * cy];
+      p = [0, 1, 2].map((i) => cam.target[i] + h * X[i] + v * Y[i]) as [number, number, number];
     }
     aim = { p, t: now, x, y };
     return p;
@@ -1184,10 +1270,21 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     },
     /** Turns with the hand that drags it, in radians. */
     turn(yaw: number, pitch: number) {
-      want.yaw += yaw;
-      want.pitch = Math.min(1.5, Math.max(-1.5, want.pitch + pitch));
+      const [c, s] = [Math.cos(roll), Math.sin(roll)];
+      want.yaw += yaw * c + pitch * s;
+      want.pitch = Math.min(1.5, Math.max(-1.5, want.pitch + pitch * c - yaw * s));
       wake();
     },
+    /** Moves the middle of the view with the hand that drags it, in pixels. */
+    drag(dx: number, dy: number) {
+      const k = (cam.dist / height) * 0.75;
+      for (const i of [0, 1, 2]) want.target[i] += (axes[1][i] * dy - axes[0][i] * dx) * k;
+      wake();
+    },
+    /** Whether a shape that is wider than high may stand on its side on a window that is higher than wide. */
+    upright(on: boolean) { if (upright !== on) { upright = on; wake(); } },
+    /** The device was tilted: the camera leans with it, by these angles. */
+    tilt(yaw: number, pitch: number) { leanTo = [yaw, pitch]; wake(); },
     /** Sits for a picture of this size, `sharp` pixels to a unit, until it is let go with null. */
     pose(p: { width: number; height: number; sharp: number } | null) {
       posed = p;
@@ -1293,6 +1390,8 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       for (let i = 0; i < count; i++) {
         // While something is chosen the rest is dark: things can still be reached there, records cannot.
         if (told[i] < (i < layout.nodeCount ? 0.05 : 0.3) || !inTime(i)) continue;
+        // The fields of the save lie far outside of every shape but their own: a touch there means the empty room.
+        if (current !== "archive" && layout.family[i] === ARCHIVE && told[i] <= 1) continue;
         const j = i * 3;
         const s = projectAt(to[j], to[j + 1], to[j + 2]);
         // What hangs in front of the place looked at is not drawn, so it is not in the way of the pointer either.

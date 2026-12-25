@@ -5,7 +5,7 @@
   .core-tabs { top: calc(var(--head, 0rem) + 0.25rem); z-index: 4; display: flex; align-items: stretch; height: 2rem; }
   .core-area { top: calc(var(--head, 0rem) + 2.5rem); bottom: 8.5rem; z-index: 2; pointer-events: none; }
   .core-stage:has(.core-tabs) .core-top { top: calc(var(--head) + 2.5rem); }
-  .has-windows .core-top, .has-windows .core-float { display: none !important; }
+  .has-windows .core-top, .has-windows .core-float, .has-windows .depth-gauge, .has-windows .core-caption { display: none !important; }
   @media (width >= 64rem) {
     .core-tabs, .core-area { inset-inline: 0.75rem; transition: left 0.24s var(--ease-move), right 0.24s var(--ease-move); }
     .core-tabs { top: calc(var(--head, 0rem) + 0.375rem); }
@@ -15,6 +15,8 @@
     .core-stage:not(.has-left) .core-side.is-left { translate: calc(-100% - 1rem) 0; opacity: 0; visibility: hidden; }
     .core-stage:not(.has-right) .core-side.is-right { translate: calc(100% + 1rem) 0; opacity: 0; visibility: hidden; }
     .core-stage:not(.has-left, .has-right, .is-bare) .core-top { inset-inline: 0; }
+    .core-stage:not(.has-right, .is-bare) .depth-gauge { right: 0.875rem; }
+    .core-stage:not(.has-left, .is-bare) .core-caption { left: 1rem; }
     .has-left:not(.has-right) .core-top { inset-inline: 17rem 0; }
     .has-right:not(.has-left) .core-top { inset-inline: 0 21.75rem; }
     .core-stage:has(.core-tabs):not(.has-windows) .core-top { top: calc(var(--head) + 2.625rem); }

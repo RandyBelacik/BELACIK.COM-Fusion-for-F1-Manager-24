@@ -29,9 +29,10 @@ export function mainThings(c: Core, tables: boolean): number[] {
   return c.nodes.flatMap((n, i) => ((tables ? n.k === "table" : MAIN.has(n.k) && (n.k !== "driver" || raced.has(i))) ? [i] : []));
 }
 
+/** How many times closer than usual the camera stands where more begins to be written. */
+export const EDGE = [1.45, 2.3, 4] as const;
 /** 0 at the usual distance, then 1 to 3. A step already taken is kept until the camera is clearly outside of it. */
 export function stepAt(close: number, was: number): number {
-  const EDGE = [1.45, 2.3, 4];
   let step = 0;
   for (const [k, e] of EDGE.entries()) if (close >= e * (was > k ? 0.94 : 1)) step = k + 1;
   return step;

@@ -15,7 +15,7 @@ export const FORMATIONS = [
   { id: "reactor", label: "Reactor", reads: "Around the ring: date. Each band of field lines is a constructor, hot where it scored. Inside: every dated record. Column: the present state." },
   { id: "vortex", label: "Vortex", reads: "Height: finishing place, with the winners at the tip. Around the axis: date. The floor holds records without a place." },
   { id: "cortex", label: "Cortex", reads: "Clusters: constructors, with their drivers, staff and designs. Every record sits between the things it ties together." },
-  { id: "helix", label: "Helix", reads: "Top to bottom: date. One strand is the track, the other everything off it. Each rung is a race weekend." },
+  { id: "helix", label: "Helix", reads: "Top to bottom: date. One strand is the track, with the winners on its upper edge, the other everything off it. In the axis: the race weekends." },
   { id: "globe", label: "Globe", reads: "The circuits at their places on Earth. Each spire: the race weekends held there, the oldest at the ground, winners in its axis. Inside: what has no place. Land and places are open data." },
   { id: "wall", label: "Wall", reads: "Across: every race weekend. Down: every driver who raced, by points. The brighter, the better the finish. Below: the constructors." },
   { id: "city", label: "City", reads: "Districts: constructors, the best scorer in the middle. Each tower is a driver there: one floor per race, thicker by its points. In the streets: what the constructor did, by date." },
@@ -201,9 +201,10 @@ export function layoutCore(c: Core, laid?: Laid): Layout {
     const a = TAU * t + y * 4.2;
     return [Math.cos(a) * r, -1.05 + 2.15 * y, Math.sin(a) * r];
   };
-  const helix = (t: number, track: boolean, r = 0.55): V3 => {
+  // Across the strand of the track lies the finishing place, so that it is a ribbon and not a wire: the winner on its upper edge.
+  const helix = (t: number, track: boolean, r = 0.8, q = 0.5): V3 => {
     const a = t * TAU * 2.6 + (track ? 0 : Math.PI);
-    return [Math.cos(a) * r, 1.25 - 2.5 * t, Math.sin(a) * r];
+    return [Math.cos(a) * r, 1.22 - 2.44 * t + (0.5 - q) * 0.42, Math.sin(a) * r];
   };
 
   // The globe: a place in degrees, a height above the ground, and a step aside in the plane that touches it.
@@ -314,20 +315,20 @@ export function layoutCore(c: Core, laid?: Laid): Layout {
       put("reactor", i, ring(r, n.k === "season" ? 0 : ((k % 3) - 1) * 0.12));
       put("vortex", i, ring(n.k === "season" ? 0.25 : 1.6, -1.2));
       put("cortex", i, ring(r, 0));
-      put("helix", i, n.k === "season" ? [0, 1.35, (k - total / 2) * 0.1] : [Math.cos((TAU * k) / total) * 1.05, 1.25 - (2.5 * k) / total, Math.sin((TAU * k) / total) * 1.05]);
+      put("helix", i, n.k === "season" ? [0, 1.35, (k - total / 2) * 0.1] : [Math.cos((TAU * k) / total) * 1.28, 1.25 - (2.5 * k) / total, Math.sin((TAU * k) / total) * 1.28]);
     } else if (n.k === "team") {
       const a = (TAU * s) / Math.max(1, teams.length);
       put("reactor", i, [Math.cos(a) * 1.92, 0.34, Math.sin(a) * 1.92]);
       put("vortex", i, [Math.cos(a) * 1.25, 1.2, Math.sin(a) * 1.25]);
       put("cortex", i, cortexTeam.get(i)!);
-      put("helix", i, [Math.cos(a) * 0.95, 0.9 - (1.8 * s) / Math.max(1, teams.length - 1), Math.sin(a) * 0.95]);
+      put("helix", i, [Math.cos(a) * 1.2, 0.9 - (1.8 * s) / Math.max(1, teams.length - 1), Math.sin(a) * 0.95]);
     } else {
       const a = (TAU * (s + noise(i + 5))) / Math.max(1, teams.length);
       const dated = t >= 0 ? t : noise(i + 11);
       put("reactor", i, n.k === "design" ? reactor(dated, s, 1.12, bell(i)) : home[i] >= 0 ? [Math.cos(a) * (0.95 + 0.25 * noise(i + 2)), (noise(i) - 0.5) * 0.5, Math.sin(a) * (0.95 + 0.25 * noise(i + 2))] : sphere(k, total, 2.2));
       put("vortex", i, n.k === "design" ? [Math.cos(TAU * dated) * (1 + 0.3 * noise(i)), -1.15, Math.sin(TAU * dated) * (1 + 0.3 * noise(i))] : [Math.cos(a) * 1.45, 0.2 + noise(i), Math.sin(a) * 1.45]);
       put("cortex", i, near(n.k === "driver" ? 0.2 : n.k === "staff" ? 0.27 : 0.34));
-      const x = helix(dated, false, n.k === "design" ? 0.7 : 0.9);
+      const x = helix(dated, false, n.k === "design" ? 0.95 : 1.1);
       put("helix", i, [x[0] + bell(i) * 0.08, x[1], x[2] + bell(i + 3) * 0.08]);
     }
     const inner = (r: number): V3 => {
@@ -414,8 +415,8 @@ export function layoutCore(c: Core, laid?: Laid): Layout {
       const spread = 0.4 + 0.95 * Math.sqrt(noise(i + 2));
       put("vortex", i, t >= 0 && q >= 0 ? vortex(t + j1 * 0.008, q, j2) : [Math.cos(TAU * (t >= 0 ? t : noise(i))) * spread, -1.12 + j2 * 0.025, Math.sin(TAU * (t >= 0 ? t : noise(i))) * spread]);
       // Helix: undated records describe the day of the save, so they gather at the lower end.
-      const hp = helix(t >= 0 ? t : 1, s.family === "track");
-      const w = t >= 0 ? 0.055 : 0.13;
+      const hp = helix(t >= 0 ? t : 1, s.family === "track", undefined, q >= 0 ? q : 0.5);
+      const w = t >= 0 ? (q >= 0 ? 0.018 : 0.07) : 0.13;
       put("helix", i, [hp[0] + j1 * w, hp[1] + j2 * w * 0.7, hp[2] + j3 * w]);
       // Cortex: between the things the record ties together.
       const ends = r.slice(0, s.links.length).filter((x): x is number => typeof x === "number" && x >= 0);
@@ -539,7 +540,7 @@ export function layoutCore(c: Core, laid?: Laid): Layout {
               const q = smooth("q", i, u);
               out.reactor.push(...reactor(t, smooth("slot", i, u), q));
               out.vortex.push(...vortex(t, q));
-              out.helix.push(...helix(t, true, 0.5 + 0.12 * q));
+              out.helix.push(...helix(t, true, undefined, q));
               const A = positions.cortex.subarray(d * 3, d * 3 + 3);
               const B = positions.cortex.subarray(list[i].race * 3, list[i].race * 3 + 3);
               const v = (k + (u === k / STEP ? 0 : 1)) / STEP;
@@ -578,7 +579,7 @@ export function layoutCore(c: Core, laid?: Laid): Layout {
                 const beside = ((strand + 0.5) / LINES - 0.5) * 2;
                 out.reactor.push(...reactor(x.t, sl, 1.04 - 0.05 * Math.abs(beside), beside * 1.05));
                 out.vortex.push(...vortex(x.t, x.q, beside));
-                out.helix.push(...helix(x.t, true, 0.5 + 0.12 * x.q));
+                out.helix.push(...helix(x.t, true, undefined, x.q));
                 out.cortex.push(positions.cortex[tm * 3], positions.cortex[tm * 3 + 1], positions.cortex[tm * 3 + 2]);
                 out.globe.push(0, 0, 0);
                 out.wall.push(across(x.t), band(sl), 0);

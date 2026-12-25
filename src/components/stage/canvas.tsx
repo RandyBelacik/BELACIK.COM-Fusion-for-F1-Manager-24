@@ -2,8 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Maximize2, Minus, Plus, RotateCcw, X } from "lucide-react";
-import { bloom, clamp, grain, hand, type Ink, type Pen } from "./light";
+import { createPortal } from "react-dom";
+import { Download, Maximize2, Minus, Play, Plus, RotateCcw, X } from "lucide-react";
+import { onTilt } from "@/lib/tilt";
+import { bloom, clamp, grain, hand, spread, type Ink, type Pen } from "./light";
+import { keep } from "./keep";
 
 /** What a stage shows: the drawing, and what stands at a place of it. All of it is on the page as text too. */
 export type Art<T> = {
@@ -123,6 +126,10 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
   const [away, setAway] = useState(false);
   const [wide, setWide] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
+  /** The light the picture of a page throws on what stands below it. */
+  const air = useRef<HTMLCanvasElement>(null);
+  const [below, setBelow] = useState<Element | null>(null);
+  const anew = useRef<() => void>(() => {});
   const router = useRouter();
   // The picture and the page are one instrument: a row pointed at lights its thing, a thing pointed at marks its rows.
   const [own, setOwn] = useState(false);
@@ -158,6 +165,7 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
     let scrolled = -1e9;
     let look: [number, number] = [0, 0];
     let eye: [number, number] = [0, 0];
+    let [leans, painted] = [false, 0];
     const quiet = matchMedia("(prefers-reduced-motion: reduce)");
     const still = () => quiet.matches || document.documentElement.dataset.motion === "off";
     const takes = (art.takes ?? 1.8) * 1000;
@@ -175,16 +183,25 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
       const put = () => { c.translate(v.x, v.y); c.scale(v.z, v.z); };
       c.save();
       put();
-      turned(v, () => art.paint(pen, now.current.data));
+      const seenAt = leans && !calm ? { ...v, yaw: v.yaw + eye[0] * 0.13, pitch: v.pitch + eye[1] * 0.08 } : v;
+      turned(seenAt, () => art.paint(pen, now.current.data));
       place.current.turns = hand.used;
       c.restore();
-      if (!ink.paper) bloom(el, c, art.bloom ?? 0.55);
+      if (!ink.paper) {
+        bloom(el, c, art.bloom ?? 0.55);
+        const [far, soft] = [air.current, spread(el)];
+        if (far && soft && (painted++ % 4 === 0 || pen.grow === 1 && !art.alive)) {
+          const x = far.getContext("2d", { alpha: false })!;
+          x.globalCompositeOperation = "copy";
+          x.drawImage(soft, 0, soft.height * 0.25, soft.width, soft.height * 0.75, 0, 0, far.width, far.height);
+        }
+      }
       c.globalCompositeOperation = "source-over";
       c.globalAlpha = 1;
       if (!ink.paper) grain(c);
       c.save();
       put();
-      turned(v, () => art.words?.(pen, now.current.data));
+      turned(seenAt, () => art.words?.(pen, now.current.data));
       c.restore();
     };
     /** What a frame costs, smoothed. A resting picture is painted once more at full size. */
@@ -229,6 +246,7 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
     };
     const wake = () => { raf ||= requestAnimationFrame(step); };
     again.current = () => { last = 0; wake(); };
+    anew.current = () => { began = 0; again.current(); };
     const size = new ResizeObserver(([e]) => {
       [w, h] = [e.contentRect.width, e.contentRect.height];
       sharp = false;
@@ -245,6 +263,7 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
       wake();
     };
     const box = el.parentElement!;
+    const level = onTilt((t) => { leans = true; look = [t[0], t[1]]; heard = performance.now(); if (seen) wake(); });
     // The type has to be there before it is drawn: a canvas does not wait for it.
     const begin = () => {
       if (gone) return;
@@ -262,6 +281,7 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
     quiet.addEventListener("change", back);
     return () => {
       gone = true;
+      level();
       clearTimeout(resting);
       cancelAnimationFrame(raf);
       size.disconnect();
@@ -360,6 +380,17 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
       window.removeEventListener("keydown", key, true);
     };
   }, [wide, go, open]);
+  // Only the picture a page opens with lights the page.
+  useEffect(() => {
+    const head = canvas.current!.parentElement!;
+    const shell = head.matches(".stage") && head.closest("[data-shell=app]");
+    if (!shell) return;
+    const place = () => { if (air.current) air.current.style.top = `${head.getBoundingClientRect().bottom - shell.getBoundingClientRect().top}px`; again.current(); };
+    const size = new ResizeObserver(place);
+    size.observe(head);
+    const t = requestAnimationFrame(() => { setBelow(shell); requestAnimationFrame(place); });
+    return () => { cancelAnimationFrame(t); size.disconnect(); setBelow(null); };
+  }, []);
   const to = at >= 0 ? href?.(at) : null;
   return (
     <>
@@ -374,9 +405,12 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
         {wide && <p aria-live="polite">{says && at >= 0 ? says(at) : "Drag to turn, Shift or two fingers to move, wheel to come closer"}</p>}
         {(away || wide) && <button type="button" aria-label="Closer" title="Closer" onClick={() => go({ z: 1.4 })}><Plus className="size-4" /></button>}
         {(away || wide) && <button type="button" aria-label="Farther" title="Farther" onClick={() => go({ z: 1 / 1.4 })}><Minus className="size-4" /></button>}
+        {wide && <button type="button" aria-label="Let it come out again" title="Let it come out again" onClick={() => anew.current()}><Play className="size-4" /></button>}
+        {wide && <button type="button" aria-label="Save as a picture" title="Save as a picture (PNG)" onClick={() => keep(canvas.current!)}><Download className="size-4" /></button>}
         {away && <button type="button" aria-label="Back to the picture as it was" title="Back to the picture as it was" onClick={home}><RotateCcw className="size-4" /></button>}
         <button type="button" aria-label={wide ? "Close the picture" : "Open the picture to turn, move and zoom it"} title={wide ? "Close (Esc)" : "Open the picture. Drag it to turn or move it"} onClick={() => open(!wide)}>{wide ? <X className="size-4" /> : <Maximize2 className="size-4" />}</button>
       </div>
+      {below && createPortal(<canvas ref={air} aria-hidden width={48} height={27} className="stage-air no-print" />, below)}
     </>
   );
 }

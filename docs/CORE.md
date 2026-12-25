@@ -35,7 +35,7 @@ gallery (`V`, *All*) change between them; the gallery shows each as a small pict
 | Reactor | Around the ring: date. Each band of field lines is a constructor, hot where it scored. Inside: every dated record. Column: the present state |
 | Vortex | Height: finishing place, winners at the tip. Around the axis: date. The floor holds records without a place |
 | Cortex | Clusters are constructors with their drivers, staff and designs. A record sits between the things it ties together |
-| Helix | Top to bottom: date. One strand is the track, the other everything off it, each rung a race weekend |
+| Helix | Top to bottom: date. One strand is the track, a ribbon with the winners on its upper edge, the other everything off it; the race weekends stand in the axis |
 | Globe | The circuits at their places on Earth. Each spire: the race weekends held there, the oldest at the ground, winners in its axis. Inside: what has no place |
 | Wall | Across: every race weekend. Down: every driver who raced, by points, then the constructors. The brighter, the better the finish. Right of the last round: records without a date |
 | City | Each district is a constructor, the best scorer in the middle. Each tower is a driver there: one floor per race, the later the higher, thicker by its points. In the streets: what the constructor did, by date |
@@ -208,13 +208,24 @@ A value that is missing is a gap in all of them.
 
 ## Choosing
 
-- **Click** opens the file, a second click lets go. **Double click** opens the window of the thing; on nothing it resets the view.
+- **Click** opens the file, a second click lets go. **Double click** opens the window of the thing; on nothing it comes closer to that place, and from there back.
 - **Right click** on a point, or on any name in a window, lists what can be done with it.
 - **Selection** (`lib/core/pick.ts`): `E`, or `Ctrl` and dragging, draws a frame; `Ctrl` and a click adds or removes one. The panel counts the selection by kind,
   driver, constructor, season and result; each count narrows it. It can be compared, opened as a table, isolated or saved.
 - **A part of the career**: `Shift` and dragging on the timeline, or `from 2027-03 to 2027-06`.
 
 ## Closer
+
+**The bar of shapes** (`shape-bar.tsx`) shows a drawn sign for each shape (`shape-signs.tsx`), the chosen one in the middle and the others smaller towards the ends. A pointer that rests
+on one sees it as a small drawing of the open career before choosing. What a shape is and how it is read stands in the lower left corner for eleven seconds, not over the shape.
+
+**In the hand.** Two fingers come closer and move at once; let go, the picture runs on and comes to rest. A double tap on nothing comes closer to that place, a second one leads back; a double tap
+that stays down and pulls changes the distance with one finger. The gauge at the right edge (`depth-gauge.tsx`) comes up while the distance changes, names the steps at which more is written and can be pulled.
+On a window higher than wide, shapes wider than high stand on their side, and those read from left to right get as small as it takes to see both ends (`ROLL` in `gl.ts`). A device that reports its
+tilt without asking for a permission leans the picture a little (`lib/tilt.ts`); not with reduced motion.
+
+**Light.** Lines are thin white-hot tubes in a fainter sheath of their colour, what is lit has the rays of a star, beams run outwards from the middle, and while the camera moves the picture is
+exposed longer, so that light draws a trail. All of it belongs to the dark look and to the upper levels of quality; it adds no information and hides none. `GAIN` keeps thin shapes as bright to the eye as dense ones.
 
 The wheel, two fingers, `+` and `-` or the buttons under the picture change the distance. The wheel comes closer to the point nearest to the
 pointer, stepping back leads to the middle again, and `R` brings the usual view back. The number between the buttons says how many times closer than usual

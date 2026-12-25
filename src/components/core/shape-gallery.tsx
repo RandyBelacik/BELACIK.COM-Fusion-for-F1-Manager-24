@@ -7,10 +7,10 @@ import type { Core } from "@/lib/core/model";
 import { HOME } from "./gl";
 import { paint, type ColorBy } from "./marks";
 
-const [WIDE, HIGH] = [232, 148];
+export const [WIDE, HIGH] = [232, 148];
 
 /** A shape as a small drawing of the career that is open: some of its points and lines, seen from where the Core shows it. */
-function draw(canvas: HTMLCanvasElement, layout: Layout, id: FormationId, colour: { color: Float32Array; thread: Float32Array }, light: boolean) {
+export function draw(canvas: HTMLCanvasElement, layout: Layout, id: FormationId, colour: { color: Float32Array; thread: Float32Array }, light: boolean) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1);

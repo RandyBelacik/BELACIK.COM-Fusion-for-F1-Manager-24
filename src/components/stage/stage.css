@@ -19,6 +19,10 @@
   .stage-art[data-on] { opacity: 1; }
   /* The words keep their contrast over whatever is painted. */
   .stage:not(.is-bare)::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, color-mix(in oklab, var(--color-bg) 82%, transparent), transparent 52%), linear-gradient(0deg, var(--color-bg), transparent 34%); }
+  /* The light of the picture lies on the page below it, as on the wall under a screen: strongest at its edge, gone a window further down. */
+  .stage-air { position: absolute; left: 0; z-index: 0; width: 100%; height: min(58rem, 105svh); opacity: 0; pointer-events: none; transform: scaleY(-1); mask: linear-gradient(0deg, transparent, #000 16%, transparent 96%); }
+  html:not([data-look="light"]) .stage-air { opacity: 0.3; animation: stage-air 2.4s ease-out; }
+  @keyframes stage-air { from { opacity: 0; } }
   .stage-copy { position: relative; max-width: 54rem; pointer-events: none; }
   .stage-copy :is(a, button, select, input, summary) { pointer-events: auto; }
   .stage-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-bottom: 0.625rem; font-family: var(--font-mono); font-size: 12px; line-height: 1rem; color: var(--color-fg-2); }
@@ -34,6 +38,9 @@
     text-wrap: balance;
     color: var(--color-fg);
   }
+  /* The end of a title stands in the light of the picture beside it. */
+  html:not([data-look="light"]) .stage:not(.is-bare) .stage-title > span { padding-block: 0.08em 0.14em; margin-block: -0.08em -0.14em; padding-inline-end: 0.05em; background: linear-gradient(100deg, var(--color-fg) 48%, color-mix(in oklab, var(--slab) 52%, var(--color-fg))) text; -webkit-text-fill-color: transparent; }
+  @media (forced-colors: active) { .stage-title > span { -webkit-text-fill-color: currentColor !important; } }
   @container (width >= 52rem) { .stage-title { font-size: clamp(2.75rem, min(6.6rem, 52cqi / (var(--n) * 0.8), 9.5cqi - var(--words) * 0.09cqi), 6.6rem); } }
   .stage-title > span { display: inline-block; transform-origin: 0 100%; animation: stage-title 0.9s var(--ease-stage) both; }
   @keyframes stage-title { from { opacity: 0.1; transform: scaleX(0.8) translateY(0.14em); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(-0.2em -0.2em -0.3em -0.2em); } }
