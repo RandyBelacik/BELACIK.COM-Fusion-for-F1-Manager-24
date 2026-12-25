@@ -166,7 +166,13 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
     const c = el.getContext("2d", { alpha: false });
     if (!c) return;
     recall();
-    let [w, h, raf, began, last, seen, gone] = [0, 0, 0, 0, 0, false, false];
+    let [w, h, raf, last, seen, gone] = [0, 0, 0, 0, false, false];
+    /** Milliseconds the picture has lived. They pass only while it is drawn, so a busy moment of the page never makes it jump. */
+    let life = 0;
+    /** How fast it lives, 0 to 1: it falls asleep and wakes up softly. */
+    let flow = 1;
+    /** Milliseconds between two frames of the screen, frames since the last drawing, and every how many it draws. The rhythm is the same while it comes out and afterwards. */
+    let [tick, before, frames, every] = [16.7, 0, 0, 1];
     let ink = inkNow(el);
     let heard = performance.now();
     let scrolled = -1e9;
@@ -175,16 +181,15 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
     let [leans, painted, soften] = [false, 0, 0];
     /** The light the mouse carries over the picture, and when the mouse last moved in it. */
     let [torch, carried] = [0, -1e9];
-    /** When something in the picture last moved by hand; then every frame counts. */
-    let atRest = false;
+    /** Something in the picture is moved by hand; then every frame counts. */
     let moves = false;
     const quiet = matchMedia("(prefers-reduced-motion: reduce)");
     const still = () => quiet.matches || document.documentElement.dataset.motion === "off";
     const takes = (art.takes ?? 1.8) * 1000;
-    const draw = (t: number) => {
+    const draw = () => {
       if (!w || !h) return;
       const calm = still();
-      const pen: Pen = { c, w, h, grow: calm ? 1 : Math.min(1, (t - began) / takes), t: calm ? (art.rest ?? 6) : (t - began) / 1000, at: now.current.at, look: calm ? [0, 0] : eye, ink, narrow: w < 720 };
+      const pen: Pen = { c, w, h, grow: calm ? 1 : Math.min(1, life / takes), t: calm ? (art.rest ?? 6) : life / 1000, at: now.current.at, look: calm ? [0, 0] : eye, ink, narrow: w < 720 };
       // On a large window everything in the picture is drawn larger, as if the window were smaller and closer.
       const ui = textScale();
       [pen.w, pen.h] = [w / ui, h / ui];
@@ -231,20 +236,21 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
     const step = (t: number) => {
       raf = 0;
       if (gone || !seen || document.hidden) return;
-      began ||= t;
-      const growing = t - began < takes && !still();
+      if (before) tick = Math.min(tick * 1.01, Math.max(4, t - before));
+      before = t;
+      const growing = life < takes && !still();
       // While the page is scrolled all of the time belongs to the scrolling; the picture goes on where it was a moment later.
       if (!growing && t - scrolled < 140) { raf = requestAnimationFrame(step); return; }
       const lit = t - carried < 1800 ? 1 : 0;
       const drifting = Math.hypot(look[0] - eye[0], look[1] - eye[1]) > 0.002 || Math.abs(lit - torch) > 0.02;
-      // While it comes out every frame counts; afterwards half of them are enough.
       const { to, at: from_ } = place.current;
       const travels = Math.abs(to.yaw - from_.yaw) + Math.abs(to.pitch - from_.pitch) > 0.001 || Math.abs(to.x - from_.x) + Math.abs(to.y - from_.y) > 0.3 || Math.abs(to.z / from_.z - 1) > 0.001;
-      const goes = travels || !still() && (growing || drifting || (!!art.alive && t - heard < AWAKE));
-      // The page comes first: a picture never takes more than a third of the time. What a hand moves follows at every frame, what only lives at every second one.
-      atRest = !growing && !travels && !drifting;
+      const goes = travels || !still() && (growing || drifting || (!!art.alive && (t - heard < AWAKE || flow > 0.01)));
+      // The page comes first: a picture that is dear is drawn at every second or third frame, always the same, because a change of the rhythm is seen as a stutter.
+      // What a hand moves follows at every frame.
       moves = travels;
-      if (t - last > Math.max(atRest ? 30 : 0, cost * (travels ? 1.5 : 3))) {
+      if (++frames >= (travels ? 1 : every) * Math.max(1, Math.round(15 / tick))) {
+        frames = 0;
         if (goes && sharp) { sharp = false; fit(room); }
         const dt = Math.min(0.1, (t - last) / 1000);
         eye = [eye[0] + (look[0] - eye[0]) * Math.min(1, dt * 5), eye[1] + (look[1] - eye[1]) * Math.min(1, dt * 5)];
@@ -252,20 +258,26 @@ export function Light<T>({ data, art, label, says, href, pick, chosen = -1, clas
         const near_ = still() ? 1 : Math.min(1, dt * 11);
         for (const k of ["yaw", "pitch", "x", "y", "z"] as const) from_[k] = travels ? from_[k] + (to[k] - from_[k]) * near_ : to[k];
         last = t;
+        if (!still()) {
+          const awake = growing || !art.alive || t - heard < AWAKE;
+          flow = growing ? 1 : clamp(flow + (awake ? dt : -dt) / 1.6);
+          life += Math.min(dt, 0.05) * 1000 * flow;
+        }
         const from = performance.now();
-        draw(t);
+        draw();
         cost += (performance.now() - from - cost) * 0.25;
-        if (goes && cost > SLOW && room > LEAST) { room = Math.max(LEAST, room * 0.65); cost *= 0.65; fit(room); draw(t); remember(); }
+        every = cost > every * 6.5 && every < 3 ? every + 1 : cost < (every - 1) * 4 ? every - 1 : every;
+        if (goes && cost > SLOW && room > LEAST) { room = Math.max(LEAST, room * 0.65); cost *= 0.65; fit(room); draw(); remember(); }
       }
       if (goes) raf = requestAnimationFrame(step);
-      else if (room < MOST && !sharp) {
+      else if (room < MOST && !sharp && !art.alive) {
         clearTimeout(resting);
-        resting = setTimeout(() => { if (gone || raf || !seen) return; sharp = true; fit(MOST); draw(performance.now()); }, 240);
+        resting = setTimeout(() => { if (gone || raf || !seen) return; sharp = true; fit(MOST); draw(); }, 240);
       }
     };
-    const wake = () => { raf ||= requestAnimationFrame(step); };
-    again.current = () => { last = 0; wake(); };
-    anew.current = () => { began = 0; again.current(); };
+    const wake = () => { if (!raf) before = 0; raf ||= requestAnimationFrame(step); };
+    again.current = () => { last = 0; frames = 99; wake(); };
+    anew.current = () => { life = 0; again.current(); };
     const size = new ResizeObserver(([e]) => {
       [w, h] = [e.contentRect.width, e.contentRect.height];
       sharp = false;
