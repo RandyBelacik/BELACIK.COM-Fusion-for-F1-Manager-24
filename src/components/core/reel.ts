@@ -1,5 +1,7 @@
 import type { FormationId, Layout } from "@/lib/core/layout";
 import { lengthOf, runAt, shareAt, stepsBy, type Run } from "@/lib/core/run";
+import { fieldSecond } from "@/lib/core/field";
+import { ARRIVES } from "@/lib/core/score";
 import type { Scene } from "@/lib/core/story";
 import { FRONT, HOME, type Renderer } from "./gl";
 
@@ -19,7 +21,7 @@ export const GROWS = 6.5;
 const reading = (s: Scene) => [s.head, s.title, s.figure ?? "", s.text].join(" ").split(/\s+/).filter(Boolean).length / 3;
 const runs = (run: Run, beat: Beat) => lengthOf(run) * beat.slow;
 /** How long a scene of the guided show stands: until the picture has come together, everything is read, and a moment to look. */
-export const secondsOf = (s: Scene) => (s.duel?.run ? TOLD.before + runs(s.duel.run, TOLD) + 4.5 + reading(s) : s.listen ? s.listen + 6 : Math.min(22, Math.max(s.id === "start" ? 12 : 9.5, 5 + reading(s))));
+export const secondsOf = (s: Scene) => (s.duel?.run ? TOLD.before + runs(s.duel.run, TOLD) + 4.5 + reading(s) : s.field ? fieldSecond(s.field, s.field.rounds.length) + 5 : s.listen ? s.listen + ARRIVES + 5 : Math.min(24, Math.max(12, ARRIVES + 4.5 + reading(s))));
 
 /** What is on, moment by moment. The words of the show follow it without a new render for every frame. */
 export type Reel = {
@@ -247,8 +249,8 @@ const OWN: Partial<Record<FormationId, Move>> = {
 const OPENING: Move = { dist: [1.7, 0.94], pitch: [-0.42, 0.08], yaw: 0.16 };
 /** What a scene lights: its middle, and how far it reaches from there. */
 export type Spot = { at: P3; wide: number; /** Nothing but this part of the shape is drawn: the picture is made for it. */ part?: boolean };
-/** Points the camera at a scene: `share` of it has passed, `dt` seconds since the last call. `about` is the middle of what is lit; `force` how far the camera dares to go. */
-export function shoot(r: NonNullable<Renderer>, form: FormationId, at: number, share: number, dt: number, about: Spot | null, force = 1) {
+/** Points the camera at a scene: `share` of it has passed and `s` seconds, `dt` seconds since the last call. `about` is the middle of what is lit; `force` how far the camera dares to go. */
+export function shoot(r: NonNullable<Renderer>, form: FormationId, at: number, share: number, s: number, dt: number, about: Spot | null, force = 1) {
   const home = HOME[form];
   const flat = FRONT.has(form);
   const m = at < 0 ? OPENING : (OWN[form] ?? MOVES[at % MOVES.length]);
@@ -256,16 +258,17 @@ export function shoot(r: NonNullable<Renderer>, form: FormationId, at: number, s
   const e = 0.82 * ease(share) + 0.18 * Math.min(1, share);
   const k = (flat && !m.deep ? 0.7 : 1) * force;
   const to = ([a, b]: [number, number]) => a + (b - a) * e;
-  // A single moment is a small place in a large shape: first the whole is seen, then the camera goes to where it happened.
+  // A single moment is a small place in a large shape: first the whole is seen, then the camera goes to where it happened, and is there before anything of it comes on.
   const small = about ? Math.max(0, 1 - about.wide / 0.55) : 0;
-  const goes = small * ease(Math.min(1, Math.max(0, share - 0.12) / 0.5)) * force;
+  const there = ease((s - 0.5) / (ARRIVES - 0.5));
+  const goes = small * there * force;
   // One season of a career stands at one end of a shape that has the date on an axis: it takes the middle, and comes closer when it is small.
   const part = about?.part ? 1 - (1 - Math.min(1, Math.max(0.74, about.wide / 1.5))) * (1 - goes) : 1;
   r.camera.dist = home.dist * Math.max(0.3, 1 + (to(m.dist) - 1) * k) * (1 - 0.56 * goes) * part;
   r.camera.pitch = home.pitch + to(m.pitch) * k;
   if (flat) r.camera.yaw = face(home.yaw + m.yaw * (share - 0.5) * 4 * force, r.camera.yaw);
   else r.camera.yaw += m.yaw * dt * force;
-  const near = about ? Math.max(about.part ? 0.94 : 0.5 * e, 0.96 * goes) : 0;
+  const near = about ? Math.max(about.part ? 0.94 : 0.5 * there, 0.96 * goes) : 0;
   const target = home.target.map((v, i) => v + ((about?.at[i] ?? 0) - v) * near) as P3;
   if (m.deep) target[2] += to(m.deep) * Math.min(1.15, force);
   if (m.up) target[1] += to(m.up) * k * (1 - goes);

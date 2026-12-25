@@ -10,7 +10,8 @@ import { createCore, ofKind } from "@/lib/core/model";
 import { FLAG, landed, LANDS, leaders, runAt } from "@/lib/core/run";
 import { cuesOfRun, cuesOfScene, LAMPS } from "@/components/core/cues";
 import { QUICK, secondAt, secondsOf, TOLD } from "@/components/core/reel";
-import { entrance, landsAt, notesOf, tone, toneOf, TONES } from "@/lib/core/score";
+import { entriesOf, fieldPoints, fieldRound } from "@/lib/core/field";
+import { ARRIVES, entrance, landsAt, notesOf, tone, toneOf, TONES } from "@/lib/core/score";
 import { command } from "@/lib/core/commands";
 import { listenTo, story } from "@/lib/core/story";
 import type { CoreGraph } from "@/lib/core/types";
@@ -157,12 +158,39 @@ describe("what can be heard", () => {
       expect(tones.map((c) => c.at)).toEqual(run.steps.map((_, i) => secondAt(run, i + 1, beat)));
     }
     for (const s of story(core)) {
-      const list = entrance(core, s.refs);
+      const list = entriesOf(core, s);
       const cues = cuesOfScene(core, s, list);
       if (s.id !== "start") for (const e of list) if (e.note) expect(cues.some((c) => c.is === "note" && c.at === e.at && c.note === e.note)).toBe(true);
       // All of it has been said while the scene still stands.
       expect(landsAt(list)).toBeLessThan(secondsOf(s) - 2);
       expect(Math.max(...cues.map((c) => c.at))).toBeLessThan(secondsOf(s));
+    }
+  });
+  it("lights, counts and sounds nothing before the camera has arrived", () => {
+    for (const s of story(core)) {
+      if (s.duel || s.id === "start") continue;
+      const list = entriesOf(core, s);
+      for (const e of list) expect(e.at, s.id).toBeGreaterThanOrEqual(ARRIVES);
+      for (const c of cuesOfScene(core, s, list)) if (c.is !== "air") expect(c.at, s.id).toBeGreaterThanOrEqual(ARRIVES);
+      expect(landsAt(list), s.id).toBeLessThan(secondsOf(s) - 2);
+    }
+  });
+  it("tells the constructors of a season round by round, and ends at the points of the table", () => {
+    const scenes = story(core).filter((s) => s.field);
+    expect(scenes.length).toBeGreaterThan(0);
+    for (const s of scenes) {
+      const f = s.field!;
+      const table = standings(core, s.season!, "team");
+      expect(f.sides.map((x) => x.node)).toEqual(table.map((t) => t.key));
+      f.sides.forEach((x, i) => { expect(x.points.at(-1)).toBeCloseTo(table[i].points, 5); expect(x.points).toHaveLength(f.rounds.length); });
+      expect(fieldPoints(f.sides[0].points, 0)).toBe(0);
+      expect(fieldPoints(f.sides[0].points, f.rounds.length)).toBe(f.sides[0].points.at(-1));
+      expect(fieldRound(f, 0)).toBe(0);
+      // Each tone is heard at the second at which its round is in.
+      entriesOf(core, s).forEach((e, i) => expect(fieldRound(f, e.at)).toBeCloseTo(i + 1, 6));
+      expect(fieldRound(f, secondsOf(s))).toBe(f.rounds.length);
+      // One winner for every race that has one.
+      f.rounds.forEach((_, i) => expect(f.sides.filter((x) => x.won[i]).length).toBeLessThanOrEqual(1));
     }
   });
   it("plays a whole career, one tone for every place", () => {

@@ -50,7 +50,8 @@
   .core-show[data-over="true"] .film-text { animation: film-in 0.8s 0.5s var(--ease-stage) both; }
   .film-figure { margin-top: 0.5rem; margin-left: -0.04em; font-size: clamp(3.5rem, 1.5rem + 8.5vw, 10rem); line-height: 0.92; font-weight: 850; font-stretch: 125%; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; color: var(--hue, var(--color-accent)); animation: film-in 0.8s 0.3s var(--ease-stage) both; }
   .film-figure[data-long] { font-size: clamp(2.5rem, 1.25rem + 5.6vw, 7rem); }
-  .film-figure { white-space: nowrap; }
+  .film-figure { white-space: nowrap; transition: opacity 0.35s; }
+  .film-figure[data-wait] { opacity: 0; transition: none; }
   .film-figure small { font-size: 0.36em; letter-spacing: -0.035em; }
   .film-who { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; margin-top: 0.75rem; font-size: clamp(1.25rem, 0.8rem + 1.4vw, 2.25rem); line-height: 1.1; font-weight: 800; font-stretch: 118%; letter-spacing: -0.03em; color: var(--color-fg); animation: film-in 0.8s 0.45s var(--ease-stage) both; }
   .film-who > span::before { content: ""; display: inline-block; width: 0.16em; height: 0.72em; margin-right: 0.3em; background: var(--hue); }

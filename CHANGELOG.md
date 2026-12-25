@@ -4,6 +4,35 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Readable constructors scenes, steady camera and a new sidebar (Build 0.1.764)
+
+Added
+- Guided show: the constructors of a season as a chart that is drawn round by round, with every name and its points at the head of its line.
+- Posters: Flag, a chequered flag whose light squares are the races.
+- Posters: Tread, the front of a tyre with a block for every race.
+- Posters: Grid, a box on the grid for every race on the way to the horizon.
+- Posters: Stars, the races of a season or career as a sky, with the wins of each driver joined to a constellation.
+- Posters: Ribbon, one band through all races, as wide as the finish was good.
+- Posters: Prism, one beam in and a ray out for every race, sorted by the finish.
+- Sidebar: Ctrl and B switches between signs and names.
+
+Changed
+- Guided show: the lights and tones of a scene begin when the shape has come together and the camera has arrived.
+- Guided show: the camera reaches its place after two and a half seconds instead of in the middle of the scene.
+- Guided show: scenes stand longer, so that the way of the camera takes nothing from the time to read.
+- Sidebar: the sign of every page is always visible, in groups parted by a line.
+- Sidebar: it changes its width only on a click and moves the page aside, instead of opening over it under the pointer.
+- Sidebar: a sign that is pointed at says its name and what is on the page.
+- Sidebar: the names can be kept beside the Core as well.
+
+Fixed
+- Guided show: the bands of the constructors added up to white and could not be read.
+- Guided show: figures were counted up before the picture they belong to was there; they now appear with it.
+- Page pictures: the rhythm of the drawing changed when the opening was over, which was seen as a stutter, most of all in Patterns and records.
+- Page pictures: a busy moment of the page made the opening jump ahead.
+- Page pictures: a resting picture stopped abruptly and was drawn anew in another size.
+- Core: the name of the colours broke into two lines in a narrow window.
+
 ## Calmer light, sound switch and a full review (Build 0.1.743)
 
 Added

@@ -1,5 +1,6 @@
 import { LANDS, leaders, type Run } from "@/lib/core/run";
-import { CHORDS, entrance, HOME_CHORD, landsAt, notesOf, toneOf, type Entry, type Note } from "@/lib/core/score";
+import { entriesOf } from "@/lib/core/field";
+import { ARRIVES, CHORDS, HOME_CHORD, landsAt, notesOf, toneOf, type Entry, type Note } from "@/lib/core/score";
 import type { Core } from "@/lib/core/model";
 import type { Scene } from "@/lib/core/story";
 import { BACK, GROWS, secondAt, TOLD, type Beat } from "./reel";
@@ -80,7 +81,7 @@ export function cuesOfRun(run: Run, beat: Beat): Cue[] {
 
 /** A scene without a run: its records come on one by one; the first scene follows the career as it comes in. */
 export function cuesOfScene(core: Core, scene: Scene, entries: readonly Entry[]): Cue[] {
-  const out: Cue[] = [{ at: 0, is: "air", long: 1.8, loud: 0.7 }];
+  const out: Cue[] = [{ at: 0, is: "air", long: ARRIVES, loud: 0.7 }];
   for (const { at, note } of entries) if (note) out.push({ at, is: "note", note, loud: 0.6 });
   if (scene.id === "start" && core.total) {
     // The races of the career as they come in: a tone where the front of the light passes them.
@@ -91,4 +92,4 @@ export function cuesOfScene(core: Core, scene: Scene, entries: readonly Entry[])
   } else out.push({ at: landsAt(entries), is: "chord", tones: entries.length ? 3 : 2, loud: entries.length ? 0.6 : 0.35 });
   return out.sort((a, b) => a.at - b.at);
 }
-export const cuesOf = (core: Core, scene: Scene | null, run: Run | null, beat = TOLD): Cue[] => (run ? cuesOfRun(run, beat) : scene ? cuesOfScene(core, scene, entrance(core, scene.refs, scene.listen)) : []);
+export const cuesOf = (core: Core, scene: Scene | null, run: Run | null, beat = TOLD): Cue[] => (run ? cuesOfRun(run, beat) : scene ? cuesOfScene(core, scene, entriesOf(core, scene)) : []);

@@ -39,12 +39,13 @@ export function notesOf(run: Run): Note[] {
 }
 
 /** Something that comes on at a second of its scene: a record, and the tone it has when it is a result with a place. */
-export type Entry = { ref: RecordRef; at: number; note: Note | null };
-/** Seconds after which a scene begins to light its records, and how long it takes at most. */
-const BEGIN = 0.7;
+export type Entry = { ref: RecordRef | null; at: number; note: Note | null };
+/** The second at which the shape has come together and the camera stands where the scene happens. Nothing of a scene is lit, counted or heard before it. */
+export const ARRIVES = 2.6;
+/** How long a scene takes at most to light its records. */
 const LONGEST = 5;
 /** When everything a scene is about has come on, without records to wait for. */
-const PLAIN = 1.6;
+const PLAIN = ARRIVES + 1;
 /** How far two tones have to be apart to be heard as two. */
 const APART = 0.085;
 
@@ -64,7 +65,7 @@ export function entrance(c: Core, refs: RecordRef[], long = LONGEST): Entry[] {
   const last = Math.min(long, Math.max(0.5, n * 0.17));
   let heard = -1;
   return dated.map(({ ref }, i) => {
-    const at = BEGIN + (n > 1 ? (i / (n - 1)) * last : 0);
+    const at = ARRIVES + (n > 1 ? (i / (n - 1)) * last : 0);
     const note = at - heard < APART ? null : noteOf(c, ref, n > 1 ? (i / (n - 1) - 0.5) * 1.2 : 0);
     if (note) heard = at;
     return { ref, at, note };

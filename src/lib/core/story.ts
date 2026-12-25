@@ -8,6 +8,7 @@ import { yearWindow } from "./commands";
 import { careerCounts, earlier, prior, sourceOf, timeText } from "./earlier";
 import { FORMATIONS, type FormationId } from "./layout";
 import { day, findNode, fmtCell, nodeKey, ofKind, ptsText, type Core, type RecordRef } from "./model";
+import { fieldOf, type Field } from "./field";
 import { runOf, runOfSeasons, type Run } from "./run";
 import { titleOf } from "./screens/patterns";
 import { brief, racesOf, yearOf } from "./screens/base";
@@ -23,7 +24,7 @@ export type Duel = {
 };
 
 /** One picture of the guided show: a shape, what is lit in it, and words that the lit records hold. */
-export type Scene = { /** Seconds its records take to be listened to, one by one. */ listen?: number; id: string; /** The chapter it belongs to. */ act?: string; form: FormationId; head: string; title: string; figure?: string; text: string; nodes: number[]; refs: RecordRef[]; /** The season it is about: names in the picture say what was true then. */ season?: number; /** The two at the top of its table. */ duel?: Duel; /** Only this part of the career is drawn. */ span?: [number, number]; /** About the time before the career. */ past?: boolean };
+export type Scene = { /** Seconds its records take to be listened to, one by one. */ listen?: number; id: string; /** The chapter it belongs to. */ act?: string; form: FormationId; head: string; title: string; figure?: string; text: string; nodes: number[]; refs: RecordRef[]; /** The season it is about: names in the picture say what was true then. */ season?: number; /** The two at the top of its table. */ duel?: Duel; /** All constructors of its season, round by round, in a picture of their own. */ field?: Field; /** Only this part of the career is drawn. */ span?: [number, number]; /** About the time before the career. */ past?: boolean };
 
 const tidy = (x: number) => Math.round(x * 10) / 10;
 const count = (n: number) => n.toLocaleString("en-GB");
@@ -202,7 +203,7 @@ export function story(c: Core): Scene[] {
       const ahead = tidy(x.points - y.points);
       const share = Math.round((x.points / cars.reduce((n, t) => n + t.points, 0)) * 100);
       out.push({
-        id: `cars-${year}`, act, form: "river", season: s, span, head: `${year}, the constructors`, title: ahead ? `${name(x.key)} ${done ? "wins" : "leads"}` : `${name(x.key)} and ${name(y.key)} are level`, figure: ptsText(x.points),
+        id: `cars-${year}`, act, form: "river", season: s, span, field: fieldOf(c, s) ?? undefined, head: `${year}, the constructors`, title: ahead ? `${name(x.key)} ${done ? "wins" : "leads"}` : `${name(x.key)} and ${name(y.key)} are level`, figure: ptsText(x.points),
         text: `${ahead ? `${ptsText(ahead)} more than ${name(y.key)}` : `As many as ${name(y.key)}`}, and ${share}% of all points of the season${done ? "" : " so far"}.${ours && own !== x.key ? ` ${ours}` : ""}`,
         nodes: [...new Set([x.key, ...(mine ? [own] : [y.key])])], refs: refs(list.filter((r) => r.teamId === x.key || r.teamId === (mine ? own : y.key))),
       });

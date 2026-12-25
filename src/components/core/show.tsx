@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { nPoints } from "@/lib/format";
 import { runAt } from "@/lib/core/run";
 import { FILM_PARTS, takesOf, type Film } from "@/lib/core/film";
+import { fieldPoints, fieldRound } from "@/lib/core/field";
+import { ARRIVES } from "@/lib/core/score";
 import type { Duel, Scene } from "@/lib/core/story";
 import { Course, SoundButton, useReel } from "./arena-view";
 import { secondsOf, type Reel } from "./reel";
@@ -18,15 +20,16 @@ function Rising({ text }: { text: string }) {
 }
 
 /** A plain count is counted up quickly to what it is. Anything else, a time, a place or a share, stands there as it is: half way it would say something that is not true. */
-function Figure({ text, reel, seconds }: { text: string; reel: Reel; seconds: number }) {
+function Figure({ text, reel, seconds, from, of }: { text: string; reel: Reel; seconds: number; /** The second at which the picture stands: before it no figure is shown. */ from: number; /** The figure at a second, where the picture itself counts it. */ of?: (s: number) => number }) {
   const el = useRef<HTMLSpanElement>(null);
   const m = /^\+?\d[\d,]*(?:\.\d+)?|(?<=^\D*)\d[\d,]*(?:\.\d+)?/.exec(text);
   const end = m ? Number(m[0].replaceAll(",", "")) : 0;
   const counts = /^\d[\d,]* (races|wins|titles|points|cars|rounds)$/.test(text);
   useReel(reel, () => {
     if (!m || !counts || !el.current) return;
-    const x = reel.share ? Math.min(1, (reel.s - 0.3) / Math.min(1.4, seconds)) : 1;
-    put(el.current, x >= 1 ? m[0] : Math.round(end * (1 - (1 - Math.max(0, x)) ** 3)).toLocaleString("en-GB"));
+    const x = reel.share ? Math.min(1, of ? of(reel.s) / Math.max(1, end) : (reel.s - from) / Math.min(1.4, Math.max(0.3, seconds - from))) : 1;
+    el.current.closest<HTMLElement>(".film-figure")?.toggleAttribute("data-wait", x <= 0);
+    put(el.current, x >= 1 ? m[0] : (of ? Math.floor(end * Math.max(0, x)) : Math.round(end * (1 - (1 - Math.max(0, x)) ** 3))).toLocaleString("en-GB"));
   });
   // A place at the grid and one at the flag, or two ages, are read as one.
   if (!m || end < 2 && !/^[+\d]/.test(text) || /^P\d|^\d+ and \d+$/.test(text)) return <>{text}</>;
@@ -134,7 +137,7 @@ export function Show({ heard, setHeard, ambient, reel, scenes, name, at, go, clo
           <h2><Rising text={s.title} /></h2>
           {s.duel?.run && !still && <p aria-hidden data-round />}
         </div>
-        {s.duel ? <Rivals duel={s.duel} name={name} reel={reel} seek={seek} still={still} /> : s.figure && <p className="film-figure" data-long={(!/^\d[\d,.]* /.test(s.figure) && s.figure.length > 8) || /^\d+ and/.test(s.figure) || undefined}><Figure text={s.figure} reel={reel} seconds={lands} /></p>}
+        {s.duel ? <Rivals duel={s.duel} name={name} reel={reel} seek={seek} still={still} /> : s.figure && <p className="film-figure" data-long={(!/^\d[\d,.]* /.test(s.figure) && s.figure.length > 8) || /^\d+ and/.test(s.figure) || undefined}><Figure text={s.figure} reel={reel} seconds={lands} from={s.id === "start" ? 0.3 : ARRIVES - 0.3} of={s.field && ((t) => fieldPoints(s.field!.sides[0].points, fieldRound(s.field!, t)))} /></p>}
         {who.length > 0 && !who.some((x) => s.title.includes(x.name)) && <p className="film-who">{who.map((x) => <span key={x.name} style={{ "--hue": x.color } as CSSProperties}>{x.name}</span>)}</p>}
         <p className="film-text">{s.text}</p>
       </div>

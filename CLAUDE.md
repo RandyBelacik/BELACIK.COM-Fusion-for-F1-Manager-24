@@ -148,10 +148,12 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
   The Elo rating is a model and is labelled so; points of another era compare scales, never "who would have won". Two seasons are compared over the rounds both have run unless asked otherwise.
 - Idle mode and pulse (`lib/core/thoughts.ts`, `core/use-thoughts.ts`, `lib/heart.ts`, `lib/seal.ts`): the Core is the "brain and heart" of the site (the owner's words), but it must not feel overwhelming or forced: what happens by itself is
   rare, small, made of stored records, and ends with the first movement. Shapes are placed in a worker (`lib/core/lay-out.ts`); a worker file never imports a module that creates that worker (the build hangs).
+- A scene of the show lights, counts and sounds nothing before `ARRIVES` (`lib/core/score.ts`): by then the shape has come together and the camera stands. The constructors of a season are a picture of their own
+  (`lib/core/field.ts`, `core/field-draw.ts`), because light added up over the bands of a shape was unreadable (the owner's words). The rail never opens by itself.
 - Two against each other are a `Run` (`lib/core/run.ts`): the arena over the Core (`core/arena*`), the duel on it, the front of *Compare* and the posters read the same steps. The race film (`stage/*`, `lib/analytics/race-run.ts`)
   runs cars at their average pace, along the outline in driving direction (`scripts/build-geo.mjs`), and says so.
 - Posters: data in `lib/core/poster.ts` (`DESIGNS`, `readsOf`), drawing in `core/poster-designs.ts` and `poster-wheel.ts` with `poster-kit.ts`, the studio in `core/poster.tsx`. A new design needs an entry in `DESIGNS`, a case in
-  `poster-draw.ts` and a sentence in `readsOf` (designs since 0.1.446 stand in `poster-more.ts`, `poster-new.ts` and `poster-grand.ts`; styles of the shared card in `share-styles.ts`); `tests/poster.test.ts` draws all of them in every size.
+  `poster-draw.ts` and a sentence in `readsOf` (designs since 0.1.446 stand in `poster-more.ts`, `poster-new.ts`, `poster-grand.ts` and `poster-trackside.ts`; styles of the shared card in `share-styles.ts`); `tests/poster.test.ts` draws all of them in every size.
 - Following (`lib/follow.ts`, `layout/follow.tsx`, `lib/core/news.ts`): kept in the browser, matched by name; the star in tables is one rule of style (`FollowMarks`). A class name begins rules in one style sheet only (`tests/css-names.test.ts`).
 - Two saves (`lib/core/versus.ts`, `screens/versus.ts`, `/compare/saves`): matched by name and date, never by id; a race is the same when the finishing order is. A file opened to compare
   stays in the browser: no request may carry it.
