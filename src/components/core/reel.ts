@@ -254,8 +254,9 @@ export function shoot(r: NonNullable<Renderer>, form: FormationId, at: number, s
   const home = HOME[form];
   const flat = FRONT.has(form);
   const m = at < 0 ? OPENING : (OWN[form] ?? MOVES[at % MOVES.length]);
-  // Slow at both ends, and never quite still in between.
-  const e = 0.82 * ease(share) + 0.18 * Math.min(1, share);
+  // The whole of what is told has to be in the picture soon after it begins to come on: most of the way is made by then, and afterwards the camera only breathes.
+  // The opening and a way into the depth take all of their scene, slow at both ends.
+  const e = at < 0 || m.deep ? 0.82 * ease(share) + 0.18 * Math.min(1, share) : 0.88 * ease(s / (ARRIVES + 1)) + 0.12 * Math.min(1, share);
   const k = (flat && !m.deep ? 0.7 : 1) * force;
   const to = ([a, b]: [number, number]) => a + (b - a) * e;
   // A single moment is a small place in a large shape: first the whole is seen, then the camera goes to where it happened, and is there before anything of it comes on.
