@@ -4,7 +4,7 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
-## Readable constructors scenes, steady camera and a new sidebar (Build 0.1.764)
+## Readable constructors scenes, steady camera and a new sidebar (Build 0.1.766)
 
 Added
 - Guided show: the constructors of a season as a chart that is drawn round by round, with every name and its points at the head of its line.
@@ -29,8 +29,10 @@ Fixed
 - Guided show: the bands of the constructors added up to white and could not be read.
 - Guided show: figures were counted up before the picture they belong to was there; they now appear with it.
 - Page pictures: the rhythm of the drawing changed when the opening was over, which was seen as a stutter, most of all in Patterns and records.
+- Page pictures: the Core behind the page was built while the picture was finishing, which held it up; under a picture it is now built only when it is about to be seen.
 - Page pictures: a busy moment of the page made the opening jump ahead.
 - Page pictures: a resting picture stopped abruptly and was drawn anew in another size.
+- Sidebar: the lowest entry was cut off in a window of about 900 pixels in height; in a lower one the list fades out where it goes on.
 - Core: the name of the colours broke into two lines in a narrow window.
 
 ## Calmer light, sound switch and a full review (Build 0.1.743)
