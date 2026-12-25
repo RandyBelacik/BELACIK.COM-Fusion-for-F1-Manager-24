@@ -3,7 +3,7 @@ import { ease, fill, low, mix, weekendsOf, type FilledShape, type ToFill, type V
 import { sums } from "./forms";
 import type { FormationId } from "./layout";
 import { reachedStep } from "./logic";
-import { col, day, ofKind, type Core } from "./model";
+import { col, day, ofKind, recordDay, type Core } from "./model";
 import { ranks } from "./shapes";
 
 /**
@@ -17,7 +17,7 @@ export type Ways = Record<Id, { lines: V3[][]; labels: { p: V3; text: string; he
 const TAU = Math.PI * 2;
 const YEAR = 365.2425;
 /** Where the sessions of a weekend stand on the way from the first practice to the pit stops of the race. */
-export const SHEETS = { practice: [-2, -1.74, -1.48], stage: [-1.06, -0.8, -0.54], qualifying: -0.12, sprintStage: [0.3, 0.44, 0.58], sprint: 0.86, race: 1.36, stops: 1.8 } as const;
+export const SHEETS = { practice: [-2.1, -1.9, -1.7], stage: [-1.4, -1.2, -1], qualifying: -0.7, sprintStage: [-0.44, -0.34, -0.24], sprint: -0.04, grid: 0.24, race: 1.4, stops: 1.84 } as const;
 /** How far behind the head of its comet a result stands: by the root of the seconds, so that a close finish can be told apart; then a step for every lap; then those who retired. */
 export function tailOf(r: Pick<CoreResult, "finishPosition" | "totalTimeMs" | "lapsCompleted">, won: Pick<CoreResult, "totalTimeMs" | "lapsCompleted"> | undefined): number {
   if (r.finishPosition === 1) return 0;
@@ -143,6 +143,24 @@ export function layoutWays(c: Core, l: ToFill, noise: (n: number) => number): Wa
   const amount = money ? col(money, "amount") : -1;
   const most = money && amount >= 0 ? Math.max(1, ...money.rows.map((r) => Math.abs(typeof r[amount] === "number" ? r[amount] : 0))) : 1;
   const level = (v: number) => Math.sign(v) * (0.03 + 1.12 * (Math.abs(v) / most) ** 0.36);
+  // The ledger of a save reaches back to the start of its season only: the days it covers take most of the room, the seasons before it stand closer together.
+  const payer = money ? money.links.indexOf("team") : -1;
+  const paid = money && amount >= 0 ? money.rows.flatMap((r) => { const d = recordDay(c, money, r); return d != null && typeof r[amount] === "number" ? [{ t: share(d), v: r[amount], team: payer >= 0 ? (r[payer] as number | null) : null }] : []; }) : [];
+  const from = paid.reduce((a, x) => Math.min(a, x.t), 1);
+  const near = paid.length > 0 && from > 0.25 ? 0.22 : null;
+  const book = (t: number) => (near == null ? t : t < from ? (t / from) * near : near + ((t - from) / Math.max(1e-9, 1 - from)) * (1 - near));
+  /** What a constructor took in and paid out in each fortieth of the ledger. */
+  const PARTS = 40;
+  const purse = new Map(teams.map((x) => [x, [new Float64Array(PARTS), new Float64Array(PARTS)] as const]));
+  for (const x of paid) { const own = x.team != null ? purse.get(x.team) : undefined; if (own) own[x.v < 0 ? 0 : 1][Math.min(PARTS - 1, Math.floor(((x.t - from) / Math.max(1e-9, 1 - from)) * PARTS))] += Math.abs(x.v); }
+  const fullest = Math.max(1, ...[...purse.values()].flatMap(([a, b]) => [...a, ...b]));
+  const swell = (tm: number, t: number, side: 0 | 1): number => {
+    const own = purse.get(tm)?.[side];
+    if (!own || t < from) return 0;
+    const x = Math.max(0, Math.min(PARTS - 1, ((t - from) / Math.max(1e-9, 1 - from)) * PARTS - 0.5));
+    const a = Math.floor(x);
+    return 0.95 * Math.sqrt(mix(own[a], own[Math.min(PARTS - 1, a + 1)], ease(x - a)) / fullest);
+  };
 
   // Atom: shells for how far a result got, an orbit for each constructor.
   const SHELL = [1.76, 1.44, 1.1, 0.76, 0.46];
@@ -166,8 +184,11 @@ export function layoutWays(c: Core, l: ToFill, noise: (n: number) => number): Wa
     for (const own of Map.groupBy(rows.filter((x) => typeof x.r[lap] === "number"), ({ r }) => `${r[race]} ${r[when]}`).values())
       own.sort((a, b) => (a.r[lap] as number) - (b.r[lap] as number)).forEach(({ r, i }, k) => inSession.set(`${practice} ${i}`, [SHEETS.practice[Math.min(2, Math.max(0, Number(r[when]) - 1))], k + 1]));
   }
+  /** Where the newest season begins: the only one whose cars are followed from sheet to sheet, or nobody could follow any. */
+  const running = Math.min(1, ...list.filter((r) => r.seasonId === seasons.at(-1)).map((r) => share(r.day))) - 1e-6;
   const sheetY = (p: number) => 1 - 0.082 * (Math.min(24, p) - 1);
-  const sheetZ = (t: number) => (0.5 - t) * 3;
+  // The newest weekend in front: only the running season holds every session.
+  const sheetZ = (t: number) => (t - 0.5) * 3;
 
   const shapes: Record<Id, FilledShape> = {
     abacus: {
@@ -184,7 +205,7 @@ export function layoutWays(c: Core, l: ToFill, noise: (n: number) => number): Wa
       of: (r) => [share(r.day), r.finishPosition ?? 23.6],
       put: ([t, p]) => [SHEETS.race, sheetY(p), sheetZ(t)],
       dated: (t, s, deep, n1, n2) => [2.2 + 0.09 * deep + 0.05 * n1, 1 - 1.72 * ((rand(s, n2) + 0.1 + 0.8 * n2) / n), sheetZ(t)],
-      state: (_s, n1, n2, n3) => [2.62 + 0.3 * n3, 1 - 1.72 * n2, -1.4 + 0.3 * n1],
+      state: (_s, n1, n2, n3) => [2.62 + 0.3 * n3, 1 - 1.72 * n2, 1.4 - 0.3 * n1],
       old: (u, q, j) => [-2.5 - 0.06 * j, sheetY(1 + 21 * Math.min(1, q)), sheetZ(u)],
       mark: (t, out) => [SHEETS.race, 1.1 + out * 0.3, sheetZ(t)],
       team: (s) => [2.28, 1 - (1.72 * (s + 0.5)) / n, 1.62],
@@ -253,11 +274,11 @@ export function layoutWays(c: Core, l: ToFill, noise: (n: number) => number): Wa
     },
     tide: {
       of: (r) => [share(r.day), deepBy(slotOf(r), -1.9) + (Math.min(1, low(r.finishPosition)) - 0.5) * 0.1],
-      put: ([t, z]) => [long(t), 0, z],
-      dated: (t, s, deep, n1, n2) => [long(t), 0, deepBy(rand(s, n2), -1.9) + (0.04 + 0.02 * deep + 0.02 * n1) * (deep === 2 ? 1 : -1)],
+      put: ([t, z]) => [long(book(t)), 0, z],
+      dated: (t, s, deep, n1, n2) => [long(book(t)), 0, deepBy(rand(s, n2), -1.9) + (0.04 + 0.02 * deep + 0.02 * n1) * (deep === 2 ? 1 : -1)],
       state: (s, n1, n2, n3) => [2.1 + 0.4 * n3, (n1 - 0.5) * 0.08, deepBy(s < 0 ? n1 * (n - 1) : s, -1.9) + (n2 * n - Math.floor(n2 * n) - 0.5) * (1.4 / n)],
       old: (u, q, j) => [-2.06 - 0.6 * (1 - u), -0.04 * j, (Math.min(1, q) - 0.5) * 1.9],
-      mark: (t, out) => [long(t), 0, 1.06 + out],
+      mark: (t, out) => [long(book(t)), 0, 1.06 + out],
       team: (s) => [2.02, 0.06, deepBy(s, -1.9)],
       edge: (u, j) => [(u - 0.5) * 3.9, -0.02 * j, -1.14],
     },
@@ -288,13 +309,21 @@ export function layoutWays(c: Core, l: ToFill, noise: (n: number) => number): Wa
           : si === stops ? [SHEETS.stops + 0.1 * n1, r.finishPosition] : [SHEETS.race + 0.1 + 0.08 * n1, r.finishPosition]);
         return [x, sheetY(p ?? 23.6) + (n2 - 0.5) * 0.02, sheetZ(share(r.day)) + (n3 - 0.5) * 0.02];
       }
-      if (id === "tide" && si === cash && d != null && typeof c.sets[si].rows[ri][amount] === "number") return [long(share(d)), level(c.sets[si].rows[ri][amount] as number), deepBy(rand(own, n1), -1.9) + (n2 - 0.5) * 0.05];
+      if (id === "tide" && si === cash && d != null && typeof c.sets[si].rows[ri][amount] === "number") return [long(book(share(d))), level(c.sets[si].rows[ri][amount] as number), deepBy(rand(own, n1), -1.9) + (n2 - 0.5) * 0.05];
       return null;
     },
     field: (id, tm, k, piece, here) => {
       const s = slot.get(tm) ?? 0;
       // The water: as wide as the points the constructor had for each of the leader's.
       if (id === "river") { const f = flow(tm, here.t); return f && [long(here.t), bed(f.y) + ((k - 4) / 4) * breadth(f.w), deepBy(s, -0.7)]; }
+      // The water of the tide: how much came in, and how much went out, around that day.
+      if (id === "tide") return [long(book(here.t)), k === 4 ? 0 : (k > 4 ? 1 : -1) * (Math.abs(k - 4) / 4) * swell(tm, here.t, k > 4 ? 1 : 0), deepBy(s, -1.9)];
+      // From the place on the grid to the place at the flag, a thread for each car.
+      if (id === "sheets") {
+        const w = piece.t >= running ? weekend(piece.t) : undefined;
+        const r = w && byRace.get(w.race)?.filter((x) => x.teamId === tm)[k % 2];
+        return r && r.gridPosition && r.finishPosition ? [piece.end ? SHEETS.race : SHEETS.grid, sheetY(piece.end ? r.finishPosition : r.gridPosition), sheetZ(share(r.day))] : null;
+      }
       // The orbit bulges where the constructor scored.
       if (id === "atom") return orbit(s, 0.02 + 0.96 * here.t, 1.84 + (k / 8) * 0.3 * here.won);
       if (id !== "comets") return null;
@@ -318,12 +347,14 @@ export function layoutWays(c: Core, l: ToFill, noise: (n: number) => number): Wa
   const marksOfAge = Array.from({ length: old - young + 1 }, (_, i) => young + i).filter((a) => a % 5 === 0);
   return {
     abacus: {
-      lines: [[[s0, -0.64, s0], [s1, -0.64, s1]], [[s0, -0.64, s0], [s1, -0.64, s0], [s1, -0.64, s1], [s0, -0.64, s1], [s0, -0.64, s0]], ...[3.5, 10.5].flatMap((p): V3[][] => [[[square(p), -0.64, s0], [square(p), -0.64, s1]], [[s0, -0.64, square(p)], [s1, -0.64, square(p)]]])],
+      lines: [[[s0, -0.64, s0], [s1, -0.64, s1]], [[s0, -0.64, s0], [s1, -0.64, s0], [s1, -0.64, s1], [s0, -0.64, s1], [s0, -0.64, s0]], ...[3.5, 10.5].flatMap((p): V3[][] => [[[square(p), -0.64, s0], [square(p), -0.64, s1]], [[s0, -0.64, square(p)], [s1, -0.64, square(p)]]]),
+        // The rods, wherever a start ended in the same place more than once.
+        ...[...pile].filter(([k, h]) => h > 1 && !k.includes(".")).map(([k, h]): V3[] => { const [x, z] = k.split(" ").map(Number); return [[square(x), -0.64, square(z)], [square(x), -0.62 + (h - 1) * high, square(z)]]; })],
       labels: [...PLACES.map((p) => ({ p: [square(p), -0.64, s1 + 0.3] as V3, text: `P${p}` })), ...PLACES.map((p) => ({ p: [s0 - 0.12, -0.64, square(p)] as V3, text: `P${p}` })), { p: [0, -0.64, s1 + 0.62], text: "Grid", head: true }, { p: [s0 - 0.42, -0.64, 0], text: "Flag", head: true }],
     },
     sheets: {
-      lines: [...SHEETS.practice, ...SHEETS.stage, SHEETS.qualifying, SHEETS.sprint, SHEETS.race].map((x): V3[] => [[x, 1.04, 1.52], [x, 1.04, -1.52], [x, -0.92, -1.52], [x, -0.92, 1.52], [x, 1.04, 1.52]]),
-      labels: [{ p: [SHEETS.practice[1], 1.18, 1.52], text: "Practice", head: true }, { p: [SHEETS.stage[1], 1.18, 1.52], text: "Q1 to Q3", head: true }, { p: [SHEETS.qualifying, 1.18, 1.52], text: "Qualifying", head: true }, { p: [SHEETS.sprint, 1.18, 1.52], text: "Sprint", head: true }, { p: [SHEETS.race, 1.18, 1.52], text: "Race", head: true }, ...[1, 10, 20].map((p) => ({ p: [SHEETS.practice[0] - 0.1, sheetY(p), 1.52] as V3, text: `P${p}` }))],
+      lines: [...SHEETS.practice, ...SHEETS.stage, SHEETS.qualifying, SHEETS.sprint, SHEETS.grid, SHEETS.race].map((x): V3[] => [[x, 1.04, 1.52], [x, 1.04, -1.52], [x, -0.92, -1.52], [x, -0.92, 1.52], [x, 1.04, 1.52]]),
+      labels: [{ p: [SHEETS.practice[1], 1.18, 1.52], text: "Practice", head: true }, { p: [SHEETS.stage[1], 1.18, 1.52], text: "Q1 to Q3", head: true }, { p: [SHEETS.qualifying, 1.18, 1.52], text: "Qualifying", head: true }, { p: [SHEETS.sprint, 1.18, 1.52], text: "Sprint", head: true }, { p: [SHEETS.grid, 1.18, 1.52], text: "Grid", head: true }, { p: [SHEETS.race, 1.18, 1.52], text: "Race", head: true }, ...[1, 10, 20].map((p) => ({ p: [SHEETS.practice[0] - 0.1, sheetY(p), 1.52] as V3, text: `P${p}` }))],
     },
     comets: {
       lines: [...SECONDS.map((s) => loop((u) => comet(u, 0.74 * Math.sqrt(s / 100), (n - 1) / 2))), loop((u) => comet(u, 0.87, (n - 1) / 2)), ...years.map(({ t }) => loop((u) => comet(t - 0.004, 1.15 * u, (n - 1) / 2), 16))],
@@ -344,8 +375,8 @@ export function layoutWays(c: Core, l: ToFill, noise: (n: number) => number): Wa
       labels: [...byYear("harp", 0.1), ...[1, 10, 20].map((p) => ({ p: harp(-0.03, p), text: `P${p}` }))],
     },
     tide: {
-      lines: [...teams.map((_, s): V3[] => [[-1.95, 0, deepBy(s, -1.9)], [1.95, 0, deepBy(s, -1.9)]]), ...years.flatMap(({ t }): V3[][] => [[[long(t), 0, -0.98], [long(t), 0, 0.98]]])],
-      labels: [...byYear("tide"), { p: [-2.1, 0.8, 0], text: "Income", head: true }, { p: [-2.1, -0.8, 0], text: "Spending", head: true }],
+      lines: [...teams.map((_, s): V3[] => [[-1.95, 0, deepBy(s, -1.9)], [1.95, 0, deepBy(s, -1.9)]]), ...years.map(({ t }): V3[] => [[long(book(t)), 0, -0.98], [long(book(t)), 0, 0.98]]), ...(near == null ? [] : [[[long(near), -0.9, 0.98], [long(near), 0.9, 0.98]] as V3[]])],
+      labels: [...(near == null ? byYear("tide") : byYear("tide").filter((_, i) => i === 0)), ...(near == null ? [] : [{ p: [long(near), 1.02, 0.98] as V3, text: "Ledger begins", head: true }]), { p: [-2.1, 0.8, 0], text: "Income", head: true }, { p: [-2.1, -0.8, 0], text: "Spending", head: true }],
     },
     atom: {
       lines: SHELL.map((r) => loop((u) => [Math.cos(TAU * u) * r, Math.sin(TAU * u) * r, 0])),
