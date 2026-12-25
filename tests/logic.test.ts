@@ -3,7 +3,11 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { rowsOf, seatOf, CARD_STYLES, drawStyled } from "@/components/core/share-styles";
 import { FORMATS } from "@/components/core/poster-draw";
-import { circuitOf, results, standings } from "@/lib/core/facts";
+import { circuitOf, rainAt, results, standings } from "@/lib/core/facts";
+import { ALONE, depthOf } from "@/lib/core/near";
+import { available, screenOf } from "@/lib/core/screens";
+import { headline } from "@/lib/core/screens/text";
+import { orderAt, pathOf, ratingAt, scaleOf, type RatingData } from "@/lib/rating";
 import { layoutCore } from "@/lib/core/layout";
 import { LOGIC, reachedStep } from "@/lib/core/logic";
 import { createCore, ofKind } from "@/lib/core/model";
@@ -11,7 +15,7 @@ import { FLAG, landed, LANDS, leaders, runAt } from "@/lib/core/run";
 import { cuesOfRun, cuesOfScene, LAMPS } from "@/components/core/cues";
 import { QUICK, secondAt, secondsOf, TOLD } from "@/components/core/reel";
 import { entriesOf, fieldPoints, fieldRound } from "@/lib/core/field";
-import { ARRIVES, entrance, landsAt, notesOf, tone, toneOf, TONES } from "@/lib/core/score";
+import { ARRIVES, callOf, dayHeard, entrance, landsAt, notesOf, tone, toneOf, TONES } from "@/lib/core/score";
 import { command } from "@/lib/core/commands";
 import { listenTo, story } from "@/lib/core/story";
 import type { CoreGraph } from "@/lib/core/types";
@@ -166,6 +170,22 @@ describe("what can be heard", () => {
       expect(Math.max(...cues.map((c) => c.at))).toBeLessThan(secondsOf(s));
     }
   });
+  it("calls a driver by the last races, and lets a day of the replay be heard by what happened in it", () => {
+    const who = placed.at(-1)!.driverId;
+    const own = placed.filter((r) => r.driverId === who).sort((a, b) => a.day - b.day).slice(-8);
+    expect(callOf(core, who).map((n) => [n.hz, n.won])).toEqual(own.map((r) => [toneOf(1 - (r.finishPosition! - 1) / 19), r.finishPosition === 1]));
+    expect(callOf(core, ofKind(core, "circuit")[0])).toEqual([]);
+    for (const r of main) expect(dayHeard(core, r.day)!.retired).toBe(main.filter((q) => q.day === r.day && q.status === "dnf").length);
+    expect(dayHeard(core, -1)).toBeNull();
+  });
+  it("lets rain be heard in the races it rained in, and nowhere else", () => {
+    const run = story(core).find((s) => s.duel?.run && s.season != null)!.duel!.run!;
+    const wet = run.steps[1].race;
+    const rain = cuesOfRun(run, TOLD, (r) => r === wet).filter((c) => c.is === "rain");
+    expect(rain.map((c) => c.at)).toEqual([secondAt(run, 1, TOLD)]);
+    expect(cuesOfRun(run, TOLD).some((c) => c.is === "rain")).toBe(false);
+    expect([true, false, null]).toContain(rainAt(core, wet));
+  });
   it("lights, counts and sounds nothing before the camera has arrived", () => {
     for (const s of story(core)) {
       if (s.duel || s.id === "start") continue;
@@ -232,5 +252,34 @@ describe("the styles of a shared card", () => {
       expect(Math.abs(seat.x)).toBeLessThan(0.6);
       expect(Math.abs(seat.y)).toBeLessThan(0.6);
     }
+  });
+});
+
+describe("Patterns and records", () => {
+  const data: RatingData = { zero: 1500, races: ["a", "b", "c"], years: [{ at: 0, year: 2026 }], lines: [{ id: 1, name: "A", short: "A", color: null, from: 0, v: [1500, 1510, 1520, 1530] }, { id: 2, name: "B", short: "B", color: null, from: 1, v: [1500, 1540, 1490] }] };
+  it("reads the same rating in the drawing and in the list, and gives nobody a place before the first comparison", () => {
+    expect(orderAt(data, 1).map((o) => o.i)).toEqual([0]);
+    expect(orderAt(data, 2)).toEqual([{ i: 1, v: 1540 }, { i: 0, v: 1520 }]);
+    expect(orderAt(data, 3)).toEqual([{ i: 0, v: 1530 }, { i: 1, v: 1490 }]);
+    expect(ratingAt(data.lines[1], 0)).toBeNull();
+    const s = scaleOf(data);
+    for (const l of data.lines) { for (const v of l.v) { expect(s.y(v)).toBeGreaterThan(0); expect(s.y(v)).toBeLessThan(1); } expect(pathOf(data, l, s.y)).toMatch(/^M[\d.]+ [\d.]+(L[\d.]+ [\d.]+)+$/); }
+    expect(pathOf(data, data.lines[1], s.y).endsWith(`L1000.0 ${(s.y(1490) * 1000).toFixed(1)}`)).toBe(true);
+  });
+  it("gives every entry of the list an answer that is written in its window, or none", () => {
+    let some = 0;
+    for (const d of available(core).filter((x) => x.group === "Patterns" || x.group === "Records")) {
+      const sc = screenOf(core, { id: d.id });
+      const h = sc && headline(core, sc);
+      if (h) { some++; expect(h.what, d.id).toBeTruthy(); expect(h.value, d.id).not.toMatch(/NaN|undefined|null/); }
+    }
+    expect(some).toBeGreaterThan(8);
+  });
+});
+describe("coming closer", () => {
+  it("passes four distances on the way in and holds a step until the camera is clearly outside of it", () => {
+    expect([1, 1.5, 2.5, 5, 20].map((c) => depthOf(c, 0))).toEqual([0, 1, 2, 3, 4]);
+    expect(depthOf(ALONE * 0.96, 4)).toBe(4);
+    expect(depthOf(ALONE * 0.96, 3)).toBe(3);
   });
 });

@@ -129,6 +129,7 @@ Develop on a feature branch, open a PR. Descriptive commit messages at meaningfu
 - Stages (`components/stage`, asked for by the owner: "push the looks to the limits"): every page opens with a picture painted from its own data (`<Stage art={<XLight/>}>`, one `<name>-light.tsx` each). Every mark is a
   stored or calculated value, `reads` says how it is read, `label` describes it, everything in it is also on the page as text; ink on paper in the light look (`p.ink.paper`), last frame under reduced motion, recomposed
   for a phone (`p.narrow`), nothing drawn without data. Read `stage/light.ts` first. The landing page is one film on the Core (`site/reel`).
+  Patterns and records is the exception (rebuilt from zero at the owner's wish because its picture lagged): `patterns/rating-chart.tsx` is a still SVG, uncovered by two boxes that move against each other; nothing on it may paint by itself.
   Archivo wide and heavy (`.display`) for names and titles, JetBrains Mono for figures (`.num`), column headers, panel titles, tabs and
   identifiers. The lockup's heavy italic (`.brand-cut`) and the magenta belong to the wordmark. Purple (`.best`, `lib/analytics/best.ts`) only for
   the best value of a comparable set; P1–P3 use medal chips (`podiumChip()`). Icons: lucide, 16 px, stroke 1.75, never decorative.

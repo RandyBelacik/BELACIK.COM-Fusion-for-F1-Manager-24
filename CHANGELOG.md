@@ -4,6 +4,30 @@ Builds are numbered `0.1.N`, where N is the number of things added, changed, fix
 means the entries below (`scripts/build-number.mjs`; "Research" and "Process" do not count). The current build is
 shown in the site footer. One entry is one change. Up to Build 0.1.30, N was the number of commits.
 
+## Patterns and records rebuilt, closer zoom and richer sound (Build 0.1.782)
+
+Added
+- Patterns and records: the opening can be moved through race by race, with the pointer, the slider or the keys, and the order beside it follows.
+- Patterns and records: every entry of the list says its answer in one line.
+- Core: the camera comes up to 50 times closer instead of 10, until one record stands alone, and goes further back as well.
+- Core: a fifth mark at the gauge of the distance, for one record.
+- Sound: a tone for each distance the camera passes, up for closer and down for further away.
+- Sound: the last races of a driver or constructor as a call when they are chosen.
+- Sound: a sweep when the records leave for another shape, and a chord of its own for every shape at rest, much quieter than in the show.
+- Sound: rain in the races of a duel or title fight in which it rained.
+- Sound: a day of the replay is heard by what happened in it, with a knock for every car that retired, rain and safety cars.
+
+Changed
+- Patterns and records: the opening is a still chart of the rating, uncovered once and never painted again by itself.
+- Patterns and records: patterns and records are two parts of one list instead of one long list.
+- Contracts and market: thin marks in the colour of the constructor instead of glowing lights.
+- Contracts and market: drivers out of contract as quiet rows in two columns instead of bars of light.
+- Sound: a passing engine instead of wind for a lap.
+- Sound: a tab in the background is silent.
+
+Removed
+- Core: the long exposure, which left the light of close points standing in the picture when the camera went back.
+
 ## Readable constructors scenes, steady camera and a new sidebar (Build 0.1.766)
 
 Added

@@ -260,7 +260,7 @@ brightens what is near it and goes out when it rests.
 floor is drawn for every second picture. These numbers are targets in the code; the speed on a graphics card has not been measured.
 
 The wheel, two fingers, `+` and `-` or the buttons under the picture change the distance. The wheel comes closer to the point nearest to the
-pointer, stepping back leads to the middle again, and `R` brings the usual view back. The number between the buttons says how many times closer than usual
+pointer, stepping back leads to the middle again, and `R` brings the usual view back. The camera comes up to 50 times closer (`CLOSEST` in `gl.ts`). The number between the buttons says how many times closer than usual
 the camera stands; from ×1.5 the line below the picture says how many records are in view and from when to when.
 
 From close up **one thing is in focus** (`lib/core/near.ts`): the driver, constructor, race, season or circuit nearest to where the camera came closer. Its records and threads stay in full light and get
@@ -329,6 +329,8 @@ its value goes; what lies out of the plane the camera looks at opens into a soft
   Picture and sound read one list of moments and one clock: a light comes on in the picture at the second its tone is planned for, minus the delay the browser reports for the speakers. `use-sound.ts` looks 0.22 s ahead and forgets what was planned when
   the scene is held or moved. `tests/logic.test.ts` compares the moments of both. With real speakers it was not measured. Nothing is composed: in a duel the five lamps, every race (the higher the larger the lead, from the side of whoever took more points), a win,
   a change of the lead, the decision and every row at the end have a sound, the first side as a bell and the second as a plucked string; a chord that follows the chapter lies under each scene; a scene plays the results it is about as they light up, the better the place the higher the tone; a replay plays the lead of the championship.
+  Outside of the show the Core is heard as well: a quiet chord for each shape at rest, a sweep to another shape, a tone at each distance of `depthOf`, and the last eight races of whoever is chosen (`callOf`). A day of the replay
+  has a knock for every retirement, rain and safety cars (`dayHeard`), a race of a duel in which it rained has rain; where the save does not say, nothing is heard. A tab in the background is silent.
   All tones are of one scale and made in the browser; a recorded video carries them.
 - **Listen** (`listen Hamilton`, or the menu of a point): every race of a driver or constructor as one tone and one light. With the sound on, a result that is pointed at has its tone too.
 - **Duels** (`lib/core/run.ts`, `components/core/reel.ts`): two drivers, constructors or seasons run against each other, race by race. The guided show tells every season this way, an answer to
