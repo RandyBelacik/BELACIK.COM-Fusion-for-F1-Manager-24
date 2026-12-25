@@ -31,12 +31,17 @@ export function mainThings(c: Core, tables: boolean): number[] {
 
 /** How many times closer than usual the camera stands where more begins to be written. */
 export const EDGE = [1.45, 2.3, 4] as const;
+/** From here on one record stands alone. */
+export const ALONE = 16;
 /** 0 at the usual distance, then 1 to 3. A step already taken is kept until the camera is clearly outside of it. */
 export function stepAt(close: number, was: number): number {
   let step = 0;
   for (const [k, e] of EDGE.entries()) if (close >= e * (was > k ? 0.94 : 1)) step = k + 1;
   return step;
 }
+
+/** The distances that are heard and written at the gauge: those of `stepAt` and one more. */
+export const depthOf = (close: number, was: number) => (close >= ALONE * (was > 3 ? 0.94 : 1) ? 4 : stepAt(close, was));
 
 /** The thing in focus: the nearest, unless the present one is still in view and not much further away. */
 export function holdFocus(sorted: { i: number; d: number }[], now: number): number {

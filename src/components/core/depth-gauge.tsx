@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import { EDGE } from "@/lib/core/near";
+import { ALONE, EDGE } from "@/lib/core/near";
+import { CLOSEST, FARTHEST } from "./gl";
 
-/** From half as far again to ten times as close, on a scale where each doubling is as long as the last. */
-const [LOW, HIGH] = [Math.log(1 / 1.7), Math.log(10)];
+/** From the furthest to the closest the camera goes, on a scale where each doubling is as long as the last. */
+const [LOW, HIGH] = [Math.log(1 / FARTHEST), Math.log(CLOSEST)];
 const place = (close: number) => (Math.log(close) - LOW) / (HIGH - LOW);
 /** What is written beside the points from each distance on. */
-const STEPS = [[1, "Whole"], [EDGE[0], "Names"], [EDGE[1], "Records"], [EDGE[2], "Every detail"]] as const;
+const STEPS = [[1, "Whole"], [EDGE[0], "Names"], [EDGE[1], "Records"], [EDGE[2], "Every detail"], [ALONE, "One record"]] as const;
 
 /** How close the camera is, at the edge of the picture. It comes up while the distance changes and can be pulled. */
 export function DepthGauge({ sayRef, zoom, home }: { sayRef: RefObject<((close: number) => void) | null>; zoom: (f: number) => void; home: () => void }) {

@@ -75,7 +75,7 @@ void main() {
   if (uMirror.y > 0.0) p.y = uMirror.x - over;
   vec4 v = uView * vec4(p, 1.0);
   gl_Position = uProj * v;
-  float z = max(0.05, -v.z);
+  float z = max(0.002, -v.z);
   vec2 hand = (gl_Position.xy / max(gl_Position.w, 1e-3) - uTorch.xy) * vec2(uTorch.z, 1.0);
   float torch = exp(-dot(hand, hand) * 34.0) * uTorch.w;
   float close = uReach / z; // 1 at the usual distance, more when the camera has come closer
@@ -88,7 +88,7 @@ void main() {
   // Something is chosen: a light runs through its records in the order of their dates, again and again.
   if (uLive > 0.5 && uGrow >= 1.2 && shown > 2.0 && aInfo.z >= 0.0) { float d = uComet.x - aInfo.z; if (d > 0.0) flash += 0.55 * uComet.z * exp(-d * uComet.y * 2.3); }
   if (uGrow < 1.2) { float d = uGrow - (aInfo.z >= 0.0 ? aInfo.z : aInfo.w); shown *= born; flash = max(flash, d > 0.1 ? exp(-(d - 0.1) * 26.0) : 0.35 * born); }
-  float depth = clamp(1.6 - z / uLens * 0.22, 0.35, 1.25) * smoothstep(0.05, 0.3, z);
+  float depth = clamp(1.6 - z / uLens * 0.22, 0.35, 1.25) * smoothstep(0.05, 0.3, z / min(1.0, uPlane));
   // Closer, the neighbours stand apart, and each point gets its own light back.
   shown *= mix(pow(mix(aCrowd.x, aCrowd.y, m), 1.0 / max(1.0, close * 0.8)), 1.0, clamp(shown - 1.0, 0.0, 1.0));
   // A wave that runs out from one place lights what it passes.
@@ -185,12 +185,12 @@ void main() {
   vec2 hand = (c.xy / max(c.w, 1e-3) - uTorch.xy) * vec2(uTorch.z, 1.0);
   float torch = exp(-dot(hand, hand) * 34.0) * uTorch.w;
   float strong = 0.20 + 0.22 * chosen + pulse * 0.9 + wave * 0.7 + comet * 2.4 + torch * 0.34;
-  vColor = ghost(colour, info.x) * info.x * on * uFade * strong * clamp(1.6 - z / uLens * 0.22, 0.3, 1.2) * smoothstep(0.05, 0.5, z) * mix(1.0, 0.5 * smoothstep(0.3, 0.8, plane) * (1.0 - 0.7 * smoothstep(1.3, 2.4, plane)), uNear);
+  vColor = ghost(colour, info.x) * info.x * on * uFade * strong * clamp(1.6 - z / uLens * 0.22, 0.3, 1.2) * smoothstep(0.05, 0.5, z / min(1.0, uPlane)) * mix(1.0, 0.5 * smoothstep(0.3, 0.8, plane) * (1.0 - 0.7 * smoothstep(1.3, 2.4, plane)), uNear);
   vColor *= mix(uGain, 1.0, chosen);
   if (uBall > 0.0) vColor *= mix(1.0, seen(real, uEye), uBall);
   vColor = mix(vColor, vColor * vec3(0.62, 0.6, 1.08), 0.55 * smoothstep(1.05, 1.7, plane));
   if (uMirror.y > 0.0) vColor *= uMirror.y * exp(-max(0.0, over) * 1.15) * step(-0.02, over);
-  float close = clamp(uReach / max(0.05, z), 0.7, 2.6);
+  float close = clamp(uReach / max(0.002, z), 0.7, 2.6);
   float half_ = 0.5 * uPitchV * (0.95 * sqrt(close) + chosen * 1.5 + (pulse + comet) * 0.8);
   vec2 sa = ca.xy / max(ca.w, 1e-4) * uWindow, sb = cb.xy / max(cb.w, 1e-4) * uWindow;
   vec2 along = sb - sa; float len = length(along);
@@ -199,7 +199,7 @@ void main() {
   float reach = half_ + 0.75 + uTube * uPitchV * 2.6;
   c.xy += n * side * reach / uWindow * c.w;
   vAcross = vec2(side * reach, half_);
-  gl_Position = min(ca.w, cb.w) < 0.05 || max(max(vColor.r, vColor.g), vColor.b) < 0.0004 ? vec4(2.0, 2.0, 2.0, 1.0) : c;
+  gl_Position = min(ca.w, cb.w) < 0.05 * min(1.0, uPlane) || max(max(vColor.r, vColor.g), vColor.b) < 0.0004 ? vec4(2.0, 2.0, 2.0, 1.0) : c;
 }`;
 /** The silk of a constructor: its nine field lines are the threads of one cloth. Seen from the front it is almost clear, along its edge it shines. */
 const VEIL_VS = `#version 300 es
@@ -214,7 +214,7 @@ void main() {
   if (mid > 0.001) p = swirl(p, mid);
   if (uPingA > 0.0) p = push(p);
   vec4 v = uView * vec4(p, 1.0); gl_Position = uProj * v;
-  float z = max(0.05, -v.z);
+  float z = max(0.002, -v.z);
   float on = uNow <= 1.0 && (aInfo.y > uNow || aInfo.y < uFrom) ? 0.0 : 1.0;
   if (uGrow < 1.2) on *= clamp((uGrow - 0.12 - aInfo.y) * 9.0, 0.0, 1.0);
   vec2 hand = (gl_Position.xy / max(gl_Position.w, 1e-3) - uTorch.xy) * vec2(uTorch.z, 1.0);
@@ -340,12 +340,8 @@ void main() {
   for (int i = 0; i < 22; i++) { vec3 t = texture(uTex, p).rgb; c += t * smoothstep(0.12, 0.9, max(t.r, max(t.g, t.b))) * k; all += k; k *= 0.925; p += step_; }
   o = vec4(c / all, 1.0);
 }`;
-/** Long exposure: light that has moved on stays for a moment where it was. What stands still leaves nothing. */
-const TRAIL_FS = `#version 300 es
-precision highp float; in vec2 uv; uniform sampler2D uTex, uWas; uniform float uStay; out vec4 o;
-void main() { o = vec4(max(texture(uTex, uv).rgb, texture(uWas, uv).rgb * uStay - 0.002), 1.0); }`;
 const FINAL_FS = `#version 300 es
-precision highp float; in vec2 uv; flat in float vOpen; uniform sampler2D uTex, uGlow, uHaze, uFloor, uStreak, uBeam, uTrail, uNowSoft; uniform vec3 uBg; uniform float uCalm, uRays, uLong, uBloom, uPaper, uScan, uPitch, uFx, uClock, uExpo, uMist, uKeep; uniform vec3 uLow, uHigh, uRoom; uniform vec4 uRoomAt; out vec4 o;
+precision highp float; in vec2 uv; flat in float vOpen; uniform sampler2D uTex, uGlow, uHaze, uFloor, uStreak, uBeam; uniform vec3 uBg; uniform float uCalm, uRays, uBloom, uPaper, uScan, uPitch, uFx, uClock, uExpo, uMist, uKeep; uniform vec3 uLow, uHigh, uRoom; uniform vec4 uRoomAt; out vec4 o;
 float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 void main() {
   vec2 q = uv - 0.5; float edge = dot(q, q);
@@ -370,7 +366,6 @@ void main() {
     c += haze * uMist * uBloom;
     c += texture(uStreak, uv).rgb * vec3(0.9, 0.55, 1.0) * mix(0.30, 0.10, uCalm) * uBloom * uRays;
     c += texture(uBeam, uv).rgb * mix(0.7, 0.35, uCalm) * uBloom * uRays;
-    c += max(vec3(0.0), texture(uTrail, uv).rgb - texture(uNowSoft, uv).rgb) * uLong;
   }
   c *= 1.35 * uExpo * vOpen;
   vec3 lit = 1.0 - exp(-c);
@@ -483,7 +478,9 @@ const MOST = FINE ? 7_000_000 : 4_000_000;
 /** How strong the lines are drawn where they would cover the points. */
 const FADE: Partial<Record<FormationId, number>> = { archive: 0, cortex: 0.4, space: 0.75, ridge: 1.7 };
 /** How many times closer than usual the camera may come: further in there is nothing left between the points. */
-const CLOSEST = 10;
+export const CLOSEST = 50;
+/** How far back it goes, in distances of a whole shape. */
+export const FARTHEST = 2.4;
 /** Growth is over once the last point has landed. */
 const GROWN = 1.2;
 /** What the user sets by hand; 1 is the usual strength. */
@@ -559,7 +556,6 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   const ground = program(LAND_VS, LAND_FS);
   const air = program(QUAD_VS, AIR_FS);
   const beam = program(QUAD_VS, BEAM_FS);
-  const trail = program(QUAD_VS, TRAIL_FS);
   const final = program(FINAL_VS, FINAL_FS);
   const sound = () => gl.isContextLost() || built.every((p) => {
     if (gl.getProgramParameter(p, gl.LINK_STATUS)) return true;
@@ -647,10 +643,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, cloth, gl.STATIC_DRAW);
   const quadVao = gl.createVertexArray()!;
 
-  /** The long exposure holds a frame of this size. */
-  let exposed = false, pooled = false, odd = false;
-  /** Seconds the last frame took. */
-  let passed = 0.016;
+  let pooled = false, odd = false;
   type Target = { tex: WebGLTexture; fb: WebGLFramebuffer; w: number; h: number };
   let targets: Target[] = [];
   const target = (w: number, h: number, kind: "light" | "glow" = "light"): Target => {
@@ -714,9 +707,9 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     canvas.height = h;
     drop();
     const part = (n: number) => target(Math.max(2, Math.round(w / n)), Math.max(2, Math.round(h / n)), "glow");
-    // The scene; five steps down; four back up; smoke, floor (twice, for its blur), streaks, beams and the long exposure (the last two frames of it).
-    targets = [target(w, h), ...[2, 4, 8, 16, 32].map(part), ...[16, 8, 4, 2].map(part), part(8), part(2), part(2), part(8), part(8), part(4), part(4), part(4)];
-    exposed = pooled = false;
+    // The scene; five steps down; four back up; smoke, floor (twice, for its blur), streaks and beams.
+    targets = [target(w, h), ...[2, 4, 8, 16, 32].map(part), ...[16, 8, 4, 2].map(part), part(8), part(2), part(2), part(8), part(8), part(4)];
+    pooled = false;
   };
 
   // --- camera -----------------------------------------------------------------------------------------------
@@ -783,7 +776,9 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     const aspect = width / height;
     // On a narrow window the width decides how far the view reaches.
     const f = (1 / Math.tan(Math.min(1.35, FOV * open) / 2)) * Math.min(1, aspect / 0.95) * room * fits;
-    proj = new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, -shift[0], -shift[1], -1.002, -1, 0, 0, -0.2002, 0]);
+    // What cuts off the front moves with the camera, so that nothing is cut from close up.
+    const cut = 0.1 * Math.min(1, away());
+    proj = new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, -shift[0], -shift[1], -1.002, -1, 0, 0, -2.002 * cut, 0]);
     both = mul(proj, view);
   };
 
@@ -909,7 +904,6 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       }
     }
     last = at;
-    passed = dt;
     begun = true;
     clock += live && !calm ? dt : 0;
     // Close to something the turning would carry it out of view.
@@ -1102,7 +1096,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   function draw() {
     if (!targets.length) return;
     matrices();
-    const [scene, d1, d2, d3, d4, d5, u4, u3, u2, u1, smoke, pool, pool2, long, long2, shaft, was, is] = targets;
+    const [scene, d1, d2, d3, d4, d5, u4, u3, u2, u1, smoke, pool, pool2, long, long2, shaft] = targets;
     gl!.bindFramebuffer(gl!.FRAMEBUFFER, scene.fb);
     gl!.viewport(0, 0, scene.w, scene.h);
     gl!.clearColor(0, 0, 0, 1);
@@ -1162,7 +1156,6 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
         tri();
       }
     }
-    const moves = rich && bloom && live && !held && !posed;
     if (rich && bloom) {
       const mid = projectAt(cam.target[0] * 0.5, cam.target[1] * 0.5, cam.target[2] * 0.5);
       pass(beam, shaft, u3.tex);
@@ -1170,20 +1163,8 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       gl!.uniform1f(beam.u("uSize"), 0.62);
       tri();
     }
-    if (moves) {
-      pass(trail, is, u2.tex);
-      also(trail, "uWas", 1, exposed ? was.tex : u2.tex);
-      gl!.uniform1f(trail.u("uStay"), Math.exp(-passed * 4.2));
-      tri();
-      // The one just painted is what the next frame remembers.
-      targets.splice(targets.length - 2, 2, is, was);
-      exposed = true;
-    }
     pass(final, null, scene.tex);
     also(final, "uBeam", 5, shaft.tex);
-    also(final, "uTrail", 6, moves ? is.tex : u2.tex);
-    also(final, "uNowSoft", 7, u2.tex);
-    gl!.uniform1f(final.u("uLong"), moves ? 0.9 : 0);
     also(final, "uGlow", 1, u1.tex);
     also(final, "uHaze", 2, smoke.tex);
     also(final, "uFloor", 3, pool2.tex);
@@ -1233,7 +1214,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
   /** A place in the scene on the window, in CSS pixels of the canvas. Null behind the camera. */
   const projectAt = (x: number, y: number, z: number): [number, number, number] | null => {
     const w = both[3] * x + both[7] * y + both[11] * z + both[15];
-    if (w <= 0.05) return null;
+    if (w <= 0.05 * Math.min(1, away())) return null;
     return [((both[0] * x + both[4] * y + both[8] * z + both[12]) / w + 1) * 0.5 * width, (1 - (both[1] * x + both[5] * y + both[9] * z + both[13]) / w) * 0.5 * height, w];
   };
   const place = (i: number): [number, number, number] => {
@@ -1450,7 +1431,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
     /** Comes closer (below 1) or steps back. Under a pointer the place it points at stays where it is; stepping back leads to the middle again. */
     zoom(f: number, x?: number, y?: number) {
       const far = HOME[current];
-      const dist = Math.min(far.dist * 1.7, Math.max(far.dist / CLOSEST, want.dist * f));
+      const dist = Math.min(far.dist * FARTHEST, Math.max(far.dist / CLOSEST, want.dist * f));
       const g = dist / want.dist;
       if (g < 1 && x != null && y != null) {
         const p = aimAt(x, y);
@@ -1581,7 +1562,7 @@ export function createRenderer(canvas: HTMLCanvasElement, layout: Layout, start:
       for (const x of [...Object.values(b), ...Object.values(lb)]) gl.deleteBuffer(x);
       gl.deleteBuffer(landPoints);
       for (const v of [pointVao, ...lineVaos.values(), quadVao, landVao]) gl.deleteVertexArray(v);
-      for (const p of [points, lines, veil, down, up, haze, streak, ground, air, beam, trail, final]) gl.deleteProgram(p.p);
+      for (const p of [points, lines, veil, down, up, haze, streak, ground, air, beam, final]) gl.deleteProgram(p.p);
     },
   };
 }
